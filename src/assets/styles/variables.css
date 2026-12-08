@@ -1,0 +1,20 @@
+:root {
+  --bg: #011406;
+  --panel: #020d04;
+  --panel-light: #19471d;
+  --ink: #f4f4f4;
+  --accent: #ffcd75;
+  --good: #38b764;
+  --bad: #e0604f;
+  --shadow: #0e180d;
+  --px: 1px; 
+
+  /* Chart categories, in fixed order. Validated for colorblind separation against --panel. */
+  --chart-1: #c28a2a;
+  --chart-2: #4a8fd0;
+  --chart-3: #38b764;
+  --chart-4: #a774c4;
+  --chart-5: #8fa83a;
+  --chart-6: #d56fae;
+  --chart-gray: #6b6b6b; /* "everyone else" in population bars */
+}

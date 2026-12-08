@@ -1,0 +1,333 @@
+/* Stepped border built from box-shadows: no image assets needed */
+.panel,
+.dialog,
+.btn,
+.select-btn,
+.select-list {
+    background: var(--panel);
+    box-shadow:
+        0 calc(-1 * var(--px)) 0 0 var(--ink),
+        0 var(--px) 0 0 var(--ink),
+        calc(-1 * var(--px)) 0 0 0 var(--ink),
+        var(--px) 0 0 0 var(--ink),
+        var(--px) calc(2 * var(--px)) 0 0 var(--shadow);
+    padding: 12px;
+}
+
+.panel-nav-row-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+    flex: 1;
+    /* Lets the center panel fill all remaining width */
+    background: var(--panel)
+}
+
+.panel-nav-row {
+    display: flex;
+    background: transparent;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+    flex: 1;
+    /* Lets the center panel fill all remaining width */
+    padding-bottom: 0px;
+}
+
+
+
+h2 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+
+.stats {
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+}
+
+.subHeading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.field-heading {
+  margin-top: 8px;
+}
+
+.align-right {
+    float: right;
+}
+
+.align-left {
+    float: left;
+}
+
+.bar {
+    height: 16px;
+    background: var(--shadow);
+}
+
+.bar-fill {
+    height: 100%;
+    background: var(--good);
+    transition: width 0.3s steps(6);
+}
+
+/* .staff { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.staff li { display: flex; justify-content: space-between; } */
+.staff {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.staff li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.staff li h2 {
+    margin: 0;
+    line-height: 1;
+}
+
+
+
+.details {
+    list-style: none;
+    margin: 0 0 0 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+}
+
+.details li {
+    display: flex;
+    justify-content: space-between;
+    vertical-align: middle;
+}
+
+
+.btn {
+    font: inherit;
+    color: var(--ink);
+    cursor: pointer;
+    border: 0;
+    min-height: 44px;
+    /* comfortable touch target */
+    padding: 8px 16px;
+}
+
+.btn:active {
+    transform: translateY(var(--px));
+}
+
+.btn.primary {
+    background: var(--panel-light);
+}
+
+.btn.small {
+    min-height: 30px;
+    /* small touch target */
+    padding: 8px 8px;
+}
+
+.btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.arrow-btn {
+    background: transparent;
+    border: 0;
+    padding: 8px 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    /* Keeps a reliable mobile tap target */
+}
+
+.arrow-btn img {
+    width: 14px;
+    /* Adjust height/width to match your desired slimness */
+    /* height: auto; */
+    height: 30px;
+    display: block;
+}
+
+.arrow-btn:active {
+    transform: translateY(var(--px));
+}
+
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.menu-container {
+    position: relative;
+}
+
+.menu-trigger {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: 24px;
+    line-height: 1;
+    width: 24px;
+    height: 36px;
+    padding: 4px !important;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Dropdown menu */
+.context-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    min-width: 180px;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    z-index: 30;
+
+    background: var(--panel);
+    box-shadow:
+        0 calc(-1 * var(--px)) 0 var(--ink),
+        0 var(--px) 0 var(--ink),
+        calc(-1 * var(--px)) 0 0 var(--ink),
+        var(--px) 0 0 var(--ink),
+        3px 3px 0 var(--shadow);
+}
+
+.context-menu button {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 12px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+}
+
+.context-menu button:active {
+    background: var(--panel-light);
+    color: var(--accent);
+}
+
+
+/* Dialog */
+.overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    z-index: 10;
+}
+
+.dialog {
+    width: min(100%, 400px);
+    background: var(--panel);
+}
+
+.dialog-body {
+    display: grid;
+    gap: 8px;
+}
+
+.dialog-body label {
+    color: var(--accent);
+    font-size: 12px;
+    text-transform: uppercase;
+}
+
+.dialog-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+/* Select / dropdown */
+.select {
+    position: relative;
+}
+
+.select-btn {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font: inherit;
+    color: var(--ink);
+    cursor: pointer;
+    border: 0;
+    min-height: 44px;
+    background: var(--shadow);
+}
+
+.select-list {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 8px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    z-index: 20;
+    max-height: 180px;
+    overflow-y: auto;
+    background: var(--shadow);
+}
+
+.select-list.up {
+    top: auto;
+    bottom: calc(100% + 8px);
+}
+
+.select-list li {
+    padding: 0 12px;
+    line-height: 36px;
+    cursor: pointer;
+}
+
+.select-list li:hover,
+.select-list li.selected {
+    background: var(--panel-light);
+}
+
+.text-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--shadow);
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  user-select: text;
+}
+.row { display: flex; justify-content: space-between; gap: 12px; }

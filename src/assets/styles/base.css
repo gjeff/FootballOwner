@@ -1,0 +1,27 @@
+* { box-sizing: border-box; }
+
+html, body, #app { height: 100%; margin: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  /* Swap for a pixel font (e.g. @fontsource/press-start-2p) once you pick one */
+  font-family: 'Verdana','Courier New', ui-monospace, monospace;
+  font-size: 14px;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  /* Keep content clear of notches / home indicator */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+           env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(rgba(1, 20, 6, 0.65), rgba(1, 20, 6, 0.85)),
+    url('../images/FieldBackground1-1024x1024.jpg') center / 100% 100% no-repeat;
+}
+
+.screen { max-width: 480px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
