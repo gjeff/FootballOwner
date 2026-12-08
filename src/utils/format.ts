@@ -16,3 +16,11 @@ export const formatPercent = (fraction: number, digits = 0) => `${(fraction * 10
 export const formatNumber = (value: number) => Math.round(value).toLocaleString('en-US')
 
 const trim = (s: string) => s.replace(/\.0$/, '')
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** "Mar 1, 1890" from an ISO game date. Pure string work: no time zones involved. */
+export function formatDate(iso: string, opts: { year?: boolean } = {}): string {
+  const text = `${MONTHS[+iso.slice(5, 7) - 1]} ${+iso.slice(8, 10)}`
+  return opts.year === false ? text : `${text}, ${+iso.slice(0, 4)}`
+}

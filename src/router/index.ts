@@ -1,9 +1,17 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
+import { useGameStore } from '@/stores/game'
+import { useNewGameStore } from '@/stores/newGame'
 
-// Routes come back as each step lands: New Game (step 3), the Start of League Year overview
-// and the management screens after it.
 const routes: RouteRecordRaw[] = [
   { path: '/', name: 'entry', component: () => import('../views/entry/EntryScreen.vue') },
+
+  { path: '/new-game/year', name: 'new-game-year', component: () => import('../views/new-game/NewGameYear.vue') },
+  { path: '/new-game/league', name: 'new-game-league', component: () => import('../views/new-game/NewGameLeague.vue') },
+  { path: '/new-game/city', name: 'new-game-city', component: () => import('../views/new-game/NewGameCity.vue') },
+  { path: '/new-game/options', name: 'new-game-options', meta: { needsCity: true }, component: () => import('../views/new-game/NewGameOptions.vue') },
+  { path: '/new-game/review', name: 'new-game-review', meta: { needsCity: true }, component: () => import('../views/new-game/NewGameReview.vue') },
+
+  { path: '/game', name: 'game', meta: { needsGame: true }, component: () => import('../views/game/GameHome.vue') },
 ]
 
 if (import.meta.env.DEV) {
@@ -12,5 +20,13 @@ if (import.meta.env.DEV) {
 
 // Hash history: works from file:// inside a Capacitor WebView with no server rewrites.
 const router = createRouter({ history: createWebHashHistory(), routes })
+
+router.beforeEach(async (to) => {
+  if (to.meta.needsCity && !useNewGameStore().cityId) return { name: 'new-game-city' }
+  if (to.meta.needsGame) {
+    const game = useGameStore()
+    if (!(await game.continueGame())) return { name: 'entry' }
+  }
+})
 
 export default router

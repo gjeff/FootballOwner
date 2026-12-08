@@ -1,16 +1,33 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import PixelDialog from '@/components/ui/PixelDialog.vue'
-import { saveStorage } from '@/services/saveStorage'
+import { useGameStore } from '@/stores/game'
+import { useNewGameStore } from '@/stores/newGame'
 
-// Same look as the first draft. New Game and Continue get wired to the game store when the
-// new-game flow comes back (step 3).
-const hasSave = ref(false)
-const notYetOpen = ref(false)
+const router = useRouter()
+const game = useGameStore()
+const draft = useNewGameStore()
+const confirmOpen = ref(false)
 
-onMounted(async () => {
-  hasSave.value = await saveStorage.exists()
-})
+onMounted(() => game.checkSave())
+
+async function onContinue() {
+  if (await game.continueGame()) router.push({ name: 'game' })
+}
+
+function onNewGame() {
+  // Don't silently overwrite an existing save
+  if (game.hasSave) confirmOpen.value = true
+  else startNew()
+}
+
+function startNew() {
+  confirmOpen.value = false
+  game.unload()
+  draft.reset()
+  router.push({ name: 'new-game-year' })
+}
 
 const isDev = import.meta.env.DEV
 </script>
@@ -20,15 +37,16 @@ const isDev = import.meta.env.DEV
     <h1>Football Owner</h1>
     <p class="tagline">Build a Dynasty</p>
 
-    <button class="btn" @click="notYetOpen = true">New Game</button>
-    <button class="btn primary" :disabled="!hasSave">Continue</button>
+    <button class="btn" @click="onNewGame">New Game</button>
+    <button class="btn primary" :disabled="!game.hasSave" @click="onContinue">Continue</button>
 
     <router-link v-if="isDev" :to="{ name: 'dev-ui-kit' }" class="dev-link">UI kit</router-link>
 
-    <PixelDialog :open="notYetOpen" title="Not yet" @close="notYetOpen = false">
-      <p>The new game flow comes back once the game engine is in place.</p>
+    <PixelDialog :open="confirmOpen" title="Start a new game?" @close="confirmOpen = false">
+      <p>This replaces your saved game.</p>
       <template #footer>
-        <button class="btn primary" @click="notYetOpen = false">OK</button>
+        <button class="btn" @click="confirmOpen = false">Cancel</button>
+        <button class="btn primary" @click="startNew">New Game</button>
       </template>
     </PixelDialog>
   </main>
