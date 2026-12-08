@@ -12,6 +12,8 @@
 //  - Records that must persist forever (champions, season results, enactment history) are
 //    small; transient data (plays, drives) is never saved.
 
+import type { YearPlan } from './calendar'
+
 export const SAVE_VERSION = 1
 
 // ---------------------------------------------------------------------------------------
@@ -38,6 +40,20 @@ export const PHASES = [
   'EndOfLeagueYear', // Feb 28: awards, retirement, year-end close
 ] as const
 export type Phase = (typeof PHASES)[number]
+
+/** What the player sees. Ids above are code-only and saved, so don't rename them casually. */
+export const PHASE_TITLES: Record<Phase, string> = {
+  StartOfLeagueYear: 'Start of League Year',
+  FreeAgency: 'Free Agency',
+  Draft: 'Draft',
+  OffseasonWorkouts: 'Offseason Workouts',
+  TrainingCamp: 'Training Camp',
+  Preseason: 'Preseason',
+  RegularSeason: 'Regular Season',
+  Playoffs: 'Playoffs',
+  Championship: 'Championship Game',
+  EndOfLeagueYear: 'End of League Year',
+}
 
 export interface Clock {
   /** The League Year runs Mar 1 to Feb 28, so it differs from the calendar year Jan-Feb. */
@@ -118,7 +134,8 @@ export interface Franchise {
 }
 
 // ---------------------------------------------------------------------------------------
-// Owner settings (Draft 13 §2): 14 displayed values, 13 independent
+// Owner settings (Draft 13 §2, plus the franchise marketing control): fixed fields on purpose.
+// League Rules are the opposite: a generic, catalog-driven model (see RulesState).
 // ---------------------------------------------------------------------------------------
 
 /**
@@ -142,15 +159,17 @@ export interface TeamSettings {
   scoutingBudget: number
 }
 
-/** Franchise financial controls (3 of the 5). 0-100 with 50 = the league norm. */
+/** Franchise financial controls. 0-100 with 50 = the league norm. */
 export interface FranchiseControls {
   ticketPricing: number
   /** Willingness to pay versus bargain seeking. Contract length is the GM's call. */
   playerCompensation: number
   stadiumFacilities: number
+  /** The franchise's own marketing, separate from the league's marketing budget. */
+  marketing: number
 }
 
-/** League financial controls (2 of the 5): the commissioner's, set on League Finances. */
+/** League financial controls: the commissioner's, set on League Finances. */
 export interface LeagueControls {
   marketing: number
   /** Inflation-adjusted investment, not a rule. Annual cost shown with its revenue share. */
@@ -165,6 +184,11 @@ export interface LeagueControls {
 export type RuleId = string
 export type RuleValue = number | string | boolean
 
+/**
+ * Generic on purpose: rule definitions (ids, ranges, limits, prerequisites, reversal policy)
+ * come from the Master Rules Catalog as data, so adding a rule is a catalog edit, not code.
+ * Innovations are the same idea and live with Events (step 7).
+ */
 export interface RulesState {
   /** Enacted value of every rule in force, including inactive dependents (values are kept). */
   enacted: Record<RuleId, RuleValue>
@@ -289,6 +313,8 @@ export interface GameState {
   nextEntityId: number
 
   clock: Clock
+  /** This League Year's calendar, built at March 1. Null only before the first one. */
+  yearPlan: YearPlan | null
   options: GameOptions
   league: League
   leagueControls: LeagueControls
