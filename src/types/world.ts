@@ -1,0 +1,269 @@
+// The world the league lives in: the Overall Economy, World Events, and Population, Regional
+// Economy & Demographics. See "Detail - Overall Economy" and "Detailed - Demographics".
+// Fractions throughout (0.02 = 2%). Indices are 100 in the reference year 2000.
+
+/** Climate of a city (Gameplay Baselines §10). Lives here because it's world data. */
+export const CLIMATE_TYPES = [
+  'northernContinental',
+  'temperateContinental',
+  'mountain',
+  'pacificNorthwest',
+  'mediterranean',
+  'hotHumid',
+  'hotDry',
+  'southernTemperate',
+  'semiAridContinental'
+] as const
+export type ClimateType = (typeof CLIMATE_TYPES)[number]
+
+// ---- Data files (src/data/world/*.json). Never saved: a game copies what it needs. ----
+
+/** Demographic values shared by every geographic level. Inclusive of subordinate areas. */
+export interface GeoDemographicsData {
+  population: number
+  /** Expected annual growth until 2025, when every area switches to the common rate. */
+  baselineGrowth: number
+  /** 100 = national average per-capita purchasing power. */
+  economicStrength: number
+  sportsFanPct: number
+  footballFanPct: number
+  leagueFanPct: number
+}
+
+export interface NationData extends GeoDemographicsData { id: string; name: string }
+export interface MarketData extends GeoDemographicsData { id: string; name: string; nationId: string }
+/** A city is a metropolitan area. Name and location live in data/cities.ts. */
+export interface CityData extends GeoDemographicsData {
+  id: string
+  marketId: string
+  /** General climate (Gameplay Baselines §10.2). Defaults to temperate continental. */
+  climateType?: ClimateType
+}
+
+export interface FanDemographics {
+  casualFanPct: number
+  dieHardFanPct: number
+}
+
+export interface FranchiseDemographics {
+  metro: FanDemographics
+  market: FanDemographics
+  national: FanDemographics
+}
+
+/** One file per supported starting year. */
+export interface WorldData {
+  schemaVersion: number
+  dataVersion: string
+  startYear: number
+  notes?: string
+  economy: {
+    priceIndex: number; growthIndex: number; inflation: number; growth: number; baseRate: number
+    /** National Average Annual Earnings in that year's dollars (Talent Pool §5). */
+    nationalEarnings: number
+  }
+  nations: NationData[]
+  markets: MarketData[]
+  cities: CityData[]
+  /** Fan percentages every founding franchise starts with. */
+  franchiseFans: FranchiseDemographics
+}
+
+/** Added to the normal economy while an event is active. */
+export interface EconomicAdjustment {
+  growth: number
+  inflation: number
+  rate: number
+}
+
+export type EventShape = 'front' | 'hump' | 'flat'
+
+/**
+ * A Sports & Cultural effect (Popularity §6). `sports` moves General Sports Interest;
+ * `footballShare` moves football's share of the sports audience. Fractions of population.
+ */
+export interface InterestAdjustment {
+  sports: number
+  footballShare: number
+}
+
+export interface WorldEventTypeData {
+  id: string
+  label: string
+  shape: EventShape
+  /** At severity 1, at the event's peak year. */
+  impact: EconomicAdjustment
+  /**
+   * Major events (wars, depressions) are what the No Major Events setting turns off. Sports
+   * and cultural shifts are not major and always happen. Defaults to true.
+   */
+  major?: boolean
+  /** Added to each year's change in interest while active, at severity 1 and the peak. */
+  interest?: InterestAdjustment
+  /** Lasting shift in the long-run tendencies, at severity 1, phased in over the event. */
+  persistent?: InterestAdjustment
+  fictional: { annualChance: number; duration: [number, number]; severity: [number, number] }
+  /** {year} and {decade} are filled in. */
+  names: string[]
+  description: string
+}
+
+export interface HistoricalEventData {
+  id: string
+  type: string
+  name: string
+  startYear: number
+  duration: number
+  severity: number
+  description: string
+  /** Optional explicit impact per year; otherwise built from the type's shape. */
+  profile?: EconomicAdjustment[]
+}
+
+export interface WorldEventsData {
+  schemaVersion: number
+  dataVersion: string
+  notes?: string
+  types: WorldEventTypeData[]
+  historical: {
+    /** Real Events after this year are generated, as with Made-Up Events. */
+    timelineEnd: number
+    events: HistoricalEventData[]
+  }
+}
+
+// ---- Saved state ----
+
+/** Historical and fictional events alike, once scheduled. Processing never looks at `source`. */
+export interface WorldEvent {
+  id: string
+  type: string
+  name: string
+  description: string
+  source: 'historical' | 'fictional'
+  startYear: number
+  /** One entry per year, starting at startYear. Its length is the duration. */
+  profile: EconomicAdjustment[]
+  /** Yearly interest effects, same length as profile. Absent for purely economic events. */
+  interest?: InterestAdjustment[]
+  /** Lasting shift once fully phased in (already scaled by severity). */
+  persistent?: InterestAdjustment
+}
+
+export interface EconomicValues {
+  inflation: number
+  growth: number
+  baseRate: number
+}
+
+export type EconomicCondition =
+  | 'Normal Growth'
+  | 'Economic Boom'
+  | 'Economic Slowdown'
+  | 'Recession'
+  | 'Depression'
+  | 'High Inflation'
+  | 'Deflation'
+
+export interface EconomyRecord {
+  year: number
+  underlying: EconomicValues
+  actual: EconomicValues
+  priceIndex: number
+  growthIndex: number
+  nationalEarnings: number
+  condition: EconomicCondition
+  /** Ids of events active this year. */
+  events: string[]
+}
+
+export interface EconomyState {
+  /** League year the current values belong to. */
+  year: number
+  /** Before World Events. Next year's normal fluctuation starts from these. */
+  underlying: EconomicValues
+  /** After World Events. What everything else uses. */
+  actual: EconomicValues
+  /** Cumulative price level, 2000 = 100. */
+  priceIndex: number
+  /** Cumulative real per-capita growth, 2000 = 100. */
+  growthIndex: number
+  /** National Average Annual Earnings, nominal (Talent Pool §5). */
+  nationalEarnings: number
+  condition: EconomicCondition
+  history: EconomyRecord[]
+}
+
+/**
+ * One non-overlapping population: a city (metro), the rest of a market outside its cities,
+ * or the rest of a nation outside its markets. Inclusive totals are always derived from these.
+ */
+export interface GeoGroup {
+  population: number
+  baselineGrowth: number
+  /** This year's actual growth. */
+  growth: number
+  /** Persistent part of growth above or below the baseline, carried year to year. */
+  momentum: number
+  economicStrength: number
+  sportsFanPct: number
+  footballFanPct: number
+  leagueFanPct: number
+  /**
+   * The area's starting interest against the nation's, as ratios: sports interest, and
+   * football's share of sports fans. Its interest keeps pulling toward that gap (Popularity §19).
+   */
+  sportsBias: number
+  footballBias: number
+}
+
+export interface CityGeo { marketId: string; group: GeoGroup; climateType?: ClimateType }
+export interface MarketGeo { name: string; nationId: string; rest: GeoGroup }
+export interface NationGeo { name: string; rest: GeoGroup }
+
+export interface FranchiseFanRecord {
+  franchiseId: string
+  cityId: string
+  marketId: string
+  nationId: string
+  fans: FranchiseDemographics
+}
+
+/** Order of the values in a GeoHistoryRow. Kept as a row, not an object, because there is one
+ *  per area per year for the life of the game. */
+export const GEO_HISTORY_FIELDS = [
+  'population',
+  'baselineGrowth',
+  'growth',
+  'economicStrength',
+  'sportsFanPct',
+  'footballFanPct',
+  'leagueFanPct',
+] as const satisfies readonly (keyof GeoGroup)[]
+
+export type GeoHistoryRow = [number, number, number, number, number, number, number]
+
+export interface DemographicsRecord {
+  year: number
+  /** Keys: city ids, `market:<id>`, `nation:<id>`. Values in GEO_HISTORY_FIELDS order, rounded. */
+  groups: Record<string, GeoHistoryRow>
+  franchises: FranchiseFanRecord[]
+}
+
+export interface WorldState {
+  /** League year the populations belong to. */
+  year: number
+  cities: Record<string, CityGeo>
+  markets: Record<string, MarketGeo>
+  nations: Record<string, NationGeo>
+  history: DemographicsRecord[]
+}
+
+/** The World Events schedule: decided ahead of time and saved, so a game replays the same way. */
+export interface WorldEventsState {
+  schedule: WorldEvent[]
+  /** Last year the fictional schedule is planned through; null when no fictional events. */
+  scheduledThrough: number | null
+  /** False under the None events option: no wars or depressions. */
+  majorEvents: boolean
+}

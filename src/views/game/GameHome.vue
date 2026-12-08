@@ -9,7 +9,7 @@ import { nextPhase, weeksIn } from '@/engine/calendar/plan'
 import { teamFullName } from '@/engine/league/teamNames'
 import { PHASE_TITLES, type Phase } from '@/types/game'
 import type { AdvanceRequest } from '@/types/calendar'
-import { formatDate } from '@/utils/format'
+import { formatDate, formatPercent } from '@/utils/format'
 
 // The in-game home. At the Start of League Year it is the Draft 13 overview (previous
 // results, finances, fans, vacancies, opportunities, links to management screens); those
@@ -49,6 +49,9 @@ const champion = computed(() => {
 const franchises = computed(() =>
   g.value.franchises.filter((f) => f.foldedYear === null).map((f) => ({ ...f, city: getCity(f.cityId) })),
 )
+
+const economy = computed(() => g.value.economy)
+const pct = (v: number) => formatPercent(v, 1)
 
 const decisions = computed(() => g.value.decisions)
 const stoppedFor = computed(() => (store.lastOutcome?.stop.reason === 'decision' ? store.lastOutcome.stop.decisionIds : []))
@@ -99,6 +102,16 @@ function onMenu(action: string) {
           <li><span>Regular season</span><span>{{ seasonLine }}</span></li>
           <li><span>Champion</span><span>{{ champion }}</span></li>
           <li><span>Draft</span><span>{{ plan.phases.Draft.skipped ? 'None' : formatDate(plan.phases.Draft.start, { year: false }) }}</span></li>
+        </ul>
+      </section>
+
+      <section class="panel">
+        <h2>Economy</h2>
+        <ul class="details">
+          <li><span>Conditions</span><span>{{ economy.condition }}</span></li>
+          <li><span>Inflation</span><span>{{ pct(economy.actual.inflation) }}</span></li>
+          <li><span>Growth</span><span>{{ pct(economy.actual.growth) }}</span></li>
+          <li><span>Interest rate</span><span>{{ pct(economy.actual.baseRate) }}</span></li>
         </ul>
       </section>
 

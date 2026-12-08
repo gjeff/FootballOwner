@@ -3,6 +3,8 @@ import { getEra } from '@/data/eras'
 import { SAVE_VERSION, type Alignment, type Franchise, type GameState } from '@/types/game'
 import type { NewGameConfig } from '@/types/newGame'
 import { startLeagueYear } from '../phases/advance'
+import { foundingFans } from '../world/demographics'
+import { foundWorld } from '../world/yearStart'
 import { createRng } from '../util/rng'
 import { aiTeamSettings, baselineFranchiseControls, baselineLeagueControls, baselineTeamSettings } from './defaults'
 import { pickMascots, stadiumName } from './teamNames'
@@ -46,8 +48,11 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
       // The player starts on the league baseline; AI owners vary around it.
       settings: isUser ? baselineTeamSettings() : aiTeamSettings(baseline, rng),
       controls: baselineFranchiseControls(),
+      fans: foundingFans(config.startYear),
     }
   })
+
+  const { economy, world, worldEvents } = foundWorld(config.startYear, config.options.events, franchises, rng)
 
   const state: GameState = {
     version: SAVE_VERSION,
@@ -71,6 +76,9 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
     rules: { enacted: {}, pending: [], proposals: [], history: [], cooldowns: {} },
     references: null,
     decisions: [],
+    economy,
+    world,
+    worldEvents,
     results: [],
     champions: [],
     gameOver: null,

@@ -13,8 +13,9 @@
 //    small; transient data (plays, drives) is never saved.
 
 import type { YearPlan } from './calendar'
+import type { EconomyState, FranchiseDemographics, WorldEventsState, WorldState } from './world'
 
-export const SAVE_VERSION = 1
+export const SAVE_VERSION = 2
 
 // ---------------------------------------------------------------------------------------
 // Calendar and phases
@@ -130,7 +131,9 @@ export interface Franchise {
   staff: { gm: string | null; hc: string | null; oc: string | null; dc: string | null }
   settings: TeamSettings
   controls: FranchiseControls
-  // Ported later: fans (FranchiseDemographics, step 4), finances (step 5).
+  /** Casual and die-hard fan percentages by geographic level (Demographics §8). */
+  fans: FranchiseDemographics
+  // Ported later: finances (step 5).
 }
 
 // ---------------------------------------------------------------------------------------
@@ -325,6 +328,13 @@ export interface GameState {
   references: AnnualReferences | null
   decisions: PendingDecision[]
 
+  /** Overall Economy, updated each March 1. */
+  economy: EconomyState
+  /** Population, regional economy and general fan demographics for every area. */
+  world: WorldState
+  /** Historical and fictional World Events, scheduled ahead of time. */
+  worldEvents: WorldEventsState
+
   results: GameResult[]
   champions: Champion[]
 
@@ -332,8 +342,8 @@ export interface GameState {
   gameOver: { leagueYear: number; reason: 'bankruptcy' } | null
 
   // Ported in later steps, each with its own types file:
-  //  step 4  economy: EconomyState, world: WorldState (demographics, world events)
-  //  step 5  finances: Record<string, FranchiseFinances>, leagueFinances: LeagueFinances
+  //  step 5  finances: Record<string, FranchiseFinances>, leagueFinances: LeagueFinances,
+  //          popularity (it runs inside the world's March 1 step, between growth and the record)
   //  step 6  gameplay: GameplayState (strategy proficiency, baseline inputs), tradition
   //  step 7  events: EventsState, technology: TechnologyState, labor, talent: TalentState
   //  step 8  players, coaches, gms, retired, evaluations (per-evaluator perceived ratings

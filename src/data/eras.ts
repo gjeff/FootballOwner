@@ -1,3 +1,5 @@
+import { hasWorldData } from './world'
+
 export interface Era {
   year: number
   title: string
@@ -42,8 +44,8 @@ export const ERAS: Era[] = [
   { year: new Date().getFullYear(), title: 'Into the Future', blurb: '', ...unbuilt },
 ]
 
-// Step 4 adds the world-data check back (an era also needs its per-start-year world file).
-export const isEraPlayable = (era: Era) => era.cityIds.length > 0
+// An era needs a city pool and its per-start-year world file; otherwise it shows disabled.
+export const isEraPlayable = (era: Era) => era.cityIds.length > 0 && hasWorldData(era.year)
 
 export function getEra(year: number): Era {
   const era = ERAS.find((e) => e.year === year)

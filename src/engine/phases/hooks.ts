@@ -2,6 +2,7 @@ import { INITIAL_COMPETITION } from '@/data/competition'
 import type { GameState, Phase } from '@/types/game'
 import { buildYearPlan } from '../calendar/plan'
 import { seasonShape } from '../calendar/shape'
+import { startWorldYear } from '../world/yearStart'
 
 // What runs when (Overall Design §6 phase architecture): a phase's background work on entry,
 // its results on exit, and the work of each Game Week. Steps are pure: state in, state out.
@@ -26,8 +27,9 @@ const buildCalendar: Step = (s) => ({
 const none = (): PhaseHooks => ({ enter: [], exit: [] })
 
 export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
-  // March 1 order (Draft 11): freeze references, apply pending rules, then build the calendar.
-  StartOfLeagueYear: { enter: [buildCalendar], exit: [] },
+  // March 1 order: the world rolls forward first (economy, population, popularity), then
+  // (Draft 11) references freeze, pending rules apply, and the calendar is built.
+  StartOfLeagueYear: { enter: [startWorldYear, buildCalendar], exit: [] },
   FreeAgency: none(),
   Draft: none(),
   OffseasonWorkouts: none(),

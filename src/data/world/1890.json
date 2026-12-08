@@ -1,0 +1,264 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2026-11-28-draft",
+  "startYear": 1890,
+  "notes": "Hand-written sample to set the format. Populations are inclusive (a market includes its cities) and roughly county-based; growth rates are (2025 / 1890) ^ (1/135) - 1. Nationally 35% sports and 10% football interest (Popularity §4.2, §5.2). All values are placeholders. Football interest is highest in the small Ohio towns where early pro football took hold and lowest in big cities with more competing entertainment.",
+  "economy": {
+    "priceIndex": 5.2,
+    "growthIndex": 12,
+    "inflation": 0.0,
+    "growth": 0.02,
+    "baseRate": 0.055,
+    "nationalEarnings": 480
+  },
+  "nations": [
+    {
+      "id": "usa",
+      "name": "United States",
+      "population": 62980000,
+      "baselineGrowth": 0.01259,
+      "economicStrength": 100,
+      "sportsFanPct": 0.35,
+      "footballFanPct": 0.1,
+      "leagueFanPct": 0
+    }
+  ],
+  "markets": [
+    {
+      "id": "ne-ohio",
+      "name": "Northeast Ohio",
+      "nationId": "usa",
+      "population": 900000,
+      "baselineGrowth": 0.0113,
+      "economicStrength": 105,
+      "sportsFanPct": 0.3675,
+      "footballFanPct": 0.1153,
+      "leagueFanPct": 0
+    },
+    {
+      "id": "nw-ohio",
+      "name": "Northwest Ohio",
+      "nationId": "usa",
+      "population": 547000,
+      "baselineGrowth": 0.0062,
+      "economicStrength": 95,
+      "sportsFanPct": 0.35,
+      "footballFanPct": 0.1067,
+      "leagueFanPct": 0
+    },
+    {
+      "id": "central-ohio",
+      "name": "Central Ohio",
+      "nationId": "usa",
+      "population": 528000,
+      "baselineGrowth": 0.01115,
+      "economicStrength": 95,
+      "sportsFanPct": 0.35,
+      "footballFanPct": 0.1108,
+      "leagueFanPct": 0
+    },
+    {
+      "id": "sw-ohio",
+      "name": "Southwest Ohio",
+      "nationId": "usa",
+      "population": 903000,
+      "baselineGrowth": 0.00842,
+      "economicStrength": 105,
+      "sportsFanPct": 0.3675,
+      "footballFanPct": 0.0917,
+      "leagueFanPct": 0
+    },
+    {
+      "id": "western-pa",
+      "name": "Western Pennsylvania",
+      "nationId": "usa",
+      "population": 1241000,
+      "baselineGrowth": 0.00618,
+      "economicStrength": 108,
+      "sportsFanPct": 0.3675,
+      "footballFanPct": 0.1,
+      "leagueFanPct": 0
+    },
+    {
+      "id": "chicagoland",
+      "name": "Chicagoland",
+      "nationId": "usa",
+      "population": 1866000,
+      "baselineGrowth": 0.01215,
+      "economicStrength": 112,
+      "sportsFanPct": 0.3675,
+      "footballFanPct": 0.0756,
+      "leagueFanPct": 0
+    },
+    {
+      "id": "new-york",
+      "name": "New York Region",
+      "nationId": "usa",
+      "population": 4285000,
+      "baselineGrowth": 0.0115,
+      "economicStrength": 122,
+      "sportsFanPct": 0.385,
+      "footballFanPct": 0.0876,
+      "leagueFanPct": 0
+    },
+    {
+      "id": "delaware-valley",
+      "name": "Delaware Valley",
+      "nationId": "usa",
+      "population": 2393000,
+      "baselineGrowth": 0.00833,
+      "economicStrength": 112,
+      "sportsFanPct": 0.3762,
+      "footballFanPct": 0.1,
+      "leagueFanPct": 0
+    }
+  ],
+  "cities": [
+    {
+      "id": "canton-oh",
+      "marketId": "ne-ohio",
+      "climateType": "temperateContinental",
+      "population": 84170,
+      "baselineGrowth": 0.01107,
+      "economicStrength": 100,
+      "sportsFanPct": 0.3937,
+      "footballFanPct": 0.2083,
+      "leagueFanPct": 0
+    },
+    {
+      "id": "akron-oh",
+      "marketId": "ne-ohio",
+      "climateType": "temperateContinental",
+      "population": 54089,
+      "baselineGrowth": 0.01713,
+      "economicStrength": 100,
+      "sportsFanPct": 0.3937,
+      "footballFanPct": 0.25,
+      "leagueFanPct": 0
+    },
+    {
+      "id": "cleveland-oh",
+      "marketId": "ne-ohio",
+      "climateType": "temperateContinental",
+      "population": 403731,
+      "baselineGrowth": 0.0125,
+      "economicStrength": 115,
+      "sportsFanPct": 0.3937,
+      "footballFanPct": 0.075,
+      "leagueFanPct": 0
+    },
+    {
+      "id": "youngstown-oh",
+      "marketId": "ne-ohio",
+      "climateType": "temperateContinental",
+      "population": 98352,
+      "baselineGrowth": 0.0109,
+      "economicStrength": 100,
+      "sportsFanPct": 0.3937,
+      "footballFanPct": 0.1667,
+      "leagueFanPct": 0
+    },
+    {
+      "id": "toledo-oh",
+      "marketId": "nw-ohio",
+      "climateType": "temperateContinental",
+      "population": 147188,
+      "baselineGrowth": 0.00992,
+      "economicStrength": 105,
+      "sportsFanPct": 0.3937,
+      "footballFanPct": 0.125,
+      "leagueFanPct": 0
+    },
+    {
+      "id": "columbus-oh",
+      "marketId": "central-ohio",
+      "climateType": "temperateContinental",
+      "population": 228494,
+      "baselineGrowth": 0.01585,
+      "economicStrength": 105,
+      "sportsFanPct": 0.3937,
+      "footballFanPct": 0.125,
+      "leagueFanPct": 0
+    },
+    {
+      "id": "dayton-oh",
+      "marketId": "sw-ohio",
+      "climateType": "temperateContinental",
+      "population": 170426,
+      "baselineGrowth": 0.01166,
+      "economicStrength": 105,
+      "sportsFanPct": 0.3937,
+      "footballFanPct": 0.15,
+      "leagueFanPct": 0
+    },
+    {
+      "id": "cincinnati-oh",
+      "marketId": "sw-ohio",
+      "climateType": "temperateContinental",
+      "population": 482191,
+      "baselineGrowth": 0.00931,
+      "economicStrength": 115,
+      "sportsFanPct": 0.3937,
+      "footballFanPct": 0.0667,
+      "leagueFanPct": 0
+    },
+    {
+      "id": "pittsburgh-pa",
+      "marketId": "western-pa",
+      "climateType": "temperateContinental",
+      "population": 841349,
+      "baselineGrowth": 0.00697,
+      "economicStrength": 115,
+      "sportsFanPct": 0.3937,
+      "footballFanPct": 0.1,
+      "leagueFanPct": 0
+    },
+    {
+      "id": "chicago-il",
+      "marketId": "chicagoland",
+      "climateType": "temperateContinental",
+      "population": 1365776,
+      "baselineGrowth": 0.01311,
+      "economicStrength": 120,
+      "sportsFanPct": 0.3937,
+      "footballFanPct": 0.0667,
+      "leagueFanPct": 0
+    },
+    {
+      "id": "new-york-ny",
+      "marketId": "new-york",
+      "climateType": "temperateContinental",
+      "population": 3185410,
+      "baselineGrowth": 0.00927,
+      "economicStrength": 130,
+      "sportsFanPct": 0.4025,
+      "footballFanPct": 0.0833,
+      "leagueFanPct": 0
+    },
+    {
+      "id": "philadelphia-pa",
+      "marketId": "delaware-valley",
+      "climateType": "temperateContinental",
+      "population": 1492616,
+      "baselineGrowth": 0.00859,
+      "economicStrength": 120,
+      "sportsFanPct": 0.3937,
+      "footballFanPct": 0.1,
+      "leagueFanPct": 0
+    }
+  ],
+  "franchiseFans": {
+    "metro": {
+      "casualFanPct": 0,
+      "dieHardFanPct": 0
+    },
+    "market": {
+      "casualFanPct": 0,
+      "dieHardFanPct": 0
+    },
+    "national": {
+      "casualFanPct": 0,
+      "dieHardFanPct": 0
+    }
+  }
+}
