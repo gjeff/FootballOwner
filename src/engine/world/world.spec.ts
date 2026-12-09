@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { playTo, sustainable } from '../testSupport'
 import { POPULATION } from '@/data/economy'
 import { getEra } from '@/data/eras'
 import { getWorldData, getWorldEvents, validateWorldData, validateWorldEvents } from '@/data/world'
-import type { EventSource, GameState } from '@/types/game'
+import type { EventSource } from '@/types/game'
 import { GEO_HISTORY_FIELDS, type WorldData } from '@/types/world'
 import { buildOptions } from '../league/difficulty'
 import { createNewGame } from '../league/newGame'
-import { advance } from '../phases/advance'
 import { createRng } from '../util/rng'
 import { initWorld } from './demographics'
 import { advanceEconomy, deriveCondition } from './economy'
@@ -30,16 +30,11 @@ const start = (seed = 42, events: EventSource = 'real') =>
       teamLocationName: 'Canton',
       leagueName: 'The League',
       teamCount: 6,
-      options: { ...buildOptions('normal'), events },
+      options: sustainable({ ...buildOptions('normal', getEra(1890)), events }), // world tests, not survival tests
     },
     seed,
   )
 
-/** Advance phase by phase until the given League Year has started. */
-const playTo = (s: GameState, year: number) => {
-  while (s.clock.leagueYear < year && !s.gameOver) s = advance(s, { kind: 'endOfPhase' }).state
-  return s
-}
 
 describe('world data', () => {
   it('bundled files are valid', () => {

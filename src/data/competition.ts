@@ -11,6 +11,7 @@ export interface CompetitionRules {
   championshipFormat: ChampionshipFormat // CHAMPIONSHIP_FORMAT
   playoffTeams: number // PLAYOFF_TEAMS, used only by a playoff tournament
   draftEnabled: boolean // DRAFT_FORMAT != None
+  officials: { perGame: number; fullTime: boolean } // officiating rules (League Finances expense)
 }
 
 export const INITIAL_COMPETITION: CompetitionRules = {
@@ -20,4 +21,11 @@ export const INITIAL_COMPETITION: CompetitionRules = {
   championshipFormat: 'none', // champion from the standings
   playoffTeams: 4,
   draftEnabled: false,
+  officials: { perGame: 1, fullTime: false },
 }
+
+/** The competition rules in force. STAND-IN: always the initial values until step 7. */
+export const competitionRules = (): CompetitionRules => INITIAL_COMPETITION
+
+/** Regular-season games per team this League Year. */
+export const regularSeasonGames = () => competitionRules().regularSeasonGames

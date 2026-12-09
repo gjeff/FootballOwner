@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2026-11-29-draft",
+  "notes": "News Generation Profiles (Events & News §17.2): how many off-field incidents happen and of what kind. frequencyPerYear applies at referencePopulation eligible entities and full media exposure; the engine scales it by league size, exposure, season phase and the modifiers. Adding stories never changes these rates. All values are placeholders.",
+  "profiles": [
+    { "id": "PLAYER_POSITIVE_MINOR", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 49], "frequencyPerYear": 8, "referencePopulation": 400, "usePhaseMultipliers": true },
+    { "id": "PLAYER_POSITIVE_MAJOR", "targetType": "Player", "effectDirection": "Positive", "severityRange": [50, 79], "frequencyPerYear": 1.5, "referencePopulation": 400, "usePhaseMultipliers": true },
+    { "id": "PLAYER_POSITIVE_EXTREME", "targetType": "Player", "effectDirection": "Positive", "severityRange": [80, 100], "frequencyPerYear": 0.15, "referencePopulation": 400, "usePhaseMultipliers": true },
+    { "id": "PLAYER_NEGATIVE_MINOR", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 49], "frequencyPerYear": 6, "referencePopulation": 400, "usePhaseMultipliers": true },
+    { "id": "PLAYER_NEGATIVE_MAJOR", "targetType": "Player", "effectDirection": "Negative", "severityRange": [50, 79], "frequencyPerYear": 1.2, "referencePopulation": 400, "usePhaseMultipliers": true },
+    { "id": "PLAYER_NEGATIVE_EXTREME", "targetType": "Player", "effectDirection": "Negative", "severityRange": [80, 100], "frequencyPerYear": 0.12, "referencePopulation": 400, "usePhaseMultipliers": true },
+    { "id": "PLAYER_NEUTRAL", "targetType": "Player", "effectDirection": "Neutral", "severityRange": [0, 49], "frequencyPerYear": 5, "referencePopulation": 400, "usePhaseMultipliers": true },
+    { "id": "COACH_POSITIVE_MINOR", "targetType": "Coach", "effectDirection": "Positive", "severityRange": [15, 49], "frequencyPerYear": 1, "referencePopulation": 60, "usePhaseMultipliers": true },
+    { "id": "COACH_POSITIVE_MAJOR", "targetType": "Coach", "effectDirection": "Positive", "severityRange": [50, 79], "frequencyPerYear": 0.2, "referencePopulation": 60, "usePhaseMultipliers": true },
+    { "id": "COACH_NEGATIVE_MINOR", "targetType": "Coach", "effectDirection": "Negative", "severityRange": [15, 49], "frequencyPerYear": 0.6, "referencePopulation": 60, "usePhaseMultipliers": true },
+    { "id": "COACH_NEGATIVE_MAJOR", "targetType": "Coach", "effectDirection": "Negative", "severityRange": [50, 100], "frequencyPerYear": 0.12, "referencePopulation": 60, "usePhaseMultipliers": true },
+    { "id": "FRANCHISE_POSITIVE_MINOR", "targetType": "Franchise", "effectDirection": "Positive", "severityRange": [15, 49], "frequencyPerYear": 1, "referencePopulation": 16, "usePhaseMultipliers": true },
+    { "id": "FRANCHISE_NEGATIVE_MINOR", "targetType": "Franchise", "effectDirection": "Negative", "severityRange": [15, 49], "frequencyPerYear": 0.8, "referencePopulation": 16, "usePhaseMultipliers": true }
+  ]
+}

@@ -14,8 +14,14 @@
 
 import type { YearPlan } from './calendar'
 import type { EconomyState, FranchiseDemographics, WorldEventsState, WorldState } from './world'
+import type { EventsState } from './events'
+import type { TechnologyState } from './technology'
+import type { Coach, Gm, Player, Position, RetiredPerson } from './people'
+import type { TalentState } from './talent'
+import type { FranchiseFinances } from './finance'
+import type { LeagueFinances } from './league'
 
-export const SAVE_VERSION = 2
+export const SAVE_VERSION = 5
 
 // ---------------------------------------------------------------------------------------
 // Calendar and phases
@@ -93,7 +99,12 @@ export interface GameOptions {
   events: EventSource
   /** Separate allowances for free agency (incl. important renewals/releases) and the draft. */
   personnelInvolvement: { freeAgency: PersonnelInvolvement; draft: PersonnelInvolvement }
-  // Removed: finances.initialCapital. No personal wealth; shortfalls go to automatic borrowing.
+  finances: {
+    /** Initial Franchise Capital: the player's franchise starting cash, in the start year's
+     *  dollars. Not personal wealth (removed): there is no later re-investment, and shortfalls
+     *  are covered by automatic borrowing. */
+    initialCapital: number
+  }
 }
 
 // ---------------------------------------------------------------------------------------
@@ -106,6 +117,16 @@ export interface League {
   foundedYear: number
   /** Generated automatically on expansion, contraction or structure change (never manual). */
   alignment: Alignment
+  /** STAND-IN for roster rules (first-draft Talent Pool): roster template and pool size. */
+  universe: UniverseConfig
+}
+
+export interface UniverseConfig {
+  /** Players per team, by position. */
+  roster: Partial<Record<Position, number>>
+  hasGms: boolean
+  /** Extra people beyond the team slots, as a fraction of those slots. */
+  buffer: { players: number; coaches: number; gms: number }
 }
 
 /**
@@ -123,22 +144,24 @@ export interface Franchise {
   /** Location name shown to the player; usually the city, but the player can change it. */
   name: string
   mascot: string
-  stadiumName: string
   foundedYear: number
-  /** Set when the franchise folds; folded franchises stay for history, out of the alignment. */
+  /** Set when the franchise folds and moves to GameState.foldedFranchises. */
   foldedYear: number | null
-  /** Named employees by person id; null = vacancy (a required vacancy stops advancement). */
-  staff: { gm: string | null; hc: string | null; oc: string | null; dc: string | null }
+  // Named employees (GM, HC, OC, DC) are found from the people: each holds teamId and, for
+  // coaches, role. One source of truth; a missing role is a vacancy.
   settings: TeamSettings
-  controls: FranchiseControls
   /** Casual and die-hard fan percentages by geographic level (Demographics §8). */
   fans: FranchiseDemographics
-  // Ported later: finances (step 5).
+  /** Completed seasons, oldest first: the permanent record (Draft 13 §6 retention). */
+  seasons: SeasonResult[]
+  // The franchise's money, stadium and financial controls live in GameState.finances.
 }
 
 // ---------------------------------------------------------------------------------------
-// Owner settings (Draft 13 §2, plus the franchise marketing control): fixed fields on purpose.
-// League Rules are the opposite: a generic, catalog-driven model (see RulesState).
+// Owner settings (Draft 13 §2): fixed fields on purpose. League Rules are the opposite: a
+// generic, catalog-driven model (see RulesState). The financial controls (ticket pricing,
+// player compensation, stadium & facilities, franchise marketing; league marketing and
+// Football Education) live with the money: FranchiseFinances.policies and LeagueFinances.
 // ---------------------------------------------------------------------------------------
 
 /**
@@ -162,22 +185,6 @@ export interface TeamSettings {
   scoutingBudget: number
 }
 
-/** Franchise financial controls. 0-100 with 50 = the league norm. */
-export interface FranchiseControls {
-  ticketPricing: number
-  /** Willingness to pay versus bargain seeking. Contract length is the GM's call. */
-  playerCompensation: number
-  stadiumFacilities: number
-  /** The franchise's own marketing, separate from the league's marketing budget. */
-  marketing: number
-}
-
-/** League financial controls: the commissioner's, set on League Finances. */
-export interface LeagueControls {
-  marketing: number
-  /** Inflation-adjusted investment, not a rule. Annual cost shown with its revenue share. */
-  footballEducation: number
-}
 
 // ---------------------------------------------------------------------------------------
 // Rules (Rules & Innovations §2-§6; values and limits live in the Master Rules Catalog)
@@ -190,7 +197,7 @@ export type RuleValue = number | string | boolean
 /**
  * Generic on purpose: rule definitions (ids, ranges, limits, prerequisites, reversal policy)
  * come from the Master Rules Catalog as data, so adding a rule is a catalog edit, not code.
- * Innovations are the same idea and live with Events (step 7).
+ * Innovations are the same idea and live with Events.
  */
 export interface RulesState {
   /** Enacted value of every rule in force, including inactive dependents (values are kept). */
@@ -297,6 +304,16 @@ export interface GameResult {
   // Team stats per game land with the Game Simulation Engine design.
 }
 
+export interface SeasonResult {
+  year: number
+  wins: number
+  losses: number
+  ties: number
+  champion: boolean
+  pointsFor: number
+  pointsAgainst: number
+}
+
 export interface Champion {
   leagueYear: number
   franchiseId: string
@@ -320,8 +337,10 @@ export interface GameState {
   yearPlan: YearPlan | null
   options: GameOptions
   league: League
-  leagueControls: LeagueControls
+  /** Active franchises only. */
   franchises: Franchise[]
+  /** Franchises that folded, kept for their history. */
+  foldedFranchises: Franchise[]
   userFranchiseId: string
 
   rules: RulesState
@@ -334,6 +353,24 @@ export interface GameState {
   world: WorldState
   /** Historical and fictional World Events, scheduled ahead of time. */
   worldEvents: WorldEventsState
+  /** Events, News & Innovations: what has happened, what is pending, and the news. */
+  events: EventsState
+  /** Technology & Infrastructure: travel costs and media accessibility. */
+  technology: TechnologyState
+
+  // People (first-draft Talent Pool model, to be replaced by the Player Attributes and
+  // Coaching & GM designs).
+  players: Player[]
+  coaches: Coach[]
+  gms: Gm[]
+  retired: RetiredPerson[]
+  /** Talent Pool & Development: athletic baseline, participation and the derived measures. */
+  talent: TalentState
+
+  /** Each franchise's money, stadium, financial controls and media deals, by franchise id. */
+  finances: Record<string, FranchiseFinances>
+  /** The league's own books, media deals, marketing, Football Education and labor relations. */
+  leagueFinances: LeagueFinances | null
 
   results: GameResult[]
   champions: Champion[]
@@ -342,10 +379,7 @@ export interface GameState {
   gameOver: { leagueYear: number; reason: 'bankruptcy' } | null
 
   // Ported in later steps, each with its own types file:
-  //  step 5  finances: Record<string, FranchiseFinances>, leagueFinances: LeagueFinances,
-  //          popularity (it runs inside the world's March 1 step, between growth and the record)
-  //  step 6  gameplay: GameplayState (strategy proficiency, baseline inputs), tradition
-  //  step 7  events: EventsState, technology: TechnologyState, labor, talent: TalentState
-  //  step 8  players, coaches, gms, retired, evaluations (per-evaluator perceived ratings
-  //          with certainty and last evaluation date), scouting capacity
+  //  step 7  gameplay: GameplayState, tradition (with rules state)
+  //  later   evaluations (per-evaluator perceived ratings with certainty and last
+  //          evaluation date), scouting capacity
 }

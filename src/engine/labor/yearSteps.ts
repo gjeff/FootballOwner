@@ -1,0 +1,92 @@
+import { BARGAINING_POWER_AT_START, EXPECTED_SHARE_AT_START } from '@/data/labor'
+import type { GameState } from '@/types/game'
+import type { LaborSnapshot, LaborState, LeagueFinances } from '@/types/league'
+import { interpolate } from '../util/interpolate'
+import { createRng } from '../util/rng'
+import { averageHappiness, updateHappiness } from './happiness'
+import { computeSalaryReference } from './market'
+import { evolveExpectedShare, stepRelations, targetRelations } from './relations'
+
+// Player & Labor Relations background steps (§25). Annual for now: Game Week updates and
+// strikes arrive with Gameplay. Player organization is a league event (PLAYERS_ASSOCIATION_FORMED).
+
+/**
+ * A new league's labor position, from its start year. Relations and happiness are seeded later.
+ * `collectiveAction`: players are already organized, i.e. the event happened before the start.
+ * Bargaining Power at the start year already includes that history; in play, the event adds its own.
+ */
+export function foundLabor(year: number, collectiveAction: boolean): LaborState {
+  return {
+    relations: 50,
+    bargainingPower: Math.round(interpolate(BARGAINING_POWER_AT_START, year)),
+    expectedShare: Math.round(interpolate(EXPECTED_SHARE_AT_START, year) * 1000) / 1000,
+    collectiveAction,
+    evolvedYear: year,
+    updatedYear: year - 1,
+    salaryReference: null,
+  }
+}
+
+const withLabor = (s: GameState, lf: LeagueFinances, labor: LaborState): GameState => ({ ...s, leagueFinances: { ...lf, labor } })
+
+/**
+ * Start of League Year, after the franchises' books are open: evolve expectations from last
+ * year's results (once per year), then set the year's salary reference. In a brand-new league,
+ * every player starts at his target happiness and Labor Relations at its target, so nobody
+ * begins in trouble. Safe to run twice.
+ */
+export function startLaborYear(s: GameState): GameState {
+  const lf = s.leagueFinances
+  if (!lf || lf.labor.salaryReference?.year === s.clock.leagueYear) return s
+  const founding = lf.labor.salaryReference === null
+
+  let labor = lf.labor
+  if (labor.evolvedYear < s.clock.leagueYear) labor = { ...labor, expectedShare: evolveExpectedShare(s, labor), evolvedYear: s.clock.leagueYear }
+  // (Later: background Bargaining Power changes, labor events, rule opportunities.)
+
+  let next = withLabor(s, lf, labor)
+  labor = { ...labor, salaryReference: computeSalaryReference(next, labor.expectedShare) }
+  next = withLabor(next, lf, labor)
+  if (!founding) return next
+
+  const rng = createRng(next.rngState)
+  next = { ...next, players: updateHappiness(next, rng, { seed: true }), rngState: rng.state() }
+  return withLabor(next, lf, { ...labor, relations: targetRelations(next).target })
+}
+
+/**
+ * Refresh the salary reference after the player's Start of League Year decisions, before the
+ * acquisition phases use it. Recalculates only; expectations are never evolved again (§25.1).
+ */
+export function refreshSalaryReference(s: GameState): GameState {
+  const lf = s.leagueFinances
+  if (!lf || lf.labor.salaryReference?.year !== s.clock.leagueYear) return s
+  return withLabor(s, lf, { ...lf.labor, salaryReference: computeSalaryReference(s, lf.labor.expectedShare) })
+}
+
+export function laborSnapshot(s: GameState, labor: LaborState): LaborSnapshot {
+  return {
+    relations: labor.relations,
+    averageHappiness: Math.round(averageHappiness(s.players) * 10) / 10,
+    bargainingPower: labor.bargainingPower,
+    expectedShare: labor.expectedShare,
+    referenceSalary: labor.salaryReference?.averageSalary ?? 0,
+  }
+}
+
+/**
+ * End of the year, after the books close (so this year's pay and results are known): players
+ * react to the season they were paid for, Labor Relations moves toward its target, and the
+ * year's record gets the final labor values. Stands in for Game Week updates. Once per year.
+ */
+export function closeLaborYear(s: GameState): GameState {
+  const lf = s.leagueFinances
+  if (!lf || !lf.closed || lf.year !== s.clock.leagueYear || lf.labor.updatedYear >= s.clock.leagueYear) return s
+
+  const rng = createRng(s.rngState)
+  let next: GameState = { ...s, players: updateHappiness(s, rng), rngState: rng.state() }
+  const labor = { ...lf.labor, relations: stepRelations(lf.labor.relations, targetRelations(next).target), updatedYear: s.clock.leagueYear }
+  const history = lf.history.map((r) => (r.year === s.clock.leagueYear ? { ...r, labor: laborSnapshot(next, labor) } : r))
+  next = { ...next, leagueFinances: { ...lf, labor, history } }
+  return next
+}

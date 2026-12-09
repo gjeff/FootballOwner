@@ -17,10 +17,15 @@ export const formatNumber = (value: number) => Math.round(value).toLocaleString(
 
 const trim = (s: string) => s.replace(/\.0$/, '')
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+// AP-style month abbreviations: "Oct. 4, 1890".
+const MONTHS = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.']
 
-/** "Mar 1, 1890" from an ISO game date. Pure string work: no time zones involved. */
+/**
+ * "Oct. 4, 1890" from an ISO game date. A bare year ("1920") is shown as is, for records that
+ * only know the year. Pure string work: no time zones involved.
+ */
 export function formatDate(iso: string, opts: { year?: boolean } = {}): string {
+  if (iso.length === 4) return iso
   const text = `${MONTHS[+iso.slice(5, 7) - 1]} ${+iso.slice(8, 10)}`
   return opts.year === false ? text : `${text}, ${+iso.slice(0, 4)}`
 }

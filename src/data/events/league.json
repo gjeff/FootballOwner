@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2026-11-29-draft",
+  "notes": "League events and simulation-generated news (Events & News §25, §28). Explicit definitions are fired by other subsystems with a context, which templates read as |ctx.name|. All values are placeholders.",
+  "definitions": [
+    {
+      "id": "MODERN_LABOR_LAW",
+      "eventType": "Cultural",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1935,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": ["StartOfLeagueYear"],
+      "headlines": ["New Law Protects the Right to Organize"],
+      "descriptions": ["A sweeping new labor law guarantees workers the right to form unions and bargain collectively. Players around the league are paying attention."],
+      "historicalComment": "The National Labor Relations Act (the Wagner Act) of 1935 guaranteed private-sector workers the right to organize. Professional football players formed the NFL Players Association in 1956.",
+      "importance": "Minor",
+      "newsData": { "category": "league" },
+      "historyData": { "retainCompletion": true }
+    },
+    {
+      "id": "PLAYERS_ASSOCIATION_FORMED",
+      "eventType": "League",
+      "triggerType": "Conditional",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1956,
+      "maxOccurrences": 1,
+      "phaseAllowed": ["StartOfLeagueYear"],
+      "requirementsList": [
+        { "checkFunction": "hasCompletedEvent", "parameterList": ["MODERN_LABOR_LAW"] },
+        { "checkFunction": "checkProperty", "parameterList": ["$labor.collectiveAction", "==", false] },
+        { "checkFunction": "isGreaterThan", "parameterList": ["$league.teamCount", 5] }
+      ],
+      "frequencyPerYear": 0.04,
+      "frequencyModifiers": [
+        { "requirementsList": [{ "checkFunction": "isLessThan", "parameterList": ["$labor.relations", 45] }], "multiplier": 3 },
+        { "requirementsList": [{ "checkFunction": "isLessThan", "parameterList": ["$labor.relations", 30] }], "multiplier": 2 },
+        { "requirementsList": [{ "checkFunction": "isGreaterThan", "parameterList": ["$labor.bargainingPower", 25] }], "multiplier": 1.5 }
+      ],
+      "headlines": ["Players Form a Players Association"],
+      "descriptions": ["Players from every team in the league have organized a players association to speak for them collectively on pay and working conditions."],
+      "consequenceDescription": "Players can now take collective action, and their bargaining power has increased.",
+      "historicalComment": "The NFL Players Association was founded in 1956 and was recognized as the players' union in 1968.",
+      "importance": "Dialog",
+      "affectedFactors": ["LaborRelations", "PlayerBargainingPower"],
+      "actionList": [
+        { "actionFunction": "setProperty", "parameterList": ["$labor.collectiveAction", true] },
+        { "actionFunction": "addPropertyValue", "parameterList": ["$labor.bargainingPower", 10, 0, 100] }
+      ],
+      "newsData": { "category": "league" },
+      "historyData": { "retainCompletion": true }
+    },
+    {
+      "id": "LEAGUE_CHAMPION",
+      "eventType": "Gameplay",
+      "triggerType": "Explicit",
+      "headlines": ["|ctx.teamName| Win the Championship", "|ctx.teamName| Crowned League Champions"],
+      "descriptions": ["The |ctx.teamName| finished the |ctx.year| season with a record of |ctx.record| and are the champions of the |game.league.name|."],
+      "importance": "Major",
+      "newsData": { "category": "franchise" }
+    },
+    {
+      "id": "FRANCHISE_FAILED",
+      "eventType": "League",
+      "triggerType": "Explicit",
+      "headlines": ["|ctx.teamName| Unable to Pay Their Debts"],
+      "descriptions": ["The owners of the |ctx.teamName| could not meet their obligations at the end of the season. The league must decide what happens to the franchise."],
+      "importance": "Major",
+      "newsData": { "category": "league" }
+    },
+    {
+      "id": "LEAGUE_MEDIA_AGREEMENT",
+      "eventType": "Opportunity",
+      "triggerType": "Explicit",
+      "headlines": ["League Signs |ctx.categoryLabel| Deal with |ctx.organization|"],
+      "descriptions": ["The |game.league.name| has agreed to a |ctx.duration|-year |ctx.categoryLabelLower| agreement with |ctx.organization|."],
+      "importance": "Minor",
+      "newsData": { "category": "league" }
+    }
+  ]
+}

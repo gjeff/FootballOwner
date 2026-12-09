@@ -16,7 +16,7 @@ export const useNewGameStore = defineStore('newGame', () => {
   const leagueName = ref(getEra(DEFAULT_YEAR).leagueName)
   const teamCount = ref(getEra(DEFAULT_YEAR).teams.default)
   const difficulty = ref<Difficulty>('normal')
-  const options = ref<GameOptions>(buildOptions('normal'))
+  const options = ref<GameOptions>(buildOptions('normal', getEra(DEFAULT_YEAR)))
 
   const era = computed(() => getEra(startYear.value))
 
@@ -25,6 +25,13 @@ export const useNewGameStore = defineStore('newGame', () => {
     leagueName.value = era.value.leagueName
     teamCount.value = era.value.teams.default
     cityId.value = null // the city pool depends on the era
+    rebuildOptions()
+  }
+
+  /** As the first draft: a new era re-derives the options (capital is in that era's dollars). */
+  function rebuildOptions() {
+    const preset = difficulty.value === 'custom' ? 'normal' : difficulty.value
+    options.value = buildOptions(preset, era.value, options.value.personnelInvolvement)
   }
 
   function setCity(id: string) {
@@ -34,19 +41,24 @@ export const useNewGameStore = defineStore('newGame', () => {
 
   function setDifficulty(d: Exclude<Difficulty, 'custom'>) {
     difficulty.value = d
-    options.value = buildOptions(d, options.value.personnelInvolvement)
+    options.value = buildOptions(d, era.value, options.value.personnelInvolvement)
   }
 
   function setTeamCount(n: number) {
     teamCount.value = Math.min(Math.max(Math.round(n), era.value.teams.min), maxTeams(era.value))
   }
 
-  type SimpleOptionKey = Exclude<keyof GameOptions, 'difficulty' | 'personnelInvolvement'>
+  type SimpleOptionKey = Exclude<keyof GameOptions, 'difficulty' | 'personnelInvolvement' | 'finances'>
 
   /** Changing a difficulty-driven option makes the game Custom. */
   function setOption<K extends SimpleOptionKey>(key: K, value: GameOptions[K]) {
     difficulty.value = 'custom'
     options.value = { ...options.value, [key]: value, difficulty: 'custom' }
+  }
+
+  function setFinance<K extends keyof GameOptions['finances']>(key: K, value: GameOptions['finances'][K]) {
+    difficulty.value = 'custom'
+    options.value = { ...options.value, difficulty: 'custom', finances: { ...options.value.finances, [key]: value } }
   }
 
   /** Not a difficulty setting, so the preset is kept. */
@@ -62,7 +74,7 @@ export const useNewGameStore = defineStore('newGame', () => {
     leagueName.value = getEra(DEFAULT_YEAR).leagueName
     teamCount.value = getEra(DEFAULT_YEAR).teams.default
     difficulty.value = 'normal'
-    options.value = buildOptions('normal', DEFAULT_INVOLVEMENT)
+    options.value = buildOptions('normal', getEra(DEFAULT_YEAR), DEFAULT_INVOLVEMENT)
   }
 
   function toConfig(): NewGameConfig | null {
@@ -80,6 +92,6 @@ export const useNewGameStore = defineStore('newGame', () => {
 
   return {
     startYear, cityId, teamLocationName, leagueName, teamCount, mascotName, difficulty, options, era,
-    setYear, setCity, setDifficulty, setTeamCount, setOption, setInvolvement, reset, toConfig,
+    setYear, setCity, setDifficulty, setTeamCount, setOption, setFinance, setInvolvement, reset, toConfig,
   }
 })

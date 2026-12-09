@@ -1,0 +1,410 @@
+import {
+  CASUAL_FANS,
+  DIEHARD_FANS,
+  FAME,
+  FOLD_LEAGUE_LOSS,
+  FOOTBALL_SHARE,
+  FRANCHISE_FANS,
+  LEAGUE_INTEREST,
+  LOCAL_BIAS_PERSISTENCE,
+  MAX_EXPOSURE,
+  MEDIA_EXPOSURE,
+  NOVELTY,
+  PERFORMANCE,
+  SATURATION_STEEPNESS,
+  SPORTS_INTEREST,
+  TRADITION,
+  type FanLevel,
+} from '@/data/popularity'
+import type { GameState, SeasonResult, Franchise } from '@/types/game'
+import type { FranchiseFinances } from '@/types/finance'
+import type { LeagueFinances } from '@/types/league'
+import { GEO_HISTORY_FIELDS, type DemographicsRecord, type FanDemographics, type GeoGroup, type WorldState } from '@/types/world'
+import { marketingStrength } from '../finance/estimators'
+import { activeAgreements } from '../finance/media'
+import { activeLeagueAgreements } from '../finance/league/media'
+import type { Rng } from '../util/rng'
+import { footballShareOf, mapGroups, orderPcts } from './demographics'
+import { affiliatedPct, exclusivePopulations, groupEntries, groupsByLevel, levelFor, reconcileFans, type GroupEntry } from './fans'
+import { interestFor } from './events'
+import { reachIn } from '../events/innovations'
+import { mediumAccessibility, TIER_REACH } from '../technology/media'
+
+type TechView = Pick<GameState, 'technology'>
+
+// Popularity: Sport, League & Franchise (see "Detail - Popularity").
+// Popularity is the demographic percentages and nothing else: General Sports Interest,
+// football's share of it, league fans among football fans, and each franchise's casual and
+// die-hard fans. People only move between neighbouring categories, and franchises compete
+// for one shared pool of unaffiliated league fans.
+//
+// FIRST PASS: everything runs once a year at the Start of League Year, looking back on the
+// season just played. Game Enjoyment and Tradition Disruption come from that season's actual
+// results (interim game simulation); Game Week processing comes with the season workflow. Reach by level (reachIn) is still the Popularity §14.3 placeholder;
+// media exposure already counts each medium's accessibility (Technology & Infrastructure §5.8).
+
+const LEVELS: FanLevel[] = ['metro', 'market', 'national']
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+
+/** About 1 well below the tendency, 0.5 at it, near 0 well above. Never a hard limit. */
+export const soft = (ratio: number, tendency: number) => 1 / (1 + Math.exp(SATURATION_STEEPNESS * (ratio / tendency - 1)))
+
+
+/**
+ * Exposure from a franchise's media agreements, by the levels they reach (§18.2). Each
+ * agreement counts in proportion to how many people can use its medium (T&I §5.8).
+ */
+export function franchiseExposure(s: TechView, fin: FranchiseFinances | undefined, year: number): Record<FanLevel, number> {
+  const out: Record<FanLevel, number> = { metro: 0, market: 0, national: 0 }
+  if (!fin) return out
+  for (const a of activeAgreements(fin, year)) {
+    const exposure = MEDIA_EXPOSURE[a.popularity] * mediumAccessibility(s, a.category, year)
+    for (const level of TIER_REACH[a.reach]) out[level] += exposure
+  }
+  for (const level of LEVELS) out[level] = Math.min(MAX_EXPOSURE, out[level])
+  return out
+}
+
+export const leagueExposure = (s: TechView, lf: LeagueFinances | null, year: number) =>
+  lf
+    ? Math.min(
+        MAX_EXPOSURE,
+        activeLeagueAgreements(lf, year).reduce((t, a) => t + MEDIA_EXPOSURE[a.popularity] * mediumAccessibility(s, a.category, year), 0),
+      )
+    : 0
+
+// ---- Franchise performance (§15) ----
+
+export const winPct = (r: SeasonResult) => {
+  const games = r.wins + r.losses + r.ties
+  return games > 0 ? (r.wins + 0.5 * r.ties) / games : 0.5
+}
+
+export interface Performance {
+  /** Last season, absolute and against expectations. -1..1. */
+  season: number
+  /** Success over the recent window, weighted by how much history there is. -1..1. */
+  sustained: number
+  champion: boolean
+}
+
+export function performanceOf(seasons: SeasonResult[]): Performance {
+  const last = seasons.at(-1)
+  if (!last) return { season: 0, sustained: 0, champion: false }
+  const wp = winPct(last)
+  const before = seasons.slice(-1 - PERFORMANCE.window, -1)
+  const expectation = before.length ? before.reduce((t, r) => t + winPct(r), 0) / before.length : PERFORMANCE.defaultExpectation
+  const season = clamp(PERFORMANCE.absolute * (wp - 0.5) * 2 + PERFORMANCE.relative * (wp - expectation) * 2, -1, 1)
+  const recent = seasons.slice(-PERFORMANCE.window)
+  const avg = recent.reduce((t, r) => t + winPct(r), 0) / recent.length
+  const sustained = clamp((avg - 0.5) * 2 * (recent.length / PERFORMANCE.window), -1, 1)
+  return { season, sustained, champion: last.champion }
+}
+
+/** 1 + the new-franchise attention boost, from how many seasons it has played before the last one. */
+export const novelty = (team: Pick<Franchise, 'seasons'>) => 1 + NOVELTY.boost * 0.5 ** (Math.max(0, (team.seasons?.length ?? 0) - 1) / NOVELTY.halfLife)
+
+/** The franchise's three best-known players against the neutral level (§16.4). Roughly -0.2..1.6. */
+export function fameScore(s: Pick<GameState, 'players'>, teamId: string): number {
+  const top = s.players
+    .filter((p) => p.teamId === teamId)
+    .map((p) => p.fame ?? 0)
+    .sort((a, b) => b - a)
+    .slice(0, 3)
+  const avg = top.length ? top.reduce((a, b) => a + b, 0) / top.length : 0
+  return (avg - FAME.neutral) / 50
+}
+
+/** Share of a level's unaffiliated league fans a franchise would attract this year (§13.2, §14.1). */
+function attraction(s: GameState, team: Franchise, reach: Record<FanLevel, number>, exposure: Record<FanLevel, number>, perf: Performance, fame: number): Record<FanLevel, number> {
+  const fin = s.finances[team.id]
+  const mkt = marketingStrength(fin?.policies.marketing ?? 50)
+  const stadium = fin ? (fin.stadium.quality - 50) / 50 : 0
+  const pricing = fin ? Math.max(0, fin.policies.ticketPricing - 60) / 40 : 0
+  const W = FRANCHISE_FANS
+  const [lo, hi] = W.modifierLimits
+  const out = {} as Record<FanLevel, number>
+  for (const level of LEVELS) {
+    const modifier = clamp(
+      1 +
+        W.media[level] * exposure[level] +
+        W.performance[level] * perf.season +
+        W.sustained[level] * perf.sustained +
+        (perf.champion ? W.championship[level] : 0) +
+        W.stadium[level] * stadium +
+        W.fame[level] * fame -
+        W.pricing[level] * pricing,
+      lo,
+      hi,
+    )
+    out[level] = W.acquisition[level] * reach[level] * mkt ** W.marketing[level] * modifier * novelty(team)
+  }
+  return out
+}
+
+// ---- The annual step ----
+
+interface TeamWork {
+  team: Franchise
+  fans: Record<FanLevel, FanDemographics>
+  attraction: Record<FanLevel, number>
+  exposure: Record<FanLevel, number>
+  perf: Performance
+}
+
+const withFans = (t: TeamWork): Franchise => ({ ...t.team, fans: { metro: { ...t.fans.metro }, market: { ...t.fans.market }, national: { ...t.fans.national } } })
+
+/**
+ * Share of a group the league reaches through its franchises: several combine with diminishing
+ * returns (§10.4). Buzz multiplies the league's acquisition there while nearby franchises are new.
+ */
+function presenceIn(w: WorldState, teams: Franchise[], entry: GroupEntry, reach: Record<FanLevel, number>): { presence: number; buzz: number } {
+  let missing = 1
+  let buzz = 1
+  for (const t of teams) {
+    const level = levelFor(w, t, entry)
+    if (!level) continue
+    const weight = LEAGUE_INTEREST.presence[level] * reach[level]
+    missing *= 1 - weight
+    buzz += weight * (novelty(t) - 1)
+  }
+  return { presence: 1 - missing, buzz }
+}
+
+/**
+ * Start of League Year, after population growth: one year of popularity change, judged on
+ * the season just completed (`state.clock.leagueYear - 1`) and the decisions that were in force for it.
+ * Order follows §20.4: interest, franchise attrition, league attrition, league acquisition,
+ * franchise acquisition (reconciled collectively), commitment, then validation.
+ */
+export function advancePopularity(state: GameState, world: WorldState, rng: Rng): { world: WorldState; teams: Franchise[] } {
+  const year = world.year
+  const last = year - 1
+  const reach = reachIn(state, year)
+  const lf = state.leagueFinances
+  const leagueMkt = marketingStrength(lf?.marketing ?? 50)
+  const leagueMedia = leagueExposure(state, lf, last)
+  const { temporary, persistent } = interestFor(state.worldEvents.schedule, year)
+  // Game Enjoyment (§7) and Tradition Disruption (§7.11) from the season just played. They stay
+  // separate: enjoyment moves everyone, disruption only fans used to the old football (§7.14).
+  // STAND-IN until gameplay (step 7): neutral enjoyment, no disruption.
+  const enjoyment = 0
+  const disruption = 0
+
+  // 1. General Sports Interest and Sport Popularity, area by area, each pulled toward its own gap.
+  const nationNoise = new Map<string, { sports: number; football: number }>()
+  const noiseFor = (nationId: string) => {
+    let n = nationNoise.get(nationId)
+    if (!n) nationNoise.set(nationId, (n = { sports: rng.normal(0, SPORTS_INTEREST.nationalNoise), football: rng.normal(0, FOOTBALL_SHARE.nationalNoise) }))
+    return n
+  }
+  const S = SPORTS_INTEREST
+  const F = FOOTBALL_SHARE
+  const w = mapGroups(world, (g, nationId): GeoGroup => {
+    const n = noiseFor(nationId)
+    const sportsTarget = Math.min(S.ceiling, (S.equilibrium + persistent.sports) * g.sportsBias ** LOCAL_BIAS_PERSISTENCE)
+    const sports = clamp(g.sportsFanPct + S.reversion * (sportsTarget - g.sportsFanPct) + n.sports + rng.normal(0, S.localNoise) + temporary.sports, 0, S.ceiling)
+    const share = footballShareOf(g)
+    const shareTarget = Math.min(F.ceiling, (F.potential + persistent.footballShare) * g.footballBias ** LOCAL_BIAS_PERSISTENCE)
+    const leagueRatio = g.footballFanPct > 0 ? g.leagueFanPct / g.footballFanPct : 0
+    const nextShare = clamp(
+      share +
+        F.reversion * (shareTarget - share) +
+        F.leagueLift * leagueRatio +
+        F.enjoyment * enjoyment -
+        TRADITION.sport * disruption * leagueRatio +
+        F.marketing * leagueMkt * reach.national +
+        n.football +
+        rng.normal(0, F.localNoise) +
+        temporary.footballShare,
+      0,
+      F.ceiling,
+    )
+    return orderPcts({ ...g, sportsFanPct: sports, footballFanPct: nextShare * sports })
+  })
+
+  // 2. Franchise attrition: casual fans drift back to the unaffiliated pool, die-hards cool to casual.
+  const work: TeamWork[] = state.franchises.map((team) => {
+    const perf = performanceOf(team.seasons ?? [])
+    const exposure = franchiseExposure(state, state.finances[team.id], last)
+    const fans = { metro: { ...team.fans.metro }, market: { ...team.fans.market }, national: { ...team.fans.national } }
+    for (const level of LEVELS) {
+      const f = fans[level]
+      const casualRate = clamp(
+        ((CASUAL_FANS.attrition * (1 - CASUAL_FANS.performanceSensitivity * perf.season)) / (1 + CASUAL_FANS.exposureRetention * exposure[level])) *
+          (1 + TRADITION.casualAttrition * disruption),
+        ...CASUAL_FANS.attritionLimits,
+      )
+      const cooling =
+        f.dieHardFanPct * DIEHARD_FANS.attrition * (1 + DIEHARD_FANS.failureSensitivity * Math.max(0, -perf.sustained)) * (1 + TRADITION.dieHardAttrition * disruption)
+      f.casualFanPct = f.casualFanPct * (1 - casualRate) + cooling
+      f.dieHardFanPct -= cooling
+    }
+    return { team, fans, exposure, perf, attraction: attraction(state, team, reach, exposure, perf, fameScore(state, team.id)) }
+  })
+  const current = () => work.map(withFans)
+
+  // 3-4. League fans: the unaffiliated drift away without reasons to stay; football fans outside
+  //      the league are drawn in where the league is present and promoted (§10, §22.3).
+  const teamsNow = current()
+  for (const entry of groupEntries(w)) {
+    const g = entry.group
+    const { presence, buzz } = presenceIn(w, teamsNow, entry, reach)
+    const awareness = presence + reach.national * (LEAGUE_INTEREST.marketing * leagueMkt + LEAGUE_INTEREST.media * leagueMedia)
+    const unaffiliated = Math.max(0, g.leagueFanPct - affiliatedPct(w, teamsNow, entry))
+    const attrition = (LEAGUE_INTEREST.attrition * (1 - LEAGUE_INTEREST.enjoyment * enjoyment) * (1 + TRADITION.leagueAttrition * disruption)) / (1 + 2 * awareness)
+    let league = g.leagueFanPct - unaffiliated * attrition
+    const ratio = g.footballFanPct > 0 ? league / g.footballFanPct : 1
+    const rate =
+      LEAGUE_INTEREST.acquisition * Math.min(1.5, awareness) * buzz * (1 + LEAGUE_INTEREST.enjoyment * enjoyment) * (1 - TRADITION.newFans * disruption) * soft(ratio, LEAGUE_INTEREST.saturation)
+    league += Math.max(0, g.footballFanPct - league) * rate
+    g.leagueFanPct = clamp(league, 0, g.footballFanPct)
+  }
+
+  // 5. Franchise acquisition from the unaffiliated pool, group by group. Every franchise's claim
+  //    is made together and scaled back to what is there, so order never matters (§20.4).
+  const gains = work.map(() => ({ metro: 0, market: 0, national: 0 }))
+  for (const entry of groupEntries(w)) {
+    const unaffiliated = Math.max(0, entry.group.leagueFanPct - affiliatedPct(w, teamsNow, entry))
+    if (unaffiliated <= 0) continue
+    const claims = work.map((t) => {
+      const level = levelFor(w, t.team, entry)
+      return level ? { level, rate: t.attraction[level] } : null
+    })
+    const total = claims.reduce((sum, c) => sum + (c?.rate ?? 0), 0)
+    if (total <= 0) continue
+    const scale = Math.min(1, FRANCHISE_FANS.claimCap / total)
+    claims.forEach((c, i) => {
+      if (c) gains[i]![c.level] += c.rate * scale * unaffiliated * entry.group.population
+    })
+  }
+  work.forEach((t, i) => {
+    const pops = exclusivePopulations(w, t.team.cityId)
+    for (const level of LEVELS) if (pops[level] > 0) t.fans[level].casualFanPct += gains[i]![level] / pops[level]
+  })
+
+  // 6. Commitment: some casual fans become die-hards, faster with sustained success, and only
+  //    up to a share of the fan base (§13.5, §21.4). Moves fans; never creates them (§20.5).
+  for (const t of work) {
+    const boost = 1 + DIEHARD_FANS.successBoost * Math.max(0, t.perf.sustained)
+    for (const level of LEVELS) {
+      const f = t.fans[level]
+      const all = f.casualFanPct + f.dieHardFanPct
+      if (all <= 0) continue
+      const moved = f.casualFanPct * DIEHARD_FANS.conversion * boost * soft(f.dieHardFanPct / all, DIEHARD_FANS.saturation)
+      f.casualFanPct -= moved
+      f.dieHardFanPct += moved
+    }
+  }
+
+  // 7. Validate the hierarchy.
+  return validateFans(w, current())
+}
+
+/**
+ * Keep every group's franchise fans within its league fans (§20.3). A franchise's percentage is
+ * one figure for a whole level, so it can claim slightly more than a smaller group has: people
+ * affiliated with a franchise are league fans, so the group's league fans rise to match, up to
+ * its football fans. Only past that are the franchises scaled back.
+ */
+export function validateFans<T extends Pick<Franchise, 'cityId' | 'fans'>>(world: WorldState, teams: T[]): { world: WorldState; teams: T[] } {
+  const w = mapGroups(world, (g) => ({ ...g }))
+  for (const entry of groupEntries(w)) {
+    const g = entry.group
+    const claimed = affiliatedPct(w, teams, entry)
+    if (claimed > g.leagueFanPct) g.leagueFanPct = Math.min(g.footballFanPct, claimed)
+  }
+  return { world: w, teams: reconcileFans(w, teams) }
+}
+
+/**
+ * A franchise folds: its fans return to the unaffiliated league pool, except a share of each
+ * kind who lose interest in the league altogether. Call before the team is removed.
+ */
+export function releaseFans(world: WorldState, teams: Franchise[], teamId: string): WorldState {
+  const team = teams.find((t) => t.id === teamId)
+  if (!team) return world
+  const w = mapGroups(world, (g) => ({ ...g }))
+  for (const entry of groupEntries(w)) {
+    const level = levelFor(w, team, entry)
+    if (!level) continue
+    const g = entry.group
+    const f = team.fans[level]
+    g.leagueFanPct = Math.max(0, g.leagueFanPct - f.casualFanPct * FOLD_LEAGUE_LOSS.casual - f.dieHardFanPct * FOLD_LEAGUE_LOSS.dieHard)
+  }
+  return w
+}
+
+// ---- Measurements for the screens (§3.3) ----
+
+export interface AudienceCounts {
+  population: number
+  sports: number
+  football: number
+  league: number
+}
+
+/** Inclusive counts for a set of groups. */
+export function audienceOf(entries: GroupEntry[]): AudienceCounts {
+  const out = { population: 0, sports: 0, football: 0, league: 0 }
+  for (const { group: g } of entries) {
+    out.population += g.population
+    out.sports += g.population * g.sportsFanPct
+    out.football += g.population * g.footballFanPct
+    out.league += g.population * g.leagueFanPct
+  }
+  return out
+}
+
+/** League Popularity: league fans as a share of football fans, nationally. */
+export function leaguePopularity(w: WorldState): number {
+  const a = audienceOf(groupEntries(w))
+  return a.football > 0 ? a.league / a.football : 0
+}
+
+/** Football fans as a share of the whole population, nationally. */
+export function sportPopularity(w: WorldState): number {
+  const a = audienceOf(groupEntries(w))
+  return a.population > 0 ? a.football / a.population : 0
+}
+
+/** The whole of one nation. */
+export const nationAudience = (w: WorldState, nationId: string) => audienceOf(groupEntries(w).filter((e) => e.nationId === nationId))
+
+export interface FranchiseAudience extends AudienceCounts {
+  /** League fans not affiliated with any franchise: who the franchises compete for. */
+  unaffiliated: number
+  casual: number
+  dieHard: number
+}
+
+/** A franchise's metro, the rest of its market, and the rest of its nation, with its own fans in each. */
+export function franchiseAudience(w: WorldState, teams: Franchise[], team: Franchise): Record<FanLevel, FranchiseAudience> {
+  const levels = groupsByLevel(w, team.cityId)
+  const out = {} as Record<FanLevel, FranchiseAudience>
+  for (const level of LEVELS) {
+    const base = audienceOf(levels[level])
+    const unaffiliated = levels[level].reduce((t, e) => t + e.group.population * Math.max(0, e.group.leagueFanPct - affiliatedPct(w, teams, e)), 0)
+    out[level] = {
+      ...base,
+      unaffiliated,
+      casual: base.population * team.fans[level].casualFanPct,
+      dieHard: base.population * team.fans[level].dieHardFanPct,
+    }
+  }
+  return out
+}
+
+/** Inclusive counts for a past year, from the compact history rows. Every group, so the nation. */
+export function audienceFromRecord(rec: DemographicsRecord): AudienceCounts {
+  const at = (row: readonly number[], f: (typeof GEO_HISTORY_FIELDS)[number]) => row[GEO_HISTORY_FIELDS.indexOf(f)] ?? 0
+  const out = { population: 0, sports: 0, football: 0, league: 0 }
+  for (const row of Object.values(rec.groups)) {
+    const pop = at(row, 'population')
+    out.population += pop
+    out.sports += pop * at(row, 'sportsFanPct')
+    out.football += pop * at(row, 'footballFanPct')
+    out.league += pop * at(row, 'leagueFanPct')
+  }
+  return out
+}

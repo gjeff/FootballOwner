@@ -54,6 +54,7 @@ async function onCreate() {
         <li><span>Teams</span><span>{{ draft.teamCount }}</span></li>
         <li><span>Difficulty</span><span class="cap">{{ draft.options.difficulty }}</span></li>
         <li><span>Complexity</span><span class="cap">{{ draft.options.complexity }}</span></li>
+        <li><span>Initial capital</span><span>${{ draft.options.finances.initialCapital.toLocaleString() }}</span></li>
         <li><span>Teams can fold</span><span>{{ yesNo(draft.options.allowTeamsToFold) }}</span></li>
         <li><span>Player strikes</span><span>{{ yesNo(draft.options.allowLaborStoppages) }}</span></li>
         <li><span>Events</span><span>{{ EVENT_LABELS[draft.options.events] }}</span></li>

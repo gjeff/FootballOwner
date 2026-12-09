@@ -3,6 +3,18 @@ import type { GameState, Phase } from '@/types/game'
 import { buildYearPlan } from '../calendar/plan'
 import { seasonShape } from '../calendar/shape'
 import { startWorldYear } from '../world/yearStart'
+import { endPhaseEvents, startYearEvents } from '../events/engine'
+import { startTechnologyYear } from '../technology/yearStart'
+import { startTalentYear } from '../talent/background'
+import { replenishUniverse } from '../league/universe/replenish'
+import { fillRosters, hireStaff } from '../league/universe/acquisition'
+import { closePeopleYear } from '../league/universe/lifecycle'
+import { startLeagueYear as startLeagueFinances } from '../finance/league/yearStart'
+import { raiseFailureDecisions } from '../finance/league/edit'
+import { lockFinancialExpectations, startFinancialYear } from '../finance/yearStart'
+import { closeFinancialYear } from '../finance/yearEnd'
+import { closeLaborYear, refreshSalaryReference, startLaborYear } from '../labor/yearSteps'
+import { recordStandInSeason } from '../league/standinSeason'
 
 // What runs when (Overall Design §6 phase architecture): a phase's background work on entry,
 // its results on exit, and the work of each Game Week. Steps are pure: state in, state out.
@@ -27,9 +39,32 @@ const buildCalendar: Step = (s) => ({
 const none = (): PhaseHooks => ({ enter: [], exit: [] })
 
 export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
-  // March 1 order: the world rolls forward first (economy, population, popularity), then
-  // (Draft 11) references freeze, pending rules apply, and the calendar is built.
-  StartOfLeagueYear: { enter: [startWorldYear, buildCalendar], exit: [] },
+  // March 1 order: the world rolls forward first (economy, population, popularity); then
+  // (Draft 11) references freeze, pending rules apply and the calendar is built; then the year's
+  // events (innovations and league events count from here) and technology, which reads them;
+  // then the talent pool, rookies drawn at its quality, and every franchise staffed and filled.
+  // STAND-IN: hiring and roster filling are the first draft's automatic stubs until the
+  // personnel decisions (three firm alternatives, coaching shortlists) are built.
+  StartOfLeagueYear: {
+    enter: [
+      startWorldYear,
+      buildCalendar,
+      startYearEvents,
+      startTechnologyYear,
+      startTalentYear,
+      (s) => replenishUniverse(s),
+      hireStaff,
+      (s) => fillRosters(s, { upgrade: true }),
+      // The league before the franchises, so their media offers respect its exclusive deals;
+      // labor last, since the salary reference prices off the year's projected revenue.
+      startLeagueFinances,
+      startFinancialYear,
+      startLaborYear,
+      raiseFailureDecisions, // the owner decides each failed AI franchise's fate before going on
+    ],
+    // The owner's decisions this phase can move projected revenue, so the reference is refreshed.
+    exit: [lockFinancialExpectations, refreshSalaryReference],
+  },
   FreeAgency: none(),
   Draft: none(),
   OffseasonWorkouts: none(),
@@ -40,8 +75,19 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
   Championship: none(),
   // Year-end order (Draft 11): results and awards, league settlement, financial statistics,
   // credit and franchise failures, retirements, archive.
-  EndOfLeagueYear: none(),
+  EndOfLeagueYear: {
+    enter: [],
+    exit: [
+      recordStandInSeason, // STAND-IN for the season's results until the game simulation (step 7)
+      closeFinancialYear, // before retirements, so the year is paid against the roster that played it
+      closeLaborYear, // players react to the season they were paid for; needs the closed books
+      closePeopleYear, // development, aging, retirement and unsigned players leaving (Talent Pool §26.1)
+    ],
+  },
 }
+
+/** After every phase's own results: events and news over the time the phase covered. */
+export const AFTER_EVERY_PHASE: Step[] = [endPhaseEvents]
 
 /** Runs for each Game Week after the clock moves to it: games, injuries, recovery, ... */
 export const GAME_WEEK_STEPS: Step[] = []

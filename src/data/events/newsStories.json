@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2026-11-29-draft",
+  "notes": "News Story Definitions (Events & News §17.4): what happened, chosen once a profile decides an incident occurs. A story is a candidate when its target, direction and severity range fit the profile. Templates: |target.name|, |target.teamName|, |target.city|, |target.position|, |target.role|, |var| or |var.field| for variables. Default effects follow target, direction and severity unless applyDefaultEffects is false. selectionWeight defaults to 1.",
+  "stories": [
+    {
+      "id": "PLAYER_STOPS_ANIMAL_INVASION", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 30],
+      "variableList": [{ "name": "animal", "source": "animal" }, { "name": "animalCount", "source": "randomInteger", "parameterList": [10, 50] }],
+      "headlines": ["Angry |animal.namePlural| Invade |target.city|"],
+      "descriptions": ["|animalCount| angry |animal.namePlural| invaded |target.city| today, but were stopped by a mob led by |target.name| of the |target.teamName|. One particularly enraged |animal.name| commented, 'Grrr...'"]
+    },
+    {
+      "id": "PLAYER_CHRISTMAS_CHARITY", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 35],
+      "requirementsList": [{ "checkFunction": "isMonthInRange", "parameterList": [[12]] }],
+      "headlines": ["|target.name| Brings Christmas Cheer to Local Hospital"],
+      "descriptions": ["|target.name| of the |target.teamName| visited a local hospital to distribute Christmas gifts to children."]
+    },
+    {
+      "id": "PLAYER_CHARITY_DRIVE", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 45],
+      "variableList": [{ "name": "charity", "source": "charity" }, { "name": "amount", "source": "randomInteger", "parameterList": [2, 40] }],
+      "headlines": ["|target.name| Leads Drive for |charity.name|"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| organized a fundraising drive that brought in |amount| times its goal for |charity.name|."]
+    },
+    {
+      "id": "PLAYER_WINS_CONTEST", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 25],
+      "variableList": [{ "name": "contest", "source": "contest" }],
+      "headlines": ["|target.lastName| Wins |target.city| |contest.name|"],
+      "descriptions": ["|target.name| of the |target.teamName| showed off a different set of skills this week, taking first place in the |target.city| |contest.name|."]
+    },
+    {
+      "id": "PLAYER_RESCUES_PET", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 30],
+      "variableList": [{ "name": "pet", "source": "pet" }],
+      "headlines": ["|target.teamName| |target.position| Rescues |pet.name|"],
+      "descriptions": ["|target.name| climbed a ladder, a fence and finally a very tall tree to rescue a neighbor's |pet.name| this week. The |pet.name| is reported to be unharmed and unimpressed."]
+    },
+    {
+      "id": "PLAYER_UNUSUAL_HOBBY", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 20],
+      "variableList": [{ "name": "hobby", "source": "hobby" }],
+      "headlines": ["Off the Field, |target.lastName| Has a Secret Talent"],
+      "descriptions": ["Fans may know |target.name| as a hard-nosed |target.position| for the |target.teamName|, but friends say he spends his free time |hobby.name|."]
+    },
+    {
+      "id": "PLAYER_VISITS_SCHOOL", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 30],
+      "headlines": ["|target.name| Talks Football and Homework at Local School"],
+      "descriptions": ["Students in |target.city| got a surprise visit from |target.name| of the |target.teamName|, who told them that studying hard matters more than any touchdown."]
+    },
+    {
+      "id": "PLAYER_ENDORSEMENT", "targetType": "Player", "effectDirection": "Positive", "severityRange": [30, 60],
+      "requirementsList": [{ "checkFunction": "hasInnovation", "parameterList": ["NATIONAL_ADVERTISING"] }, { "checkFunction": "isGreaterThan", "parameterList": ["$target.fame", 30] }],
+      "variableList": [{ "name": "product", "source": "product" }, { "name": "company", "source": "fictionalCompany" }],
+      "headlines": ["|target.name| Signs Endorsement Deal"],
+      "descriptions": ["|company.name| has signed |target.name| of the |target.teamName| to promote its |product.name|. Advertisements featuring the star will appear nationwide."]
+    },
+    {
+      "id": "PLAYER_SAVES_DROWNING_CHILD", "targetType": "Player", "effectDirection": "Positive", "severityRange": [55, 79],
+      "requirementsList": [{ "checkFunction": "isMonthInRange", "parameterList": [[5, 6, 7, 8]] }],
+      "headlines": ["|target.name| Pulls Child from River"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| dove into a fast-moving river near |target.city| to rescue a child who had been swept away. Witnesses called it the bravest thing they had ever seen."]
+    },
+    {
+      "id": "PLAYER_FUNDS_YOUTH_FIELD", "targetType": "Player", "effectDirection": "Positive", "severityRange": [50, 75],
+      "requirementsList": [{ "checkFunction": "hasInnovation", "parameterList": ["YOUTH_FOOTBALL_LEAGUES"] }],
+      "headlines": ["|target.lastName| Pays for New Youth Football Field"],
+      "descriptions": ["|target.name| of the |target.teamName| has paid out of his own pocket for a new youth football field in |target.city|."]
+    },
+    {
+      "id": "PLAYER_HERO_FIRE", "targetType": "Player", "effectDirection": "Positive", "severityRange": [80, 100],
+      "variableList": [{ "name": "place", "source": "localPlace" }, { "name": "people", "source": "randomInteger", "parameterList": [3, 12] }],
+      "headlines": ["|target.name| Carries |people| to Safety from Burning Building"],
+      "descriptions": ["When fire broke out near |place.name| in |target.city|, |target.name| of the |target.teamName| ran inside again and again, carrying |people| people to safety. The whole city is talking about him."]
+    },
+    {
+      "id": "PLAYER_MINOR_MISCONDUCT", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 40],
+      "variableList": [{ "name": "misconduct", "source": "misconduct" }],
+      "headlines": ["|target.name| Apologizes After Incident"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| has apologized after |misconduct.name|."]
+    },
+    {
+      "id": "PLAYER_LATE_TO_PRACTICE", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 25],
+      "phaseAllowed": ["TrainingCamp", "Preseason", "RegularSeason", "Playoffs"],
+      "headlines": ["|target.lastName| Fined for Missing Practice"],
+      "descriptions": ["The |target.teamName| fined |target.name| after he missed practice without explanation. Teammates say it isn't the first time."]
+    },
+    {
+      "id": "PLAYER_FEUDS_WITH_FANS", "targetType": "Player", "effectDirection": "Negative", "severityRange": [20, 45],
+      "headlines": ["|target.name| Feuds with |target.city| Fans"],
+      "descriptions": ["|target.name| of the |target.teamName| exchanged insults with fans outside the stadium. The club says it is looking into the matter."]
+    },
+    {
+      "id": "PLAYER_UNPAID_DEBTS", "targetType": "Player", "effectDirection": "Negative", "severityRange": [20, 45],
+      "variableList": [{ "name": "creditors", "source": "randomInteger", "parameterList": [3, 9] }],
+      "headlines": ["|target.lastName| Sued by |creditors| Creditors"],
+      "descriptions": ["|creditors| local businesses have taken |target.name| of the |target.teamName| to court over unpaid bills."]
+    },
+    {
+      "id": "PLAYER_ARRESTED_BRAWL", "targetType": "Player", "effectDirection": "Negative", "severityRange": [50, 79],
+      "variableList": [{ "name": "place", "source": "localPlace" }],
+      "headlines": ["|target.name| Arrested After Brawl"],
+      "descriptions": ["Police arrested |target.name| of the |target.teamName| after a fight broke out near |place.name| in |target.city|. Two men were treated for injuries."]
+    },
+    {
+      "id": "PLAYER_DRIVING_ARREST", "targetType": "Player", "effectDirection": "Negative", "severityRange": [50, 75],
+      "requirementsList": [{ "checkFunction": "hasInnovation", "parameterList": ["AUTOMOBILE_AGE"] }],
+      "headlines": ["|target.name| Charged After Reckless Driving Crash"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| was charged with reckless driving after crashing his car into a storefront in |target.city|. No one was seriously hurt."]
+    },
+    {
+      "id": "PLAYER_GAMBLING_SCANDAL", "targetType": "Player", "effectDirection": "Negative", "severityRange": [80, 100],
+      "headlines": ["|target.name| Accused of Betting on Games"],
+      "descriptions": ["Investigators allege that |target.name| of the |target.teamName| placed bets on football games, including games involving his own team. The scandal has shocked the league."]
+    },
+    {
+      "id": "PLAYER_MEETS_NAMESAKE", "targetType": "Player", "effectDirection": "Neutral", "severityRange": [0, 14],
+      "headlines": ["|target.firstName| |target.lastName| Meets... |target.firstName| |target.lastName|"],
+      "descriptions": ["|target.name| of the |target.teamName| met a man with exactly the same name at a |target.city| barber shop. Neither would agree to change it."]
+    },
+    {
+      "id": "PLAYER_GROWS_BEARD", "targetType": "Player", "effectDirection": "Neutral", "severityRange": [0, 14],
+      "variableList": [{ "name": "weeks", "source": "randomInteger", "parameterList": [3, 12] }],
+      "headlines": ["|target.lastName| Vows Not to Shave Until the Team Wins"],
+      "descriptions": ["|target.name| says he hasn't shaved in |weeks| weeks and won't until the |target.teamName| win again. His teammates say the beard has its own locker now."]
+    },
+    {
+      "id": "PLAYER_WEDDING", "targetType": "Player", "effectDirection": "Neutral", "severityRange": [0, 14],
+      "phaseAllowed": ["StartOfLeagueYear", "FreeAgency", "Draft", "OffseasonWorkouts", "EndOfLeagueYear"],
+      "headlines": ["|target.name| Ties the Knot"],
+      "descriptions": ["|target.name| of the |target.teamName| was married in |target.city| this week. Several teammates attended, and only one fell into the cake."]
+    },
+    {
+      "id": "PLAYER_CAR_ACCIDENT_INJURY", "targetType": "Player", "effectDirection": "Neutral", "severityRange": [20, 49], "selectionWeight": 0.5,
+      "requirementsList": [{ "checkFunction": "hasInnovation", "parameterList": ["AUTOMOBILE_AGE"] }],
+      "headlines": ["|target.name| Injured in Automobile Accident"],
+      "descriptions": ["|target.name| of the |target.teamName| was hurt when his car was struck by another driver in |target.city|. Doctors expect him to recover."],
+      "actionList": [{ "actionFunction": "createUnavailability", "parameterList": ["INJURY", 1, 4, "Months"] }],
+      "applyDefaultEffects": false
+    },
+    {
+      "id": "PLAYER_HORSE_CART_INJURY", "targetType": "Player", "effectDirection": "Neutral", "severityRange": [20, 49], "selectionWeight": 0.5,
+      "requirementsList": [{ "checkFunction": "hasInnovation", "parameterList": ["AUTOMOBILE_AGE", false] }],
+      "headlines": ["|target.name| Hurt in Runaway Wagon Accident"],
+      "descriptions": ["|target.name| of the |target.teamName| was injured when a runaway horse and wagon overturned on a |target.city| street. Doctors expect him to recover."],
+      "actionList": [{ "actionFunction": "createUnavailability", "parameterList": ["INJURY", 2, 10, "Weeks"] }],
+      "applyDefaultEffects": false
+    },
+    {
+      "id": "COACH_COMMUNITY_CLINIC", "targetType": "Coach", "effectDirection": "Positive", "severityRange": [15, 40],
+      "headlines": ["|target.name| Hosts Free Football Clinic"],
+      "descriptions": ["|target.teamName| |target.role| |target.name| spent the weekend teaching the fundamentals of football to hundreds of children in |target.city|."]
+    },
+    {
+      "id": "COACH_HONORED", "targetType": "Coach", "effectDirection": "Positive", "severityRange": [15, 45],
+      "variableList": [{ "name": "charity", "source": "charity" }],
+      "headlines": ["|target.name| Honored for Work with |charity.name|"],
+      "descriptions": ["|target.name|, |target.role| of the |target.teamName|, received an award for years of quiet work on behalf of |charity.name|."]
+    },
+    {
+      "id": "COACH_OVERCOMES_ILLNESS", "targetType": "Coach", "effectDirection": "Positive", "severityRange": [50, 79],
+      "headlines": ["|target.name| Returns After Serious Illness"],
+      "descriptions": ["After months away battling a serious illness, |target.teamName| |target.role| |target.name| is back. Players say his return has lifted the whole team."]
+    },
+    {
+      "id": "COACH_ARGUES_WITH_PRESS", "targetType": "Coach", "effectDirection": "Negative", "severityRange": [15, 35],
+      "headlines": ["|target.name| Storms Out of Press Conference"],
+      "descriptions": ["|target.teamName| |target.role| |target.name| walked out of a press conference after a heated exchange with reporters."]
+    },
+    {
+      "id": "COACH_PLAYERS_COMPLAIN", "targetType": "Coach", "effectDirection": "Negative", "severityRange": [25, 49],
+      "headlines": ["|target.teamName| Players Grumble About |target.lastName|"],
+      "descriptions": ["Several |target.teamName| players, speaking privately, say they have lost confidence in |target.role| |target.name|."]
+    },
+    {
+      "id": "COACH_ARRESTED", "targetType": "Coach", "effectDirection": "Negative", "severityRange": [50, 79],
+      "headlines": ["|target.teamName| |target.role| Arrested"],
+      "descriptions": ["|target.name|, |target.role| of the |target.teamName|, was arrested in |target.city| this week. The club has declined to comment."]
+    },
+    {
+      "id": "COACH_MAJOR_SCANDAL", "targetType": "Coach", "effectDirection": "Negative", "severityRange": [80, 100],
+      "headlines": ["Scandal Engulfs |target.teamName| |target.role|"],
+      "descriptions": ["Shocking allegations about |target.name|, |target.role| of the |target.teamName|, have been published. Players and fans are demanding answers."]
+    },
+    {
+      "id": "FRANCHISE_FAN_APPRECIATION", "targetType": "Franchise", "effectDirection": "Positive", "severityRange": [15, 40],
+      "headlines": ["|target.teamName| Throw Fan Appreciation Day"],
+      "descriptions": ["The |target.teamName| opened their gates to the public for a day of food, games and autographs. Thousands turned out."]
+    },
+    {
+      "id": "FRANCHISE_HOSPITAL_DONATION", "targetType": "Franchise", "effectDirection": "Positive", "severityRange": [20, 49],
+      "variableList": [{ "name": "charity", "source": "charity" }],
+      "headlines": ["|target.teamName| Donate to |charity.name|"],
+      "descriptions": ["The |target.teamName| have made a large donation to |charity.name| in |target.city|."]
+    },
+    {
+      "id": "FRANCHISE_RUDE_STAFF", "targetType": "Franchise", "effectDirection": "Negative", "severityRange": [15, 35],
+      "headlines": ["Fans Complain About Treatment at |target.teamName| Games"],
+      "descriptions": ["Letters to the |target.city| papers complain about rude ushers, cold food and long lines at |target.teamName| games."]
+    },
+    {
+      "id": "FRANCHISE_TICKET_FIASCO", "targetType": "Franchise", "effectDirection": "Negative", "severityRange": [25, 49],
+      "headlines": ["|target.teamName| Ticket Mix-Up Leaves Fans Outside"],
+      "descriptions": ["Hundreds of fans with valid tickets were turned away from a home game of the |target.teamName| after the club sold more seats than the stadium holds."]
+    }
+  ]
+}

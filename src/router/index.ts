@@ -12,6 +12,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/new-game/review', name: 'new-game-review', meta: { needsCity: true }, component: () => import('../views/new-game/NewGameReview.vue') },
 
   { path: '/game', name: 'game', meta: { needsGame: true }, component: () => import('../views/game/GameHome.vue') },
+  { path: '/news', name: 'news', meta: { needsGame: true }, component: () => import('../views/news/NewsScreen.vue') },
 ]
 
 if (import.meta.env.DEV) {

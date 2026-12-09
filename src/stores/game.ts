@@ -6,6 +6,9 @@ import type { NewGameConfig } from '@/types/newGame'
 import { createNewGame } from '@/engine/league/newGame'
 import { advance as advanceEngine } from '@/engine/phases/advance'
 import { saveStorage } from '@/services/saveStorage'
+import { acknowledgeNews as acknowledge, phaseKey } from '@/engine/events/engine'
+import { NEWS_UI } from '@/data/news'
+import type { NewsItem } from '@/types/events'
 
 // The one place game state lives in the UI. The engine is pure (state in, state out), so the
 // state is held in a shallowRef and replaced whole: no deep reactive proxies reach the engine,
@@ -61,11 +64,36 @@ export const useGameStore = defineStore('game', () => {
     }
   }
 
+  // ---- News (Events & News §24) ----
+  const news = computed(() => state.value?.events.news ?? [])
+  const innovationHistory = computed(() => state.value?.events.innovationHistory ?? [])
+  /** The dialog waiting to be acknowledged, oldest first. */
+  const pendingDialog = computed<NewsItem | null>(() => {
+    const s = state.value
+    const id = s?.events.dialogQueue[0]
+    return (id && s?.events.news.find((n) => n.id === id)) || null
+  })
+  /** Breaking News for this phase, and the recent headlines that rotate with it. */
+  const ticker = computed(() => {
+    const s = state.value
+    if (!s) return { breaking: [] as NewsItem[], normal: [] as NewsItem[] }
+    const key = phaseKey(s.clock.leagueYear, s.clock.phase)
+    const breaking = s.events.news.filter((n) => n.display === 'breaking' && n.presentedIn === key)
+    const normal = s.events.news.filter((n) => !breaking.includes(n)).slice(0, NEWS_UI.tickerRotation)
+    return { breaking, normal }
+  })
+  async function acknowledgeNews(id: string) {
+    if (state.value) await commit(acknowledge(state.value, id))
+  }
+
   /** Leave to the Entry screen. Everything is already saved after each change. */
   function unload() {
     state.value = null
     lastOutcome.value = null
   }
 
-  return { state, hasSave, busy, lastOutcome, isLoaded, game, userFranchise, checkSave, continueGame, newGame, advance, unload }
+  return {
+    state, hasSave, busy, lastOutcome, isLoaded, game, userFranchise, checkSave, continueGame, newGame, advance, unload,
+    news, innovationHistory, pendingDialog, ticker, acknowledgeNews,
+  }
 })

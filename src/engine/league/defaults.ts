@@ -1,50 +1,39 @@
-import type { FranchiseControls, LeagueControls, TeamSettings } from '@/types/game'
+import { AI_SETTINGS_SPREAD, BUDGET_ANCHORS, TEAM_SETTINGS_DEFAULTS } from '@/data/teamSettings'
+import type { TeamSettings } from '@/types/game'
+import { interpolate } from '../util/interpolate'
 import type { Rng } from '../util/rng'
 
-// STAND-IN league baselines. The design says defaults derive from the current league
-// environment (rules, era, strategy). Until that environment exists, these are 1890-ish
-// values: rushing-heavy football with no forward pass. Replace with derived baselines once
-// rules (step 6) and gameplay baselines are in.
+// Team Settings for new franchises. Applied once, when a franchise is initialized; an owner's
+// later settings are never overwritten. Values come from data/teamSettings.ts (provisional).
 
-export function baselineTeamSettings(): TeamSettings {
+export function baselineTeamSettings(year: number): TeamSettings {
+  const d = TEAM_SETTINGS_DEFAULTS
   return {
-    allocation: { offense: 50, defense: 40, specialTeams: 10 },
-    offensivePhilosophy: 15,
-    defensivePhilosophy: 15,
-    winNowVsFuture: 50,
-    depthVsStarPower: 50,
-    coachingSupportBudget: 50,
-    scoutingBudget: 50,
+    allocation: { ...d.allocation },
+    offensivePhilosophy: d.offensivePhilosophy,
+    defensivePhilosophy: d.defensivePhilosophy,
+    winNowVsFuture: d.winNowVsFuture,
+    depthVsStarPower: d.depthVsStarPower,
+    coachingSupportBudget: Math.round(interpolate(BUDGET_ANCHORS.coachingSupportBudget, year)),
+    scoutingBudget: Math.round(interpolate(BUDGET_ANCHORS.scoutingBudget, year)),
   }
 }
 
-/** 50 = the league norm for every control. */
-export const baselineFranchiseControls = (): FranchiseControls => ({
-  ticketPricing: 50,
-  playerCompensation: 50,
-  stadiumFacilities: 50,
-  marketing: 50,
-})
-
-export const baselineLeagueControls = (): LeagueControls => ({ marketing: 50, footballEducation: 50 })
-
 const clamp = (v: number) => Math.min(100, Math.max(0, Math.round(v)))
 
-/**
- * AI franchises vary around the baseline so organizations have recognizable identities.
- * Spread is a placeholder. Allocation keeps its 100 total.
- */
+/** AI franchises vary around the defaults so organizations have recognizable identities. Allocation keeps its 100 total. */
 export function aiTeamSettings(base: TeamSettings, rng: Rng): TeamSettings {
-  const vary = (v: number, sd = 12) => clamp(rng.normal(v, sd))
-  const offense = vary(base.allocation.offense, 8)
-  const specialTeams = Math.min(100 - offense, vary(base.allocation.specialTeams, 3))
+  const sd = AI_SETTINGS_SPREAD
+  const vary = (v: number, spread: number) => clamp(rng.normal(v, spread))
+  const offense = vary(base.allocation.offense, sd.offenseShare)
+  const specialTeams = Math.min(100 - offense, vary(base.allocation.specialTeams, sd.specialTeamsShare))
   return {
     allocation: { offense, defense: 100 - offense - specialTeams, specialTeams },
-    offensivePhilosophy: vary(base.offensivePhilosophy, 8),
-    defensivePhilosophy: vary(base.defensivePhilosophy, 8),
-    winNowVsFuture: vary(base.winNowVsFuture),
-    depthVsStarPower: vary(base.depthVsStarPower),
-    coachingSupportBudget: vary(base.coachingSupportBudget),
-    scoutingBudget: vary(base.scoutingBudget),
+    offensivePhilosophy: vary(base.offensivePhilosophy, sd.philosophy),
+    defensivePhilosophy: vary(base.defensivePhilosophy, sd.philosophy),
+    winNowVsFuture: vary(base.winNowVsFuture, sd.preference),
+    depthVsStarPower: vary(base.depthVsStarPower, sd.preference),
+    coachingSupportBudget: vary(base.coachingSupportBudget, sd.budget),
+    scoutingBudget: vary(base.scoutingBudget, sd.budget),
   }
 }

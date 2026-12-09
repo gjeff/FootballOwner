@@ -5,9 +5,15 @@ import type { NewGameConfig } from '@/types/newGame'
 import { startLeagueYear } from '../phases/advance'
 import { foundingFans } from '../world/demographics'
 import { foundWorld } from '../world/yearStart'
+import { emptyEvents, foundEvents } from '../events/engine'
+import { initTechnology } from '../technology/yearStart'
+import { foundTalent } from '../talent/background'
+import { replenishUniverse } from './universe/replenish'
+import { assignFoundingTeams } from './universe/founding'
+import type { TalentState } from '@/types/talent'
 import { createRng } from '../util/rng'
-import { aiTeamSettings, baselineFranchiseControls, baselineLeagueControls, baselineTeamSettings } from './defaults'
-import { pickMascots, stadiumName } from './teamNames'
+import { aiTeamSettings, baselineTeamSettings } from './defaults'
+import { pickMascots } from './teamNames'
 
 // Avoids crypto.randomUUID(), which older mobile WebViews may lack.
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
@@ -27,7 +33,7 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
 
   const userMascot = config.mascotName?.trim() ?? ''
   const mascots = pickMascots(cityIds.length, userMascot ? [userMascot] : [], rng)
-  const baseline = baselineTeamSettings()
+  const baseline = baselineTeamSettings(config.startYear)
 
   // Ids never mean anything: a city can host several franchises, and franchises move. They
   // share one counter, so an id is never reused, even after a franchise folds.
@@ -41,13 +47,11 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
       cityId,
       name,
       mascot,
-      stadiumName: stadiumName({ name, mascot }, false, rng),
       foundedYear: config.startYear,
       foldedYear: null,
-      staff: { gm: null, hc: null, oc: null, dc: null },
       // The player starts on the league baseline; AI owners vary around it.
-      settings: isUser ? baselineTeamSettings() : aiTeamSettings(baseline, rng),
-      controls: baselineFranchiseControls(),
+      settings: isUser ? baselineTeamSettings(config.startYear) : aiTeamSettings(baseline, rng),
+      seasons: [],
       fans: foundingFans(config.startYear),
     }
   })
@@ -69,9 +73,10 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
       name: config.leagueName,
       foundedYear: config.startYear,
       alignment: singleLeague(franchises.map((f) => f.id)),
+      universe: era.universe,
     },
-    leagueControls: baselineLeagueControls(),
     franchises,
+    foldedFranchises: [],
     userFranchiseId: franchises.at(-1)!.id,
     rules: { enacted: {}, pending: [], proposals: [], history: [], cooldowns: {} },
     references: null,
@@ -79,10 +84,27 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
     economy,
     world,
     worldEvents,
+    events: emptyEvents(),
+    // Set below, once the events say which innovations already exist.
+    technology: initTechnology({ clock: { leagueYear: config.startYear } }),
+    players: [],
+    coaches: [],
+    gms: [],
+    retired: [],
+    // Franchise and league finances are founded by the first Start of League Year.
+    finances: {},
+    leagueFinances: null,
+    // Set by foundTalent below, once technology and the world exist.
+    talent: null as unknown as TalentState,
     results: [],
     champions: [],
     gameOver: null,
   }
 
-  return startLeagueYear(state, config.startYear)
+  // Founding order: what already exists by the start year (events, then the technology they
+  // imply), the talent pool, then the people who make up the league and its founding rosters.
+  const withEvents = foundEvents(state)
+  const withTalent = foundTalent({ ...withEvents, technology: initTechnology(withEvents) })
+  const founded = assignFoundingTeams(replenishUniverse(withTalent, { founding: true }))
+  return startLeagueYear(founded, config.startYear)
 }

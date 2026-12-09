@@ -5,6 +5,7 @@ import { createRng, type Rng } from '../util/rng'
 import { demographicsRecord, growWorld, initWorld, recordWorld } from './demographics'
 import { advanceEconomy, initEconomy } from './economy'
 import { initialSchedule } from './events'
+import { advancePopularity } from './popularity'
 
 /**
  * New game: the World Events schedule, then the start year's economy and world exactly as the
@@ -31,9 +32,9 @@ export function foundWorld(
 
 /**
  * March 1, first of all: the economy (extending the fictional schedule as needed), then
- * population and the regional economy for every area, then the year's demographics record.
- * Popularity (step 5) slots in between growth and the record, looking back on the season just
- * played. Safe to run twice: it only moves forward.
+ * population and the regional economy for every area, then a year of popularity looking back
+ * on the season just played, then the year's demographics record. Safe to run twice: it only
+ * moves forward.
  */
 export function startWorldYear(state: GameState): GameState {
   const year = state.clock.leagueYear
@@ -41,6 +42,11 @@ export function startWorldYear(state: GameState): GameState {
   const rng = createRng(state.rngState)
   const { economy, world: worldEvents } = advanceEconomy(state.economy, state.worldEvents, year, rng)
   let world = state.world
-  if (world.year < year) world = recordWorld(growWorld(world, year, rng), state.franchises)
-  return { ...state, economy, worldEvents, world, rngState: rng.state() }
+  let franchises = state.franchises
+  if (world.year < year) {
+    const grown = growWorld(world, year, rng)
+    ;({ world, teams: franchises } = advancePopularity({ ...state, economy, worldEvents }, grown, rng))
+    world = recordWorld(world, franchises)
+  }
+  return { ...state, economy, worldEvents, world, franchises, rngState: rng.state() }
 }

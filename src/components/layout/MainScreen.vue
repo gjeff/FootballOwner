@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import leftTriangle from '@/assets/images/leftTriangle.png'
 import rightTriangle from '@/assets/images/rightTriangle.png'
 import type { ScreenAction } from '@/types/ui'
 import PixelDialog from '@/components/ui/PixelDialog.vue'
+import NewsTicker from '@/components/news/NewsTicker.vue'
+import NewsDialog from '@/components/news/NewsDialog.vue'
+import { useGameStore } from '@/stores/game'
+import type { NewsItem } from '@/types/events'
 
 // The standard game screen frame: banner (yellow title, optional white subtitle), optional
-// circular nav row, content, and an optional advance bar. The News Ticker comes back here
-// with the Events port; the advance controls get reworked with the advancement engine.
+// circular nav row, content, an optional advance bar, and (with a game loaded) the News Ticker.
 
 withDefaults(
   defineProps<{
@@ -41,6 +44,23 @@ const showMenu = ref(false)
 function handleMenuAction(action: string) {
   showMenu.value = false
   emit('menuAction', action)
+}
+
+// The shell owns the News Ticker and the news dialogs (Events & News §24.17). A queued modal
+// event shows first; a headline the player taps shows on top of nothing else.
+const game = useGameStore()
+const opened = ref<NewsItem | null>(null)
+const dialogItem = computed(() => game.pendingDialog ?? opened.value)
+/** Next headline from the ticker's stories (Breaking News first), wrapping around. */
+const tickerStories = computed(() => [...game.ticker.breaking, ...game.ticker.normal])
+function nextNews() {
+  const list = tickerStories.value
+  const i = list.findIndex((n) => n.id === opened.value?.id)
+  if (list.length) opened.value = list[(i + 1) % list.length]!
+}
+function closeNews() {
+  if (game.pendingDialog) void game.acknowledgeNews(game.pendingDialog.id)
+  else opened.value = null
 }
 
 const confirmOpen = ref(false)
@@ -103,13 +123,25 @@ function onAdvance() {
         <button class="btn primary" @click="onAdvance">Advance</button>
       </template>
     </PixelDialog>
+
+    <template v-if="game.isLoaded">
+      <NewsTicker @open="(item) => (opened = item)" />
+      <NewsDialog
+        :item="dialogItem"
+        :open="!!dialogItem && !confirmOpen"
+        :acknowledge="!!game.pendingDialog"
+        :show-next="!game.pendingDialog && tickerStories.length > 1"
+        @close="closeNews"
+        @next="nextNews"
+      />
+    </template>
   </main>
 </template>
 
 <style scoped>
 .screen {
-  /* Set to the ticker's height once the News Ticker is back in the shell. */
-  --ticker-height: 0px;
+  --ticker-height: 28px;
+  /* Room for the ticker, which is fixed to the bottom and never covers content. */
   padding-bottom: calc(var(--ticker-height) + 8px + env(safe-area-inset-bottom, 0px));
 }
 .main-content {

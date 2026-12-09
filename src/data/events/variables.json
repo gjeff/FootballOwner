@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2026-11-29-draft",
+  "notes": "Variable Sources for event and news templates (Events & News §9). Records may carry a weight (default 1) and requires (requirement list, e.g. an innovation that must exist). Fields differ by source.",
+  "sources": {
+    "animal": [
+      { "name": "mouse", "namePlural": "mice" },
+      { "name": "goose", "namePlural": "geese" },
+      { "name": "raccoon", "namePlural": "raccoons" },
+      { "name": "squirrel", "namePlural": "squirrels" },
+      { "name": "pigeon", "namePlural": "pigeons" },
+      { "name": "goat", "namePlural": "goats" },
+      { "name": "skunk", "namePlural": "skunks" },
+      { "name": "bull", "namePlural": "bulls" }
+    ],
+    "pet": [
+      { "name": "cat" },
+      { "name": "dog" },
+      { "name": "kitten" },
+      { "name": "parrot" },
+      { "name": "turtle" },
+      { "name": "puppy" }
+    ],
+    "charity": [
+      { "name": "the Children's Hospital" },
+      { "name": "the Orphans' Home" },
+      { "name": "the Veterans' Relief Fund" },
+      { "name": "the Community Food Pantry" },
+      { "name": "the Boys' Club" },
+      { "name": "the Public Library Fund" },
+      { "name": "the Firemen's Benevolent Society" }
+    ],
+    "contest": [
+      { "name": "fishing contest" },
+      { "name": "pie-eating contest" },
+      { "name": "checkers tournament" },
+      { "name": "horseshoe tournament" },
+      { "name": "spelling bee for adults" },
+      { "name": "golf tournament", "requires": [{ "checkFunction": "isGreaterThan", "parameterList": ["$game.year", 1900] }] },
+      { "name": "bowling tournament" },
+      { "name": "chili cook-off", "requires": [{ "checkFunction": "isGreaterThan", "parameterList": ["$game.year", 1950] }] },
+      { "name": "video game tournament", "requires": [{ "checkFunction": "isGreaterThan", "parameterList": ["$game.year", 1985] }] }
+    ],
+    "hobby": [
+      { "name": "painting landscapes" },
+      { "name": "raising prize chickens" },
+      { "name": "building ship models" },
+      { "name": "playing the banjo" },
+      { "name": "writing poetry" },
+      { "name": "competitive ballroom dancing" },
+      { "name": "amateur astronomy" }
+    ],
+    "product": [
+      { "name": "shaving cream" },
+      { "name": "breakfast cereal" },
+      { "name": "hair tonic" },
+      { "name": "soda pop" },
+      { "name": "work boots" },
+      { "name": "automobiles", "requires": [{ "checkFunction": "hasInnovation", "parameterList": ["AUTOMOBILE_AGE"] }] },
+      { "name": "television sets", "requires": [{ "checkFunction": "hasInnovation", "parameterList": ["TELEVISION_FOOTBALL_COVERAGE"] }] },
+      { "name": "sports drinks", "requires": [{ "checkFunction": "isGreaterThan", "parameterList": ["$game.year", 1970] }] },
+      { "name": "a smartphone app", "requires": [{ "checkFunction": "hasInnovation", "parameterList": ["SMARTPHONES"] }] }
+    ],
+    "fictionalCompany": [
+      { "name": "Acme Manufacturing" },
+      { "name": "Continental Biscuit Company" },
+      { "name": "Liberty Mills" },
+      { "name": "Great Lakes Tire & Rubber" },
+      { "name": "Union Soap Works" },
+      { "name": "Pioneer Mutual Insurance" },
+      { "name": "Starlight Cola" }
+    ],
+    "fictionalCountry": [
+      { "name": "Ostravia" },
+      { "name": "Valdoria" },
+      { "name": "the Kesh Republic" },
+      { "name": "Marovia" },
+      { "name": "Lutheria" },
+      { "name": "the Ardent Empire" }
+    ],
+    "localPlace": [
+      { "name": "the town square" },
+      { "name": "the county fair" },
+      { "name": "a downtown hotel" },
+      { "name": "the train station" },
+      { "name": "a neighborhood diner" },
+      { "name": "the public park" }
+    ],
+    "misconduct": [
+      { "name": "a shouting match with a referee at a charity game" },
+      { "name": "a brawl at a local tavern" },
+      { "name": "skipping a team meeting to attend the races" },
+      { "name": "insulting a newspaper reporter" },
+      { "name": "failing to pay a large hotel bill" },
+      { "name": "speeding through a school zone", "requires": [{ "checkFunction": "hasInnovation", "parameterList": ["AUTOMOBILE_AGE"] }] },
+      { "name": "a profanity-filled outburst on live radio", "requires": [{ "checkFunction": "hasInnovation", "parameterList": ["RADIO_FOOTBALL_COVERAGE"] }] },
+      { "name": "a late-night social media rant", "requires": [{ "checkFunction": "hasInnovation", "parameterList": ["SMARTPHONES"] }] }
+    ]
+  }
+}

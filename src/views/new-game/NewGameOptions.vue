@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useNewGameStore } from '@/stores/newGame'
 import ToggleRow from '@/components/ui/ToggleRow.vue'
@@ -12,6 +12,13 @@ const draft = useNewGameStore()
 const showAdvanced = ref(false)
 
 const PRESETS = ['easy', 'normal', 'hard'] as const
+
+const capital = computed({
+  get: () => draft.options.finances.initialCapital,
+  set: (v: number) => {
+    if (Number.isFinite(v)) draft.setFinance('initialCapital', Math.max(0, Math.round(v)))
+  },
+})
 
 const eventChoices: { value: EventSource; label: string; hint: string }[] = [
   { value: 'real', label: 'Real-world Events', hint: 'World Wars, the Depression, Vietnam, and so on' },
@@ -61,6 +68,15 @@ const involvementChoices = (Object.keys(INVOLVEMENT_LABELS) as PersonnelInvolvem
     <button class="btn" @click="showAdvanced = !showAdvanced">Advanced options {{ showAdvanced ? '▴' : '▾' }}</button>
 
     <template v-if="showAdvanced">
+      <section class="panel">
+        <h2>Finances</h2>
+        <label class="field">
+          <span>{{`Initial franchise capital (in ${draft.startYear} dollars)`}}</span>
+          <input v-model.number="capital" type="number" inputmode="numeric" step="1000" min="0" />
+          <small class="hint">Your one-time stake in the franchise. Shortfalls after that are borrowed.</small>
+        </label>
+      </section>
+
       <section class="panel">
         <h2>League</h2>
         <ToggleRow
@@ -120,5 +136,19 @@ const involvementChoices = (Object.keys(INVOLVEMENT_LABELS) as PersonnelInvolvem
 .preset { text-transform: capitalize; padding: 8px; }
 .cap { text-transform: capitalize; }
 .note { margin: 0 0 12px; opacity: 0.8; font-size: 12px; }
+.field { display: grid; gap: 4px; margin-top: 12px; }
+.field span { color: var(--accent); font-size: 12px; text-transform: uppercase; }
+.field .hint { font-size: 12px; opacity: 0.7; }
+.field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--shadow);
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  user-select: text;
+}
 .row { display: flex; justify-content: space-between; gap: 12px; }
 </style>

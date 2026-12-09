@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import PixelDialog from '@/components/ui/PixelDialog.vue'
+import { formatDate } from '@/utils/format'
+import type { NewsItem } from '@/types/events'
+
+// The one way a complete News story is shown (Events & News §24.14): from the ticker, Recent
+// News, Innovations, or automatically for a modal event. Opening it never changes the phase.
+
+// `showNext` adds a Next button that steps through the list the story was opened from.
+const props = defineProps<{ item: NewsItem | null; open: boolean; acknowledge?: boolean; showNext?: boolean }>()
+const emit = defineEmits<{ close: []; next: [] }>()
+
+const when = computed(() => (props.item ? formatDate(props.item.date) : ''))
+</script>
+
+<template>
+  <PixelDialog :open="open && !!item" :title="item?.headline ?? ''" @close="emit('close')">
+    <template v-if="item">
+      <p class="when">{{ when }}</p>
+      <p>{{ item.description }}</p>
+      <p v-if="item.consequence" class="consequence">{{ item.consequence }}</p>
+      <p v-if="item.historicalComment" class="history"><span class="label">In Real-Life:</span> {{ item.historicalComment }}</p>
+    </template>
+    <template #footer>
+      <button v-if="showNext" class="btn" @click="emit('next')">Next</button>
+      <button class="btn primary" @click="emit('close')">{{ acknowledge ? 'Continue' : 'Close' }}</button>
+    </template>
+  </PixelDialog>
+</template>
+
+<style scoped>
+.when { margin-top: 0; opacity: 0.7; font-size: 12px; }
+.consequence { color: var(--accent); }
+.history { opacity: 0.85; font-style: italic; }
+.history .label { font-style: normal; color: var(--accent); }
+</style>

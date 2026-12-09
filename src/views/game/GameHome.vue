@@ -47,8 +47,14 @@ const champion = computed(() => {
 })
 
 const franchises = computed(() =>
-  g.value.franchises.filter((f) => f.foldedYear === null).map((f) => ({ ...f, city: getCity(f.cityId) })),
+  g.value.franchises.map((f) => ({ ...f, city: getCity(f.cityId) })),
 )
+
+const mine = computed(() => g.value.userFranchiseId)
+const fullName = (p?: { firstName: string; lastName: string }) => (p ? `${p.firstName} ${p.lastName}` : 'Vacant')
+const headCoach = computed(() => fullName(g.value.coaches.find((c) => c.teamId === mine.value && c.role === 'HC')))
+const generalManager = computed(() => fullName(g.value.gms.find((x) => x.teamId === mine.value)))
+const rosterSize = computed(() => g.value.players.filter((p) => p.teamId === mine.value).length)
 
 const economy = computed(() => g.value.economy)
 const pct = (v: number) => formatPercent(v, 1)
@@ -62,11 +68,13 @@ async function go(request: AdvanceRequest) {
 }
 
 const menu = [
+  { action: 'news', label: 'News & Innovations' },
   { action: 'help', label: 'Help' },
   { action: 'exit', label: 'Save & Exit' },
 ]
 function onMenu(action: string) {
-  if (action === 'help') help.open('welcome')
+  if (action === 'news') router.push({ name: 'news' })
+  else if (action === 'help') help.open('welcome')
   else {
     store.unload()
     router.push({ name: 'entry' })
@@ -91,7 +99,10 @@ function onMenu(action: string) {
       <section class="panel">
         <h2>{{ teamFullName(store.userFranchise) }}</h2>
         <ul class="details">
-          <li><span>Stadium</span><span>{{ store.userFranchise.stadiumName }}</span></li>
+          <li><span>Head coach</span><span>{{ headCoach }}</span></li>
+          <li><span>General manager</span><span>{{ generalManager }}</span></li>
+          <li><span>Roster</span><span>{{ rosterSize }} players</span></li>
+          <li><span>Stadium</span><span>{{ g.finances[g.userFranchiseId]?.stadium.name }}</span></li>
           <li><span>Founded</span><span>{{ store.userFranchise.foundedYear }}</span></li>
         </ul>
       </section>

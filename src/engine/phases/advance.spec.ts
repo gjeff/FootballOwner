@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { getEra } from '@/data/eras'
 import { buildOptions } from '../league/difficulty'
 import { createNewGame } from '../league/newGame'
 import { advance, closeDecision } from './advance'
@@ -7,7 +8,7 @@ import type { GameState, PendingDecision } from '@/types/game'
 
 const newGame = (): GameState =>
   createNewGame(
-    { startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'The League', teamCount: 6, options: buildOptions('normal') },
+    { startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'The League', teamCount: 6, options: buildOptions('normal', getEra(1890)) },
     42,
   )
 

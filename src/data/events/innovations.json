@@ -1,0 +1,1351 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2026-11-29-draft",
+  "notes": "Innovations (Events & News §14). Scheduled roots happen in historicalYear under Real-World and No Major Events, and within ± madeUpJitter years under Made-Up Events. Triggered follow-ons become eligible minimumDelay League Years after their trigger, then happen with frequencyPerYear, so their timing varies in every game. A game starting later counts everything with historicalYear before the start year as already done. adoptionYears spreads reach and exposure over an S-curve. All years and values are placeholders.",
+  "definitions": [
+    {
+      "id": "NEWSPAPER_SPORTS_PAGES",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1883,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Newspapers Add Sports Pages"
+      ],
+      "descriptions": [
+        "Daily newspapers have begun printing regular sports sections, and football reports are among their most popular features."
+      ],
+      "historicalComment": "Joseph Pulitzer's New York World created one of the first dedicated sports departments in 1883.",
+      "importance": "Normal",
+      "innovationData": {
+        "category": "Media"
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 40
+      }
+    },
+    {
+      "id": "RADIO_BROADCASTING",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1920,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Commercial Radio Broadcasting Begins"
+      ],
+      "descriptions": [
+        "The first commercial radio stations are on the air, and families across the country are buying receivers."
+      ],
+      "historicalComment": "KDKA in Pittsburgh made the first commercial radio broadcast on November 2, 1920, reporting the presidential election results.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Media",
+        "accessibility": {
+          "medium": "radio",
+          "seed": 0.005,
+          "growth": 0.6,
+          "ceiling": 0.95
+        }
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 70
+      }
+    },
+    {
+      "id": "RADIO_FOOTBALL_COVERAGE",
+      "eventType": "Innovation",
+      "triggerType": "Triggered",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1922,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Radio Stations Begin Covering Football"
+      ],
+      "descriptions": [
+        "Local radio stations have started broadcasting football games, bringing the action to fans who can't attend."
+      ],
+      "historicalComment": "Radio broadcasts of football began in the early 1920s; the 1922 Princeton–Chicago game was carried by telephone line to a New York station.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Media",
+        "adoptionYears": 12,
+        "reach": {
+          "market": 0.2,
+          "national": 0.11
+        },
+        "exposure": 0.15
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 75
+      },
+      "affectedFactors": [
+        "MediaExposure"
+      ],
+      "triggerData": {
+        "triggerEventId": "RADIO_BROADCASTING",
+        "minimumDelay": 1
+      },
+      "frequencyPerYear": 0.5
+    },
+    {
+      "id": "TELEVISION_INVENTED",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1939,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Television Unveiled to the Public"
+      ],
+      "descriptions": [
+        "Electronic television is demonstrated to large crowds. Few homes have a set yet, but broadcasters see enormous potential."
+      ],
+      "historicalComment": "RCA introduced television to the American public at the 1939 New York World's Fair. The first televised football game, Fordham against Waynesburg, was broadcast the same year.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Media",
+        "accessibility": {
+          "medium": "television",
+          "seed": 0.0006,
+          "growth": 0.65,
+          "ceiling": 0.97
+        }
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 80
+      }
+    },
+    {
+      "id": "TELEVISION_FOOTBALL_COVERAGE",
+      "eventType": "Innovation",
+      "triggerType": "Triggered",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1948,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Television Stations Begin Covering Football"
+      ],
+      "descriptions": [
+        "Local television stations have begun broadcasting football games, and sets are appearing in homes and taverns everywhere."
+      ],
+      "historicalComment": "Television networks began regular football coverage in the late 1940s, and set ownership exploded through the early 1950s.",
+      "importance": "Major",
+      "innovationData": {
+        "category": "Media",
+        "adoptionYears": 12,
+        "reach": {
+          "market": 0.2,
+          "national": 0.3
+        },
+        "exposure": 0.3
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 85
+      },
+      "affectedFactors": [
+        "MediaExposure"
+      ],
+      "triggerData": {
+        "triggerEventId": "TELEVISION_INVENTED",
+        "minimumDelay": 6
+      },
+      "frequencyPerYear": 0.4
+    },
+    {
+      "id": "CABLE_TELEVISION",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1972,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Pay Cable Television Arrives"
+      ],
+      "descriptions": [
+        "Cable systems are offering premium channels delivered by satellite, and the number of available channels is multiplying."
+      ],
+      "historicalComment": "HBO launched in 1972 and began satellite distribution in 1975, opening the way for dedicated cable channels.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Media",
+        "accessibility": {
+          "medium": "cable",
+          "seed": 0.08,
+          "growth": 0.2,
+          "ceiling": 0.7
+        }
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 55
+      }
+    },
+    {
+      "id": "CABLE_SPORTS_NETWORKS",
+      "eventType": "Innovation",
+      "triggerType": "Triggered",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1980,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "All-Sports Cable Networks Launch"
+      ],
+      "descriptions": [
+        "Cable networks devoted entirely to sports are on the air around the clock and hungry for football programming."
+      ],
+      "historicalComment": "ESPN launched in September 1979 and was carrying professional football by the late 1980s.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Media",
+        "adoptionYears": 10,
+        "reach": {
+          "market": 0.1,
+          "national": 0.25
+        },
+        "exposure": 0.15
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 65
+      },
+      "affectedFactors": [
+        "MediaExposure"
+      ],
+      "triggerData": {
+        "triggerEventId": "CABLE_TELEVISION",
+        "minimumDelay": 5
+      },
+      "frequencyPerYear": 0.4
+    },
+    {
+      "id": "WORLD_WIDE_WEB",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1991,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "The World Wide Web Opens to the Public"
+      ],
+      "descriptions": [
+        "A new system of linked pages on the internet lets anyone publish and read information from a home computer."
+      ],
+      "historicalComment": "Tim Berners-Lee's World Wide Web became publicly available in August 1991.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Media",
+        "accessibility": {
+          "medium": "internet",
+          "seed": 0.01,
+          "growth": 0.6,
+          "ceiling": 0.95
+        }
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 75
+      }
+    },
+    {
+      "id": "INTERNET_BROADCASTING",
+      "eventType": "Innovation",
+      "triggerType": "Triggered",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1996,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Football Comes to the Internet"
+      ],
+      "descriptions": [
+        "Websites are carrying live audio, scores and highlights of football games for fans anywhere in the country."
+      ],
+      "historicalComment": "Live internet audio of sporting events began in the mid-1990s; league websites followed soon after.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Media",
+        "adoptionYears": 10,
+        "reach": {
+          "national": 0.12
+        },
+        "exposure": 0.2
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 55
+      },
+      "affectedFactors": [
+        "MediaExposure"
+      ],
+      "triggerData": {
+        "triggerEventId": "WORLD_WIDE_WEB",
+        "minimumDelay": 3
+      },
+      "frequencyPerYear": 0.4
+    },
+    {
+      "id": "SMARTPHONES",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 2007,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Smartphones Put the Internet in Every Pocket"
+      ],
+      "descriptions": [
+        "A new generation of touch-screen phones lets fans follow scores, video and gossip anywhere, at any moment."
+      ],
+      "historicalComment": "Apple introduced the iPhone in 2007; within a decade most American adults owned a smartphone.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Media",
+        "adoptionYears": 8,
+        "exposure": 0.15
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "STREAMING_SERVICES",
+      "eventType": "Innovation",
+      "triggerType": "Triggered",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 2008,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Streaming Services Begin Carrying Live Sports"
+      ],
+      "descriptions": [
+        "Online streaming services are bidding to carry live games directly to fans' phones and televisions."
+      ],
+      "historicalComment": "Streaming of live professional football grew through the 2010s, culminating in exclusive streaming packages in the 2020s.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Media",
+        "adoptionYears": 10,
+        "reach": {
+          "national": 0.09
+        },
+        "exposure": 0.05
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 55
+      },
+      "affectedFactors": [
+        "MediaExposure"
+      ],
+      "triggerData": {
+        "triggerEventId": "SMARTPHONES",
+        "minimumDelay": 1
+      },
+      "frequencyPerYear": 0.4
+    },
+    {
+      "id": "RAILROAD_NETWORK",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1869,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Rails Span the Continent"
+      ],
+      "descriptions": [
+        "A national railroad network makes travel between cities practical for teams and fans alike."
+      ],
+      "historicalComment": "The first transcontinental railroad was completed at Promontory Summit, Utah, in May 1869.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Transportation",
+        "adoptionYears": 60,
+        "fanTravel": {
+          "metro": 0.05,
+          "market": 0.2,
+          "national": 0.0015
+        },
+        "travelCost": 0.2,
+        "gameplay": {
+          "travelSpeed": 35
+        }
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "STREETCARS",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1888,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Electric Streetcars Reach the Cities"
+      ],
+      "descriptions": [
+        "Electric trolley lines are spreading through the cities, making it easy to get across town to the ball grounds."
+      ],
+      "historicalComment": "Frank Sprague's electric streetcar system opened in Richmond, Virginia, in 1888, and cities across the country quickly followed.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Transportation",
+        "adoptionYears": 20,
+        "fanTravel": {
+          "metro": 0.1,
+          "market": 0.02
+        }
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 40
+      }
+    },
+    {
+      "id": "AUTOMOBILE_AGE",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1913,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Affordable Automobiles Roll Off the Line"
+      ],
+      "descriptions": [
+        "Mass production has made the automobile affordable for ordinary families, and roads are filling with cars."
+      ],
+      "historicalComment": "Ford's moving assembly line began operation in 1913, cutting the price of the Model T dramatically.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Transportation",
+        "adoptionYears": 30,
+        "reach": {
+          "market": 0.05
+        },
+        "fanTravel": {
+          "metro": 0.08,
+          "market": 0.28,
+          "national": 0.0015
+        },
+        "travelCost": 0.1,
+        "gameplay": {
+          "travelSpeed": 5
+        }
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 65
+      }
+    },
+    {
+      "id": "COMMERCIAL_AVIATION",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1927,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Passenger Airlines Take Flight"
+      ],
+      "descriptions": [
+        "Scheduled passenger flights now link the major cities. Air travel is still expensive, but distance is starting to matter less."
+      ],
+      "historicalComment": "Charles Lindbergh's 1927 transatlantic flight set off a boom in commercial aviation; passenger airlines grew rapidly over the following decade.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Transportation",
+        "adoptionYears": 30,
+        "fanTravel": {
+          "market": 0.02,
+          "national": 0.006
+        },
+        "travelCost": 0.15,
+        "gameplay": {
+          "travelSpeed": 80
+        }
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 45
+      }
+    },
+    {
+      "id": "INTERSTATE_HIGHWAYS",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1956,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "National Highway System Approved"
+      ],
+      "descriptions": [
+        "Construction begins on a network of high-speed highways connecting the nation's cities."
+      ],
+      "historicalComment": "The Federal-Aid Highway Act of 1956 authorized the Interstate Highway System.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Transportation",
+        "adoptionYears": 15,
+        "reach": {
+          "market": 0.05
+        },
+        "fanTravel": {
+          "metro": 0.02,
+          "market": 0.2,
+          "national": 0.006
+        },
+        "travelCost": 0.1,
+        "gameplay": {
+          "travelSpeed": 5
+        }
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 50
+      }
+    },
+    {
+      "id": "JET_TRAVEL",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1958,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Jet Airliners Enter Service"
+      ],
+      "descriptions": [
+        "Commercial jets cut travel times across the country to a few hours, making coast-to-coast leagues practical."
+      ],
+      "historicalComment": "Boeing 707 service began in October 1958.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Transportation",
+        "adoptionYears": 25,
+        "fanTravel": {
+          "market": 0.03,
+          "national": 0.025
+        },
+        "travelCost": 0.3,
+        "gameplay": {
+          "travelSpeed": 250
+        }
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 50
+      }
+    },
+    {
+      "id": "AFFORDABLE_AIR_TRAVEL",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1978,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Airfares Fall Within Reach"
+      ],
+      "descriptions": [
+        "Competition among airlines has cut fares sharply, and flying to see a game in another city is no longer only for the wealthy."
+      ],
+      "historicalComment": "The Airline Deregulation Act of 1978 removed federal control over fares and routes, and ticket prices fell.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Transportation",
+        "adoptionYears": 20,
+        "fanTravel": {
+          "market": 0.05,
+          "national": 0.03
+        },
+        "travelCost": 0.25,
+        "gameplay": {
+          "travelSpeed": 20
+        }
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 35
+      }
+    },
+    {
+      "id": "LEATHER_HELMETS",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1893,
+      "madeUpJitter": 3,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Leather Head Harnesses Appear"
+      ],
+      "descriptions": [
+        "Some players have begun wearing padded leather harnesses to protect their heads and ears."
+      ],
+      "historicalComment": "Leather helmets are commonly traced to the 1893 Army–Navy game, though they were not required in professional football until 1943.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Equipment",
+        "adoptionYears": 15,
+        "talent": {
+          "injury": 0.02
+        },
+        "gameplay": {
+          "injuryRate": 0.08
+        }
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 45
+      }
+    },
+    {
+      "id": "PLASTIC_HELMETS",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1939,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Hard Plastic Helmets Introduced"
+      ],
+      "descriptions": [
+        "A new molded plastic helmet offers far more protection than leather."
+      ],
+      "historicalComment": "The Riddell company introduced the plastic suspension helmet in 1939.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Equipment",
+        "adoptionYears": 15,
+        "talent": {
+          "injury": 0.02,
+          "declineAge": 0.5
+        },
+        "gameplay": {
+          "injuryRate": 0.12
+        }
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 50
+      }
+    },
+    {
+      "id": "FACE_MASKS",
+      "eventType": "Innovation",
+      "triggerType": "Triggered",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1955,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Face Masks Added to Helmets"
+      ],
+      "descriptions": [
+        "A bar across the front of the helmet now protects players' faces and teeth."
+      ],
+      "historicalComment": "The single-bar face mask was popularized after Paul Brown's Cleveland Browns adopted it in the mid-1950s.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Equipment",
+        "adoptionYears": 10,
+        "talent": {
+          "injury": 0.01
+        },
+        "gameplay": {
+          "injuryRate": 0.06
+        }
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 45
+      },
+      "triggerData": {
+        "triggerEventId": "PLASTIC_HELMETS",
+        "minimumDelay": 10
+      },
+      "frequencyPerYear": 0.25
+    },
+    {
+      "id": "X_RAYS",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1896,
+      "madeUpJitter": 3,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "X-Rays Reveal Hidden Injuries"
+      ],
+      "descriptions": [
+        "A new photographic technique lets doctors see broken bones inside the body."
+      ],
+      "historicalComment": "Wilhelm Röntgen discovered X-rays in late 1895; they were in medical use within months.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Medical",
+        "adoptionYears": 25,
+        "talent": {
+          "injury": 0.01
+        },
+        "gameplay": {
+          "injurySeverity": 0.1
+        }
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 50
+      }
+    },
+    {
+      "id": "SPORTS_MEDICINE",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1954,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Sports Medicine Emerges as a Specialty"
+      ],
+      "descriptions": [
+        "Doctors and trainers are beginning to specialize in treating and preventing athletic injuries."
+      ],
+      "historicalComment": "The American College of Sports Medicine was founded in 1954.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Medical",
+        "adoptionYears": 15,
+        "talent": {
+          "injury": 0.03,
+          "declineAge": 1,
+          "development": 2
+        },
+        "gameplay": {
+          "injurySeverity": 0.15
+        }
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 45
+      }
+    },
+    {
+      "id": "ARTHROSCOPIC_SURGERY",
+      "eventType": "Innovation",
+      "triggerType": "Triggered",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1975,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Arthroscopic Surgery Speeds Recovery"
+      ],
+      "descriptions": [
+        "Surgeons can now repair knees through tiny incisions, cutting recovery times dramatically."
+      ],
+      "historicalComment": "Arthroscopic knee surgery became widespread in the 1970s.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Medical",
+        "adoptionYears": 15,
+        "talent": {
+          "injury": 0.03,
+          "declineAge": 1
+        },
+        "gameplay": {
+          "injurySeverity": 0.12
+        }
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 45
+      },
+      "triggerData": {
+        "triggerEventId": "SPORTS_MEDICINE",
+        "minimumDelay": 15
+      },
+      "frequencyPerYear": 0.25
+    },
+    {
+      "id": "MRI_SCANS",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1984,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "MRI Scanners Reach Hospitals"
+      ],
+      "descriptions": [
+        "Magnetic resonance imaging shows soft-tissue injuries in detail never seen before."
+      ],
+      "historicalComment": "The FDA approved MRI scanners for clinical use in 1984.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Medical",
+        "adoptionYears": 15,
+        "talent": {
+          "injury": 0.02,
+          "declineAge": 0.5
+        },
+        "gameplay": {
+          "injurySeverity": 0.08
+        }
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 40
+      }
+    },
+    {
+      "id": "COACHING_COORDINATORS",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1920,
+      "madeUpJitter": 4,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Teams Hire Specialized Assistant Coaches"
+      ],
+      "descriptions": [
+        "Clubs are dividing coaching duties, with assistants put in charge of the offense or the defense."
+      ],
+      "historicalComment": "Specialized assistant coaches spread through football in the 1920s and 1930s; coordinator titles became standard later.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Coaching"
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 45
+      }
+    },
+    {
+      "id": "FILM_STUDY",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1946,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Coaches Begin Studying Game Film"
+      ],
+      "descriptions": [
+        "Coaching staffs are filming games and studying the footage to scout opponents and teach players."
+      ],
+      "historicalComment": "Paul Brown made systematic film study a cornerstone of his Cleveland Browns staff in the late 1940s.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Coaching",
+        "adoptionYears": 15,
+        "talent": {
+          "development": 2
+        },
+        "gameplay": {
+          "adaptation": 0.5
+        }
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 45
+      }
+    },
+    {
+      "id": "PRO_SCOUTING",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1946,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "First Full-Time Scouting Departments"
+      ],
+      "descriptions": [
+        "Teams have begun employing full-time scouts to find and evaluate college talent."
+      ],
+      "historicalComment": "Under Dan Reeves, the Rams built football's first full-time scouting department in the late 1940s.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Scouting"
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 45
+      }
+    },
+    {
+      "id": "COMPUTER_SCOUTING",
+      "eventType": "Innovation",
+      "triggerType": "Triggered",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1964,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Computers Join the Scouting Department"
+      ],
+      "descriptions": [
+        "Teams are pooling scouting reports and analyzing them by computer."
+      ],
+      "historicalComment": "Scouting combines such as BLESTO and Troika began using computer evaluations in the early 1960s.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Scouting"
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 40
+      },
+      "triggerData": {
+        "triggerEventId": "PRO_SCOUTING",
+        "minimumDelay": 10
+      },
+      "frequencyPerYear": 0.25
+    },
+    {
+      "id": "FOOTBALL_ANALYTICS",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 2010,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "The Analytics Revolution"
+      ],
+      "descriptions": [
+        "Statistical analysis of every play is changing how teams decide when to punt, pass and go for it."
+      ],
+      "historicalComment": "Data-driven decision making spread rapidly through professional football in the 2010s.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Coaching",
+        "adoptionYears": 10,
+        "talent": {
+          "development": 1.5
+        },
+        "gameplay": {
+          "adaptation": 0.4
+        }
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 40
+      }
+    },
+    {
+      "id": "STADIUM_LIGHTING",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1930,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Floodlights Make Night Football Possible"
+      ],
+      "descriptions": [
+        "Powerful electric floodlights allow games to be played after dark."
+      ],
+      "historicalComment": "The first NFL night game was played in Providence in November 1929.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Stadiums"
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 45
+      }
+    },
+    {
+      "id": "DOMED_STADIUMS",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1965,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "The First Domed Stadium Opens"
+      ],
+      "descriptions": [
+        "A fully enclosed, air-conditioned stadium promises football in any weather."
+      ],
+      "historicalComment": "The Houston Astrodome opened in 1965.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Stadiums"
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 45
+      }
+    },
+    {
+      "id": "ARTIFICIAL_TURF",
+      "eventType": "Innovation",
+      "triggerType": "Triggered",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1966,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Artificial Turf Debuts"
+      ],
+      "descriptions": [
+        "A synthetic grass surface needs no sunlight and little maintenance."
+      ],
+      "historicalComment": "AstroTurf was installed in the Astrodome in 1966.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Stadiums",
+        "gameplay": {
+          "surface": 0.6
+        }
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 40
+      },
+      "triggerData": {
+        "triggerEventId": "DOMED_STADIUMS",
+        "minimumDelay": 0
+      },
+      "frequencyPerYear": 0.5
+    },
+    {
+      "id": "VIDEO_SCOREBOARDS",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1980,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Giant Video Screens Come to Stadiums"
+      ],
+      "descriptions": [
+        "Fans in the stands can now watch replays on enormous video boards."
+      ],
+      "historicalComment": "Diamond Vision debuted at Dodger Stadium in 1980.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Stadiums"
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 35
+      }
+    },
+    {
+      "id": "NATIONAL_ADVERTISING",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1950,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "National Brands Embrace Sports Advertising"
+      ],
+      "descriptions": [
+        "Large national companies are spending heavily to associate their products with sports."
+      ],
+      "historicalComment": "Postwar national advertising grew rapidly with television in the 1950s.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Commercial"
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 40
+      }
+    },
+    {
+      "id": "LICENSED_MERCHANDISE",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1963,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Team Merchandise Becomes Big Business"
+      ],
+      "descriptions": [
+        "Licensed team apparel and souvenirs are selling in stores across the country."
+      ],
+      "historicalComment": "NFL Properties was founded in 1963 to license team logos.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Commercial"
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 40
+      }
+    },
+    {
+      "id": "NAMING_RIGHTS",
+      "eventType": "Innovation",
+      "triggerType": "Triggered",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1973,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Companies Buy Stadium Naming Rights"
+      ],
+      "descriptions": [
+        "A company has paid to put its name on a stadium, and others are lining up to do the same."
+      ],
+      "historicalComment": "Rich Stadium in Buffalo, named for Rich Products in 1973, is often cited as the first major naming-rights deal.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Commercial"
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 35
+      },
+      "triggerData": {
+        "triggerEventId": "LICENSED_MERCHANDISE",
+        "minimumDelay": 8
+      },
+      "frequencyPerYear": 0.25
+    },
+    {
+      "id": "YOUTH_FOOTBALL_LEAGUES",
+      "eventType": "Innovation",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1929,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Organized Youth Football Spreads"
+      ],
+      "descriptions": [
+        "Organized leagues for boys are springing up in towns across the country."
+      ],
+      "historicalComment": "Pop Warner Little Scholars began in Philadelphia in 1929.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Participation"
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 45
+      }
+    },
+    {
+      "id": "FLAG_FOOTBALL",
+      "eventType": "Innovation",
+      "triggerType": "Triggered",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1945,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Flag Football Catches On"
+      ],
+      "descriptions": [
+        "A safer, no-tackle version of football is popular at military bases and schools."
+      ],
+      "historicalComment": "Flag football spread from U.S. military bases during the 1940s.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Participation"
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 35
+      },
+      "triggerData": {
+        "triggerEventId": "YOUTH_FOOTBALL_LEAGUES",
+        "minimumDelay": 10
+      },
+      "frequencyPerYear": 0.25
+    }
+  ]
+}

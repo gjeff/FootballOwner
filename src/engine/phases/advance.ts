@@ -3,7 +3,7 @@ import type { AdvanceOutcome, AdvanceRequest } from '@/types/calendar'
 import type { GameState, Phase } from '@/types/game'
 import { isoDate } from '../calendar/dates'
 import { nextPhase, weeksIn } from '../calendar/plan'
-import { GAME_WEEK_STEPS, PHASE_HOOKS, runSteps } from './hooks'
+import { AFTER_EVERY_PHASE, GAME_WEEK_STEPS, PHASE_HOOKS, runSteps } from './hooks'
 
 // Moving through the League Year (Draft 13 §6-7). The engine advances one unit at a time: a
 // Game Week, or a phase change. Every unit runs its steps, so combined advancement still
@@ -49,8 +49,10 @@ function step(s: GameState): { state: GameState; playedWeek: boolean } {
     const next = gameWeek < weeks.length ? gameWeek + 1 : null
     return { state: { ...played, clock: { ...played.clock, gameWeek: next } }, playedWeek: true }
   }
-  const closed = runSteps(s, PHASE_HOOKS[phase].exit)
-  if (closed.gameOver) return { state: closed, playedWeek: false }
+  const results = runSteps(s, PHASE_HOOKS[phase].exit)
+  // The results can end the game (bankruptcy). Stay put; there is no next phase.
+  if (results.gameOver) return { state: results, playedWeek: false }
+  const closed = runSteps(results, AFTER_EVERY_PHASE)
   const after = nextPhase(plan(closed), phase)
   const state = after ? enterPhase(closed, after) : startLeagueYear(closed, leagueYear + 1)
   return { state, playedWeek: false }
