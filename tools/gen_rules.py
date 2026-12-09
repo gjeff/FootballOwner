@@ -153,6 +153,76 @@ SPECS = {
     'HALFTIME_DURATION': dict(kind=N, unit='minutes', init=10, min=0, max=30, step=1, limit=5),
 }
 
+# ---- Discovery gates (Draft 14): Event Gates sheet of the Rules Catalog --------------------
+# A gate event unlocks a rule or one of its options once it has happened; discovery never
+# enacts anything. The placeholder `concept` / `innovation` requirements in SPECS mark what is
+# gated; the gates replace them. Catalog event IDs that the game already has under another
+# name are aliased until the IDs are reconciled.
+EVENT_ALIASES = {'TV_FOOTBALL': 'TELEVISION_FOOTBALL_COVERAGE', 'HELMET_LEATHER': 'LEATHER_HELMETS'}
+# Option-discovery gates name the rule, not the option: which option each event unlocks.
+GATE_OPTIONS = {
+    'KICKOFF_TRADITIONAL': ('KICKOFF_FORMAT', ['Traditional']),
+    'KICKOFF_PROTECTED': ('KICKOFF_FORMAT', ['Protected']),
+    'SUB_LIMITED': ('SUBSTITUTION_RULE', ['Limited Re-entry']),
+    'SUB_RESTRICTED': ('SUBSTITUTION_RULE', ['Restricted']),
+    'SUB_UNLIMITED': ('SUBSTITUTION_RULE', ['Unlimited']),
+    'FA_LIMITED': ('FREE_AGENCY', ['Limited']),
+    'FA_SERVICE': ('FREE_AGENCY', ['Service-Based']),
+    'CHAMPIONSHIP': ('CHAMPIONSHIP_FORMAT', ['Championship Game', 'Playoff Tournament']),
+    'REPLAY_OFFICIAL': ('REPLAY_SYSTEM', ['Official Review']),
+    'REPLAY_CHALLENGE': ('REPLAY_SYSTEM', ['Coach Challenges']),
+}
+# Gates on composite / proposal-driven rules gate individual proposals (step 7b proposals), and
+# Development gates improve adopted systems automatically; neither gates the rule itself.
+PROPOSAL_LEVEL = {'PROTECTIVE_EQUIPMENT', 'FOOTBALL_DESIGN', 'IN_GAME_COACHING_INFLUENCE', 'OFFICIATING_TECHNOLOGY', 'COMMERCIAL_ADVERTISING'}
+# Rule-level gates kept on composite rules: the rule exists once its first technology does.
+RULE_LEVEL_ON_COMPOSITE = {'HELMET_LEATHER'}
+
+gate_rows = list(wb['Event Gates'].iter_rows(values_only=True))[1:]
+rule_gates, option_gates = {}, {}
+for ev, rid, _props, gtype, _note in gate_rows:
+    if not ev:
+        continue
+    eid = EVENT_ALIASES.get(ev, ev)
+    if ev in GATE_OPTIONS:
+        r, opts = GATE_OPTIONS[ev]
+        assert r == rid, (ev, rid)
+        for o in opts:
+            option_gates.setdefault(rid, {}).setdefault(o, []).append({'event': eid})
+    elif rid in PROPOSAL_LEVEL and ev not in RULE_LEVEL_ON_COMPOSITE:
+        continue
+    elif gtype == 'Development':
+        continue
+    else:
+        rule_gates.setdefault(rid, []).append({'event': eid})
+
+PLACEHOLDER = ('concept', 'innovation')
+gaps = []
+for rid, s in SPECS.items():
+    reqs = s.get('requires', [])
+    had_gate = any(k in q for q in reqs for k in PLACEHOLDER)
+    kept = [q for q in reqs if not any(k in q for k in PLACEHOLDER)]
+    if rid in rule_gates:
+        kept = rule_gates[rid] + [q for q in kept if 'future' not in q]
+    elif had_gate:
+        kept = [{'event': f'TBD_{rid}'}] + kept  # gated in the catalog, no gate event yet
+        gaps.append(rid)
+    s['requires'] = kept
+    if 'optionRequires' in s or rid in option_gates:
+        opts = {}
+        for o, q in s.get('optionRequires', {}).items():
+            kept_o = [x for x in q if not any(k in x for k in PLACEHOLDER)]
+            if any(k in x for x in q for k in PLACEHOLDER) and o not in option_gates.get(rid, {}):
+                kept_o = [{'event': f'TBD_{rid}:{o}'}] + kept_o
+                gaps.append(f'{rid}:{o}')
+            if kept_o:
+                opts[o] = kept_o
+        for o, q in option_gates.get(rid, {}).items():
+            opts[o] = q + opts.get(o, [])
+        s['optionRequires'] = opts
+# A rule whose every non-default option is gated is itself available (its 1890 option stays usable).
+SPECS['REPLAY_SYSTEM']['requires'] = [q for q in SPECS['REPLAY_SYSTEM']['requires'] if not str(q.get('event', '')).startswith('TBD_')]
+
 CONTROL = {'Direct': 'direct', 'Discrete options': 'direct', 'Composite': 'composite', 'Proposal-driven': 'proposal'}
 REVERSAL = {
     None: {'kind': 'always'},
@@ -214,7 +284,7 @@ if extra:
 body = json.dumps(defs, indent=2, ensure_ascii=False)
 with open(out, 'w', encoding='utf-8') as f:
     f.write(
-        "// GENERATED from the Master Rules Catalog (Draft 15) by tools/gen_rules.py. Don't edit by hand:\n"
+        "// GENERATED from the Master Rules Catalog (Draft 16) by tools/gen_rules.py. Don't edit by hand:\n"
         "// change the catalog or the structured specs in the generator and regenerate.\n"
         "// Accepted rules only. Football Education is a League Finances investment, not a rule.\n"
         "// The structured fields (kind, bounds, requirements) interpret the catalog's text columns,\n"
@@ -222,4 +292,4 @@ with open(out, 'w', encoding='utf-8') as f:
         "import type { RuleDefinition } from '@/types/rules'\n\n"
         f"export const RULE_CATALOG: RuleDefinition[] = {body}\n"
     )
-print(len(defs), 'rules')
+print(len(defs), 'rules;', 'gates without an event:', ', '.join(gaps))

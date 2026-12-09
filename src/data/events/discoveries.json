@@ -1,0 +1,431 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "draft14-1",
+  "notes": "Rule discovery events (Draft 14 Discovery gates; Rules Catalog Draft 16 Event Gates). Each unlocks a rule or option once it has happened; discovery never enacts a rule. Years come from the Events and Innovations Catalog's provisional eras (a range's midpoint or first year); Made-Up Events move them by up to madeUpJitter years. Text is provisional. Conditional discoveries (DRAFT, SALARY_CAP, SALARY_FLOOR, REVENUE_SHARE, CHAMPIONSHIP, BYE_WEEKS, SALARY_MAX) are not here yet: their triggers are undesigned.",
+  "definitions": [
+    {
+      "id": "KICKOFF_TRADITIONAL",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1894,
+      "madeUpJitter": 3,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Kicking Off to the Other Team"
+      ],
+      "descriptions": [
+        "Rules thinkers propose starting play with a kick to the opponents instead of a scrimmage-style kickoff."
+      ],
+      "consequenceDescription": "The Traditional kickoff can now be adopted in League Rules (Kicking & Special Teams).",
+      "historicalComment": "Rules makers replaced the wedge-style opening with a true kick to the receiving team in 1894.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "FORWARD_PASS",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1906,
+      "madeUpJitter": 3,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Coaches Debate Throwing the Ball Forward"
+      ],
+      "descriptions": [
+        "Reformers argue that allowing a forward pass would open up the game and reduce the dangerous mass plays."
+      ],
+      "consequenceDescription": "The forward pass can now be legalized in League Rules (Offensive & Defensive Play).",
+      "historicalComment": "The forward pass was legalized in 1906 after a season of deaths and injuries.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "TIMEOUTS",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1908,
+      "madeUpJitter": 3,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Teams Want Time to Regroup"
+      ],
+      "descriptions": [
+        "Captains ask for a way to stop play briefly and regroup."
+      ],
+      "consequenceDescription": "Team timeouts can now be introduced in League Rules (Field & Game Structure).",
+      "historicalComment": "Formal team timeouts appeared in the rules between 1906 and 1910.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "PLAY_CLOCK",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1910,
+      "madeUpJitter": 3,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Calls for a Limit Between Plays"
+      ],
+      "descriptions": [
+        "Spectators complain about long delays between plays, and some propose a time limit."
+      ],
+      "consequenceDescription": "A play clock can now be introduced in League Rules (Field & Game Structure).",
+      "historicalComment": "A limit on the time between plays was introduced around 1910.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "SUB_LIMITED",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1910,
+      "madeUpJitter": 3,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Re-Entry for Substituted Players Proposed"
+      ],
+      "descriptions": [
+        "Coaches propose letting a replaced player return to the game under limits."
+      ],
+      "consequenceDescription": "Limited Re-entry substitution can now be adopted in League Rules (Rosters & Substitutions).",
+      "historicalComment": "Limited re-entry for substituted players came into the rules around 1910.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "HASH_MARKS",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1933,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Inbound Lines Proposed"
+      ],
+      "descriptions": [
+        "To keep plays from starting against the sideline, rules makers propose inbound marks on the field."
+      ],
+      "consequenceDescription": "Hash marks can now be set in League Rules (Field & Game Structure).",
+      "historicalComment": "Inbound lines (hash marks) were introduced in the early 1930s.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "SUB_UNLIMITED",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1943,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Free Substitution Proposed"
+      ],
+      "descriptions": [
+        "With rosters stretched thin, some argue for allowing any player in or out at any time."
+      ],
+      "consequenceDescription": "Unlimited substitution can now be adopted in League Rules (Rosters & Substitutions).",
+      "historicalComment": "Unlimited free substitution was adopted in 1943 because of wartime roster shortages.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "OVERTIME",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1947,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "What About Tie Games?"
+      ],
+      "descriptions": [
+        "Fans and writers ask how a tied game should be settled."
+      ],
+      "consequenceDescription": "Overtime can now be introduced in League Rules (Field & Game Structure).",
+      "historicalComment": "Sudden-death overtime was approved for playoff games in 1947.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "SUB_RESTRICTED",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1953,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Platoon Limits Proposed"
+      ],
+      "descriptions": [
+        "Some want limits on substitution to bring back players who play both ways."
+      ],
+      "consequenceDescription": "Restricted substitution can now be adopted in League Rules (Rosters & Substitutions).",
+      "historicalComment": "College football returned to one-platoon football in 1953.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "PLAY_CONVERSION",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1958,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Run or Pass for the Extra Points?"
+      ],
+      "descriptions": [
+        "A proposal would let teams try a play from scrimmage after a touchdown instead of a kick."
+      ],
+      "consequenceDescription": "A scrimmage conversion can now be introduced in League Rules (Scoring).",
+      "historicalComment": "The two-point conversion was introduced in college football in 1958.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "REPLAY_OFFICIAL",
+      "eventType": "Rule",
+      "triggerType": "Triggered",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1986,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Officials Could Review the Tape"
+      ],
+      "descriptions": [
+        "Television replays make officiating mistakes plain to see, and some propose letting officials review them."
+      ],
+      "consequenceDescription": "Official Review replay can now be adopted in League Rules (Penalties & Officiating).",
+      "historicalComment": "Instant replay review by officials began in 1986.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      },
+      "triggerData": {
+        "triggerEventId": "TELEVISION_FOOTBALL_COVERAGE",
+        "minimumDelay": 10
+      },
+      "frequencyPerYear": 0.4
+    },
+    {
+      "id": "FA_LIMITED",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1989,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Players Push for Limited Free Agency"
+      ],
+      "descriptions": [
+        "Players want the freedom to change teams, with clubs keeping some right to match offers."
+      ],
+      "consequenceDescription": "Limited free agency can now be adopted in League Rules (Player Acquisition & Contracts).",
+      "historicalComment": "Plan B limited free agency began in 1989.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "FA_SERVICE",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1993,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Free Agency After Years of Service"
+      ],
+      "descriptions": [
+        "A proposal would free players to sign anywhere once they have enough seasons in the league."
+      ],
+      "consequenceDescription": "Service-based free agency can now be adopted in League Rules (Player Acquisition & Contracts).",
+      "historicalComment": "Unrestricted free agency for veterans came with the 1993 labor agreement.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "REPLAY_CHALLENGE",
+      "eventType": "Rule",
+      "triggerType": "Triggered",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1999,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Coaches Want to Challenge Calls"
+      ],
+      "descriptions": [
+        "Coaches ask for a way to challenge a call and send it to replay review."
+      ],
+      "consequenceDescription": "Coach Challenges can now be adopted in League Rules (Penalties & Officiating).",
+      "historicalComment": "Instant replay returned in 1999 with the coach’s challenge flag.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      },
+      "triggerData": {
+        "triggerEventId": "REPLAY_OFFICIAL",
+        "minimumDelay": 3
+      },
+      "frequencyPerYear": 0.4
+    },
+    {
+      "id": "KICKOFF_TOUCHBACK",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 2012,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "A Separate Spot for Kickoff Touchbacks"
+      ],
+      "descriptions": [
+        "A proposal would set a different starting spot after a kickoff touchback, to discourage returns."
+      ],
+      "consequenceDescription": "A kickoff touchback spot can now be set in League Rules (Kicking & Special Teams).",
+      "historicalComment": "A distinct kickoff touchback spot was adopted in 2012 to reduce returns.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "KICKOFF_PROTECTED",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 2024,
+      "madeUpJitter": 5,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "A Safer Kickoff Proposed"
+      ],
+      "descriptions": [
+        "A new kickoff formation would keep both units close together to reduce high-speed collisions."
+      ],
+      "consequenceDescription": "The Protected kickoff can now be adopted in League Rules (Kicking & Special Teams).",
+      "historicalComment": "A protected kickoff formation was adopted in 2024.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    }
+  ]
+}

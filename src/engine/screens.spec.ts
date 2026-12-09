@@ -102,7 +102,11 @@ describe('roster philosophy before the forward pass', () => {
     expect(philosophyLocked(s)).toBe(true)
     expect(setTeamSetting(s, s.userFranchiseId, 'offensivePhilosophy', 80)).toBe(s)
     expect(effectiveTeamSettings(s, mine(s)).offensivePhilosophy).toBe(0)
-    const passing = { ...s, rules: { ...s.rules, concepts: ['FORWARD_PASS'], enacted: { ...s.rules.enacted, FORWARD_PASS_ALLOWED: true } } }
+    const passing = {
+      ...s,
+      rules: { ...s.rules, enacted: { ...s.rules.enacted, FORWARD_PASS_ALLOWED: true } },
+      events: { ...s.events, completed: { ...s.events.completed, FORWARD_PASS: {} as never } },
+    }
     expect(philosophyLocked(passing)).toBe(false)
     expect(effectiveTeamSettings(passing, mine(passing)).offensivePhilosophy).toBe(mine(s).offensivePhilosophy)
     expect(mine(setTeamSetting(passing, s.userFranchiseId, 'offensivePhilosophy', 80)).offensivePhilosophy).toBe(80)

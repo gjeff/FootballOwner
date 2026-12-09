@@ -2,6 +2,7 @@ import type { GameState, Phase } from '@/types/game'
 import { buildYearPlan } from '../calendar/plan'
 import { seasonShape } from '../calendar/shape'
 import { competitionRules } from '../rules/competition'
+import { enactPendingRules } from '../rules/edit'
 import { startWorldYear } from '../world/yearStart'
 import { endPhaseEvents, startYearEvents } from '../events/engine'
 import { startTechnologyYear } from '../technology/yearStart'
@@ -49,6 +50,8 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
   StartOfLeagueYear: {
     enter: [
       startWorldYear,
+      // March 1: pending rule changes take effect before the calendar, rosters and finances read them.
+      enactPendingRules,
       buildCalendar,
       startYearEvents,
       startTechnologyYear,

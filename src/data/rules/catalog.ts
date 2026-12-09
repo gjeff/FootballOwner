@@ -1,4 +1,4 @@
-// GENERATED from the Master Rules Catalog (Draft 15) by tools/gen_rules.py. Don't edit by hand:
+// GENERATED from the Master Rules Catalog (Draft 16) by tools/gen_rules.py. Don't edit by hand:
 // change the catalog or the structured specs in the generator and regenerate.
 // Accepted rules only. Football Education is a League Finances investment, not a rule.
 // The structured fields (kind, bounds, requirements) interpret the catalog's text columns,
@@ -163,7 +163,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "None",
     "requires": [
       {
-        "concept": "OVERTIME"
+        "event": "OVERTIME"
       }
     ],
     "reversal": {
@@ -281,7 +281,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": false,
     "requires": [
       {
-        "concept": "FORWARD_PASS"
+        "event": "FORWARD_PASS"
       }
     ],
     "reversal": {
@@ -502,7 +502,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 100,
     "requires": [
       {
-        "concept": "HASH_MARKS"
+        "event": "HASH_MARKS"
       }
     ],
     "reversal": {
@@ -680,7 +680,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 0,
     "requires": [
       {
-        "concept": "PLAY_CONVERSION"
+        "event": "PLAY_CONVERSION"
       }
     ],
     "reversal": {
@@ -912,19 +912,19 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "No Kickoff"
     ],
     "optionRequires": {
+      "No Kickoff": [
+        {
+          "event": "TBD_KICKOFF_FORMAT:No Kickoff"
+        }
+      ],
       "Traditional": [
         {
-          "concept": "KICKOFF_TRADITIONAL"
+          "event": "KICKOFF_TRADITIONAL"
         }
       ],
       "Protected": [
         {
-          "concept": "KICKOFF_PROTECTED"
-        }
-      ],
-      "No Kickoff": [
-        {
-          "concept": "KICKOFF_NONE"
+          "event": "KICKOFF_PROTECTED"
         }
       ]
     },
@@ -1020,12 +1020,12 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "optionRequires": {
       "Scrimmage Attempt": [
         {
-          "concept": "SCRIMMAGE_RECOVERY"
+          "event": "TBD_POSSESSION_RECOVERY_FORMAT:Scrimmage Attempt"
         }
       ],
       "Both": [
         {
-          "concept": "SCRIMMAGE_RECOVERY"
+          "event": "TBD_POSSESSION_RECOVERY_FORMAT:Both"
         }
       ]
     },
@@ -1070,7 +1070,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "defaultValue": 25,
     "requires": [
       {
-        "future": true
+        "event": "KICKOFF_TOUCHBACK"
       }
     ],
     "reversal": {
@@ -1127,15 +1127,20 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "Official Review",
       "Coach Challenges"
     ],
+    "optionRequires": {
+      "Official Review": [
+        {
+          "event": "REPLAY_OFFICIAL"
+        }
+      ],
+      "Coach Challenges": [
+        {
+          "event": "REPLAY_CHALLENGE"
+        }
+      ]
+    },
     "initial": "None",
-    "requires": [
-      {
-        "innovation": "TELEVISION_FOOTBALL_COVERAGE"
-      },
-      {
-        "concept": "REPLAY"
-      }
-    ],
+    "requires": [],
     "reversal": {
       "kind": "always"
     },
@@ -1165,7 +1170,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 1,
     "requires": [
       {
-        "innovation": "LEATHER_HELMETS"
+        "event": "LEATHER_HELMETS"
       }
     ],
     "reversal": {
@@ -1295,17 +1300,17 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "optionRequires": {
       "Limited Re-entry": [
         {
-          "concept": "SUBSTITUTION_LIMITED_REENTRY"
-        }
-      ],
-      "Restricted": [
-        {
-          "concept": "SUBSTITUTION_RESTRICTED"
+          "event": "SUB_LIMITED"
         }
       ],
       "Unlimited": [
         {
-          "concept": "SUBSTITUTION_UNLIMITED"
+          "event": "SUB_UNLIMITED"
+        }
+      ],
+      "Restricted": [
+        {
+          "event": "SUB_RESTRICTED"
         }
       ]
     },
@@ -1370,7 +1375,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "None",
     "requires": [
       {
-        "concept": "DRAFT"
+        "event": "DRAFT"
       }
     ],
     "reversal": {
@@ -1436,17 +1441,17 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "optionRequires": {
       "Reserve": [
         {
-          "concept": "RESERVE_CLAUSE"
+          "event": "TBD_FREE_AGENCY:Reserve"
         }
       ],
       "Limited": [
         {
-          "concept": "RIGHT_TO_MATCH"
+          "event": "FA_LIMITED"
         }
       ],
       "Service-Based": [
         {
-          "concept": "RIGHT_TO_MATCH"
+          "event": "FA_SERVICE"
         }
       ]
     },
@@ -1483,7 +1488,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "defaultValue": 50,
     "requires": [
       {
-        "concept": "SALARY_CAP"
+        "event": "SALARY_CAP"
       }
     ],
     "reversal": {
@@ -1517,7 +1522,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "defaultValue": 35,
     "requires": [
       {
-        "concept": "SALARY_FLOOR"
+        "event": "SALARY_FLOOR"
       }
     ],
     "reversal": {
@@ -1551,7 +1556,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "defaultValue": 1,
     "requires": [
       {
-        "concept": "MINIMUM_SALARY"
+        "event": "TBD_MINIMUM_SALARY"
       }
     ],
     "reversal": {
@@ -1583,7 +1588,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 0,
     "requires": [
       {
-        "concept": "REVENUE_SHARING"
+        "event": "REVENUE_SHARE"
       }
     ],
     "reversal": {
@@ -1730,12 +1735,12 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "optionRequires": {
       "Championship Game": [
         {
-          "concept": "CHAMPIONSHIP_GAME"
+          "event": "CHAMPIONSHIP"
         }
       ],
       "Playoff Tournament": [
         {
-          "concept": "PLAYOFFS"
+          "event": "CHAMPIONSHIP"
         }
       ]
     },
@@ -1805,7 +1810,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "No Blackouts",
     "requires": [
       {
-        "innovation": "TELEVISION_FOOTBALL_COVERAGE"
+        "event": "TELEVISION_FOOTBALL_COVERAGE"
       }
     ],
     "reversal": {
@@ -1837,7 +1842,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 1,
     "requires": [
       {
-        "innovation": "RADIO_FOOTBALL_COVERAGE"
+        "event": "TELEVISION_FOOTBALL_COVERAGE"
       }
     ],
     "reversal": {
@@ -2019,7 +2024,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "Prohibited",
     "requires": [
       {
-        "concept": "PLAYER_TRADING"
+        "event": "TBD_PLAYER_TRADING"
       }
     ],
     "reversal": {
@@ -2081,7 +2086,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "defaultValue": 10,
     "requires": [
       {
-        "concept": "MAXIMUM_SALARY"
+        "event": "SALARY_MAX"
       }
     ],
     "reversal": {
@@ -2114,7 +2119,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "defaultValue": 1,
     "requires": [
       {
-        "concept": "PENSION"
+        "event": "TBD_PLAYER_PENSION_CONTRIBUTION"
       }
     ],
     "reversal": {
@@ -2189,7 +2194,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 0,
     "requires": [
       {
-        "concept": "BYE_WEEKS"
+        "event": "BYE_WEEKS"
       }
     ],
     "reversal": {
@@ -2281,22 +2286,22 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "optionRequires": {
       "Limited Stoppages": [
         {
-          "concept": "CLOCK_LIMITED_STOPPAGES"
+          "event": "TBD_CLOCK_STOPPAGE_RULES:Limited Stoppages"
         }
       ],
       "Traditional": [
         {
-          "concept": "CLOCK_TRADITIONAL"
+          "event": "TBD_CLOCK_STOPPAGE_RULES:Traditional"
         }
       ],
       "Extended Stoppages": [
         {
-          "concept": "CLOCK_EXTENDED_STOPPAGES"
+          "event": "TBD_CLOCK_STOPPAGE_RULES:Extended Stoppages"
         }
       ],
       "Stop After Every Play": [
         {
-          "concept": "CLOCK_STOP_AFTER_EVERY_PLAY"
+          "event": "TBD_CLOCK_STOPPAGE_RULES:Stop After Every Play"
         }
       ]
     },
@@ -2333,7 +2338,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "defaultValue": 25,
     "requires": [
       {
-        "concept": "PLAY_CLOCK"
+        "event": "PLAY_CLOCK"
       }
     ],
     "reversal": {
@@ -2366,7 +2371,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "defaultValue": 3,
     "requires": [
       {
-        "concept": "TIMEOUTS"
+        "event": "TIMEOUTS"
       }
     ],
     "reversal": {

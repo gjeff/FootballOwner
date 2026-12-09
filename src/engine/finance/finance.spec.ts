@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getEra } from '@/data/eras'
-import { finishYear, playTo, resolveDecisions, SUPPORTED } from '../testSupport'
+import { answerMediaOffers, finishYear, playTo, resolveDecisions, SUPPORTED } from '../testSupport'
 import { buildOptions } from '../league/difficulty'
 import { createNewGame } from '../league/newGame'
 import { advance } from '../phases/advance'
@@ -89,7 +89,8 @@ describe('year end', () => {
   })
 
   it('books the year, archives it and carries cash forward', () => {
-    const s0 = start()
+    // Answer the media offers first, as finishYear does, so the projection includes the deals.
+    const s0 = answerMediaOffers(start())
     const projected = projectFinances(s0, s0.userFranchiseId)!
     const s1 = finishYear(s0)
     const me = s1.finances[s1.userFranchiseId]!

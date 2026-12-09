@@ -94,8 +94,9 @@ describe('innovations', () => {
     expect(isGateOpen(s, { innovation: 'RADIO_BROADCASTING' })).toBe(false)
     // The year alone opens nothing: the rule has to be enacted.
     expect(isGateOpen({ ...s, clock: { ...s.clock, leagueYear: 1906 } }, { rule: 'FORWARD_PASS_ALLOWED' })).toBe(false)
-    const passing = { ...s.rules, concepts: ['FORWARD_PASS'], enacted: { ...s.rules.enacted, FORWARD_PASS_ALLOWED: true } }
-    expect(isGateOpen({ ...s, rules: passing }, { rule: 'FORWARD_PASS_ALLOWED' })).toBe(true)
+    const passing = { ...s.rules, enacted: { ...s.rules.enacted, FORWARD_PASS_ALLOWED: true } }
+    const discovered = { ...s.events, completed: { ...s.events.completed, FORWARD_PASS: s.events.completed.FORWARD_PASS ?? ({} as never) } }
+    expect(isGateOpen({ ...s, rules: passing, events: discovered }, { rule: 'FORWARD_PASS_ALLOWED' })).toBe(true)
   })
 })
 

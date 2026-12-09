@@ -121,6 +121,7 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
       :key="slot.uid"
       :ref="(el) => track(slot.uid, el)"
       class="headline"
+      :class="slot.item.tone"
       :style="{ transform: `translateX(${slot.x}px)` }"
       @click="emit('open', slot.item)"
     >
@@ -162,4 +163,7 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
 }
 .breaking { color: #fff; background: var(--bad); padding: 1px 4px; margin-right: 6px; font-weight: bold; }
 .dot { margin-left: 12px; opacity: 0.6; }
+/* Draft 14: gameplay developments accented, real-life informational news subdued. Provisional look. */
+.development { color: var(--accent); }
+.info { opacity: 0.6; }
 </style>

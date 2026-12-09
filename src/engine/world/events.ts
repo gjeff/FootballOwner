@@ -95,6 +95,7 @@ function historicalSchedule(catalog: WorldEventsData, startYear: number, majorEv
         description: e.description,
         source: 'historical' as const,
         startYear: e.startYear,
+        popup: e.popup ?? type.popup ?? false,
         profile: e.profile ?? buildProfile(type, e.duration, e.severity),
         ...interestParts(type, e.duration, e.severity),
       }
@@ -125,6 +126,7 @@ function generateFictional(existing: WorldEvent[], catalog: WorldEventsData, fro
         description: type.description,
         source: 'fictional',
         startYear: year,
+        popup: type.popup ?? false,
         profile: buildProfile(type, duration, severity),
         ...interestParts(type, duration, severity),
       })

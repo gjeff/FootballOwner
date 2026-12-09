@@ -10,7 +10,6 @@ const view = (edit: (r: RulesState) => RulesState = (r) => r, completed: Record<
   franchises: Array.from({ length: 6 }),
 })
 const withValues = (values: Record<string, unknown>) => (r: RulesState): RulesState => ({ ...r, enacted: { ...r.enacted, ...values } as RulesState['enacted'] })
-const withConcepts = (...concepts: string[]) => (r: RulesState): RulesState => ({ ...r, concepts })
 
 describe('rules catalog', () => {
   it('has unique ids and initial values inside their bounds and options', () => {
@@ -43,7 +42,6 @@ describe('the 1890 rulebook', () => {
     expect(r.enacted.DOWNS_PER_SERIES).toBe(3)
     expect(r.enacted.FORWARD_PASS_ALLOWED).toBe(false)
     expect(r.enacted.SALARY_CAP).toBeNull()
-    expect(r.concepts).toEqual([])
   })
 
   it('gives the 1890 competition rules', () => {
@@ -60,7 +58,7 @@ describe('the 1890 rulebook', () => {
 
   it('needs a concept before a concept rule is in force', () => {
     expect(isActive(view(), 'FORWARD_PASS_ALLOWED')).toBe(false)
-    expect(isActive(view(withConcepts('FORWARD_PASS')), 'FORWARD_PASS_ALLOWED')).toBe(true)
+    expect(isActive(view(undefined, { FORWARD_PASS: {} }), 'FORWARD_PASS_ALLOWED')).toBe(true)
   })
 
   it('needs the technology for technology rules', () => {
@@ -71,10 +69,10 @@ describe('the 1890 rulebook', () => {
 
 describe('dependent rules', () => {
   it('stay inactive, keeping their values, until the parent is on', () => {
-    const off = view(withConcepts('FORWARD_PASS'))
+    const off = view(undefined, { FORWARD_PASS: {} })
     expect(isActive(off, 'PASSING_FREEDOM')).toBe(false)
     expect(numberRule(off, 'PASSING_FREEDOM', 0)).toBe(0)
-    const on = view((r) => withValues({ FORWARD_PASS_ALLOWED: true })(withConcepts('FORWARD_PASS')(r)))
+    const on = view(withValues({ FORWARD_PASS_ALLOWED: true }), { FORWARD_PASS: {} })
     expect(isActive(on, 'PASSING_FREEDOM')).toBe(true)
     expect(numberRule(on, 'PASSING_FREEDOM', 0)).toBe(1)
   })
@@ -103,5 +101,30 @@ describe('dependent rules', () => {
     expect(hasRule(view(), 'DRAFT_FORMAT')).toBe(false)
     expect(hasRule(view(), 'TOUCHDOWN_POINTS')).toBe(true)
     expect(hasRule(view(), 'NOT_A_RULE')).toBe(false)
+  })
+})
+
+describe('rosters', () => {
+  it('fill to the 1890 maximum roster size', async () => {
+    const { getEra } = await import('@/data/eras')
+    const perTeam = Object.values(getEra(1890).universe.roster).reduce((t, n) => t + (n ?? 0), 0)
+    expect(perTeam).toBe(initialRules().enacted.MAX_ROSTER_SIZE)
+  })
+})
+
+describe('discovery gates (Draft 14)', () => {
+  // Conditional discoveries whose triggers aren't designed yet: gated, but no event defines them.
+  const CONDITIONAL = ['DRAFT', 'SALARY_CAP', 'SALARY_FLOOR', 'REVENUE_SHARE', 'CHAMPIONSHIP', 'BYE_WEEKS', 'SALARY_MAX']
+
+  it('gates only on events that exist, are TBD, or await a trigger design', async () => {
+    const { getEventDefinition } = await import('@/data/events')
+    for (const d of RULE_CATALOG) {
+      const reqs = [...d.requires, ...Object.values(d.kind === 'options' ? (d.optionRequires ?? {}) : {}).flat()]
+      for (const r of reqs) {
+        if (!('event' in r)) continue
+        const known = !!getEventDefinition(r.event) || r.event.startsWith('TBD_') || CONDITIONAL.includes(r.event)
+        expect(known, `${d.id} → ${r.event}`).toBe(true)
+      }
+    }
   })
 })

@@ -10,14 +10,13 @@ export type RuleBound = number | { rule: RuleId; factor?: number; offset?: numbe
 /**
  * What must hold for a rule (or one of its options) to be in force and editable.
  * - rule: another rule's enacted value (`is`, `not`, or `atLeast` for numbers)
- * - concept: an idea the league must have discovered first (discovery arrives with proposals)
- * - innovation: a technology from Events & Innovations
+ * - event: a discovery or technology event that must have happened (Draft 14 Event Gates).
+ *   Ids starting TBD_ are gated in the catalog with no gate event yet, so never met.
  * - future: not obtainable yet in any game
  */
 export type RuleRequirement =
   | { rule: RuleId; is?: RuleValue; not?: RuleValue; atLeast?: number }
-  | { concept: string }
-  | { innovation: string }
+  | { event: string }
   | { future: true }
 
 /**

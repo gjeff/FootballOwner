@@ -10,13 +10,14 @@ import { formatDate } from '@/utils/format'
 // The frame for the in-game screens: phase title over the date, then a nav row naming the
 // screen, whose arrows cycle through the screens in order (and wrap around).
 
-export type ScreenId = 'game' | 'team-settings' | 'franchise-finances' | 'league-finances'
+export type ScreenId = 'game' | 'team-settings' | 'franchise-finances' | 'league-finances' | 'league-rules'
 
 const SCREENS: { id: ScreenId; title: string }[] = [
   { id: 'game', title: 'Overview' },
   { id: 'team-settings', title: 'Team Settings' },
   { id: 'franchise-finances', title: 'Franchise Finances' },
   { id: 'league-finances', title: 'League Finances' },
+  { id: 'league-rules', title: 'League Rules' },
 ]
 
 const props = defineProps<{ screen: ScreenId }>()

@@ -17,7 +17,7 @@ const when = computed(() => (props.item ? formatDate(props.item.date) : ''))
 <template>
   <PixelDialog :open="open && !!item" :title="item?.headline ?? ''" @close="emit('close')">
     <template v-if="item">
-      <p class="when">{{ when }}</p>
+      <p class="when">{{ when }}<span v-if="item.fromRealLife" class="real"> · News from Real Life</span></p>
       <p>{{ item.description }}</p>
       <p v-if="item.consequence" class="consequence">{{ item.consequence }}</p>
       <p v-if="item.historicalComment" class="history"><span class="label">In Real-Life:</span> {{ item.historicalComment }}</p>
@@ -31,6 +31,7 @@ const when = computed(() => (props.item ? formatDate(props.item.date) : ''))
 
 <style scoped>
 .when { margin-top: 0; opacity: 0.7; font-size: 12px; }
+.real { color: var(--accent); }
 .consequence { color: var(--accent); }
 .history { opacity: 0.85; font-style: italic; }
 .history .label { font-style: normal; color: var(--accent); }

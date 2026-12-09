@@ -31,13 +31,13 @@ describe('universe', () => {
   it('founds a full league with a buffer', () => {
     const s = createNewGame(config, 42)
     for (const team of s.franchises) {
-      expect(s.players.filter((p) => p.teamId === team.id)).toHaveLength(17)
+      expect(s.players.filter((p) => p.teamId === team.id)).toHaveLength(16)
       expect(s.coaches.filter((c) => c.teamId === team.id && c.role === 'HC')).toHaveLength(1)
       expect(s.gms.filter((g) => g.teamId === team.id)).toHaveLength(1)
     }
-    // 6 teams x 17 slots + buffer (25% per position, rounded up)
-    expect(s.players).toHaveLength(130)
-    expect(s.players.filter((p) => p.teamId === null)).toHaveLength(28)
+    // 6 teams x 16 slots + buffer (25% per position, rounded up)
+    expect(s.players).toHaveLength(122)
+    expect(s.players.filter((p) => p.teamId === null)).toHaveLength(26)
     expect(s.coaches).toHaveLength(9)
     expect(s.gms).toHaveLength(9)
     expect(rostered(s).every((p) => p.lastContractYear === 1890)).toBe(true)
@@ -167,7 +167,7 @@ describe('over decades', () => {
   it('keeps every roster and staff full, with a believable career', () => {
     const s = playYears(createNewGame(config, 7), 30)
     for (const t of s.franchises) {
-      expect(s.players.filter((p) => p.teamId === t.id).length).toBeGreaterThanOrEqual(17)
+      expect(s.players.filter((p) => p.teamId === t.id).length).toBeGreaterThanOrEqual(16)
       expect(s.coaches.filter((c) => c.teamId === t.id && c.role === 'HC')).toHaveLength(1)
       expect(s.gms.filter((g) => g.teamId === t.id)).toHaveLength(1)
     }

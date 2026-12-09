@@ -98,6 +98,8 @@ export interface WorldEventTypeData {
    * and cultural shifts are not major and always happen. Defaults to true.
    */
   major?: boolean
+  /** The start is shown as a dialog, not only Breaking News. Defaults to false. */
+  popup?: boolean
   /** Added to each year's change in interest while active, at severity 1 and the peak. */
   interest?: InterestAdjustment
   /** Lasting shift in the long-run tendencies, at severity 1, phased in over the event. */
@@ -118,6 +120,10 @@ export interface HistoricalEventData {
   description: string
   /** Optional explicit impact per year; otherwise built from the type's shape. */
   profile?: EconomicAdjustment[]
+  /** Overrides the type's popup. */
+  popup?: boolean
+  /** The Events and Innovations Catalog's World Event ID, where there is one. */
+  catalogId?: string
 }
 
 export interface WorldEventsData {
@@ -148,6 +154,8 @@ export interface WorldEvent {
   interest?: InterestAdjustment[]
   /** Lasting shift once fully phased in (already scaled by severity). */
   persistent?: InterestAdjustment
+  /** Its start is shown as a dialog. */
+  popup?: boolean
 }
 
 export interface EconomicValues {

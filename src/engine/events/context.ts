@@ -20,6 +20,13 @@ export interface NewsDraft {
   consequence?: string
   historicalComment?: string
   category: NewsCategory
+  /**
+   * Ticker emphasis (Draft 14): gameplay developments (innovations, rule discoveries) are
+   * accented, real-life informational news with no gameplay effect is subdued. Absent: normal.
+   */
+  tone?: 'development' | 'info'
+  /** A story from real football or world history: full stories say "News from Real Life". */
+  fromRealLife?: boolean
   importance?: string
   teamId?: string
   severity: number

@@ -6,9 +6,9 @@ import type { RuleBound, RuleDefinition, RuleRequirement } from '@/types/rules'
 // Catalog; enacted values live in GameState.rules. A rule whose prerequisites aren't met is
 // inactive but keeps its value, so switching its parent back on restores it.
 
-/** What rule reads need. Innovations are checked here directly to keep events → rules one-way. */
+/** What rule reads need. Gate events are checked here directly to keep events → rules one-way. */
 export type RulesView = {
-  rules: Pick<RulesState, 'enacted' | 'concepts'>
+  rules: Pick<RulesState, 'enacted'>
   events?: Pick<GameState['events'], 'completed'>
   franchises?: readonly unknown[]
 }
@@ -26,7 +26,6 @@ export const isRuleId = (id: string) => BY_ID.has(id)
 export function initialRules(): RulesState {
   return {
     enacted: Object.fromEntries(RULE_CATALOG.map((d) => [d.id, d.initial])),
-    concepts: [],
     pending: [],
     proposals: [],
     history: [],
@@ -40,8 +39,7 @@ export const ruleValue = (s: RulesView, id: RuleId): RuleValue | undefined => s.
 /** Whether one requirement holds, against the given enacted values. */
 export function meets(s: RulesView, req: RuleRequirement, enacted = s.rules.enacted): boolean {
   if ('future' in req) return false
-  if ('concept' in req) return s.rules.concepts.includes(req.concept)
-  if ('innovation' in req) return !!s.events?.completed[req.innovation]
+  if ('event' in req) return !!s.events?.completed[req.event]
   const v = enacted[req.rule]
   if (req.is !== undefined && v !== req.is) return false
   if (req.not !== undefined && v === req.not) return false

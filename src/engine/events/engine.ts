@@ -196,16 +196,23 @@ function reportWorldEvents(ctx: EventContext) {
   const year = ctx.s.clock.leagueYear
   for (const e of ctx.s.worldEvents.schedule) {
     const major = isMajor(types.get(e.type))
+    // Wars, depressions and pandemics open a dialog; other world news is Breaking News.
+    const popup = e.popup ?? types.get(e.type)?.popup ?? false
+    // News-only events (no economic or interest effect) are informational.
+    const info = e.profile.every((p) => !p.growth && !p.inflation && !p.rate) && !e.interest
+    const tone = info ? ('info' as const) : undefined
+    const fromRealLife = e.source === 'historical'
     if (e.startYear === year) {
       draftNews(ctx, {
         definitionId: `world:${e.type}`, instanceId: e.id, headline: e.name, description: e.description,
-        consequence: worldConsequence(e), category: 'world', importance: major ? 'Dialog' : 'Alert', severity: 70, random: false, fame: 0,
+        consequence: worldConsequence(e), category: 'world', tone, fromRealLife,
+        importance: popup ? 'Dialog' : info ? 'Normal' : 'Alert', severity: 70, random: false, fame: 0,
       })
     } else if (eventEnds(e) === year - 1 && e.profile.length > 1) {
       draftNews(ctx, {
         definitionId: `world:${e.type}`, instanceId: `${e.id}-end`, headline: `${e.name} Comes to an End`,
         description: `After ${e.profile.length} years, ${e.name.replace(/^The /, 'the ')} is over.`,
-        category: 'world', importance: major ? 'Minor' : 'Normal', severity: 40, random: false, fame: 0,
+        category: 'world', tone, fromRealLife, importance: major && !info ? 'Minor' : 'Normal', severity: 40, random: false, fame: 0,
       })
     }
   }
@@ -345,6 +352,8 @@ function instantiate(ctx: EventContext, def: EventDefinition, context: Record<st
       consequence: [def.consequenceDescription ? render(ctx, def.consequenceDescription) : '', ...ctx.consequences].filter(Boolean).join(' ') || undefined,
       historicalComment: def.historicalComment,
       category: def.newsData?.category ?? (def.eventType === 'Innovation' ? 'innovation' : 'league'),
+      // Rule discoveries are gameplay developments, like innovations (Draft 14 ticker).
+      tone: def.eventType === 'Rule' ? 'development' : undefined,
       importance: def.importance,
       teamId: typeof context.teamId === 'string' ? context.teamId : undefined,
       severity: 60,
@@ -478,6 +487,8 @@ function publish(ctx: EventContext, presentedIn: string) {
     consequence: x.d.consequence,
     historicalComment: x.d.historicalComment,
     category: x.d.category,
+    tone: x.d.tone ?? (x.d.category === 'innovation' ? 'development' : undefined),
+    fromRealLife: x.d.fromRealLife,
     // When it happened, not when it is shown.
     year: s.clock.leagueYear,
     phase: ctx.phase,

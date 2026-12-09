@@ -1,4 +1,5 @@
 import type { EventCatalog, EventDefinition, NewsGenerationProfile, NewsStoryDefinition, VariableRecord } from '@/types/events'
+import discoveries from './discoveries.json'
 import innovations from './innovations.json'
 import league from './league.json'
 import profiles from './newsProfiles.json'
@@ -8,7 +9,7 @@ import variables from './variables.json'
 // The Events catalog: plain JSON so it can later be replaced by a web service at game start.
 // Saved games refer to definitions by id, so ids must stay stable (§35.3).
 
-const definitions = [...innovations.definitions, ...league.definitions] as unknown as EventDefinition[]
+const definitions = [...innovations.definitions, ...discoveries.definitions, ...league.definitions] as unknown as EventDefinition[]
 
 export const EVENT_CATALOG: EventCatalog = {
   definitions,

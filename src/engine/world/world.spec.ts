@@ -234,3 +234,28 @@ describe('fans', () => {
     expect(total).toBeCloseTo(0.1, 6)
   })
 })
+
+describe('historical world events (Draft 14)', () => {
+  const data = getWorldEvents()
+  const types = new Map(data.types.map((t) => [t.id, t]))
+  const moves = (id: string) => Object.values(types.get(id)!.impact).some((v) => v !== 0)
+
+  it('moves the economy only for the catalog World Events', () => {
+    const economic = data.historical.events.filter((e) => moves(e.type)).map((e) => e.catalogId)
+    expect(economic.sort()).toEqual(
+      ['BOOM_1920', 'COVID', 'DEPRESSION', 'DOTCOM', 'FINANCIAL_CRISIS', 'FLU', 'OIL_CRISIS', 'PANIC_1893', 'PANIC_1907', 'POSTWAR_BOOM', 'STAGFLATION', 'WWI', 'WWII'].sort(),
+    )
+    for (const id of ['spanish-american-war', 'vietnam-war', 'postwar-recession-1920', 'crash-1987', 'tech-boom']) {
+      expect(moves(data.historical.events.find((e) => e.id === id)!.type)).toBe(false)
+    }
+  })
+
+  it('opens a dialog for wars, depressions, pandemics and the Panic of 1893 only', () => {
+    const popup = (id: string) => {
+      const e = data.historical.events.find((x) => x.id === id)!
+      return e.popup ?? types.get(e.type)!.popup ?? false
+    }
+    for (const id of ['panic-1893', 'world-war-1', 'flu-1918', 'great-depression', 'world-war-2', 'covid-19']) expect(popup(id)).toBe(true)
+    for (const id of ['panic-1907', 'boom-1920s', 'oil-crisis', 'dotcom-bust', 'global-financial-crisis', 'vietnam-war']) expect(popup(id)).toBe(false)
+  })
+})

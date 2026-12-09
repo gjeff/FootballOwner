@@ -52,7 +52,7 @@ describe('a new league', () => {
     const s = start()
     const ref = labor(s).salaryReference!
     expect(ref.year).toBe(1890)
-    expect(ref.compensatedPlayers).toBe(6 * 17)
+    expect(ref.compensatedPlayers).toBe(6 * 16)
     expect(compensatedPlayers(s)).toBe(ref.compensatedPlayers)
     expect(ref.averageSalary).toBe(Math.round((ref.projectedRevenue * ref.expectedShare) / ref.compensatedPlayers))
   })

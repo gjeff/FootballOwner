@@ -17,7 +17,9 @@ import { resetPolicies, respondToMediaOpportunity, setPolicy } from '@/engine/fi
 import { replaceFranchise, respondToLeagueMedia, setFootballEducation as setEducation, setLeagueMarketing, shrinkLeague } from '@/engine/finance/league/edit'
 import { dropSettledMediaDecisions } from '@/engine/finance/decisions'
 import { leagueAverageSettings, resetTeamSettings as resetSettings, setTeamAllocation as setAllocation, setTeamSetting as setSetting, type AllocationKey, type SliderKey } from '@/engine/league/teamSettings'
-import type { TeamSettings } from '@/types/game'
+import type { RuleId, RuleValue, TeamSettings } from '@/types/game'
+import { cancelPendingRule as cancelRule, clearPendingRules as clearRules, setPendingRule as setRule } from '@/engine/rules/edit'
+import { validatePending } from '@/engine/rules/validate'
 
 // The one place game state lives in the UI. The engine is pure (state in, state out), so the
 // state is held in a shallowRef and replaced whole: no deep reactive proxies reach the engine,
@@ -122,6 +124,13 @@ export const useGameStore = defineStore('game', () => {
   const resolveFailure = (teamId: string, choice: 'shrink' | 'replace') =>
     apply((s) => (choice === 'shrink' ? shrinkLeague(s, teamId) : replaceFranchise(s, teamId)))
 
+  // ---- League Rules ----
+  /** Problems with the pending batch, recomputed as it changes. */
+  const ruleIssues = computed(() => (state.value ? validatePending(state.value) : []))
+  const setPendingRule = (id: RuleId, value: RuleValue) => apply((s) => setRule(s, id, value))
+  const cancelPendingRule = (id: RuleId) => apply((s) => cancelRule(s, id))
+  const clearPendingRules = () => apply(clearRules)
+
   // ---- News (Events & News §24) ----
   const news = computed(() => state.value?.events.news ?? [])
   const innovationHistory = computed(() => state.value?.events.innovationHistory ?? [])
@@ -158,5 +167,6 @@ export const useGameStore = defineStore('game', () => {
     userFinances, leagueProjection, userProjection, franchiseProjections, leaguePolicies,
     setFinancePolicy, resetFinancePolicies, respondToMedia,
     leagueFinances, setLeagueMarketingBudget, setFootballEducation, respondToLeagueMediaOffer, resolveFailure,
+    ruleIssues, setPendingRule, cancelPendingRule, clearPendingRules,
   }
 })

@@ -39,7 +39,8 @@ export const ERAS: Era[] = [
     cityIds: ['canton-oh', 'akron-oh', 'cleveland-oh', 'youngstown-oh', 'toledo-oh', 'columbus-oh', 'dayton-oh', 'cincinnati-oh'],
     initialCapital: 10_000, // placeholder
     universe: {
-      roster: { QB: 2, HB: 3, FB: 2, C: 1, G: 3, T: 3, E: 3 },
+      // 16 = MAX_ROSTER_SIZE in 1890: 11 starters (one-platoon) and 5 backups.
+      roster: { QB: 2, HB: 3, FB: 2, C: 1, G: 2, T: 3, E: 3 },
       hasGms: true,
       buffer: { players: 0.25, coaches: 0.5, gms: 0.5 },
     },
