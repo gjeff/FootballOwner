@@ -32,7 +32,7 @@
       }
     },
     {
-      "id": "RADIO_BROADCASTING",
+      "id": "RADIO_COMMERCIAL",
       "eventType": "Innovation",
       "triggerType": "Scheduled",
       "worldEventMode": "Unrestricted",
@@ -66,7 +66,7 @@
       }
     },
     {
-      "id": "RADIO_FOOTBALL_COVERAGE",
+      "id": "RADIO_FOOTBALL",
       "eventType": "Innovation",
       "triggerType": "Triggered",
       "worldEventMode": "Unrestricted",
@@ -101,13 +101,13 @@
         "MediaExposure"
       ],
       "triggerData": {
-        "triggerEventId": "RADIO_BROADCASTING",
+        "triggerEventId": "RADIO_COMMERCIAL",
         "minimumDelay": 1
       },
       "frequencyPerYear": 0.5
     },
     {
-      "id": "TELEVISION_INVENTED",
+      "id": "TV_INVENTED",
       "eventType": "Innovation",
       "triggerType": "Scheduled",
       "worldEventMode": "Unrestricted",
@@ -141,7 +141,7 @@
       }
     },
     {
-      "id": "TELEVISION_FOOTBALL_COVERAGE",
+      "id": "TV_FOOTBALL",
       "eventType": "Innovation",
       "triggerType": "Triggered",
       "worldEventMode": "Unrestricted",
@@ -176,7 +176,7 @@
         "MediaExposure"
       ],
       "triggerData": {
-        "triggerEventId": "TELEVISION_INVENTED",
+        "triggerEventId": "TV_INVENTED",
         "minimumDelay": 6
       },
       "frequencyPerYear": 0.4
@@ -216,7 +216,7 @@
       }
     },
     {
-      "id": "CABLE_SPORTS_NETWORKS",
+      "id": "CABLE_SPORTS",
       "eventType": "Innovation",
       "triggerType": "Triggered",
       "worldEventMode": "Unrestricted",
@@ -257,7 +257,7 @@
       "frequencyPerYear": 0.4
     },
     {
-      "id": "WORLD_WIDE_WEB",
+      "id": "WEB",
       "eventType": "Innovation",
       "triggerType": "Scheduled",
       "worldEventMode": "Unrestricted",
@@ -325,7 +325,7 @@
         "MediaExposure"
       ],
       "triggerData": {
-        "triggerEventId": "WORLD_WIDE_WEB",
+        "triggerEventId": "WEB",
         "minimumDelay": 3
       },
       "frequencyPerYear": 0.4
@@ -361,7 +361,7 @@
       }
     },
     {
-      "id": "STREAMING_SERVICES",
+      "id": "STREAMING",
       "eventType": "Innovation",
       "triggerType": "Triggered",
       "worldEventMode": "Unrestricted",
@@ -401,7 +401,7 @@
       "frequencyPerYear": 0.4
     },
     {
-      "id": "RAILROAD_NETWORK",
+      "id": "RAIL",
       "eventType": "Innovation",
       "triggerType": "Scheduled",
       "worldEventMode": "Unrestricted",
@@ -439,7 +439,7 @@
       }
     },
     {
-      "id": "STREETCARS",
+      "id": "STREETCAR",
       "eventType": "Innovation",
       "triggerType": "Scheduled",
       "worldEventMode": "Unrestricted",
@@ -472,7 +472,7 @@
       }
     },
     {
-      "id": "AUTOMOBILE_AGE",
+      "id": "AUTO",
       "eventType": "Innovation",
       "triggerType": "Scheduled",
       "worldEventMode": "Unrestricted",
@@ -513,7 +513,7 @@
       }
     },
     {
-      "id": "COMMERCIAL_AVIATION",
+      "id": "AVIATION",
       "eventType": "Innovation",
       "triggerType": "Scheduled",
       "worldEventMode": "Unrestricted",
@@ -550,7 +550,7 @@
       }
     },
     {
-      "id": "INTERSTATE_HIGHWAYS",
+      "id": "HIGHWAY",
       "eventType": "Innovation",
       "triggerType": "Scheduled",
       "worldEventMode": "Unrestricted",
@@ -591,7 +591,7 @@
       }
     },
     {
-      "id": "JET_TRAVEL",
+      "id": "JET",
       "eventType": "Innovation",
       "triggerType": "Scheduled",
       "worldEventMode": "Unrestricted",
@@ -665,7 +665,7 @@
       }
     },
     {
-      "id": "LEATHER_HELMETS",
+      "id": "HELMET_LEATHER",
       "eventType": "Innovation",
       "triggerType": "Scheduled",
       "worldEventMode": "Unrestricted",
@@ -700,7 +700,7 @@
       }
     },
     {
-      "id": "PLASTIC_HELMETS",
+      "id": "HELMET_HARD",
       "eventType": "Innovation",
       "triggerType": "Scheduled",
       "worldEventMode": "Unrestricted",
@@ -736,7 +736,7 @@
       }
     },
     {
-      "id": "FACE_MASKS",
+      "id": "HELMET_MASK",
       "eventType": "Innovation",
       "triggerType": "Triggered",
       "worldEventMode": "Unrestricted",
@@ -769,13 +769,13 @@
         "historicalImportance": 45
       },
       "triggerData": {
-        "triggerEventId": "PLASTIC_HELMETS",
+        "triggerEventId": "HELMET_HARD",
         "minimumDelay": 10
       },
       "frequencyPerYear": 0.25
     },
     {
-      "id": "X_RAYS",
+      "id": "XRAY",
       "eventType": "Innovation",
       "triggerType": "Scheduled",
       "worldEventMode": "Unrestricted",
@@ -847,7 +847,7 @@
       }
     },
     {
-      "id": "ARTHROSCOPIC_SURGERY",
+      "id": "ARTHROSCOPY",
       "eventType": "Innovation",
       "triggerType": "Triggered",
       "worldEventMode": "Unrestricted",
@@ -887,7 +887,7 @@
       "frequencyPerYear": 0.25
     },
     {
-      "id": "MRI_SCANS",
+      "id": "MRI",
       "eventType": "Innovation",
       "triggerType": "Scheduled",
       "worldEventMode": "Unrestricted",
@@ -951,7 +951,7 @@
       }
     },
     {
-      "id": "FILM_STUDY",
+      "id": "FILM",
       "eventType": "Innovation",
       "triggerType": "Scheduled",
       "worldEventMode": "Unrestricted",
@@ -986,7 +986,7 @@
       }
     },
     {
-      "id": "PRO_SCOUTING",
+      "id": "SCOUT_STANDARD",
       "eventType": "Innovation",
       "triggerType": "Scheduled",
       "worldEventMode": "Unrestricted",
@@ -1014,7 +1014,7 @@
       }
     },
     {
-      "id": "COMPUTER_SCOUTING",
+      "id": "SCOUT_DATABASE",
       "eventType": "Innovation",
       "triggerType": "Triggered",
       "worldEventMode": "Unrestricted",
@@ -1040,13 +1040,13 @@
         "historicalImportance": 40
       },
       "triggerData": {
-        "triggerEventId": "PRO_SCOUTING",
+        "triggerEventId": "SCOUT_STANDARD",
         "minimumDelay": 10
       },
       "frequencyPerYear": 0.25
     },
     {
-      "id": "FOOTBALL_ANALYTICS",
+      "id": "ANALYTICS",
       "eventType": "Innovation",
       "triggerType": "Scheduled",
       "worldEventMode": "Unrestricted",
@@ -1081,7 +1081,7 @@
       }
     },
     {
-      "id": "STADIUM_LIGHTING",
+      "id": "LIGHTS",
       "eventType": "Innovation",
       "triggerType": "Scheduled",
       "worldEventMode": "Unrestricted",
@@ -1109,7 +1109,7 @@
       }
     },
     {
-      "id": "DOMED_STADIUMS",
+      "id": "DOME",
       "eventType": "Innovation",
       "triggerType": "Scheduled",
       "worldEventMode": "Unrestricted",
@@ -1137,7 +1137,7 @@
       }
     },
     {
-      "id": "ARTIFICIAL_TURF",
+      "id": "TURF",
       "eventType": "Innovation",
       "triggerType": "Triggered",
       "worldEventMode": "Unrestricted",
@@ -1166,13 +1166,13 @@
         "historicalImportance": 40
       },
       "triggerData": {
-        "triggerEventId": "DOMED_STADIUMS",
+        "triggerEventId": "DOME",
         "minimumDelay": 0
       },
       "frequencyPerYear": 0.5
     },
     {
-      "id": "VIDEO_SCOREBOARDS",
+      "id": "VIDEO_BOARD",
       "eventType": "Innovation",
       "triggerType": "Scheduled",
       "worldEventMode": "Unrestricted",
@@ -1228,7 +1228,7 @@
       }
     },
     {
-      "id": "LICENSED_MERCHANDISE",
+      "id": "MERCH_LICENSE",
       "eventType": "Innovation",
       "triggerType": "Scheduled",
       "worldEventMode": "Unrestricted",
@@ -1256,7 +1256,7 @@
       }
     },
     {
-      "id": "NAMING_RIGHTS",
+      "id": "NAMING",
       "eventType": "Innovation",
       "triggerType": "Triggered",
       "worldEventMode": "Unrestricted",
@@ -1282,13 +1282,13 @@
         "historicalImportance": 35
       },
       "triggerData": {
-        "triggerEventId": "LICENSED_MERCHANDISE",
+        "triggerEventId": "MERCH_LICENSE",
         "minimumDelay": 8
       },
       "frequencyPerYear": 0.25
     },
     {
-      "id": "YOUTH_FOOTBALL_LEAGUES",
+      "id": "YOUTH",
       "eventType": "Innovation",
       "triggerType": "Scheduled",
       "worldEventMode": "Unrestricted",
@@ -1316,7 +1316,7 @@
       }
     },
     {
-      "id": "FLAG_FOOTBALL",
+      "id": "FLAG",
       "eventType": "Innovation",
       "triggerType": "Triggered",
       "worldEventMode": "Unrestricted",
@@ -1342,7 +1342,7 @@
         "historicalImportance": 35
       },
       "triggerData": {
-        "triggerEventId": "YOUTH_FOOTBALL_LEAGUES",
+        "triggerEventId": "YOUTH",
         "minimumDelay": 10
       },
       "frequencyPerYear": 0.25

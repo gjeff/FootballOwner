@@ -26,7 +26,7 @@ import {
   type LeagueMediaOpportunity,
   type LeagueMediaProposal,
 } from '@/types/league'
-import { formatMoney, formatPercent } from '@/utils/format'
+import { formatDate, formatMoney, formatPercent } from '@/utils/format'
 import { band, LABOR_CONCERN_LABELS, LEAGUE_EXPENSE_LABELS, LEAGUE_NOTES, LEAGUE_REVENUE_LABELS, MEDIA_LABELS } from './labels'
 
 const game = useGameStore()
@@ -496,6 +496,14 @@ const laborTrends = computed<MultiTrendSeries[]>(() => {
           </li>
           <li><span>Player bargaining power</span><span>{{ labor.bargainingPower }} · {{ powerStatus }}</span></li>
           <li><span>Players' organization</span><span>{{ labor.collectiveAction ? 'Organized' : 'None' }}</span></li>
+          <li v-if="labor.strike" class="strike">
+            <span>Strike</span>
+            <span>Since {{ formatDate(labor.strike.startedOn) }} · {{ labor.strike.participants }} players · {{ labor.strike.unpaidWeeks }} unpaid weeks</span>
+          </li>
+          <li v-if="labor.lostTrust.persistent + labor.lostTrust.temporary > 0">
+            <span>Lost trust</span>
+            <span>−{{ Math.round(labor.lostTrust.persistent + labor.lostTrust.temporary) }} to target relations</span>
+          </li>
           <li>
             <span>Player salary share{{ lf.closed ? '' : ' (projected)' }}</span>
             <span>{{ shareNow === null ? 'Unavailable' : formatPercent(shareNow, 1) }}

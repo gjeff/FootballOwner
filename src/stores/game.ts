@@ -20,6 +20,9 @@ import { leagueAverageSettings, resetTeamSettings as resetSettings, setTeamAlloc
 import type { RuleId, RuleValue, TeamSettings } from '@/types/game'
 import { cancelPendingRule as cancelRule, clearPendingRules as clearRules, setPendingRule as setRule } from '@/engine/rules/edit'
 import { validatePending } from '@/engine/rules/validate'
+import { acceptProposal as acceptRuleProposal, rejectProposal as rejectRuleProposal } from '@/engine/rules/proposals'
+import { offerPackage } from '@/engine/labor/strikes'
+import type { PendingRuleChange } from '@/types/game'
 
 // The one place game state lives in the UI. The engine is pure (state in, state out), so the
 // state is held in a shallowRef and replaced whole: no deep reactive proxies reach the engine,
@@ -130,6 +133,15 @@ export const useGameStore = defineStore('game', () => {
   const setPendingRule = (id: RuleId, value: RuleValue) => apply((s) => setRule(s, id, value))
   const cancelPendingRule = (id: RuleId) => apply((s) => cancelRule(s, id))
   const clearPendingRules = () => apply(clearRules)
+  const acceptProposal = (id: string) => apply((s) => acceptRuleProposal(s, id))
+  const rejectProposal = (id: string) => apply((s) => rejectRuleProposal(s, id))
+  /** Offer a strike concession package; true if the players accepted it. */
+  async function offerStrikePackage(changes: PendingRuleChange[]): Promise<boolean> {
+    if (!state.value) return false
+    const { state: next, accepted } = offerPackage(state.value, changes)
+    await commit(next)
+    return accepted
+  }
 
   // ---- News (Events & News §24) ----
   const news = computed(() => state.value?.events.news ?? [])
@@ -167,6 +179,6 @@ export const useGameStore = defineStore('game', () => {
     userFinances, leagueProjection, userProjection, franchiseProjections, leaguePolicies,
     setFinancePolicy, resetFinancePolicies, respondToMedia,
     leagueFinances, setLeagueMarketingBudget, setFootballEducation, respondToLeagueMediaOffer, resolveFailure,
-    ruleIssues, setPendingRule, cancelPendingRule, clearPendingRules,
+    ruleIssues, setPendingRule, cancelPendingRule, clearPendingRules, acceptProposal, rejectProposal, offerStrikePackage,
   }
 })

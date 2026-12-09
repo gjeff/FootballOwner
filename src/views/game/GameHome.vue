@@ -73,6 +73,10 @@ const teamName = (id: unknown) => {
 }
 function describe(d: PendingDecision) {
   if (d.kind === 'franchiseFailure') return `${teamName(d.refs.franchiseId)} has failed: it ended the year at D with debt.`
+  if (d.kind === 'strikeOnset') {
+    const strike = g.value.leagueFinances?.labor.strike
+    return strike ? `The players are on strike: ${strike.participants} walked out, ${strike.unpaidWeeks} unpaid weeks so far.` : 'The players are on strike.'
+  }
   if (d.kind === 'mediaOfferExpiring') {
     return d.refs.scope === 'league'
       ? 'A league media proposal lapses at the end of the Start of League Year.'
@@ -100,6 +104,9 @@ const reviewMedia = (d: PendingDecision) => router.push({ name: d.refs.scope ===
             Shrink the League
           </button>
           <p v-if="!shrinkAllowed" class="hint">The league is at its minimum size, so it can't shrink.</p>
+        </div>
+        <div v-else-if="d.kind === 'strikeOnset'" class="actions">
+          <button class="btn" @click="router.push({ name: 'league-rules' })">Negotiate</button>
         </div>
         <div v-else-if="d.kind === 'mediaOfferExpiring'" class="actions">
           <button class="btn" @click="reviewMedia(d)">Review Offer</button>

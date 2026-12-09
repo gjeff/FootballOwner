@@ -1,4 +1,4 @@
-// GENERATED from the Master Rules Catalog (Draft 16) by tools/gen_rules.py. Don't edit by hand:
+// GENERATED from the Master Rules Catalog (Draft 17) by tools/gen_rules.py. Don't edit by hand:
 // change the catalog or the structured specs in the generator and regenerate.
 // Accepted rules only. Football Education is a League Finances investment, not a rule.
 // The structured fields (kind, bounds, requirements) interpret the catalog's text columns,
@@ -912,11 +912,6 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "No Kickoff"
     ],
     "optionRequires": {
-      "No Kickoff": [
-        {
-          "event": "TBD_KICKOFF_FORMAT:No Kickoff"
-        }
-      ],
       "Traditional": [
         {
           "event": "KICKOFF_TRADITIONAL"
@@ -925,6 +920,11 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "Protected": [
         {
           "event": "KICKOFF_PROTECTED"
+        }
+      ],
+      "No Kickoff": [
+        {
+          "event": "KICKOFF_NO_KICK"
         }
       ]
     },
@@ -1020,12 +1020,12 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "optionRequires": {
       "Scrimmage Attempt": [
         {
-          "event": "TBD_POSSESSION_RECOVERY_FORMAT:Scrimmage Attempt"
+          "event": "POSSESSION_RECOVERY_SCRIMMAGE"
         }
       ],
       "Both": [
         {
-          "event": "TBD_POSSESSION_RECOVERY_FORMAT:Both"
+          "event": "POSSESSION_RECOVERY_SCRIMMAGE"
         }
       ]
     },
@@ -1164,13 +1164,26 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "kind": "number",
     "unit": "level",
     "min": 1,
-    "max": 10,
+    "max": {
+      "base": 1,
+      "perEvent": [
+        "HELMET_LEATHER",
+        "HELMET_PADDING",
+        "HELMET_HARD",
+        "HELMET_MASK",
+        "HELMET_MODERN",
+        "HELMET_IMPACT",
+        "HELMET_POSITION",
+        "HELMET_OUTER"
+      ],
+      "cap": 10
+    },
     "step": 1,
     "annualLimit": 1,
     "initial": 1,
     "requires": [
       {
-        "event": "LEATHER_HELMETS"
+        "event": "HELMET_LEATHER"
       }
     ],
     "reversal": {
@@ -1439,11 +1452,6 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "Service-Based"
     ],
     "optionRequires": {
-      "Reserve": [
-        {
-          "event": "TBD_FREE_AGENCY:Reserve"
-        }
-      ],
       "Limited": [
         {
           "event": "FA_LIMITED"
@@ -1556,7 +1564,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "defaultValue": 1,
     "requires": [
       {
-        "event": "TBD_MINIMUM_SALARY"
+        "event": "MINIMUM_SALARY_DISCOVERY"
       }
     ],
     "reversal": {
@@ -1740,7 +1748,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
       ],
       "Playoff Tournament": [
         {
-          "event": "CHAMPIONSHIP"
+          "event": "PLAYOFF_TOURNAMENT_DISCOVERY"
         }
       ]
     },
@@ -1810,7 +1818,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "No Blackouts",
     "requires": [
       {
-        "event": "TELEVISION_FOOTBALL_COVERAGE"
+        "event": "TV_FOOTBALL"
       }
     ],
     "reversal": {
@@ -1842,7 +1850,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 1,
     "requires": [
       {
-        "event": "TELEVISION_FOOTBALL_COVERAGE"
+        "event": "TV_FOOTBALL"
       }
     ],
     "reversal": {
@@ -2024,7 +2032,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "Prohibited",
     "requires": [
       {
-        "event": "TBD_PLAYER_TRADING"
+        "event": "PLAYER_TRADING_DISCOVERY"
       }
     ],
     "reversal": {
@@ -2119,7 +2127,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "defaultValue": 1,
     "requires": [
       {
-        "event": "TBD_PLAYER_PENSION_CONTRIBUTION"
+        "event": "PLAYER_PENSION_DISCOVERY"
       }
     ],
     "reversal": {
@@ -2283,28 +2291,7 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "Extended Stoppages",
       "Stop After Every Play"
     ],
-    "optionRequires": {
-      "Limited Stoppages": [
-        {
-          "event": "TBD_CLOCK_STOPPAGE_RULES:Limited Stoppages"
-        }
-      ],
-      "Traditional": [
-        {
-          "event": "TBD_CLOCK_STOPPAGE_RULES:Traditional"
-        }
-      ],
-      "Extended Stoppages": [
-        {
-          "event": "TBD_CLOCK_STOPPAGE_RULES:Extended Stoppages"
-        }
-      ],
-      "Stop After Every Play": [
-        {
-          "event": "TBD_CLOCK_STOPPAGE_RULES:Stop After Every Play"
-        }
-      ]
-    },
+    "optionRequires": {},
     "initial": "Continuous",
     "requires": [],
     "reversal": {

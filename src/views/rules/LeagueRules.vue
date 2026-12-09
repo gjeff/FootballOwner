@@ -8,6 +8,10 @@ import { getRule, isActive, isOptionAvailable, meets } from '@/engine/rules/rule
 import { effectiveYear, formatRuleValue, isDirectlyEditable, numberBounds, proposedRules } from '@/engine/rules/validate'
 import type { RuleId, RuleValue } from '@/types/game'
 import type { NumberRule, RuleDefinition, RuleRequirement } from '@/types/rules'
+import { getProposalTemplate } from '@/engine/rules/proposals'
+import { canOfferPackage, packageIssues, packagePreview, strikeRules } from '@/engine/labor/strikes'
+import type { PendingRuleChange } from '@/types/game'
+import { formatDate } from '@/utils/format'
 
 // League Rules (Rules & Innovations §8): collapsible categories with current and pending
 // values, limits and why a rule is unavailable. Changes wait in a pending batch, validated
@@ -93,6 +97,52 @@ function whyUnavailable(d: RuleDefinition): string {
   return [...new Set(unmet.map(requirementText))].join(' ') || 'Its prerequisites are not met.'
 }
 
+// ---- Proposals ----
+
+const proposals = computed(() =>
+  s.value.rules.proposals.map((p) => {
+    const t = getProposalTemplate(p.templateId)
+    const changes = p.changes.map((c) => {
+      const d = getRule(c.ruleId)
+      return { id: c.ruleId, name: d.name, from: fmt(d, config.value[c.ruleId]), to: fmt(d, c.value), effects: d.effects }
+    })
+    return { id: p.id, title: t?.title ?? p.templateId, proponent: p.proponent, changes, history: t?.historicalNote ?? null, year: t?.historicalYear ?? null }
+  }),
+)
+
+// ---- Strike negotiation (Rules §6) ----
+// The package is a draft on this screen only: editing or dropping it changes nothing until it
+// is offered. Concessions pass the annual limits but not the bounds or prerequisites.
+
+const strike = computed(() => s.value.leagueFinances?.labor.strike ?? null)
+const draft = ref<Record<RuleId, RuleValue>>({})
+const packageChanges = computed<PendingRuleChange[]>(() =>
+  Object.entries(draft.value)
+    .filter(([id, v]) => v !== s.value.rules.enacted[id])
+    .map(([ruleId, value]) => ({ ruleId, value })),
+)
+const strikeDefs = computed(() => strikeRules().map((id) => getRule(id)).filter((d) => isActive(s.value, d.id)))
+const packageValue = (d: RuleDefinition) => (d.id in draft.value ? draft.value[d.id]! : current(d))
+const packageProblems = computed(() => packageIssues(s.value, packageChanges.value))
+const preview = computed(() => packagePreview(s.value, packageChanges.value))
+const offerResult = ref<string | null>(null)
+function setPackage(d: RuleDefinition, v: RuleValue) {
+  draft.value = { ...draft.value, [d.id]: v }
+  offerResult.value = null
+}
+function packageStep(d: NumberRule, dir: 1 | -1): number | null {
+  const v = packageValue(d)
+  if (typeof v !== 'number') return null
+  const { min, max } = numberBounds(s.value, d)
+  const next = Math.round((v + dir * d.step) * 1000) / 1000
+  return next < min - 1e-6 || next > max + 1e-6 ? null : next
+}
+async function offer() {
+  const accepted = await game.offerStrikePackage(packageChanges.value)
+  offerResult.value = accepted ? 'The players accepted. The changes are in force and the strike is over.' : 'The players rejected the offer. You can make another next week.'
+  if (accepted) draft.value = {}
+}
+
 // ---- Edits ----
 
 const set = (d: RuleDefinition, v: RuleValue) => game.setPendingRule(d.id, v)
@@ -106,6 +156,45 @@ const pendingSummary = computed(() =>
 
 <template>
   <ManagementFrame screen="league-rules">
+    <section v-if="strike" class="panel strike-panel">
+      <h2>Strike negotiation</h2>
+      <p class="hint">
+        {{ strike.participants }} players on strike since {{ formatDate(strike.startedOn) }}, {{ strike.unpaidWeeks }} unpaid week{{ strike.unpaidWeeks === 1 ? '' : 's' }}.
+        Offer concessions that take effect immediately, or wait for the players to return.
+      </p>
+      <p v-if="!strikeDefs.length" class="hint">No concessions are available yet: the pay rules a strike can change haven't been discovered.</p>
+      <article v-for="d in strikeDefs" :key="d.id" class="rule">
+        <header>
+          <span class="name">{{ d.name }}</span>
+          <span class="value">
+            {{ fmt(d, current(d)) }}
+            <template v-if="packageValue(d) !== current(d)"> → <strong>{{ fmt(d, packageValue(d)) }}</strong></template>
+          </span>
+        </header>
+        <div v-if="d.kind === 'number'" class="controls">
+          <template v-if="packageValue(d) !== null">
+            <button class="btn small" :disabled="packageStep(d, -1) === null" @click="setPackage(d, packageStep(d, -1)!)">−</button>
+            <span class="shown">{{ fmt(d, packageValue(d)) }}</span>
+            <button class="btn small" :disabled="packageStep(d, 1) === null" @click="setPackage(d, packageStep(d, 1)!)">+</button>
+            <button v-if="d.noneLabel" class="btn small" @click="setPackage(d, null)">{{ d.noneLabel }}</button>
+          </template>
+          <button v-else class="btn small" @click="setPackage(d, (d.defaultValue as number) ?? numberBounds(s, d).min)">Introduce</button>
+        </div>
+      </article>
+      <template v-if="packageChanges.length">
+        <p class="hint">Target labor relations: {{ preview.before }} → <strong>{{ preview.after }}</strong></p>
+        <ul v-if="packageProblems.length" class="issues">
+          <li v-for="(i, n) in packageProblems" :key="n">{{ getRule(i.ruleId).name }}: {{ i.message }}</li>
+        </ul>
+      </template>
+      <div class="choices">
+        <button class="btn" :disabled="!packageChanges.length || !!packageProblems.length || !canOfferPackage(s)" @click="offer">Offer to Players</button>
+        <button v-if="packageChanges.length" class="btn" @click="draft = {}">Clear</button>
+      </div>
+      <p v-if="offerResult" class="hint">{{ offerResult }}</p>
+      <p v-else-if="!canOfferPackage(s)" class="hint">You've made an offer this week. You can make another next week.</p>
+    </section>
+
     <section class="panel">
       <h2>Pending changes</h2>
       <p v-if="!pendingSummary.length" class="hint">
@@ -126,6 +215,29 @@ const pendingSummary = computed(() =>
         </p>
         <button class="btn" @click="game.clearPendingRules()">Cancel all changes</button>
       </template>
+    </section>
+
+    <section v-if="proposals.length" class="panel">
+      <h2>Proposals</h2>
+      <article v-for="p in proposals" :key="p.id" class="proposal">
+        <header>
+          <span class="name">{{ p.title }}</span>
+          <span class="tag">{{ p.proponent }}</span>
+        </header>
+        <ul class="details">
+          <li v-for="c in p.changes" :key="c.id">
+            <span>{{ c.name }}</span>
+            <span>{{ c.from }} → <strong>{{ c.to }}</strong></span>
+          </li>
+        </ul>
+        <p v-for="c in p.changes" :key="`e-${c.id}`" class="hint">{{ c.effects }}</p>
+        <p v-if="p.history" class="hint history"><span class="real">In real life<template v-if="p.year">, {{ p.year }}</template>:</span> {{ p.history }}</p>
+        <div class="choices">
+          <button class="btn small" @click="game.acceptProposal(p.id)">Accept</button>
+          <button class="btn small" @click="game.rejectProposal(p.id)">Reject</button>
+        </div>
+      </article>
+      <p class="hint">Accepted proposals join the pending changes for next March 1. Leaving one unanswered keeps it open for now.</p>
     </section>
 
     <details v-for="c in categories" :key="c.name" class="panel section" :open="openName === c.name">
@@ -221,6 +333,12 @@ h2 { margin: 0 0 8px; color: var(--accent); font-size: 15px; text-transform: upp
 .issue { margin: 4px 0 0; font-size: 12px; }
 .link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
 .about { margin-top: 4px; font-size: 12px; }
+.strike-panel h2 { color: var(--bad); }
+.proposal { padding: 8px 0; border-top: 1px solid var(--panel-light); }
+.proposal:first-of-type { border-top: 0; padding-top: 0; }
+.proposal header { display: flex; justify-content: space-between; gap: 8px; }
+.history { font-style: italic; }
+.real { color: var(--accent); font-style: normal; }
 .about summary { cursor: pointer; opacity: 0.75; }
 .about p { margin: 4px 0; line-height: 1.4; }
 </style>

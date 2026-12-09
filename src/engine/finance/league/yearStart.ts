@@ -40,7 +40,7 @@ function foundLeague(s: GameState): LeagueFinances {
     ...financialRules(s),
     shares: computeShares(s, financialRules(s).distributionMethod),
     media: { agreements: [], opportunities: [] },
-    labor: foundLabor(s.clock.leagueYear, !!s.events.completed.PLAYERS_ASSOCIATION_FORMED),
+    labor: foundLabor(s.clock.leagueYear, !!s.events.completed.UNIONIZATION),
     failures: [],
     history: [],
   }

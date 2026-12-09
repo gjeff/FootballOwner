@@ -88,6 +88,7 @@ export function optionRule(s: RulesView, id: RuleId, fallback: string): string {
 export function resolveBound(s: RulesView, bound: RuleBound, enacted = s.rules.enacted): number {
   if (typeof bound === 'number') return bound
   if ('leagueSize' in bound) return s.franchises?.length ?? 0
+  if ('perEvent' in bound) return Math.min(bound.cap, bound.base + bound.perEvent.filter((id) => s.events?.completed[id]).length)
   const v = enacted[bound.rule]
   return (typeof v === 'number' ? v : 0) * (bound.factor ?? 1) + (bound.offset ?? 0)
 }

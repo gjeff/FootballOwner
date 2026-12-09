@@ -4,6 +4,7 @@ import type { LaborState } from '@/types/league'
 import { laborHistory, pooled } from './consolidated'
 import { averageHappiness } from './happiness'
 import { marketContext, salaryRatio } from './market'
+import { lostTrustPenalty, ruleConditions } from './conditions'
 
 // League Labor Relations (§6) and Expected Compensation Share (§8).
 
@@ -49,8 +50,10 @@ export function targetRelations(s: GameState): TargetBreakdown {
   const L = LABOR_RELATIONS
   const compensation = clamp(L.contentScore + L.pointsPerRatio * (compensationRatio(s) - 1), 0, 100)
   const happiness = averageHappiness(s.players)
-  const conditions = L.neutralConditions // STUB: employment rights, safety and workload come with Rules
-  const target = L.weights.compensation * compensation + L.weights.happiness * happiness + L.weights.conditions * conditions
+  // Employment rights, pay rules and safety from the rulebook (§6.5); neutral under the 1890 rules.
+  const conditions = clamp(L.neutralConditions + ruleConditions(s), 0, 100)
+  const trust = s.leagueFinances ? lostTrustPenalty(s.leagueFinances.labor) : 0
+  const target = clamp(L.weights.compensation * compensation + L.weights.happiness * happiness + L.weights.conditions * conditions - trust, 0, 100)
   return { compensation, happiness, conditions, target: round(target, 1) }
 }
 

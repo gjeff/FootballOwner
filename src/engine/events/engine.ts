@@ -34,6 +34,7 @@ export function emptyEvents(): EventsState {
     pending: [],
     news: [],
     dialogQueue: [],
+    suggestionCooldowns: {},
     innovationHistory: [],
     requests: [],
     processed: [],
@@ -123,6 +124,7 @@ function draftOf(state: GameState): GameState {
     coaches: structuredClone(state.coaches),
     franchises: structuredClone(state.franchises),
     economy: { ...state.economy },
+    leagueFinances: state.leagueFinances ? { ...state.leagueFinances, labor: { ...state.leagueFinances.labor } } : state.leagueFinances,
   }
 }
 

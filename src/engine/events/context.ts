@@ -115,8 +115,7 @@ function rootObject(ctx: Pick<EventContext, 's' | 'target' | 'instance'>, root: 
     case 'league':
       return ctx.s.league as unknown as Record<string, unknown>
     case 'labor':
-      // Labor relations arrive with the labor port; until then labor-gated events don't fire.
-      return undefined
+      return ctx.s.leagueFinances?.labor as unknown as Record<string, unknown> | undefined
     case 'economy':
       return ctx.s.economy as unknown as Record<string, unknown>
     case 'target':

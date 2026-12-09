@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "draft14-1",
-  "notes": "Rule discovery events (Draft 14 Discovery gates; Rules Catalog Draft 16 Event Gates). Each unlocks a rule or option once it has happened; discovery never enacts a rule. Years come from the Events and Innovations Catalog's provisional eras (a range's midpoint or first year); Made-Up Events move them by up to madeUpJitter years. Text is provisional. Conditional discoveries (DRAFT, SALARY_CAP, SALARY_FLOOR, REVENUE_SHARE, CHAMPIONSHIP, BYE_WEEKS, SALARY_MAX) are not here yet: their triggers are undesigned.",
+  "dataVersion": "draft14-3",
+  "notes": "Rule discovery events (Draft 14 Discovery gates; Rules Catalog Draft 16 Event Gates). Each unlocks a rule or option once it has happened; discovery never enacts a rule. Years come from the Events and Innovations Catalog's provisional eras (a range's midpoint or first year); Made-Up Events move them by up to madeUpJitter years. Text is provisional. Conditional discoveries (Explicit) are fired by engine/rules/discovery.ts when the league's situation makes them likely; chances in data/rules/discovery.ts are provisional.",
   "definitions": [
     {
       "id": "KICKOFF_TRADITIONAL",
@@ -288,8 +288,8 @@
         "historicalImportance": 60
       },
       "triggerData": {
-        "triggerEventId": "TELEVISION_FOOTBALL_COVERAGE",
-        "minimumDelay": 10
+        "triggerEventId": "TV_FOOTBALL",
+        "minimumDelay": 36
       },
       "frequencyPerYear": 0.4
     },
@@ -371,7 +371,7 @@
       },
       "triggerData": {
         "triggerEventId": "REPLAY_OFFICIAL",
-        "minimumDelay": 3
+        "minimumDelay": 12
       },
       "frequencyPerYear": 0.4
     },
@@ -426,6 +426,604 @@
         "includeInInnovationHistory": true,
         "historicalImportance": 60
       }
+    },
+    {
+      "id": "DRAFT",
+      "eventType": "Rule",
+      "triggerType": "Explicit",
+      "maxOccurrences": 1,
+      "headlines": [
+        "A Draft of New Players Proposed"
+      ],
+      "descriptions": [
+        "With the same clubs winning year after year, some owners propose taking turns choosing incoming players, weakest club first."
+      ],
+      "consequenceDescription": "A player draft can now be introduced in League Rules (Player Acquisition & Contracts).",
+      "historicalComment": "The NFL adopted a reverse-order draft in 1935; the first was held in 1936.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "SALARY_CAP",
+      "eventType": "Rule",
+      "triggerType": "Explicit",
+      "maxOccurrences": 1,
+      "headlines": [
+        "Owners Talk of Capping Payrolls"
+      ],
+      "descriptions": [
+        "Rising costs and shaky finances have owners discussing a limit on what each club may spend on players."
+      ],
+      "consequenceDescription": "A salary cap can now be introduced in League Rules (Financial Rules).",
+      "historicalComment": "A hard salary cap came to pro football with the 1993 labor agreement, after the NBA introduced one in 1984.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "SALARY_MAX",
+      "eventType": "Rule",
+      "triggerType": "Explicit",
+      "maxOccurrences": 1,
+      "headlines": [
+        "A Ceiling on Star Salaries?"
+      ],
+      "descriptions": [
+        "As the best-paid players pull far ahead of the rest, some propose a maximum individual salary."
+      ],
+      "consequenceDescription": "A maximum player salary can now be introduced in League Rules (Player Acquisition & Contracts).",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "SALARY_FLOOR",
+      "eventType": "Rule",
+      "triggerType": "Explicit",
+      "maxOccurrences": 1,
+      "headlines": [
+        "Players Push for a Spending Minimum"
+      ],
+      "descriptions": [
+        "Organized players argue that clubs earning money should have to spend a minimum share of revenue on salaries."
+      ],
+      "consequenceDescription": "A salary floor can now be introduced in League Rules (Financial Rules).",
+      "historicalComment": "A salary floor arrived alongside the salary cap in the 1993 labor agreement.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "REVENUE_SHARE",
+      "eventType": "Rule",
+      "triggerType": "Explicit",
+      "maxOccurrences": 1,
+      "headlines": [
+        "Calls to Share League Revenue"
+      ],
+      "descriptions": [
+        "With some clubs flourishing and others struggling, owners debate pooling part of their revenue."
+      ],
+      "consequenceDescription": "Revenue sharing can now be introduced in League Rules (Financial Rules).",
+      "historicalComment": "League-wide revenue sharing took hold in pro football around 1960.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "CHAMPIONSHIP",
+      "eventType": "Rule",
+      "triggerType": "Explicit",
+      "maxOccurrences": 1,
+      "headlines": [
+        "A Title Game to Settle It?"
+      ],
+      "descriptions": [
+        "After a season that ended too close to call, writers and fans call for a game between the top two clubs."
+      ],
+      "consequenceDescription": "A championship game can now be adopted in League Rules (Schedule & Championship).",
+      "historicalComment": "The NFL staged its first scheduled championship game in 1933 after a tie atop the 1932 standings forced a playoff.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "PLAYOFF_TOURNAMENT_DISCOVERY",
+      "eventType": "Rule",
+      "triggerType": "Explicit",
+      "maxOccurrences": 1,
+      "headlines": [
+        "Room for More Contenders?"
+      ],
+      "descriptions": [
+        "Clubs that just missed the title game argue for a playoff tournament."
+      ],
+      "consequenceDescription": "A playoff tournament can now be adopted in League Rules (Schedule & Championship).",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "BYE_WEEKS",
+      "eventType": "Rule",
+      "triggerType": "Explicit",
+      "maxOccurrences": 1,
+      "headlines": [
+        "Players Want a Week Off"
+      ],
+      "descriptions": [
+        "With a long schedule wearing players down, some propose an open week for each club."
+      ],
+      "consequenceDescription": "Bye weeks can now be introduced in League Rules (Schedule & Championship).",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "KICKOFF_NO_KICK",
+      "eventType": "Rule",
+      "triggerType": "Explicit",
+      "maxOccurrences": 1,
+      "headlines": [
+        "Should the Kickoff Go?"
+      ],
+      "descriptions": [
+        "Concern over high-speed collisions leads some to propose starting possessions without a kickoff."
+      ],
+      "consequenceDescription": "No Kickoff can now be adopted in League Rules (Kicking & Special Teams).",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "POSSESSION_RECOVERY_SCRIMMAGE",
+      "eventType": "Rule",
+      "triggerType": "Explicit",
+      "maxOccurrences": 1,
+      "headlines": [
+        "An Alternative to the Onside Kick"
+      ],
+      "descriptions": [
+        "A proposal would let a trailing team keep the ball by converting a single play from scrimmage instead of an onside kick."
+      ],
+      "consequenceDescription": "Scrimmage possession recovery can now be adopted in League Rules (Kicking & Special Teams).",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "MINIMUM_SALARY_DISCOVERY",
+      "eventType": "Rule",
+      "triggerType": "Explicit",
+      "maxOccurrences": 1,
+      "headlines": [
+        "A Minimum Wage for Players?"
+      ],
+      "descriptions": [
+        "Players at the bottom of the pay scale ask for a guaranteed minimum salary."
+      ],
+      "consequenceDescription": "A minimum salary can now be introduced in League Rules (Player Acquisition & Contracts).",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "PLAYER_TRADING_DISCOVERY",
+      "eventType": "Rule",
+      "triggerType": "Explicit",
+      "maxOccurrences": 1,
+      "headlines": [
+        "Clubs Want to Trade Players"
+      ],
+      "descriptions": [
+        "Clubs with too many players at one position and too few at another ask to exchange players."
+      ],
+      "consequenceDescription": "Player trading can now be allowed in League Rules (Player Acquisition & Contracts).",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "PLAYER_PENSION_DISCOVERY",
+      "eventType": "Rule",
+      "triggerType": "Explicit",
+      "maxOccurrences": 1,
+      "headlines": [
+        "Pensions for Retired Players"
+      ],
+      "descriptions": [
+        "With prosperity spreading, players ask the league to fund pensions for their later years."
+      ],
+      "consequenceDescription": "Player pensions can now be introduced in League Rules (Financial Rules).",
+      "historicalComment": "A pro football players’ pension plan was established in 1959.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 60
+      }
+    },
+    {
+      "id": "HELMET_PADDING",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1925,
+      "madeUpJitter": 4,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Padded Helmets Improve"
+      ],
+      "descriptions": [
+        "Helmet makers add padding and suspension, giving players far better protection."
+      ],
+      "consequenceDescription": "The Protective Equipment ceiling rises by one (League Rules, Player Safety & Equipment).",
+      "historicalComment": "Padded leather helmets with better suspension spread through the 1920s.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 50
+      }
+    },
+    {
+      "id": "KICKING_TEE",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1945,
+      "madeUpJitter": 4,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Kicking Tees Appear"
+      ],
+      "descriptions": [
+        "Kickers experiment with small stands that hold the ball for placekicks."
+      ],
+      "consequenceDescription": "A proposal to permit kicking tees can now come up.",
+      "historicalComment": "Kicking tees came into use in the 1940s.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 50
+      }
+    },
+    {
+      "id": "OFFICIAL_FLAGS",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1948,
+      "madeUpJitter": 4,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Officials Try Penalty Flags"
+      ],
+      "descriptions": [
+        "Officials begin throwing colored markers to signal fouls instead of using horns and whistles alone."
+      ],
+      "consequenceDescription": "A proposal to adopt penalty flags can now come up.",
+      "historicalComment": "Penalty flags were adopted by pro football in 1948.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 50
+      }
+    },
+    {
+      "id": "OFFICIAL_CLOCK",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1955,
+      "madeUpJitter": 4,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Stadium Clocks Proposed as Official Time"
+      ],
+      "descriptions": [
+        "Large scoreboard clocks make it possible for everyone to see the official time."
+      ],
+      "consequenceDescription": "A proposal to make stadium clocks official can now come up.",
+      "historicalComment": "Scoreboard clocks became the official game time in the 1950s and 1960s.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 50
+      }
+    },
+    {
+      "id": "HELMET_RADIO",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1956,
+      "madeUpJitter": 4,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Radio Receivers in Helmets"
+      ],
+      "descriptions": [
+        "An inventor fits a radio receiver inside a quarterback’s helmet so the coach can call plays from the sideline."
+      ],
+      "consequenceDescription": "Proposals for helmet radios can now come up.",
+      "historicalComment": "Helmet radios were tried in 1956 and banned the same season; they returned in 1994.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 50
+      }
+    },
+    {
+      "id": "HELMET_MODERN",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1973,
+      "madeUpJitter": 4,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Helmet Safety Standards Arrive"
+      ],
+      "descriptions": [
+        "Testing standards for football helmets are developed, and certified equipment begins to appear."
+      ],
+      "consequenceDescription": "The Protective Equipment ceiling rises by one (League Rules, Player Safety & Equipment).",
+      "historicalComment": "Football helmet certification standards were introduced in 1973.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 50
+      }
+    },
+    {
+      "id": "HELMET_IMPACT",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 2005,
+      "madeUpJitter": 4,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Impact-Absorbing Helmets"
+      ],
+      "descriptions": [
+        "New helmet designs absorb and spread the force of hits more effectively."
+      ],
+      "consequenceDescription": "The Protective Equipment ceiling rises by one (League Rules, Player Safety & Equipment).",
+      "historicalComment": "Impact-absorbing helmet designs spread through the 2000s.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 50
+      }
+    },
+    {
+      "id": "OFFICIAL_WIRELESS",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 2014,
+      "madeUpJitter": 3,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Wireless Headsets for Officials"
+      ],
+      "descriptions": [
+        "Officials can now talk to each other through wireless headsets during play."
+      ],
+      "consequenceDescription": "A proposal to adopt wireless crew headsets can now come up.",
+      "historicalComment": "Officiating crews began using wireless headsets in 2014.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 50
+      }
+    },
+    {
+      "id": "HELMET_POSITION",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 2015,
+      "madeUpJitter": 3,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Position-Specific Helmets"
+      ],
+      "descriptions": [
+        "Helmets are now designed around the hits each position takes."
+      ],
+      "consequenceDescription": "The Protective Equipment ceiling rises by one (League Rules, Player Safety & Equipment).",
+      "historicalComment": "Position-specific helmets appeared in the 2010s.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 50
+      }
+    },
+    {
+      "id": "HELMET_OUTER",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 2022,
+      "madeUpJitter": 3,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Padded Helmet Covers"
+      ],
+      "descriptions": [
+        "Soft outer shells that fit over helmets promise to cushion repeated hits."
+      ],
+      "consequenceDescription": "The Protective Equipment ceiling rises by one (League Rules, Player Safety & Equipment).",
+      "historicalComment": "Padded helmet covers were mandated for training camp contact in 2022.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 50
+      }
+    },
+    {
+      "id": "OFFICIAL_TRACK",
+      "eventType": "Rule",
+      "triggerType": "Scheduled",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 2025,
+      "madeUpJitter": 3,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Optical Ball Tracking"
+      ],
+      "descriptions": [
+        "Camera systems can measure the ball’s position precisely, replacing the chain gang."
+      ],
+      "consequenceDescription": "A proposal to adopt optical measurement can now come up.",
+      "historicalComment": "Optical ball-spotting began replacing chain measurements in 2025.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 50
+      }
+    },
+    {
+      "id": "REPLAY_CENTRAL",
+      "eventType": "Rule",
+      "triggerType": "Triggered",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 2014,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "A Central Replay Center"
+      ],
+      "descriptions": [
+        "Reviews could be handled from a single command center instead of at each stadium."
+      ],
+      "consequenceDescription": "A proposal for centralized replay can now come up.",
+      "historicalComment": "Pro football moved replay decisions to a central command center in 2014.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 50
+      },
+      "triggerData": {
+        "triggerEventId": "REPLAY_OFFICIAL",
+        "minimumDelay": 28
+      },
+      "frequencyPerYear": 0.4
+    },
+    {
+      "id": "OFFICIAL_VIDEO",
+      "eventType": "Rule",
+      "triggerType": "Triggered",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 2021,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "Synchronized Video for Officials"
+      ],
+      "descriptions": [
+        "Officials can review synchronized video from every angle during a stoppage."
+      ],
+      "consequenceDescription": "A proposal for synchronized video can now come up.",
+      "importance": "Minor",
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 50
+      },
+      "triggerData": {
+        "triggerEventId": "REPLAY_OFFICIAL",
+        "minimumDelay": 35
+      },
+      "frequencyPerYear": 0.4
     }
   ]
 }

@@ -86,7 +86,9 @@ SPECS = {
     'OFFICIAL_COUNT': dict(kind=N, unit='officials', init=2, min=1, max=12, step=1, limit=1),
     'REPLAY_SYSTEM': dict(kind=O, options=['None', 'Official Review', 'Coach Challenges'], init='None',
                           requires=[{'innovation': 'TELEVISION_FOOTBALL_COVERAGE'}, {'concept': 'REPLAY'}]),
-    'PROTECTIVE_EQUIPMENT': dict(kind=N, unit='level', init=1, min=1, max=10, step=1, limit=1, reversal='proposals5',
+    # Each helmet discovery raises the highest level the owner may adopt (Jeff, Dec 9): 1 + helmets discovered.
+    'PROTECTIVE_EQUIPMENT': dict(kind=N, unit='level', init=1, min=1,
+                                 max={'base': 1, 'perEvent': ['HELMET_LEATHER', 'HELMET_PADDING', 'HELMET_HARD', 'HELMET_MASK', 'HELMET_MODERN', 'HELMET_IMPACT', 'HELMET_POSITION', 'HELMET_OUTER'], 'cap': 10}, step=1, limit=1, reversal='proposals5',
                                  requires=[{'innovation': 'LEATHER_HELMETS'}]),
     'CONTACT_SAFETY': dict(kind=N, unit='points', init=1, min=1, max=100, step=1, limit=None, reversal='proposals5'),
     'QB_PROTECTION': dict(kind=N, unit='level', init=1, min=1, max=10, step=1, limit=1, reversal='proposals5',
@@ -158,7 +160,7 @@ SPECS = {
 # enacts anything. The placeholder `concept` / `innovation` requirements in SPECS mark what is
 # gated; the gates replace them. Catalog event IDs that the game already has under another
 # name are aliased until the IDs are reconciled.
-EVENT_ALIASES = {'TV_FOOTBALL': 'TELEVISION_FOOTBALL_COVERAGE', 'HELMET_LEATHER': 'LEATHER_HELMETS'}
+EVENT_ALIASES: dict = {}  # the game's events now use the catalog IDs
 # Option-discovery gates name the rule, not the option: which option each event unlocks.
 GATE_OPTIONS = {
     'KICKOFF_TRADITIONAL': ('KICKOFF_FORMAT', ['Traditional']),
@@ -168,7 +170,10 @@ GATE_OPTIONS = {
     'SUB_UNLIMITED': ('SUBSTITUTION_RULE', ['Unlimited']),
     'FA_LIMITED': ('FREE_AGENCY', ['Limited']),
     'FA_SERVICE': ('FREE_AGENCY', ['Service-Based']),
-    'CHAMPIONSHIP': ('CHAMPIONSHIP_FORMAT', ['Championship Game', 'Playoff Tournament']),
+    'CHAMPIONSHIP': ('CHAMPIONSHIP_FORMAT', ['Championship Game']),
+    'PLAYOFF_TOURNAMENT_DISCOVERY': ('CHAMPIONSHIP_FORMAT', ['Playoff Tournament']),
+    'KICKOFF_NO_KICK': ('KICKOFF_FORMAT', ['No Kickoff']),
+    'POSSESSION_RECOVERY_SCRIMMAGE': ('POSSESSION_RECOVERY_FORMAT', ['Scrimmage Attempt', 'Both']),
     'REPLAY_OFFICIAL': ('REPLAY_SYSTEM', ['Official Review']),
     'REPLAY_CHALLENGE': ('REPLAY_SYSTEM', ['Coach Challenges']),
 }
@@ -196,6 +201,9 @@ for ev, rid, _props, gtype, _note in gate_rows:
     else:
         rule_gates.setdefault(rid, []).append({'event': eid})
 
+# Availability Reconciliation (Draft 17): options available from game start need no gate.
+GAME_START = {(r[0], r[1]) for r in list(wb['Availability Reconciliation'].iter_rows(values_only=True))[1:] if r[3] == 'Game start'}
+
 PLACEHOLDER = ('concept', 'innovation')
 gaps = []
 for rid, s in SPECS.items():
@@ -212,6 +220,8 @@ for rid, s in SPECS.items():
         opts = {}
         for o, q in s.get('optionRequires', {}).items():
             kept_o = [x for x in q if not any(k in x for k in PLACEHOLDER)]
+            if (rid, o) in GAME_START:
+                continue
             if any(k in x for x in q for k in PLACEHOLDER) and o not in option_gates.get(rid, {}):
                 kept_o = [{'event': f'TBD_{rid}:{o}'}] + kept_o
                 gaps.append(f'{rid}:{o}')
@@ -222,6 +232,7 @@ for rid, s in SPECS.items():
         s['optionRequires'] = opts
 # A rule whose every non-default option is gated is itself available (its 1890 option stays usable).
 SPECS['REPLAY_SYSTEM']['requires'] = [q for q in SPECS['REPLAY_SYSTEM']['requires'] if not str(q.get('event', '')).startswith('TBD_')]
+gaps = [g for g in gaps if g != 'REPLAY_SYSTEM']
 
 CONTROL = {'Direct': 'direct', 'Discrete options': 'direct', 'Composite': 'composite', 'Proposal-driven': 'proposal'}
 REVERSAL = {
@@ -284,7 +295,7 @@ if extra:
 body = json.dumps(defs, indent=2, ensure_ascii=False)
 with open(out, 'w', encoding='utf-8') as f:
     f.write(
-        "// GENERATED from the Master Rules Catalog (Draft 16) by tools/gen_rules.py. Don't edit by hand:\n"
+        "// GENERATED from the Master Rules Catalog (Draft 17) by tools/gen_rules.py. Don't edit by hand:\n"
         "// change the catalog or the structured specs in the generator and regenerate.\n"
         "// Accepted rules only. Football Education is a League Finances investment, not a rule.\n"
         "// The structured fields (kind, bounds, requirements) interpret the catalog's text columns,\n"

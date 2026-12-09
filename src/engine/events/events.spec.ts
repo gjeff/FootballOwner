@@ -50,26 +50,26 @@ describe('calendar helpers', () => {
 describe('innovations', () => {
   it('counts everything before a later start year as done, without news (§14.4)', () => {
     const e = foundedIn(1966)
-    expect(e.completed.TELEVISION_FOOTBALL_COVERAGE).toBeDefined()
-    expect(e.completed.PLAYERS_ASSOCIATION_FORMED).toBeDefined()
+    expect(e.completed.TV_FOOTBALL).toBeDefined()
+    expect(e.completed.UNIONIZATION).toBeDefined()
     expect(e.news).toEqual([])
-    expect(e.innovationHistory.some((h) => h.definitionId === 'RADIO_BROADCASTING')).toBe(true)
+    expect(e.innovationHistory.some((h) => h.definitionId === 'RADIO_COMMERCIAL')).toBe(true)
     // Its follow-on is still waiting, since cable comes later.
     expect(e.scheduledYears.CABLE_TELEVISION).toBe(1972)
   })
 
   it('fixes root inventions in their real year, and moves them up to ±5 years under Made-Up Events', () => {
-    expect(foundedIn(1890, 'real').scheduledYears.RADIO_BROADCASTING).toBe(1920)
-    expect(foundedIn(1890, 'none').scheduledYears.RADIO_BROADCASTING).toBe(1920)
-    const madeUp = [1, 2, 3, 4, 5, 6].map((seed) => foundedIn(1890, 'made-up', seed).scheduledYears.RADIO_BROADCASTING!)
+    expect(foundedIn(1890, 'real').scheduledYears.RADIO_COMMERCIAL).toBe(1920)
+    expect(foundedIn(1890, 'none').scheduledYears.RADIO_COMMERCIAL).toBe(1920)
+    const madeUp = [1, 2, 3, 4, 5, 6].map((seed) => foundedIn(1890, 'made-up', seed).scheduledYears.RADIO_COMMERCIAL!)
     expect(madeUp.every((y) => y >= 1915 && y <= 1925)).toBe(true)
     expect(new Set(madeUp).size).toBeGreaterThan(1)
   })
 
   it('happens on schedule, and follow-ons become possible only afterwards', () => {
     const s = playTo(start(5), 1935, SUPPORTED)
-    expect(s.events.completed.RADIO_BROADCASTING!.firstOccurrenceYear).toBe(1920)
-    const coverage = s.events.completed.RADIO_FOOTBALL_COVERAGE
+    expect(s.events.completed.RADIO_COMMERCIAL!.firstOccurrenceYear).toBe(1920)
+    const coverage = s.events.completed.RADIO_FOOTBALL
     expect(coverage).toBeDefined()
     expect(coverage!.firstOccurrenceYear).toBeGreaterThanOrEqual(1921)
     expect(s.events.innovationHistory[0]!.year).toBeGreaterThanOrEqual(s.events.innovationHistory.at(-1)!.year)
@@ -78,20 +78,20 @@ describe('innovations', () => {
   }, 60_000) // plays many simulated seasons
 
   it('spreads reach over an adoption curve instead of jumping', () => {
-    const tv = { TELEVISION_FOOTBALL_COVERAGE: { occurrenceCount: 1, firstOccurrenceYear: 1950, lastOccurrenceYear: 1950 } }
+    const tv = { TV_FOOTBALL: { occurrenceCount: 1, firstOccurrenceYear: 1950, lastOccurrenceYear: 1950 } }
     const s = { clock: { leagueYear: 1960 }, events: { completed: tv } }
-    expect(adoption(s, 'TELEVISION_FOOTBALL_COVERAGE', 1950)).toBe(0)
-    const a = [1951, 1955, 1958, 1962].map((y) => adoption(s, 'TELEVISION_FOOTBALL_COVERAGE', y))
+    expect(adoption(s, 'TV_FOOTBALL', 1950)).toBe(0)
+    const a = [1951, 1955, 1958, 1962].map((y) => adoption(s, 'TV_FOOTBALL', y))
     expect(a).toEqual([...a].sort())
-    expect(adoption(s, 'TELEVISION_FOOTBALL_COVERAGE', 1962)).toBe(1)
+    expect(adoption(s, 'TV_FOOTBALL', 1962)).toBe(1)
     expect(reachIn(s, 1962).national).toBeGreaterThan(reachIn(s, 1951).national)
     expect(newsExposure({ clock: { leagueYear: 1890 }, events: { completed: {} } })).toBeLessThan(newsExposure(s))
   })
 
   it('gates on innovations and rules in force, not on years', () => {
     const s = start()
-    expect(hasInnovation(s, 'RADIO_BROADCASTING')).toBe(false)
-    expect(isGateOpen(s, { innovation: 'RADIO_BROADCASTING' })).toBe(false)
+    expect(hasInnovation(s, 'RADIO_COMMERCIAL')).toBe(false)
+    expect(isGateOpen(s, { innovation: 'RADIO_COMMERCIAL' })).toBe(false)
     // The year alone opens nothing: the rule has to be enacted.
     expect(isGateOpen({ ...s, clock: { ...s.clock, leagueYear: 1906 } }, { rule: 'FORWARD_PASS_ALLOWED' })).toBe(false)
     const passing = { ...s.rules, enacted: { ...s.rules.enacted, FORWARD_PASS_ALLOWED: true } }
@@ -133,7 +133,7 @@ describe('random news', () => {
   function busy(seed: number, phase: GameState['clock']['phase'] = 'RegularSeason'): GameState {
     const s = start(seed)
     const many = Array.from({ length: 6 }, (_, k) => s.players.map((p) => ({ ...p, id: `${p.id}-${k}` }))).flat()
-    const completed = { ...s.events.completed, TELEVISION_FOOTBALL_COVERAGE: { occurrenceCount: 1, firstOccurrenceYear: 1880, lastOccurrenceYear: 1880 } }
+    const completed = { ...s.events.completed, TV_FOOTBALL: { occurrenceCount: 1, firstOccurrenceYear: 1880, lastOccurrenceYear: 1880 } }
     return { ...s, players: many, clock: { ...s.clock, phase }, events: { ...s.events, completed } }
   }
 

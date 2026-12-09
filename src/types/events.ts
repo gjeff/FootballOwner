@@ -231,6 +231,8 @@ export interface NewsItem {
   tone?: 'development' | 'info'
   /** A story from real football or world history: full stories say "News from Real Life". */
   fromRealLife?: boolean
+  /** A management screen the story points to (route name), e.g. a suggestion's screen. */
+  link?: { route: string; label: string }
   year: number
   phase: Phase
   /** When it happened (ISO): the event's own date, or a day within its phase. Just the year
@@ -265,6 +267,8 @@ export interface EventsState {
   news: NewsItem[]
   /** News ids waiting for the player to acknowledge, oldest first. */
   dialogQueue: string[]
+  /** Franchise Management Suggestion template -> earliest League Year it may come up again. */
+  suggestionCooldowns: Record<string, number>
   innovationHistory: InnovationHistoryEntry[]
   /** Explicit events requested by other subsystems, run at the next processing point (§6.8). */
   requests: { definitionId: string; context: Record<string, unknown> }[]

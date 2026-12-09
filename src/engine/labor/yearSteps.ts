@@ -6,9 +6,10 @@ import { createRng } from '../util/rng'
 import { averageHappiness, updateHappiness } from './happiness'
 import { computeSalaryReference } from './market'
 import { evolveExpectedShare, stepRelations, targetRelations } from './relations'
+import { driftBargainingPower, fadeLostTrust } from './conditions'
 
 // Player & Labor Relations background steps (§25). Annual for now: Game Week updates and
-// strikes arrive with Gameplay. Player organization is a league event (PLAYERS_ASSOCIATION_FORMED).
+// strikes arrive with Gameplay. Player organization is a league event (UNIONIZATION).
 
 /**
  * A new league's labor position, from its start year. Relations and happiness are seeded later.
@@ -24,6 +25,11 @@ export function foundLabor(year: number, collectiveAction: boolean): LaborState 
     evolvedYear: year,
     updatedYear: year - 1,
     salaryReference: null,
+    strike: null,
+    strikes: [],
+    strikeGames: {},
+    withheldPay: {},
+    lostTrust: { persistent: 0, temporary: 0 },
   }
 }
 
@@ -41,7 +47,12 @@ export function startLaborYear(s: GameState): GameState {
   const founding = lf.labor.salaryReference === null
 
   let labor = lf.labor
-  if (labor.evolvedYear < s.clock.leagueYear) labor = { ...labor, expectedShare: evolveExpectedShare(s, labor), evolvedYear: s.clock.leagueYear }
+  if (labor.evolvedYear < s.clock.leagueYear) {
+    labor = fadeLostTrust({ ...labor, expectedShare: evolveExpectedShare(s, labor), evolvedYear: s.clock.leagueYear, withheldPay: {} })
+    // Professionalization: last year's reference pay against what workers earn (§10.5, §24).
+    const pay = labor.salaryReference?.averageSalary ?? 0
+    if (pay > 0 && s.economy.nationalEarnings > 0) labor = driftBargainingPower(labor, pay / s.economy.nationalEarnings)
+  }
   // (Later: background Bargaining Power changes, labor events, rule opportunities.)
 
   let next = withLabor(s, lf, labor)

@@ -56,8 +56,8 @@
       { "name": "hair tonic" },
       { "name": "soda pop" },
       { "name": "work boots" },
-      { "name": "automobiles", "requires": [{ "checkFunction": "hasInnovation", "parameterList": ["AUTOMOBILE_AGE"] }] },
-      { "name": "television sets", "requires": [{ "checkFunction": "hasInnovation", "parameterList": ["TELEVISION_FOOTBALL_COVERAGE"] }] },
+      { "name": "automobiles", "requires": [{ "checkFunction": "hasInnovation", "parameterList": ["AUTO"] }] },
+      { "name": "television sets", "requires": [{ "checkFunction": "hasInnovation", "parameterList": ["TV_FOOTBALL"] }] },
       { "name": "sports drinks", "requires": [{ "checkFunction": "isGreaterThan", "parameterList": ["$game.year", 1970] }] },
       { "name": "a smartphone app", "requires": [{ "checkFunction": "hasInnovation", "parameterList": ["SMARTPHONES"] }] }
     ],
@@ -92,8 +92,8 @@
       { "name": "skipping a team meeting to attend the races" },
       { "name": "insulting a newspaper reporter" },
       { "name": "failing to pay a large hotel bill" },
-      { "name": "speeding through a school zone", "requires": [{ "checkFunction": "hasInnovation", "parameterList": ["AUTOMOBILE_AGE"] }] },
-      { "name": "a profanity-filled outburst on live radio", "requires": [{ "checkFunction": "hasInnovation", "parameterList": ["RADIO_FOOTBALL_COVERAGE"] }] },
+      { "name": "speeding through a school zone", "requires": [{ "checkFunction": "hasInnovation", "parameterList": ["AUTO"] }] },
+      { "name": "a profanity-filled outburst on live radio", "requires": [{ "checkFunction": "hasInnovation", "parameterList": ["RADIO_FOOTBALL"] }] },
       { "name": "a late-night social media rant", "requires": [{ "checkFunction": "hasInnovation", "parameterList": ["SMARTPHONES"] }] }
     ]
   }

@@ -59,7 +59,7 @@
     },
     {
       "id": "PLAYER_FUNDS_YOUTH_FIELD", "targetType": "Player", "effectDirection": "Positive", "severityRange": [50, 75],
-      "requirementsList": [{ "checkFunction": "hasInnovation", "parameterList": ["YOUTH_FOOTBALL_LEAGUES"] }],
+      "requirementsList": [{ "checkFunction": "hasInnovation", "parameterList": ["YOUTH"] }],
       "headlines": ["|target.lastName| Pays for New Youth Football Field"],
       "descriptions": ["|target.name| of the |target.teamName| has paid out of his own pocket for a new youth football field in |target.city|."]
     },
@@ -100,7 +100,7 @@
     },
     {
       "id": "PLAYER_DRIVING_ARREST", "targetType": "Player", "effectDirection": "Negative", "severityRange": [50, 75],
-      "requirementsList": [{ "checkFunction": "hasInnovation", "parameterList": ["AUTOMOBILE_AGE"] }],
+      "requirementsList": [{ "checkFunction": "hasInnovation", "parameterList": ["AUTO"] }],
       "headlines": ["|target.name| Charged After Reckless Driving Crash"],
       "descriptions": ["|target.teamName| |target.position| |target.name| was charged with reckless driving after crashing his car into a storefront in |target.city|. No one was seriously hurt."]
     },
@@ -128,7 +128,7 @@
     },
     {
       "id": "PLAYER_CAR_ACCIDENT_INJURY", "targetType": "Player", "effectDirection": "Neutral", "severityRange": [20, 49], "selectionWeight": 0.5,
-      "requirementsList": [{ "checkFunction": "hasInnovation", "parameterList": ["AUTOMOBILE_AGE"] }],
+      "requirementsList": [{ "checkFunction": "hasInnovation", "parameterList": ["AUTO"] }],
       "headlines": ["|target.name| Injured in Automobile Accident"],
       "descriptions": ["|target.name| of the |target.teamName| was hurt when his car was struck by another driver in |target.city|. Doctors expect him to recover."],
       "actionList": [{ "actionFunction": "createUnavailability", "parameterList": ["INJURY", 1, 4, "Months"] }],
@@ -136,7 +136,7 @@
     },
     {
       "id": "PLAYER_HORSE_CART_INJURY", "targetType": "Player", "effectDirection": "Neutral", "severityRange": [20, 49], "selectionWeight": 0.5,
-      "requirementsList": [{ "checkFunction": "hasInnovation", "parameterList": ["AUTOMOBILE_AGE", false] }],
+      "requirementsList": [{ "checkFunction": "hasInnovation", "parameterList": ["AUTO", false] }],
       "headlines": ["|target.name| Hurt in Runaway Wagon Accident"],
       "descriptions": ["|target.name| of the |target.teamName| was injured when a runaway horse and wagon overturned on a |target.city| street. Doctors expect him to recover."],
       "actionList": [{ "actionFunction": "createUnavailability", "parameterList": ["INJURY", 2, 10, "Weeks"] }],

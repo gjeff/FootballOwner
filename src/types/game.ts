@@ -21,7 +21,7 @@ import type { TalentState } from './talent'
 import type { FranchiseFinances } from './finance'
 import type { LeagueFinances } from './league'
 
-export const SAVE_VERSION = 7
+export const SAVE_VERSION = 11
 
 // ---------------------------------------------------------------------------------------
 // Calendar and phases
@@ -216,8 +216,8 @@ export interface RulesState {
 export interface PendingRuleChange {
   ruleId: RuleId
   value: RuleValue
-  /** Present when the change came from accepting a proposal. */
-  proposalId?: string
+  /** Proposals whose accepted changes make up this value (composite rules can take several). */
+  proposalIds?: string[]
 }
 
 export interface RuleProposal {
@@ -236,7 +236,7 @@ export interface RuleEnactment {
   ruleId: RuleId
   from: RuleValue
   to: RuleValue
-  proposalId?: string
+  proposalIds?: string[]
   /** Strike packages take effect immediately and bypass annual limits (not bounds). */
   viaStrikePackage?: boolean
 }

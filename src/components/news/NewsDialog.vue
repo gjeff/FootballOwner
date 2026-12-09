@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import PixelDialog from '@/components/ui/PixelDialog.vue'
 import { formatDate } from '@/utils/format'
 import type { NewsItem } from '@/types/events'
+import { useRouter } from 'vue-router'
 
 // The one way a complete News story is shown (Events & News §24.14): from the ticker, Recent
 // News, Innovations, or automatically for a modal event. Opening it never changes the phase.
@@ -12,6 +13,13 @@ const props = defineProps<{ item: NewsItem | null; open: boolean; acknowledge?: 
 const emit = defineEmits<{ close: []; next: [] }>()
 
 const when = computed(() => (props.item ? formatDate(props.item.date) : ''))
+const router = useRouter()
+/** Stories that point to a management screen (suggestions) can open it. */
+function openLink() {
+  if (!props.item?.link) return
+  emit('close')
+  router.push({ name: props.item.link.route })
+}
 </script>
 
 <template>
@@ -23,6 +31,7 @@ const when = computed(() => (props.item ? formatDate(props.item.date) : ''))
       <p v-if="item.historicalComment" class="history"><span class="label">In Real-Life:</span> {{ item.historicalComment }}</p>
     </template>
     <template #footer>
+      <button v-if="item?.link" class="btn" @click="openLink">Open {{ item.link.label }}</button>
       <button v-if="showNext" class="btn" @click="emit('next')">Next</button>
       <button class="btn primary" @click="emit('close')">{{ acknowledge ? 'Continue' : 'Close' }}</button>
     </template>

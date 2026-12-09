@@ -119,7 +119,9 @@ export function closeFinancialYear(state: GameState): GameState {
   for (const [id, fin] of Object.entries(state.finances)) {
     if (!open(fin)) continue
     const e = estimateYear(state, id)
-    if (e) estimates[id] = e
+    // Striking players weren't paid for the weeks they sat out (Labor §20.1).
+    const withheld = Math.round(state.leagueFinances?.labor.withheldPay?.[id] ?? 0)
+    if (e) estimates[id] = withheld ? { ...e, expenses: { ...e.expenses, players: Math.max(0, e.expenses.players - withheld) } } : e
   }
 
   // 1.

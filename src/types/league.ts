@@ -104,6 +104,42 @@ export interface LaborState {
   updatedYear: number
   /** Null until the first Start of League Year sets it. */
   salaryReference: SalaryReference | null
+  /** The strike in progress, if any (§14-23). It can run across League Years. */
+  strike: ActiveStrike | null
+  /** Every strike, oldest first, once settled (§27 event history). */
+  strikes: StrikeRecord[]
+  /** Games played under a strike, by League Year: the popularity damage (§21.2). */
+  strikeGames: Record<number, number>
+  /** Pay withheld from striking players this League Year, by franchise (§20.1); cleared each year. */
+  withheldPay: Record<string, number>
+  /**
+   * Lost Trust (Rules §6): taking back enacted benefits costs Target Labor Relations beyond
+   * the ordinary effect. A persistent part, and a part that fades year by year.
+   */
+  lostTrust: { persistent: number; temporary: number }
+}
+
+export interface ActiveStrike {
+  id: string
+  startedYear: number
+  startedOn: string
+  /** Regular-season Game Weeks without pay: the players' financial pressure (§20.4). */
+  unpaidWeeks: number
+  /** Players who walked out when it began. */
+  participants: number
+  /** League Year and Game Week of the last package offered, so one offer a week. */
+  lastOfferWeek: string | null
+}
+
+export interface StrikeRecord {
+  id: string
+  startedYear: number
+  startedOn: string
+  endedOn: string
+  unpaidWeeks: number
+  participants: number
+  /** Settled by an accepted concession package, or ended without one. */
+  settledBy: 'package' | 'returned'
 }
 
 export interface LaborSnapshot {

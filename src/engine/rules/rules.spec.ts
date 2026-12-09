@@ -63,7 +63,7 @@ describe('the 1890 rulebook', () => {
 
   it('needs the technology for technology rules', () => {
     expect(isActive(view(), 'HOME_BLACKOUT')).toBe(false)
-    expect(isActive(view(undefined, { TELEVISION_FOOTBALL_COVERAGE: {} }), 'HOME_BLACKOUT')).toBe(true)
+    expect(isActive(view(undefined, { TV_FOOTBALL: {} }), 'HOME_BLACKOUT')).toBe(true)
   })
 })
 
@@ -113,18 +113,18 @@ describe('rosters', () => {
 })
 
 describe('discovery gates (Draft 14)', () => {
-  // Conditional discoveries whose triggers aren't designed yet: gated, but no event defines them.
-  const CONDITIONAL = ['DRAFT', 'SALARY_CAP', 'SALARY_FLOOR', 'REVENUE_SHARE', 'CHAMPIONSHIP', 'BYE_WEEKS', 'SALARY_MAX']
-
-  it('gates only on events that exist, are TBD, or await a trigger design', async () => {
+  it('gates only on events the game defines', async () => {
     const { getEventDefinition } = await import('@/data/events')
     for (const d of RULE_CATALOG) {
       const reqs = [...d.requires, ...Object.values(d.kind === 'options' ? (d.optionRequires ?? {}) : {}).flat()]
-      for (const r of reqs) {
-        if (!('event' in r)) continue
-        const known = !!getEventDefinition(r.event) || r.event.startsWith('TBD_') || CONDITIONAL.includes(r.event)
-        expect(known, `${d.id} → ${r.event}`).toBe(true)
-      }
+      for (const r of reqs) if ('event' in r) expect(!!getEventDefinition(r.event), `${d.id} → ${r.event}`).toBe(true)
     }
+  })
+
+  it('leaves options marked Game start ungated', () => {
+    const v = view()
+    for (const o of ['Reserve']) expect(isOptionAvailable(v, 'FREE_AGENCY', o)).toBe(true)
+    for (const o of ['Limited Stoppages', 'Traditional', 'Extended Stoppages', 'Stop After Every Play']) expect(isOptionAvailable(v, 'CLOCK_STOPPAGE_RULES', o)).toBe(true)
+    expect(isOptionAvailable(v, 'FREE_AGENCY', 'Limited')).toBe(false)
   })
 })

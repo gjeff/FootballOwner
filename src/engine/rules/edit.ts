@@ -4,6 +4,7 @@ import { getRule } from './rules'
 import { effectiveYear, formatRuleValue, proposedRules, validatePending } from './validate'
 import { phaseKey } from '../events/engine'
 import { resizeRosterTemplate } from '../league/universe/rosterTemplate'
+import { addLostTrust, applyRuleLeverage } from '../labor/conditions'
 
 // Changing League Rules (Rules & Innovations §4-5). The commissioner edits pending values at any
 // time; nothing changes until the next March 1, when the whole batch is validated and enacted.
@@ -54,13 +55,14 @@ export function enactPendingRules(s: GameState): GameState {
     ruleId: p.ruleId,
     from: s.rules.enacted[p.ruleId] ?? null,
     to: p.value,
-    ...(p.proposalId ? { proposalId: p.proposalId } : {}),
+    ...(p.proposalIds?.length ? { proposalIds: p.proposalIds } : {}),
   }))
   let next: GameState = {
     ...s,
     rules: { ...s.rules, enacted: proposedRules(s.rules.enacted, pending), pending: [], history: [...s.rules.history, ...enactments] },
   }
   if (enactments.some((e) => e.ruleId === 'MAX_ROSTER_SIZE')) next = resizeRosterTemplate(next)
+  next = applyRuleLeverage(s, addLostTrust(s, next, enactments))
   return reportEnactments(next, enactments, [...dropped])
 }
 

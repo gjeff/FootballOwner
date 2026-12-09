@@ -159,7 +159,7 @@ export const MEDIA_CATEGORIES: MediaCategoryDef[] = [
     outlets: ['Gazette', 'Herald', 'Daily News', 'Courier', 'Evening Post', 'Repository', 'Tribune', 'Leader'],
   },
   {
-    id: 'radio', label: 'Radio', innovation: 'RADIO_FOOTBALL_COVERAGE', offerChance: 0.5, typicalAmount: 547,
+    id: 'radio', label: 'Radio', innovation: 'RADIO_FOOTBALL', offerChance: 0.5, typicalAmount: 547,
     headline: 'Local Radio Broadcasting Agreement',
     blurb: 'Local radio stations have expressed interest in broadcasting your games.',
     outlets: ['Radio Network', 'Sports Radio', 'Broadcasting Company'],
@@ -171,7 +171,7 @@ export const MEDIA_CATEGORIES: MediaCategoryDef[] = [
     },
   },
   {
-    id: 'television', label: 'Television', innovation: 'TELEVISION_FOOTBALL_COVERAGE', offerChance: 0.5, typicalAmount: 3650,
+    id: 'television', label: 'Television', innovation: 'TV_FOOTBALL', offerChance: 0.5, typicalAmount: 3650,
     headline: 'Local Television Agreement',
     blurb: 'A local station wants the rights to televise your games.',
     outlets: ['Television', 'TV 4', 'Channel 7'],
@@ -183,7 +183,7 @@ export const MEDIA_CATEGORIES: MediaCategoryDef[] = [
     },
   },
   {
-    id: 'cable', label: 'Cable', innovation: 'CABLE_SPORTS_NETWORKS', offerChance: 0.4, typicalAmount: 9120,
+    id: 'cable', label: 'Cable', innovation: 'CABLE_SPORTS', offerChance: 0.4, typicalAmount: 9120,
     headline: 'Regional Sports Network',
     blurb: 'A regional sports network is bidding for your local broadcast rights.',
     outlets: ['Sports Network', 'Cable Sports'],
@@ -207,7 +207,7 @@ export const MEDIA_CATEGORIES: MediaCategoryDef[] = [
     },
   },
   {
-    id: 'streaming', label: 'Streaming', innovation: 'STREAMING_SERVICES', offerChance: 0.4, typicalAmount: 7300,
+    id: 'streaming', label: 'Streaming', innovation: 'STREAMING', offerChance: 0.4, typicalAmount: 7300,
     headline: 'Digital Streaming Rights',
     blurb: 'A streaming service wants to carry your local games.',
     outlets: ['Stream', 'Play', 'Live'],

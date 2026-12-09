@@ -44,7 +44,8 @@ export function formatRuleValue(def: RuleDefinition, v: RuleValue | undefined): 
   if (def.unit === '%' || def.unit.startsWith('%')) return `${n}${def.unit}`
   if (def.unit.startsWith('x ')) return `${n}${def.unit}`
   if (def.unit === 'level') return `Level ${n}`
-  return `${n} ${def.unit}`
+  // '1 point', '1 official': singular unit for one.
+  return `${n} ${v === 1 && def.unit.endsWith('s') ? def.unit.slice(0, -1) : def.unit}`
 }
 
 /** Bounds of a number rule in the given configuration. */
@@ -57,7 +58,8 @@ export function numberBounds(s: RulesView, def: NumberRule, config = s.rules.ena
  * a transition window only stops undoing that transition. Returns the year it frees up, or null.
  */
 function lockedUntil(s: ValidationView, def: RuleDefinition, to: RuleValue, year: number): number | null {
-  if (def.reversal.kind !== 'window' || def.reversal.scope === 'proposal') return null
+  if (def.reversal.kind !== 'window') return null
+  if (def.reversal.scope === 'proposal') return proposalLockedUntil(s, def, to, year)
   const last = [...s.rules.history].reverse().find((h) => h.ruleId === def.id && !h.viaStrikePackage)
   if (!last) return null
   const frees = last.leagueYear + def.reversal.years
@@ -66,16 +68,35 @@ function lockedUntil(s: ValidationView, def: RuleDefinition, to: RuleValue, year
   return to === last.from ? frees : null
 }
 
-function checkChange(s: ValidationView, change: PendingRuleChange, config: Record<RuleId, RuleValue>): string[] {
+/**
+ * Per-proposal windows (Rules §4): an adopted proposal can't be undone within its window. A
+ * change that moves the rule back against a recent proposal is blocked; one that goes further
+ * the same way is not. The whole composite property is never locked.
+ */
+function proposalLockedUntil(s: ValidationView, def: RuleDefinition, to: RuleValue, year: number): number | null {
+  if (def.reversal.kind !== 'window') return null
+  const from = s.rules.enacted[def.id]
+  const years = def.reversal.years
+  const reverses = (h: RuleEnactment) =>
+    typeof h.to === 'number' && typeof h.from === 'number' && typeof to === 'number' && typeof from === 'number'
+      ? Math.sign(to - from) === -Math.sign(h.to - h.from) && to !== from
+      : to === h.from
+  const frees = s.rules.history
+    .filter((h) => h.ruleId === def.id && h.proposalIds?.length && h.leagueYear + years > year && reverses(h))
+    .map((h) => h.leagueYear + years)
+  return frees.length ? Math.max(...frees) : null
+}
+
+function checkChange(s: ValidationView, change: PendingRuleChange, config: Record<RuleId, RuleValue>, strike = false): string[] {
   const def = getRule(change.ruleId)
   const from = s.rules.enacted[def.id]
   const v = change.value
   const out: string[] = []
-  if (!isDirectlyEditable(def) && !change.proposalId) out.push('Changes only through proposals.')
+  if (!isDirectlyEditable(def) && !change.proposalIds?.length) out.push('Changes only through proposals.')
   // Prerequisites are judged on the configuration being enacted, so a parent switched on in the
   // same batch counts.
   if (!isActive(s, def.id, config)) out.push('Its prerequisites are not met.')
-  const frees = lockedUntil(s, def, v, effectiveYear(s))
+  const frees = strike ? null : lockedUntil(s, def, v, effectiveYear(s))
   if (frees !== null) out.push(`Can't be changed again until ${frees}.`)
 
   if (def.kind === 'boolean' && typeof v !== 'boolean') out.push('Must be yes or no.')
@@ -92,7 +113,7 @@ function checkChange(s: ValidationView, change: PendingRuleChange, config: Recor
       // Switching a rule on from its off state is one change: any valid value.
       if (typeof from === 'number') {
         if (!isMultiple(v - from, def.step)) out.push(`Changes in steps of ${formatRuleValue(def, def.step)}.`)
-        if (def.annualLimit !== null && Math.abs(v - from) > def.annualLimit + EPS) {
+        if (!strike && def.annualLimit !== null && Math.abs(v - from) > def.annualLimit + EPS) {
           out.push(`Can change by at most ${formatRuleValue(def, def.annualLimit)} a year.`)
         }
       }
@@ -133,12 +154,16 @@ function checkCombinations(config: Record<RuleId, RuleValue>): RuleIssue[] {
   return issues
 }
 
-/** All problems with the pending changes, taken together. Empty: they can be enacted. */
-export function validatePending(s: ValidationView, pending = s.rules.pending ?? []): RuleIssue[] {
+/**
+ * All problems with the pending changes, taken together. Empty: they can be enacted.
+ * `strike`: a concession package during a strike (Rules §6), which may pass annual limits and
+ * reversal windows but never bounds, steps, options or prerequisites.
+ */
+export function validatePending(s: ValidationView, pending = s.rules.pending ?? [], opts: { strike?: boolean } = {}): RuleIssue[] {
   const config = proposedRules(s.rules.enacted, pending)
   const issues: RuleIssue[] = []
   for (const change of pending) {
-    for (const message of checkChange(s, change, config)) issues.push({ ruleId: change.ruleId, message })
+    for (const message of checkChange(s, change, config, opts.strike)) issues.push({ ruleId: change.ruleId, message })
   }
   const seen = new Set(issues.map((i) => `${i.ruleId}|${i.message}`))
   for (const i of [...checkBounds(s, config, new Set(pending.map((p) => p.ruleId))), ...checkCombinations(config)]) {

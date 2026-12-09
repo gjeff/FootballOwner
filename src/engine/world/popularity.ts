@@ -29,6 +29,7 @@ import { affiliatedPct, exclusivePopulations, groupEntries, groupsByLevel, level
 import { interestFor } from './events'
 import { reachIn } from '../events/innovations'
 import { mediumAccessibility, TIER_REACH } from '../technology/media'
+import { STRIKE } from '@/data/labor'
 
 type TechView = Pick<GameState, 'technology'>
 
@@ -190,6 +191,11 @@ export function advancePopularity(state: GameState, world: WorldState, rng: Rng)
   // STAND-IN until gameplay (step 7): neutral enjoyment, no disruption.
   const enjoyment = 0
   const disruption = 0
+  // Labor §21.2: every game played during a strike drives league fans away and puts new ones
+  // off, on top of what replacement football does to enjoyment. Last season's strike games.
+  const strikeGames = state.leagueFinances?.labor.strikeGames?.[last] ?? 0
+  const strikeAttrition = 1 + STRIKE.popularity.attritionPerGame * strikeGames
+  const strikeAcquisition = 1 - Math.min(STRIKE.popularity.maxAcquisitionLoss, STRIKE.popularity.acquisitionPerGame * strikeGames)
 
   // 1. General Sports Interest and Sport Popularity, area by area, each pulled toward its own gap.
   const nationNoise = new Map<string, { sports: number; football: number }>()
@@ -252,11 +258,11 @@ export function advancePopularity(state: GameState, world: WorldState, rng: Rng)
     const { presence, buzz } = presenceIn(w, teamsNow, entry, reach)
     const awareness = presence + reach.national * (LEAGUE_INTEREST.marketing * leagueMkt + LEAGUE_INTEREST.media * leagueMedia)
     const unaffiliated = Math.max(0, g.leagueFanPct - affiliatedPct(w, teamsNow, entry))
-    const attrition = (LEAGUE_INTEREST.attrition * (1 - LEAGUE_INTEREST.enjoyment * enjoyment) * (1 + TRADITION.leagueAttrition * disruption)) / (1 + 2 * awareness)
+    const attrition = (LEAGUE_INTEREST.attrition * (1 - LEAGUE_INTEREST.enjoyment * enjoyment) * (1 + TRADITION.leagueAttrition * disruption) * strikeAttrition) / (1 + 2 * awareness)
     let league = g.leagueFanPct - unaffiliated * attrition
     const ratio = g.footballFanPct > 0 ? league / g.footballFanPct : 1
     const rate =
-      LEAGUE_INTEREST.acquisition * Math.min(1.5, awareness) * buzz * (1 + LEAGUE_INTEREST.enjoyment * enjoyment) * (1 - TRADITION.newFans * disruption) * soft(ratio, LEAGUE_INTEREST.saturation)
+      LEAGUE_INTEREST.acquisition * Math.min(1.5, awareness) * buzz * (1 + LEAGUE_INTEREST.enjoyment * enjoyment) * (1 - TRADITION.newFans * disruption) * strikeAcquisition * soft(ratio, LEAGUE_INTEREST.saturation)
     league += Math.max(0, g.footballFanPct - league) * rate
     g.leagueFanPct = clamp(league, 0, g.footballFanPct)
   }

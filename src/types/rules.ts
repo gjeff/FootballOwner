@@ -4,8 +4,15 @@ import type { RuleId, RuleValue } from './game'
 // (data/rules/catalog.ts, generated from the Master Rules Catalog); the enacted values live in
 // GameState.rules.
 
-/** A bound that depends on other rules or the league, e.g. kickoff spot ≤ half the field. */
-export type RuleBound = number | { rule: RuleId; factor?: number; offset?: number } | { leagueSize: true }
+/**
+ * A bound that depends on other rules, the league or discoveries: kickoff spot ≤ half the field,
+ * playoff teams ≤ league size, Protective Equipment ≤ 1 + helmet discoveries.
+ */
+export type RuleBound =
+  | number
+  | { rule: RuleId; factor?: number; offset?: number }
+  | { leagueSize: true }
+  | { base: number; perEvent: string[]; cap: number }
 
 /**
  * What must hold for a rule (or one of its options) to be in force and editable.
@@ -81,3 +88,24 @@ export interface BooleanRule extends RuleBase {
 }
 
 export type RuleDefinition = NumberRule | OptionsRule | BooleanRule
+
+// ---- Proposals (Draft 13 §8) ----
+
+/** One change a proposal makes: set a value, move by a delta, or step toward a target within the annual limit. */
+export type ProposalChange =
+  | { ruleId: RuleId; set: RuleValue }
+  | { ruleId: RuleId; delta: number }
+  | { ruleId: RuleId; target: number }
+
+/** A reusable proposal from the catalog's Rule Proposals sheet (data/rules/proposals.ts). */
+export interface ProposalTemplate {
+  id: string
+  title: string
+  changes: ProposalChange[]
+  /** Proposal-level gates (Event Gates sheet). */
+  requires: { event: string }[]
+  /** When the real-life equivalent happened, if it did; weights offers under Real-World events. */
+  historicalYear: number | null
+  historicalNote: string | null
+  catalog: { change: string; availability: string | null; status: string | null }
+}

@@ -20,7 +20,7 @@
       "historyData": { "retainCompletion": true }
     },
     {
-      "id": "PLAYERS_ASSOCIATION_FORMED",
+      "id": "UNIONIZATION",
       "eventType": "League",
       "triggerType": "Conditional",
       "worldEventMode": "Unrestricted",

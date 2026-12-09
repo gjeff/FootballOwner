@@ -87,3 +87,100 @@ export const HAPPINESS = {
 
 /** Perceived Market Value = reference × weight + comparable × weight (§9.8). */
 export const MARKET_VALUE = { referenceWeight: 0.7, comparableWeight: 0.3 } as const
+
+// ---- Strikes and Lost Trust (Labor Relations §14-23, Rules §6) ----
+// PLACEHOLDERS (Jeff, Dec 9: start with placeholder numbers). Every value is to be calibrated.
+
+export const STRIKE = {
+  /** Labor Relations below this counts as a poor year (§15.4 illustrates 10). */
+  poorRelations: 25,
+  /** Poor years in a row (counting this one) before a strike can start. */
+  poorYearsNeeded: 2,
+  /** Collective leverage needed (0-100). */
+  minBargainingPower: 15,
+  /** Yearly chance once eligible, plus this much per further poor year, up to the cap. */
+  baseChance: 0.15,
+  perExtraPoorYear: 0.1,
+  maxChance: 0.6,
+  /** Before players organize (UNIONIZATION) strikes are possible but rarer (Draft 14). */
+  unorganizedFactor: 0.25,
+  /** Share of players who walk out (§16.1). */
+  participation: 0.9,
+  /**
+   * Weekly settlement chance (§22.3): rises as relations recover toward `settleRelations`,
+   * with the target above current (players see improvements coming) and with unpaid weeks;
+   * leverage makes players hold out.
+   */
+  settle: {
+    base: 0.02,
+    settleRelations: 35,
+    perRelationsPoint: 0.01,
+    perTargetPoint: 0.006,
+    perUnpaidWeek: 0.03,
+    bargainingDrag: 0.1,
+    max: 0.9,
+  },
+  /**
+   * A concession package (Rules §6): accepted with this chance from how far it lifts Target
+   * Labor Relations, plus the pressure of unpaid weeks. One offer a Game Week.
+   */
+  package: { perTargetPoint: 0.05, perUnpaidWeek: 0.03, max: 0.95 },
+  /**
+   * League fans and new-fan attraction per game played during a strike (§21.2): unaffiliated
+   * league fans drift away faster and fewer new ones arrive, for the following year.
+   */
+  popularity: { attritionPerGame: 0.12, acquisitionPerGame: 0.05, maxAcquisitionLoss: 0.8 },
+} as const
+
+export const LOST_TRUST = {
+  /** Per point of Target Labor Relations taken away by an enacted rule change. */
+  persistentPerPoint: 0.5,
+  temporaryPerPoint: 1,
+  /** Share of the temporary part that fades each year. */
+  temporaryDecay: 0.3,
+  /** Taking back a strike concession within this many years costs this much more. */
+  concessionYears: 5,
+  concessionMultiplier: 2,
+} as const
+
+/**
+ * How each employment rule bears on players' working conditions (§6.5, §13.2): points added to
+ * the conditions part of Target Labor Relations (neutral 50) relative to the 1890 rulebook.
+ * Schedule length has no direct effect (Draft 11). Placeholder sizes.
+ */
+export const RULE_LABOR_EFFECTS: Record<string, (v: number | string | boolean | null) => number> = {
+  MINIMUM_SALARY: (v) => (typeof v === 'number' ? Math.min(15, 6 + 2 * (v - 1)) : 0),
+  SALARY_CAP: (v) => (typeof v === 'number' ? Math.min(0, -10 + 0.15 * (v - 50)) : 0),
+  SALARY_FLOOR: (v) => (typeof v === 'number' ? 4 + 0.1 * v : 0),
+  MAXIMUM_PLAYER_SALARY: (v) => (typeof v === 'number' ? Math.min(0, -6 + 0.3 * (v - 10)) : 0),
+  PLAYER_PENSION_CONTRIBUTION: (v) => (typeof v === 'number' ? Math.min(15, 2 * v) : 0),
+  FREE_AGENCY: (v) => ({ Reserve: -10, Limited: -2, 'Service-Based': 3 })[String(v)] ?? 0,
+  CONTRACT_GUARANTEES: (v) => ({ 'Season Guaranteed': 5, 'Fully Guaranteed': 10 })[String(v)] ?? 0,
+  CONTACT_SAFETY: (v) => (typeof v === 'number' ? Math.min(10, 0.1 * (v - 1)) : 0),
+  PROTECTIVE_EQUIPMENT: (v) => (typeof v === 'number' ? v - 1 : 0),
+  PLAYER_TRADING: (v) => ({ 'Consent Required': -1, Unrestricted: -3 })[String(v)] ?? 0,
+  DRAFT_FORMAT: (v) => (v && v !== 'None' ? -4 : 0),
+  CONTACT_PRACTICE_RESTRICTIONS: (v) => ({ Moderate: 1, Limited: 2, 'No Full Contact': 3 })[String(v)] ?? 0,
+}
+
+/**
+ * Player Bargaining Power (§10.4-10.5), PLACEHOLDERS. Major changes come from events
+ * (UNIONIZATION +10) and employment rules; a small yearly drift comes from professionalization:
+ * how player pay compares with what workers earn generally.
+ */
+export const BARGAINING = {
+  /** Points a year at pay equal to national average earnings, scaled by the pay ratio (capped). */
+  driftPerYear: 0.5,
+  maxPayRatio: 1.5,
+  /**
+   * Employment-rule leverage, relative to the 1890 rules (unrestricted movement): the difference
+   * is added to Bargaining Power when a change is enacted.
+   */
+  rules: {
+    FREE_AGENCY: { Unrestricted: 0, 'Service-Based': -2, Limited: -5, Reserve: -10 } as Record<string, number>,
+    PLAYER_TRADING: { Prohibited: 0, 'Consent Required': -1, Unrestricted: -2 } as Record<string, number>,
+    DRAFT_FORMAT: { None: 0 } as Record<string, number>,
+  },
+  /** A draft limits where incoming players can sign. */
+  draftPenalty: -3,
+} as const
