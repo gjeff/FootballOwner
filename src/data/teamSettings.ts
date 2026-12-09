@@ -15,12 +15,15 @@ export const TEAM_SETTINGS_DEFAULTS = {
   depthVsStarPower: 50,
 }
 
-/** Budgets grow with the sport: little organized scouting or support staff in 1890. */
+/**
+ * Budgets grow with the sport: little organized scouting or support staff in 1890. Values are on
+ * the squared spending curve, chosen to buy the same spend as the earlier defaults did (scouting
+ * 5/15/40/55 on a ^1.3 curve; Coaching Support 5/15/40/55 linear), so the curve change alone
+ * didn't move franchise budgets.
+ */
 export const BUDGET_ANCHORS: Record<'coachingSupportBudget' | 'scoutingBudget', Anchor[]> = {
-  // The first draft's scouting curve.
-  scoutingBudget: [[1890, 5], [1920, 15], [1960, 40], [2000, 55]],
-  // Provisional: assistants and conditioning staff professionalize on the same path.
-  coachingSupportBudget: [[1890, 5], [1920, 15], [1960, 40], [2000, 55]],
+  scoutingBudget: [[1890, 14], [1920, 29], [1960, 55], [2000, 68]],
+  coachingSupportBudget: [[1890, 22], [1920, 39], [1960, 63], [2000, 74]],
 }
 
 /** How far AI franchises vary around the defaults (standard deviations, 0-100 scale). */

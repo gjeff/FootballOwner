@@ -54,4 +54,4 @@ export interface Gate {
 }
 
 export const isGateOpen = (s: EventsView, gate: Gate | undefined): boolean =>
-  !gate || ((!gate.innovation || hasInnovation(s, gate.innovation)) && (!gate.rule || (!!s.rules && hasRule({ rules: s.rules }, gate.rule))))
+  !gate || ((!gate.innovation || hasInnovation(s, gate.innovation)) && (!gate.rule || (!!s.rules && hasRule({ rules: s.rules, events: s.events }, gate.rule))))

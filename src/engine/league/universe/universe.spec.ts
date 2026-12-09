@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getEra } from '@/data/eras'
-import { playTo, sustainable } from '../../testSupport'
+import { playTo, SUPPORTED } from '../../testSupport'
 import { buildOptions } from '../difficulty'
 import { createNewGame } from '../newGame'
 import { replenishUniverse } from './replenish'
@@ -18,14 +18,14 @@ const config: NewGameConfig = {
   teamLocationName: 'Canton',
   leagueName: 'The League',
   teamCount: 6,
-  options: sustainable(buildOptions('normal', getEra(1890))), // talent tests, not survival tests
+  options: buildOptions('normal', getEra(1890)),
 }
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length)
 const rostered = (s: GameState) => s.players.filter((p) => p.teamId)
 
 /** Play whole League Years. */
-const playYears = (s: GameState, years: number) => playTo(s, s.clock.leagueYear + years)
+const playYears = (s: GameState, years: number) => playTo(s, s.clock.leagueYear + years, SUPPORTED)
 
 describe('universe', () => {
   it('founds a full league with a buffer', () => {

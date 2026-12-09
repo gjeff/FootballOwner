@@ -1,4 +1,4 @@
-import { regularSeasonGames } from '@/data/competition'
+import { regularSeasonGames } from '@/engine/rules/competition'
 import type { GameState } from '@/types/game'
 import type { AnnualEstimate } from '@/types/finance'
 import { LEAGUE_EXPENSE_CATEGORIES, LEAGUE_REVENUE_CATEGORIES, type LeagueFinances } from '@/types/league'
@@ -45,7 +45,7 @@ export function settleLeague(
 
   const distributions = allocate(cash, lf.shares)
   return {
-    league: { ...lf, cash: 0, actual: { revenue, expenses }, gamesProcessed: regularSeasonGames() },
+    league: { ...lf, cash: 0, actual: { revenue, expenses }, gamesProcessed: regularSeasonGames(s) },
     distributions,
   }
 }

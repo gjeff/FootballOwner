@@ -1,6 +1,6 @@
-import { regularSeasonGames } from '@/data/competition'
-import { LEAGUE_BASE, OFFICIALS_FULL_TIME_COST } from '@/data/league'
-import { competitionRules } from '@/data/competition'
+import { spendingCurve } from '@/data/finance'
+import { LEAGUE_BASE } from '@/data/league'
+import { competitionRules, regularSeasonGames } from '@/engine/rules/competition'
 import type { GameState } from '@/types/game'
 import type { AnnualEstimate, FinancialPolicies } from '@/types/finance'
 import {
@@ -26,9 +26,8 @@ export const zeroLeagueExpenses = () => ({ marketing: 0, education: 0, officiati
 
 
 /** Officials per game, weighted by what full-time officials cost (Gameplay Baselines §11.4). */
-function officialsCost(_s: GameState): number {
-  const o = competitionRules().officials
-  return o.perGame * (o.fullTime ? OFFICIALS_FULL_TIME_COST : 1)
+function officialsCost(s: GameState): number {
+  return competitionRules(s).officialsPerGame
 }
 
 export function leagueMarketing(s: GameState, lf: LeagueFinances, spending = lf.marketing) {
@@ -39,9 +38,12 @@ export function leagueMarketing(s: GameState, lf: LeagueFinances, spending = lf.
   return { recommended, multiplier, annualCost: Math.round(recommended * multiplier), strength: marketingStrength(spending) }
 }
 
-/** Football Education's annual cost: league-wide, linear in the setting, inflation-adjusted. Effects deferred. */
+/**
+ * Football Education's annual cost: league-wide (independent of franchise count, audience and
+ * revenue), on the shared spending curve, priced by inflation and prosperity. Effects deferred.
+ */
 export function leagueEducation(s: GameState, lf: LeagueFinances, spending = lf.footballEducation) {
-  return Math.round(nominal(s, s.clock.leagueYear, LEAGUE_BASE.footballEducationMax * (spending / 100)))
+  return Math.round(nominal(s, s.clock.leagueYear, LEAGUE_BASE.footballEducationMax * spendingCurve(spending), wageFactor(s)))
 }
 
 /** Every franchise's full-year estimate, one of them optionally at previewed policies. */
@@ -59,7 +61,7 @@ export function estimateLeagueYear(s: GameState, lf: LeagueFinances, estimates: 
   const teams = s.franchises.length
   const audience = nationalAudience(s)
   const spending = spendingFactor(s, 100)
-  const games = (teams * regularSeasonGames()) / 2
+  const games = (teams * regularSeasonGames(s)) / 2
   const contributions = Object.values(estimates).reduce((t, e) => t + e.contributions, 0)
   return {
     revenue: {

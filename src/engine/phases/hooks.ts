@@ -1,7 +1,7 @@
-import { INITIAL_COMPETITION } from '@/data/competition'
 import type { GameState, Phase } from '@/types/game'
 import { buildYearPlan } from '../calendar/plan'
 import { seasonShape } from '../calendar/shape'
+import { competitionRules } from '../rules/competition'
 import { startWorldYear } from '../world/yearStart'
 import { endPhaseEvents, startYearEvents } from '../events/engine'
 import { startTechnologyYear } from '../technology/yearStart'
@@ -11,6 +11,7 @@ import { fillRosters, hireStaff } from '../league/universe/acquisition'
 import { closePeopleYear } from '../league/universe/lifecycle'
 import { startLeagueYear as startLeagueFinances } from '../finance/league/yearStart'
 import { raiseFailureDecisions } from '../finance/league/edit'
+import { dropSettledMediaDecisions, raiseMediaDecisions } from '../finance/decisions'
 import { lockFinancialExpectations, startFinancialYear } from '../finance/yearStart'
 import { closeFinancialYear } from '../finance/yearEnd'
 import { closeLaborYear, refreshSalaryReference, startLaborYear } from '../labor/yearSteps'
@@ -30,10 +31,10 @@ export interface PhaseHooks {
   exit: Step[]
 }
 
-/** March 1: build the year's calendar. STAND-IN rules until rules state (step 6). */
+/** March 1: build the year's calendar from the competition rules in force. */
 const buildCalendar: Step = (s) => ({
   ...s,
-  yearPlan: buildYearPlan(s.clock.leagueYear, seasonShape(INITIAL_COMPETITION)),
+  yearPlan: buildYearPlan(s.clock.leagueYear, seasonShape(competitionRules(s))),
 })
 
 const none = (): PhaseHooks => ({ enter: [], exit: [] })
@@ -61,9 +62,10 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
       startFinancialYear,
       startLaborYear,
       raiseFailureDecisions, // the owner decides each failed AI franchise's fate before going on
+      raiseMediaDecisions, // offers that lapse when this phase ends stop advancement once
     ],
     // The owner's decisions this phase can move projected revenue, so the reference is refreshed.
-    exit: [lockFinancialExpectations, refreshSalaryReference],
+    exit: [lockFinancialExpectations, refreshSalaryReference, dropSettledMediaDecisions],
   },
   FreeAgency: none(),
   Draft: none(),

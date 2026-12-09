@@ -11,6 +11,16 @@ const clamp = (v: number, lo = 0, hi = 100) => Math.min(hi, Math.max(lo, v))
 
 export type HappinessFactor = keyof typeof HAPPINESS.weights
 
+/**
+ * Pay against Perceived Market Value as a 0-100 score. Linear below fair pay; above it,
+ * diminishing returns that approach but never reach 100.
+ */
+export function salaryScore(ratio: number): number {
+  const { contentScore, pointsPerRatio, premiumCurve } = HAPPINESS
+  if (ratio <= 1) return clamp(contentScore + pointsPerRatio * (ratio - 1))
+  return contentScore + (100 - contentScore) * (1 - Math.exp(-premiumCurve * (ratio - 1)))
+}
+
 /** Each factor on a 0-100 scale. Those with no system behind them yet are neutral. */
 export function happinessFactors(s: GameState, p: Player, ctx: MarketContext): Record<HappinessFactor, number> {
   const neutral = HAPPINESS.neutral
@@ -20,7 +30,7 @@ export function happinessFactors(s: GameState, p: Player, ctx: MarketContext): R
   const games = season ? season.wins + season.losses + season.ties : 0
   const coach = team ? s.coaches.find((c) => c.teamId === team.id && c.role === 'HC') : undefined
   return {
-    salary: ratio === null ? neutral : clamp(HAPPINESS.contentScore + HAPPINESS.pointsPerRatio * (ratio - 1)),
+    salary: ratio === null ? neutral : salaryScore(ratio),
     playingTime: neutral, // STUB: depth charts
     franchisePerformance: season && games ? (100 * (season.wins + season.ties / 2)) / games : neutral,
     coaching: coach?.ratings.motivation ?? neutral,

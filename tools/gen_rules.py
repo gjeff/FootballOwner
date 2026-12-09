@@ -1,0 +1,225 @@
+"""Generate src/data/rules/catalog.ts from the Master Rules Catalog.
+
+Usage: python3 -I gen_rules.py <catalog.xlsx> <out.ts>
+
+The catalog's constraint columns are free text, so each accepted rule gets a structured spec
+here (SPECS). Verbatim catalog text (name, category, effects, notes, raw limits) is copied
+alongside so the screen can show it and a reviewer can check the interpretation.
+"""
+import json
+import sys
+
+import openpyxl
+
+src, out = sys.argv[1], sys.argv[2]
+wb = openpyxl.load_workbook(src, read_only=True, data_only=True)
+rows = list(wb['Master Rules'].iter_rows(values_only=True))
+H = {h: i for i, h in enumerate(rows[0])}
+
+# ---- Structured interpretation, one entry per accepted rule --------------------------------
+# kind: number | options | boolean
+# init: 1890 enacted value (None = the rule's "None/Disabled/Unrestricted" state)
+# none: label for the null state when a number rule may be switched off
+# default: value used when the rule is first switched on / becomes active
+# min/max may reference other rules: {'rule': ID, 'factor': f, 'offset': o} or {'leagueSize': True}
+# limit: max net change per League Year (numbers); options always 1 transition/year
+# requires: list of requirements for the rule to be in force and editable
+#   {'rule': ID, 'is'|'not'|'atLeast': v}, {'concept': ID}, {'innovation': ID}, {'future': True}
+# optionRequires: per-option requirements (options not listed are available whenever the rule is)
+# reversal: always | window5 | proposals5 | transitions5 | proposalsAnyTime
+N, O, B = 'number', 'options', 'boolean'
+FIELD_HALF = {'rule': 'FIELD_LENGTH', 'factor': 0.5}
+SPECS = {
+    'FIELD_LENGTH': dict(kind=N, unit='yards', init=110, min=50, max=150, step=1, limit=10),
+    'FIELD_WIDTH': dict(kind=N, unit='yards', init=160 / 3, min=30, max=80, step=1, limit=5),
+    'END_ZONE_DEPTH': dict(kind=N, unit='yards', init=0, min=0, max=25, step=1, limit=5),
+    'GAME_DURATION': dict(kind=N, unit='minutes', init=90, min=20, max=120, step=1, limit=5),
+    'PERIOD_STRUCTURE': dict(kind=O, options=['2', '3', '4'], init='2'),
+    'OVERTIME_FORMAT': dict(kind=O, options=['None', 'Sudden Death', 'Fixed Period', 'Equal Possession'], init='None',
+                            requires=[{'concept': 'OVERTIME'}]),
+    'OVERTIME_DURATION': dict(kind=N, unit='minutes', init=None, min=1, max=30, step=1, limit=5,
+                              requires=[{'rule': 'OVERTIME_FORMAT', 'not': 'None'}]),
+    'DOWNS_PER_SERIES': dict(kind=N, unit='downs', init=3, min=1, max=20, step=1, limit=1),
+    'FIRST_DOWN_DISTANCE': dict(kind=N, unit='yards', init=5, min=1, max={'rule': 'FIELD_LENGTH'}, step=1, limit=5),
+    'FORWARD_PASS_ALLOWED': dict(kind=B, init=False, requires=[{'concept': 'FORWARD_PASS'}], reversal='window5'),
+    'PASSING_FREEDOM': dict(kind=N, unit='level', init=1, min=1, max=10, step=1, limit=1,
+                            requires=[{'rule': 'FORWARD_PASS_ALLOWED', 'is': True}], reversal='proposals5'),
+    'PRE_SNAP_MOTION': dict(kind=N, unit='level', init=5, min=1, max=5, step=1, limit=1),
+    'BLOCKING_FREEDOM': dict(kind=N, unit='level', init=8, min=1, max=10, step=1, limit=1, reversal='proposals5'),
+    'RECEIVER_CONTACT': dict(kind=N, unit='level', init=1, min=1, max=10, step=1, limit=1,
+                             requires=[{'rule': 'FORWARD_PASS_ALLOWED', 'is': True}], reversal='proposals5'),
+    'FORMATION_RESTRICTIONS': dict(kind=N, unit='level', init=1, min=1, max=10, step=1, limit=1, reversal='proposals5'),
+    'IN_GAME_COACHING_INFLUENCE': dict(kind=N, unit='level', init=1, min=1, max=10, step=1, limit=1, reversal='proposalsAnyTime'),
+    'HASH_MARK_WIDTH': dict(kind=N, unit='%', init=100, min=0, max=100, step=1, limit=10, requires=[{'concept': 'HASH_MARKS'}]),
+    'TOUCHDOWN_POINTS': dict(kind=N, unit='points', init=4, min=1, max=20, step=1, limit=1),
+    'FIELD_GOAL_POINTS': dict(kind=N, unit='points', init=5, min=1, max=20, step=1, limit=1),
+    # One threshold plus a bonus (defaults 50 yards, +1). Only the threshold is modelled until the
+    # rule becomes available; the catalog marks it Future.
+    'FIELD_GOAL_DISTANCE_BONUS': dict(kind=N, unit='yards', init=None, none='Disabled', default=50, min=30, max=80, step=5, limit=None,
+                                      requires=[{'future': True}]),
+    'SAFETY_POINTS': dict(kind=N, unit='points', init=2, min=0, max=5, step=1, limit=1),
+    'KICK_CONVERSION_POINTS': dict(kind=N, unit='points', init=2, min=0, max=5, step=1, limit=1),
+    'PLAY_CONVERSION': dict(kind=N, unit='points', init=0, min=0, max=5, step=1, limit=1, requires=[{'concept': 'PLAY_CONVERSION'}]),
+    'KICK_CONVERSION_DISTANCE': dict(kind=N, unit='yards', init=None, none='Unrestricted', default=2, min=1, max=50, step=1, limit=5,
+                                     requires=[{'rule': 'KICK_CONVERSION_POINTS', 'atLeast': 1}]),
+    'PLAY_CONVERSION_DISTANCE': dict(kind=N, unit='yards', init=2, min=1, max=50, step=1, limit=5,
+                                     requires=[{'rule': 'PLAY_CONVERSION', 'atLeast': 1}]),
+    'GOALPOST_WIDTH': dict(kind=N, unit='feet', init=18.5, min=10, max={'rule': 'FIELD_WIDTH', 'factor': 3}, step=0.5, limit=15),
+    'GOALPOST_LOCATION': dict(kind=O, options=['Goal Line', 'End Line'], init='Goal Line',
+                              optionRequires={'End Line': [{'rule': 'END_ZONE_DEPTH', 'atLeast': 1}]}),
+    'KICKOFF_LOCATION': dict(kind=N, unit='yard line', init=55, min=0, max=FIELD_HALF, step=5, limit=20,
+                             requires=[{'rule': 'KICKOFF_FORMAT', 'not': 'No Kickoff'}]),
+    'TOUCHBACK_LOCATION': dict(kind=N, unit='yard line', init=25, min=0, max=FIELD_HALF, step=5, limit=20),
+    'KICKOFF_FORMAT': dict(kind=O, options=['Rugby Style', 'Traditional', 'Protected', 'No Kickoff'], init='Rugby Style', reversal='transitions5',
+                           optionRequires={'Traditional': [{'concept': 'KICKOFF_TRADITIONAL'}], 'Protected': [{'concept': 'KICKOFF_PROTECTED'}],
+                                           'No Kickoff': [{'concept': 'KICKOFF_NONE'}]}),
+    # Removing onside recovery has a 5-year reversal; the other transitions are always configurable.
+    'PUNT_FORMAT': dict(kind=O, options=['Onside Recovery Permitted', 'Traditional', 'Prohibited'], init='Onside Recovery Permitted',
+                        reversal='transitions5'),
+    'RETURN_PROTECTION': dict(kind=N, unit='level', init=4, min=1, max=10, step=1, limit=1),
+    'POSSESSION_RECOVERY_FORMAT': dict(kind=O, options=['None', 'Onside Kick', 'Scrimmage Attempt', 'Both'], init='Onside Kick',
+                                       requires=[{'rule': 'KICKOFF_FORMAT', 'not': 'Rugby Style'}],
+                                       optionRequires={'Scrimmage Attempt': [{'concept': 'SCRIMMAGE_RECOVERY'}],
+                                                       'Both': [{'concept': 'SCRIMMAGE_RECOVERY'}]}),
+    'KICKOFF_TOUCHBACK_LOCATION': dict(kind=N, unit='yard line', init=None, none='Same as touchback', default=25, min=0, max=FIELD_HALF,
+                                       step=5, limit=20, requires=[{'future': True}]),
+    'OFFICIAL_COUNT': dict(kind=N, unit='officials', init=2, min=1, max=12, step=1, limit=1),
+    'REPLAY_SYSTEM': dict(kind=O, options=['None', 'Official Review', 'Coach Challenges'], init='None',
+                          requires=[{'innovation': 'TELEVISION_FOOTBALL_COVERAGE'}, {'concept': 'REPLAY'}]),
+    'PROTECTIVE_EQUIPMENT': dict(kind=N, unit='level', init=1, min=1, max=10, step=1, limit=1, reversal='proposals5',
+                                 requires=[{'innovation': 'LEATHER_HELMETS'}]),
+    'CONTACT_SAFETY': dict(kind=N, unit='points', init=1, min=1, max=100, step=1, limit=None, reversal='proposals5'),
+    'QB_PROTECTION': dict(kind=N, unit='level', init=1, min=1, max=10, step=1, limit=1, reversal='proposals5',
+                          requires=[{'rule': 'FORWARD_PASS_ALLOWED', 'is': True}]),
+    'MAX_ROSTER_SIZE': dict(kind=N, unit='players', init=16, min={'rule': 'PLAYERS_ON_FIELD'}, max=100, step=1, limit=5),
+    'SUBSTITUTION_RULE': dict(kind=O, options=['No Re-entry', 'Limited Re-entry', 'Restricted', 'Unlimited'], init='No Re-entry',
+                              optionRequires={'Limited Re-entry': [{'concept': 'SUBSTITUTION_LIMITED_REENTRY'}],
+                                              'Restricted': [{'concept': 'SUBSTITUTION_RESTRICTED'}],
+                                              'Unlimited': [{'concept': 'SUBSTITUTION_UNLIMITED'}]}),
+    'PLAYERS_ON_FIELD': dict(kind=N, unit='players', init=11, min=6, max=20, step=1, limit=1),
+    'DRAFT_FORMAT': dict(kind=O, options=['None', 'NFL-Style', 'Random', 'Random Snake', 'Worst-Team-First Snake'], init='None',
+                         requires=[{'concept': 'DRAFT'}]),
+    'DRAFT_ROUNDS': dict(kind=N, unit='rounds', init=9, min=1, max=50, step=1, limit=5, requires=[{'rule': 'DRAFT_FORMAT', 'not': 'None'}]),
+    'FREE_AGENCY': dict(kind=O, options=['Unrestricted', 'Reserve', 'Limited', 'Service-Based'], init='Unrestricted',
+                        optionRequires={'Reserve': [{'concept': 'RESERVE_CLAUSE'}], 'Limited': [{'concept': 'RIGHT_TO_MATCH'}],
+                                        'Service-Based': [{'concept': 'RIGHT_TO_MATCH'}]}),
+    'SALARY_CAP': dict(kind=N, unit='% of revenue', init=None, none='None', default=50, min=10, max=100, step=1, limit=10,
+                       requires=[{'concept': 'SALARY_CAP'}]),
+    'SALARY_FLOOR': dict(kind=N, unit='% of revenue', init=None, none='None', default=35, min=0, max=100, step=1, limit=10,
+                         requires=[{'concept': 'SALARY_FLOOR'}]),
+    'MINIMUM_SALARY': dict(kind=N, unit='x civilian salary', init=None, none='None', default=1, min=1, max=50, step=0.1, limit=10,
+                           requires=[{'concept': 'MINIMUM_SALARY'}]),
+    'REVENUE_SHARING': dict(kind=N, unit='%', init=0, min=0, max=100, step=0.1, limit=10, requires=[{'concept': 'REVENUE_SHARING'}]),
+    'DISTRIBUTION_METHOD': dict(kind=O, options=['Equal', 'Revenue', 'Wins', 'Value', 'Financial Assistance'], init='Equal'),
+    'REGULAR_SEASON_GAMES': dict(kind=N, unit='games', init=6, min=2, max=50, step=1, limit=2),
+    'PRESEASON_GAMES': dict(kind=N, unit='games', init=0, min=0, max=10, step=1, limit=2),
+    'DIVISION_STRUCTURE': dict(kind=O, options=['Single League', 'Divisions', 'Conferences', 'Conferences & Divisions'], init='Single League'),
+    'CHAMPIONSHIP_FORMAT': dict(kind=O, options=['No Championship Game', 'Championship Game', 'Playoff Tournament'], init='No Championship Game',
+                                optionRequires={'Championship Game': [{'concept': 'CHAMPIONSHIP_GAME'}],
+                                                'Playoff Tournament': [{'concept': 'PLAYOFFS'}]}),
+    # Range is 1 team (2 with conferences) a year up to 4; bounds 3 to league size. Conference rules checked in validation.
+    'PLAYOFF_TEAMS': dict(kind=N, unit='teams', init=4, min=3, max={'leagueSize': True}, step=1, limit=4,
+                          requires=[{'rule': 'CHAMPIONSHIP_FORMAT', 'is': 'Playoff Tournament'}]),
+    'HOME_BLACKOUT': dict(kind=O, options=['No Blackouts', 'Conditional Blackouts', 'Home Market Blackouts'], init='No Blackouts',
+                          requires=[{'innovation': 'TELEVISION_FOOTBALL_COVERAGE'}]),
+    'COMMERCIAL_BREAKS': dict(kind=N, unit='level', init=1, min=1, max=10, step=1, limit=1,
+                              requires=[{'innovation': 'RADIO_FOOTBALL_COVERAGE'}]),
+    'PENALTY_SEVERITY': dict(kind=N, unit='level', init=9, min=1, max=10, step=1, limit=1, reversal='proposals5'),
+    'OFFICIATING_TECHNOLOGY': dict(kind=N, unit='level', init=1, min=1, max=10, step=1, limit=1, reversal='proposals5'),
+    'CONTACT_PRACTICE_RESTRICTIONS': dict(kind=O, options=['Unrestricted', 'Moderate', 'Limited', 'No Full Contact'], init='Unrestricted'),
+    'FREE_AGENCY_SERVICE_YEARS': dict(kind=N, unit='seasons', init=4, min=1, max=10, step=1, limit=1,
+                                      requires=[{'rule': 'FREE_AGENCY', 'is': 'Service-Based'}]),
+    'CONTRACT_GUARANTEES': dict(kind=O, options=['Game-by-Game', 'Season Guaranteed', 'Fully Guaranteed'], init='Game-by-Game'),
+    'PLAYER_TRADING': dict(kind=O, options=['Prohibited', 'Consent Required', 'Unrestricted'], init='Prohibited',
+                           requires=[{'concept': 'PLAYER_TRADING'}]),
+    'DRAFT_PICK_TRADING': dict(kind=B, init=False, requires=[{'rule': 'DRAFT_FORMAT', 'not': 'None'}]),
+    'MAXIMUM_PLAYER_SALARY': dict(kind=N, unit='x median salary', init=None, none='None', default=10, min=1, max=100, step=0.1, limit=10,
+                                  requires=[{'concept': 'MAXIMUM_SALARY'}]),
+    'PLAYER_PENSION_CONTRIBUTION': dict(kind=N, unit='% of payroll', init=0, default=1, min=0, max=25, step=0.1, limit=2,
+                                        requires=[{'concept': 'PENSION'}]),
+    'SCHEDULE_BALANCE': dict(kind=O, options=['Regional', 'Group Exclusive', 'Group Focused', 'Balanced'], init='Regional',
+                             optionRequires={'Group Exclusive': [{'rule': 'DIVISION_STRUCTURE', 'not': 'Single League'}],
+                                             'Group Focused': [{'rule': 'DIVISION_STRUCTURE', 'not': 'Single League'}]}),
+    'BYE_WEEKS': dict(kind=N, unit='byes', init=0, min=0, max=5, step=1, limit=1, requires=[{'concept': 'BYE_WEEKS'}]),
+    'COMMERCIAL_ADVERTISING': dict(kind=N, unit='level', init=2, min=1, max=10, step=1, limit=1),
+    'FOOTBALL_DESIGN': dict(kind=N, unit='level', init=1, min=1, max=10, step=1, limit=1, reversal='window5'),
+    'CLOCK_STOPPAGE_RULES': dict(kind=O, options=['Continuous', 'Limited Stoppages', 'Traditional', 'Extended Stoppages', 'Stop After Every Play'],
+                                 init='Continuous',
+                                 optionRequires={o: [{'concept': 'CLOCK_' + o.upper().replace(' ', '_')}]
+                                                 for o in ['Limited Stoppages', 'Traditional', 'Extended Stoppages', 'Stop After Every Play']}),
+    'PLAY_CLOCK_DURATION': dict(kind=N, unit='seconds', init=None, none='Unrestricted', default=25, min=10, max=90, step=1, limit=10,
+                                requires=[{'concept': 'PLAY_CLOCK'}]),
+    'TEAM_TIMEOUTS': dict(kind=N, unit='per half', init=0, default=3, min=0, max=10, step=1, limit=1, requires=[{'concept': 'TIMEOUTS'}]),
+    'HALFTIME_DURATION': dict(kind=N, unit='minutes', init=10, min=0, max=30, step=1, limit=5),
+}
+
+CONTROL = {'Direct': 'direct', 'Discrete options': 'direct', 'Composite': 'composite', 'Proposal-driven': 'proposal'}
+REVERSAL = {
+    None: {'kind': 'always'},
+    'always': {'kind': 'always'},
+    'window5': {'kind': 'window', 'years': 5, 'scope': 'rule'},
+    'proposals5': {'kind': 'window', 'years': 5, 'scope': 'proposal'},
+    'transitions5': {'kind': 'window', 'years': 5, 'scope': 'transition'},
+    'proposalsAnyTime': {'kind': 'always', 'scope': 'proposal'},
+}
+
+defs = []
+seen = set()
+for r in rows[1:]:
+    rid = r[H['Rule ID']]
+    if r[H['Review status']] != 'Accepted':
+        continue
+    if rid not in SPECS:
+        raise SystemExit(f'No spec for accepted rule {rid}')
+    seen.add(rid)
+    s = SPECS[rid]
+    d = {
+        'id': rid,
+        'name': r[H['Rule name']],
+        'category': r[H['Category']],
+        'control': CONTROL[r[H['Control mode']]],
+        'implementation': r[H['Implementation type']],
+        'kind': s['kind'],
+    }
+    if s['kind'] == N:
+        d.update({k: s[k] for k in ('unit', 'min', 'max', 'step')})
+        d['annualLimit'] = s['limit']
+        if 'none' in s:
+            d['noneLabel'] = s['none']
+    if s['kind'] == O:
+        d['options'] = s['options']
+        if 'optionRequires' in s:
+            d['optionRequires'] = s['optionRequires']
+    d['initial'] = s['init']
+    if 'default' in s:
+        d['defaultValue'] = s['default']
+    d['requires'] = s.get('requires', [])
+    d['reversal'] = REVERSAL[s.get('reversal')]
+    d['strikeEligible'] = 'strike' in (r[H['Effective timing']] or '').lower()
+    d['effects'] = r[H['Potential effects']]
+    d['notes'] = r[H['Design notes']]
+    d['catalog'] = {
+        'availability': r[H['Availability / prerequisites']],
+        'initial': str(r[H['1890 initial value']]),
+        'step': r[H['Range / annual step']],
+        'limits': r[H['Absolute Limits']],
+        'reversibility': r[H['Reversibility']],
+    }
+    defs.append(d)
+
+extra = set(SPECS) - seen
+if extra:
+    raise SystemExit(f'Specs for rules not accepted in the catalog: {extra}')
+
+body = json.dumps(defs, indent=2, ensure_ascii=False)
+with open(out, 'w', encoding='utf-8') as f:
+    f.write(
+        "// GENERATED from the Master Rules Catalog (Draft 15) by tools/gen_rules.py. Don't edit by hand:\n"
+        "// change the catalog or the structured specs in the generator and regenerate.\n"
+        "// Accepted rules only. Football Education is a League Finances investment, not a rule.\n"
+        "// The structured fields (kind, bounds, requirements) interpret the catalog's text columns,\n"
+        "// which are kept verbatim under `catalog` for review.\n\n"
+        "import type { RuleDefinition } from '@/types/rules'\n\n"
+        f"export const RULE_CATALOG: RuleDefinition[] = {body}\n"
+    )
+print(len(defs), 'rules')

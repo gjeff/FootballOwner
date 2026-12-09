@@ -5,10 +5,9 @@ import type { Anchor } from '@/engine/util/interpolate'
 
 /** Expected Compensation Share at the start year (§8.2). Interpolated for the years between. */
 export const EXPECTED_SHARE_AT_START: readonly Anchor[] = [
-  [1890, 0.2],
-  [1920, 0.25],
-  [1950, 0.35],
-  [1980, 0.45],
+  // PROVISIONAL (approved Dec 2026): 45% at 1890 rising evenly to 50% at 2025. Starting state
+  // only; once the game runs, the share evolves dynamically (engine/labor/relations.ts).
+  [1890, 0.45],
   [2025, 0.5],
 ]
 
@@ -70,9 +69,14 @@ export const HAPPINESS = {
     contractSecurity: 0.05,
     safety: 0.05,
   },
-  /** Salary score at pay = Perceived Market Value; each 1.0 of ratio is this many points. */
+  /** Salary score at pay = Perceived Market Value; below it, each 1.0 of ratio is this many points. */
   contentScore: 55,
   pointsPerRatio: 100,
+  /**
+   * Above Perceived Market Value, diminishing returns (approved Dec 2026): the score rises toward
+   * 100 without reaching it, 55 + 45 × (1 − e^(−premiumCurve × (ratio − 1))).
+   */
+  premiumCurve: 2,
   /** Factors with no system behind them yet score this. */
   neutral: 50,
   /** Fraction of the gap to the target closed each year (annual until Game Weeks). */

@@ -1,4 +1,4 @@
-import { regularSeasonGames } from '@/data/competition'
+import { regularSeasonGames } from '@/engine/rules/competition'
 import { INVESTMENT_RETURN_FACTOR } from '@/data/finance'
 import type { GameState } from '@/types/game'
 import { EXPENSE_CATEGORIES, REVENUE_CATEGORIES, type AnnualEstimate, type FranchiseFinances } from '@/types/finance'
@@ -32,7 +32,7 @@ export function bookRemaining(s: GameState, fin: FranchiseFinances, estimate: An
   }
   // The League line holds only (negative) contributions until the settlement is added.
   const contributed = -Math.round(estimate.revenue.league * fraction)
-  return { fin: { ...fin, cash, actual: { revenue, expenses }, gamesProcessed: regularSeasonGames() }, contributed }
+  return { fin: { ...fin, cash, actual: { revenue, expenses }, gamesProcessed: regularSeasonGames(s) }, contributed }
 }
 
 /**

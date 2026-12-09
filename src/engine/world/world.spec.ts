@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { playTo, sustainable } from '../testSupport'
+import { playTo, SUPPORTED } from '../testSupport'
 import { POPULATION } from '@/data/economy'
 import { getEra } from '@/data/eras'
 import { getWorldData, getWorldEvents, validateWorldData, validateWorldEvents } from '@/data/world'
@@ -30,7 +30,7 @@ const start = (seed = 42, events: EventSource = 'real') =>
       teamLocationName: 'Canton',
       leagueName: 'The League',
       teamCount: 6,
-      options: sustainable({ ...buildOptions('normal', getEra(1890)), events }), // world tests, not survival tests
+      options: { ...buildOptions('normal', getEra(1890)), events },
     },
     seed,
   )
@@ -105,7 +105,7 @@ describe('founding', () => {
 
 describe('economy', () => {
   it('compounds the indices with actual rates and keeps a record per year', () => {
-    let s = playTo(start(), 1895)
+    let s = playTo(start(), 1895, SUPPORTED)
     const h = s.economy.history
     expect(h.map((r) => r.year)).toEqual([1890, 1891, 1892, 1893, 1894, 1895])
     for (let i = 1; i < h.length; i++) {
@@ -117,7 +117,7 @@ describe('economy', () => {
   })
 
   it('applies events on top of the underlying economy without feeding them back', () => {
-    const s = playTo(start(), 1894)
+    const s = playTo(start(), 1894, SUPPORTED)
     const panic = s.economy.history.find((r) => r.year === 1893)!
     expect(panic.events).toContain('panic-1893')
     const adj = adjustmentFor(s.worldEvents.schedule, 1893)
@@ -161,7 +161,7 @@ describe('world events', () => {
   })
 
   it('generates fictional events after the real timeline ends, ahead of time', () => {
-    const s = playTo(start(3, 'real'), 2000)
+    const s = playTo(start(3, 'real'), 2000, SUPPORTED)
     const end = getWorldEvents().historical.timelineEnd
     const fictional = s.worldEvents.schedule.filter((e) => e.source === 'fictional')
     expect(s.worldEvents.scheduledThrough).toBe(2030)
@@ -184,7 +184,7 @@ describe('world events', () => {
 
 describe('population', () => {
   it('grows every area, franchise or not, and keeps the hierarchy consistent', () => {
-    const s = playTo(start(), 1900)
+    const s = playTo(start(), 1900, SUPPORTED)
     const nation = nationPopulation(s.world, 'usa')
     expect(nation).toBeGreaterThan(getWorldData(1890).nations[0]!.population)
     expect(cityPopulation(s.world, 'new-york-ny')).toBeGreaterThan(3_185_410 * 0.95) // no franchise there
@@ -194,14 +194,14 @@ describe('population', () => {
   })
 
   it('switches every area to the common baseline in 2025, keeping populations', () => {
-    const s = playTo(start(), 2025)
+    const s = playTo(start(), 2025, SUPPORTED)
     for (const e of groupEntries(s.world)) expect(e.group.baselineGrowth).toBe(POPULATION.commonBaselineGrowth)
     const before = s.world.history.find((h) => h.year === 2024)!
     expect(before.groups['canton-oh']![1]).not.toBe(POPULATION.commonBaselineGrowth)
   }, 60_000) // plays many simulated seasons
 
   it('keeps one compact history row per area per year, with the franchises', () => {
-    const s = playTo(start(), 1892)
+    const s = playTo(start(), 1892, SUPPORTED)
     const rec = s.world.history.at(-1)!
     expect(rec.year).toBe(1892)
     expect(rec.groups['canton-oh']).toHaveLength(GEO_HISTORY_FIELDS.length)

@@ -1,4 +1,4 @@
-import { regularSeasonGames } from '@/data/competition'
+import { regularSeasonGames } from '@/engine/rules/competition'
 import type { GameState } from '@/types/game'
 import type { Amounts, CategoryLine } from '@/types/finance'
 
@@ -8,7 +8,7 @@ export const sum = (a: Record<string, number>) => Object.values(a).reduce((t, v)
 
 /** Share of the year's recurring revenue and expenses still to be recognized. */
 export function remainingFraction(s: GameState, book: { closed: boolean; gamesProcessed: number }): number {
-  const games = regularSeasonGames()
+  const games = regularSeasonGames(s)
   if (book.closed || games <= 0) return 0
   return Math.max(0, 1 - book.gamesProcessed / games)
 }

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import MainScreen from '@/components/layout/MainScreen.vue'
+import ManagementFrame from './ManagementFrame.vue'
 import { useGameStore } from '@/stores/game'
-import { useHelpStore } from '@/stores/help'
 import { getCity } from '@/data/cities'
 import { nextPhase, weeksIn } from '@/engine/calendar/plan'
 import { teamFullName } from '@/engine/league/teamNames'
-import { PHASE_TITLES, type Phase } from '@/types/game'
+import { canShrink } from '@/engine/finance/league/edit'
+import { PHASE_TITLES, type PendingDecision, type Phase } from '@/types/game'
 import type { AdvanceRequest } from '@/types/calendar'
 import { formatDate, formatPercent } from '@/utils/format'
 
@@ -17,7 +17,6 @@ import { formatDate, formatPercent } from '@/utils/format'
 
 const router = useRouter()
 const store = useGameStore()
-const help = useHelpStore()
 
 const g = computed(() => store.game)
 const plan = computed(() => g.value.yearPlan!)
@@ -67,32 +66,45 @@ async function go(request: AdvanceRequest) {
   if (outcome?.stop.reason === 'gameOver') router.push({ name: 'entry' })
 }
 
-const menu = [
-  { action: 'news', label: 'News & Innovations' },
-  { action: 'help', label: 'Help' },
-  { action: 'exit', label: 'Save & Exit' },
-]
-function onMenu(action: string) {
-  if (action === 'news') router.push({ name: 'news' })
-  else if (action === 'help') help.open('welcome')
-  else {
-    store.unload()
-    router.push({ name: 'entry' })
-  }
+// What each decision asks, and where it is answered.
+const teamName = (id: unknown) => {
+  const f = g.value.franchises.find((x) => x.id === id)
+  return f ? teamFullName(f) : 'A franchise'
 }
+function describe(d: PendingDecision) {
+  if (d.kind === 'franchiseFailure') return `${teamName(d.refs.franchiseId)} has failed: it ended the year at D with debt.`
+  if (d.kind === 'mediaOfferExpiring') {
+    return d.refs.scope === 'league'
+      ? 'A league media proposal lapses at the end of the Start of League Year.'
+      : 'A media offer for your franchise lapses at the end of the Start of League Year.'
+  }
+  return d.kind
+}
+const shrinkAllowed = computed(() => canShrink(g.value))
+const reviewMedia = (d: PendingDecision) => router.push({ name: d.refs.scope === 'league' ? 'league-finances' : 'franchise-finances' })
 </script>
 
 <template>
-  <MainScreen :title="phaseTitle" :subtitle="formatDate(clock.date)" :menu-actions="menu" @menu-action="onMenu">
+  <ManagementFrame screen="game">
     <!-- Decisions first: they're why advancement stopped. -->
     <section v-if="decisions.length" class="panel">
       <h2>Needs your attention</h2>
-      <ul class="details">
-        <li v-for="d in decisions" :key="d.id">
-          <span>{{ d.kind }}<span v-if="stoppedFor.includes(d.id)"> · new</span></span>
-          <span>{{ d.mandatory ? 'Required' : 'Optional' }}</span>
-        </li>
-      </ul>
+      <div v-for="d in decisions" :key="d.id" class="decision">
+        <p>
+          {{ describe(d) }}
+          <span class="tag">{{ d.mandatory ? 'Required' : 'Optional' }}<template v-if="stoppedFor.includes(d.id)"> · new</template></span>
+        </p>
+        <div v-if="d.kind === 'franchiseFailure'" class="actions">
+          <button class="btn" :disabled="store.busy" @click="store.resolveFailure(String(d.refs.franchiseId), 'replace')">Find New Ownership</button>
+          <button class="btn" :disabled="store.busy || !shrinkAllowed" @click="store.resolveFailure(String(d.refs.franchiseId), 'shrink')">
+            Shrink the League
+          </button>
+          <p v-if="!shrinkAllowed" class="hint">The league is at its minimum size, so it can't shrink.</p>
+        </div>
+        <div v-else-if="d.kind === 'mediaOfferExpiring'" class="actions">
+          <button class="btn" @click="reviewMedia(d)">Review Offer</button>
+        </div>
+      </div>
     </section>
 
     <template v-if="clock.phase === 'StartOfLeagueYear'">
@@ -159,10 +171,15 @@ function onMenu(action: string) {
       </button>
       <button class="btn" :disabled="store.busy" @click="go({ kind: 'endOfPhase' })">{{ nextLabel }}</button>
     </section>
-  </MainScreen>
+  </ManagementFrame>
 </template>
 
 <style scoped>
 .controls { display: grid; gap: 8px; }
 .mine { color: var(--accent); }
+.decision + .decision { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line, rgba(255, 255, 255, 0.15)); }
+.decision p { margin: 0 0 8px; line-height: 1.4; }
+.tag { margin-left: 6px; font-size: 12px; opacity: 0.7; }
+.actions { display: grid; gap: 8px; }
+.hint { font-size: 12px; opacity: 0.8; }
 </style>

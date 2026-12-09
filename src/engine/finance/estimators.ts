@@ -1,8 +1,7 @@
-import { regularSeasonGames } from '@/data/competition'
+import { regularSeasonGames } from '@/engine/rules/competition'
 import { getCity } from '@/data/cities'
-import { BASE, FOUNDING_CAPACITY } from '@/data/finance'
+import { BASE, FOUNDING_CAPACITY, spendingCurve } from '@/data/finance'
 import type { Franchise, GameState } from '@/types/game'
-import type { Player } from '@/types/people'
 import type {
   AnnualEstimate,
   FacilitiesEstimate,
@@ -14,9 +13,8 @@ import type {
 import { distanceMiles } from '../league/geo'
 import { eraOverhead, nominal, spendingFactor, wageFactor } from './economy'
 import { exclusivePopulations, footballAudience, groupEntries, levelFor } from '../world/fans'
-import { leagueReferenceOverall, overallOf } from '../league/universe/ratings'
+import { leagueReferenceOverall } from '../league/universe/ratings'
 import { coachRolesFor } from '../league/universe/roles'
-import { ABILITY } from '@/data/talent'
 import { attendancePropensity, travelCostIndexFor } from '../technology/transport'
 import { activeAgreements } from './media'
 
@@ -27,8 +25,8 @@ import { activeAgreements } from './media'
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
 // The state argument stays for when games come from the enacted rules (step 7).
-export const homeGames = (_s: GameState) => Math.ceil(regularSeasonGames() / 2)
-export const awayGames = (_s: GameState) => Math.floor(regularSeasonGames() / 2)
+export const homeGames = (s: GameState) => Math.ceil(regularSeasonGames(s) / 2)
+export const awayGames = (s: GameState) => Math.floor(regularSeasonGames(s) / 2)
 
 /** 0 -> half the market price, 50 -> market, 100 -> one and a half times market. */
 export const priceMultiplier = (ticketPricing: number) => 0.5 + ticketPricing / 100
@@ -113,26 +111,9 @@ export function estimateTickets(s: GameState, teamId: string, fin: FranchiseFina
   return { marketPrice, price, attendance, capacity: fin.stadium.capacity, homeGames: games, revenue: Math.round(attendance * price * games) }
 }
 
-/**
- * STUB for Player Acquisition's relative valuation: a player as good as the league's own
- * standard = 1. Ratings use a stable scale (Talent Pool §9.5), so value compares a player with
- * his contemporaries, not with an absolute 50.
- */
-export function relativePlayerValue(p: Pick<Player, 'ratings'>, reference: number = ABILITY.reference): number {
-  return (overallOf(p.ratings) / Math.max(1, reference)) ** 1.5
-}
-
-const basePlayerSalary = (s: GameState) => nominal(s, s.clock.leagueYear, BASE.playerSalary, wageFactor(s))
-
-/** What a typical player earns at a standard (50) compensation philosophy. */
-export const averagePlayerSalary = (s: GameState) => basePlayerSalary(s) * payPhilosophy(50)
-/** Compensation philosophy slider (0-100) as a pay multiplier. */
-export const payPhilosophy = (compensation: number) => 0.7 + (0.6 * compensation) / 100
-
-/** STUB for Player Contracts: one player's pay this year at a compensation philosophy. */
-export function playerSalary(s: GameState, p: Pick<Player, 'ratings'>, compensation: number): number {
-  return basePlayerSalary(s) * relativePlayerValue(p, leagueReferenceOverall(s)) * payPhilosophy(compensation)
-}
+// Player pay lives in ./salaries (one definition); re-exported here for existing callers.
+export { averagePlayerSalary, payPhilosophy, playerSalary, relativePlayerValue } from './salaries'
+import { basePlayerSalary, payPhilosophy, relativePlayerValue } from './salaries'
 
 /**
  * STUB for Player Contracts. Until contracts exist, this is what the franchise would pay its
@@ -167,10 +148,19 @@ export function estimateStaff(s: GameState, teamId: string): number {
   if (roles.includes('OC')) total += pay(BASE.coordinatorSalary) * overhead
   if (roles.includes('DC')) total += pay(BASE.coordinatorSalary) * overhead
   if (s.league.universe.hasGms) total += pay(BASE.gmSalary) * overhead
-  // Linear in the budget, priced like the other staff pay (inflation and prosperity).
-  total += pay(BASE.coachingSupportMax * ((settings?.coachingSupportBudget ?? 0) / 100))
-  total += pay(BASE.scoutingAtMax) * ((settings?.scoutingBudget ?? 50) / 100) ** 1.3
+  // The shared spending curve, priced like the other staff pay (inflation and prosperity).
+  const budgets = budgetCosts(s, settings?.coachingSupportBudget ?? 0, settings?.scoutingBudget ?? 0)
+  total += budgets.coachingSupport + budgets.scouting
   return Math.round(total)
+}
+
+/** Annual cost of the Coaching Support and Scouting budgets at the given settings (shared curve, times wages). */
+export function budgetCosts(s: GameState, coachingSupport: number, scouting: number) {
+  const pay = (real: number) => nominal(s, s.clock.leagueYear, real, wageFactor(s))
+  return {
+    coachingSupport: pay(BASE.coachingSupportMax * spendingCurve(coachingSupport)),
+    scouting: pay(BASE.scoutingAtMax * spendingCurve(scouting)),
+  }
 }
 
 export function estimateFacilities(s: GameState, fin: FranchiseFinances, spending: number): FacilitiesEstimate {

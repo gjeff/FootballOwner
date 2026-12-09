@@ -9,6 +9,15 @@ import { saveStorage } from '@/services/saveStorage'
 import { acknowledgeNews as acknowledge, phaseKey } from '@/engine/events/engine'
 import { NEWS_UI } from '@/data/news'
 import type { NewsItem } from '@/types/events'
+import type { PolicyKey } from '@/types/finance'
+import { projectFinances } from '@/engine/finance/projection'
+import { projectLeague } from '@/engine/finance/league/projection'
+import { leagueAveragePolicies } from '@/engine/finance/policies'
+import { resetPolicies, respondToMediaOpportunity, setPolicy } from '@/engine/finance/edit'
+import { replaceFranchise, respondToLeagueMedia, setFootballEducation as setEducation, setLeagueMarketing, shrinkLeague } from '@/engine/finance/league/edit'
+import { dropSettledMediaDecisions } from '@/engine/finance/decisions'
+import { leagueAverageSettings, resetTeamSettings as resetSettings, setTeamAllocation as setAllocation, setTeamSetting as setSetting, type AllocationKey, type SliderKey } from '@/engine/league/teamSettings'
+import type { TeamSettings } from '@/types/game'
 
 // The one place game state lives in the UI. The engine is pure (state in, state out), so the
 // state is held in a shallowRef and replaced whole: no deep reactive proxies reach the engine,
@@ -64,6 +73,55 @@ export const useGameStore = defineStore('game', () => {
     }
   }
 
+  /** A change while a control moves: applied at once, saved when the control is released (save()). */
+  function update(edit: (s: GameState) => GameState) {
+    if (state.value) state.value = edit(state.value)
+  }
+  /** A change that is saved right away. */
+  async function apply(edit: (s: GameState) => GameState) {
+    if (state.value) await commit(edit(state.value))
+  }
+  async function save() {
+    if (state.value) await commit(state.value)
+  }
+
+  const year = computed(() => state.value?.clock.leagueYear ?? null)
+  const phase = computed(() => state.value?.clock.phase ?? null)
+
+  // ---- Team Settings ----
+  const userTeamSettings = computed(() => (state.value ? userFranchise.value.settings : null))
+  const leagueSettings = computed(() => (state.value ? leagueAverageSettings(state.value) : null))
+  const setTeamSetting = (key: SliderKey, value: number) => update((s) => setSetting(s, s.userFranchiseId, key, value))
+  const setTeamAllocation = (key: AllocationKey, value: number) => update((s) => setAllocation(s, s.userFranchiseId, key, value))
+  const resetTeamSettings = (keys: (keyof TeamSettings)[]) => apply((s) => resetSettings(s, s.userFranchiseId, keys))
+
+  // ---- Franchise finances ----
+  const userFinances = computed(() => (state.value ? (state.value.finances[state.value.userFranchiseId] ?? null) : null))
+  /** Derived from current state, so these update live while a slider moves. */
+  const leagueProjection = computed(() => (state.value ? projectLeague(state.value) : null))
+  const userProjection = computed(() => (state.value ? projectFinances(state.value, state.value.userFranchiseId, undefined, leagueProjection.value) : null))
+  const franchiseProjections = computed(() => {
+    const s = state.value
+    if (!s) return {}
+    return Object.fromEntries(s.franchises.map((t) => [t.id, projectFinances(s, t.id, undefined, leagueProjection.value)]))
+  })
+  const leaguePolicies = computed(() => (state.value ? leagueAveragePolicies(state.value) : null))
+  const setFinancePolicy = (key: PolicyKey, value: number) => update((s) => setPolicy(s, s.userFranchiseId, key, value))
+  const resetFinancePolicies = (keys: PolicyKey[]) => apply((s) => resetPolicies(s, s.userFranchiseId, keys))
+  /** Accept an offer, or pass null to decline. Closes its decision. */
+  const respondToMedia = (opportunityId: string, offerId: string | null) =>
+    apply((s) => dropSettledMediaDecisions(respondToMediaOpportunity(s, s.userFranchiseId, opportunityId, offerId)))
+
+  // ---- League finances ----
+  const leagueFinances = computed(() => state.value?.leagueFinances ?? null)
+  const setLeagueMarketingBudget = (value: number) => update((s) => setLeagueMarketing(s, value))
+  const setFootballEducation = (value: number) => update((s) => setEducation(s, value))
+  const respondToLeagueMediaOffer = (opportunityId: string, proposalId: string | null) =>
+    apply((s) => dropSettledMediaDecisions(respondToLeagueMedia(s, opportunityId, proposalId)))
+  /** The commissioner's call on a failed AI franchise. Closes its decision. */
+  const resolveFailure = (teamId: string, choice: 'shrink' | 'replace') =>
+    apply((s) => (choice === 'shrink' ? shrinkLeague(s, teamId) : replaceFranchise(s, teamId)))
+
   // ---- News (Events & News §24) ----
   const news = computed(() => state.value?.events.news ?? [])
   const innovationHistory = computed(() => state.value?.events.innovationHistory ?? [])
@@ -95,5 +153,10 @@ export const useGameStore = defineStore('game', () => {
   return {
     state, hasSave, busy, lastOutcome, isLoaded, game, userFranchise, checkSave, continueGame, newGame, advance, unload,
     news, innovationHistory, pendingDialog, ticker, acknowledgeNews,
+    update, apply, save, year, phase,
+    userTeamSettings, leagueSettings, setTeamSetting, setTeamAllocation, resetTeamSettings,
+    userFinances, leagueProjection, userProjection, franchiseProjections, leaguePolicies,
+    setFinancePolicy, resetFinancePolicies, respondToMedia,
+    leagueFinances, setLeagueMarketingBudget, setFootballEducation, respondToLeagueMediaOffer, resolveFailure,
   }
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getEra } from '@/data/eras'
-import { finishYear, resolveDecisions } from '../testSupport'
+import { finishYear, playTo, resolveDecisions, SUPPORTED } from '../testSupport'
 import { buildOptions } from '../league/difficulty'
 import { createNewGame } from '../league/newGame'
 import { advance } from '../phases/advance'
@@ -230,5 +230,22 @@ describe('bankruptcy and Game Over (integration)', () => {
     const { state, outcome } = advance(s, { kind: 'endOfPhase' })
     expect(outcome.stop).toEqual({ reason: 'gameOver' })
     expect(state).toBe(s)
+  }, 120_000)
+})
+
+describe('test-only financial support', () => {
+  it('prevents bankruptcy without interest, investment income or other revenue', () => {
+    const plain = start()
+    const supported = playTo(plain, 1920, SUPPORTED)
+    expect(supported.gameOver).toBeNull()
+    for (const h of supported.finances[supported.userFranchiseId]!.history) {
+      expect(h.interestExpense).toBe(0)
+      if (h.endingCash <= 0) expect(h.investmentIncome).toBe(0)
+    }
+    // The first year's books match an unsupported year exactly: support only adds cash.
+    const first = finishYear(plain).finances[plain.userFranchiseId]!.history[0]!
+    const firstSupported = supported.finances[supported.userFranchiseId]!.history[0]!
+    expect(firstSupported.revenue).toEqual(first.revenue)
+    expect(firstSupported.expenses).toEqual(first.expenses)
   }, 120_000)
 })

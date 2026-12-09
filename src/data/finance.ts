@@ -41,14 +41,24 @@ export const BASE = {
   headCoachSalary: 96_000,
   coordinatorSalary: 48_000,
   gmSalary: 64_000,
-  scoutingAtMax: 96_000,      // scouting spend at budget 100
-  coachingSupportMax: 2_000_000, // PROVISIONAL (approved): assistants, analysts, conditioning at budget 100; linear; times wages
+  scoutingAtMax: 96_000,      // scouting spend at budget 100; spending curve; times wages
+  coachingSupportMax: 2_000_000, // PROVISIONAL (approved): assistants, analysts, conditioning at budget 100; spending curve; times wages
   facilitiesPerSeat: 7.7,     // standard upkeep per seat per year; inflation only
   travelPerMile: 3.52,        // whole team, one way, at a Travel Cost Index of 100; times the index and inflation
   otherFixed: 4_800,          // insurance, office, sundries; inflation only
   seatAssetValue: 38.5,       // replacement value of a seat at quality 50; inflation only
   marketingPerResident: 0.187, // standard (50) franchise marketing per metro resident; times local spending power
 }
+
+/**
+ * PROVISIONAL (approved Dec 2026): the shared spending curve for Scouting, Coaching Support and
+ * Football Education. Spend = maximum × (setting / 100)^exponent × inflation × prosperity. A
+ * squared curve leaves fine steps for small early-era investments.
+ */
+export const SPENDING_CURVE_EXPONENT = 2
+
+/** Fraction of a budget's maximum spent at a 0-100 setting. */
+export const spendingCurve = (setting: number) => (Math.min(100, Math.max(0, setting)) / 100) ** SPENDING_CURVE_EXPONENT
 
 /**
  * PROVISIONAL (Dec 2026 tuning): organizational overhead relative to the modern (1950+) level.

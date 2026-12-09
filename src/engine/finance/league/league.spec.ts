@@ -35,7 +35,7 @@ describe('league founding', () => {
   })
 
   it('raises no failure decisions in a healthy league', () => {
-    expect(start().decisions).toEqual([])
+    expect(start().decisions.filter((d) => d.kind === 'franchiseFailure')).toEqual([])
   })
 })
 

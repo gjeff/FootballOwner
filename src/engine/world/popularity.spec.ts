@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getEra } from '@/data/eras'
-import { finishYear, playTo, sustainable } from '../testSupport'
+import { finishYear, playTo, SUPPORTED } from '../testSupport'
 import { type SeasonResult } from '@/types/game'
 import { buildOptions } from '../league/difficulty'
 import { createNewGame } from '../league/newGame'
@@ -20,7 +20,7 @@ const start = (seed = 42) =>
       teamLocationName: 'Canton',
       leagueName: 'The League',
       teamCount: 6,
-      options: sustainable({ ...buildOptions('normal', getEra(1890)), events: 'real' }), // popularity tests, not survival tests
+      options: { ...buildOptions('normal', getEra(1890)), events: 'real' },
     },
     seed,
   )
@@ -36,7 +36,7 @@ describe('popularity', () => {
   })
 
   it('wins some casual fans in the first season, but almost no die-hards', () => {
-    const s = playTo(start(), 1891)
+    const s = playTo(start(), 1891, SUPPORTED)
     const me = s.franchises.find((t) => t.id === s.userFranchiseId)!
     const c = franchiseFanCounts(s.world, me)
     expect(c.metro.casual).toBeGreaterThan(100)
@@ -48,7 +48,7 @@ describe('popularity', () => {
     let s = start()
     const first = nationAudience(s.world, 'usa')
     while (s.clock.leagueYear < 1920 && !s.gameOver) {
-      s = finishYear(s)
+      s = finishYear(s, SUPPORTED)
       for (const e of groupEntries(s.world)) {
         const g = e.group
         expect(g.leagueFanPct).toBeLessThanOrEqual(g.footballFanPct)
@@ -64,7 +64,7 @@ describe('popularity', () => {
   }, 60_000) // plays many simulated seasons
 
   it('never favors a franchise for where it sits in the list', () => {
-    const s = playSeason(playTo(start(), 1893))
+    const s = playSeason(playTo(start(), 1893, SUPPORTED))
     const grown = { ...s.world, year: s.clock.leagueYear + 1 }
     const a = advancePopularity(s, grown, createRng(5))
     const b = advancePopularity({ ...s, franchises: [...s.franchises].reverse() }, grown, createRng(5))
@@ -109,7 +109,7 @@ describe('popularity', () => {
   })
 
   it('returns a folded franchise\'s fans to the pool, except most casual fans and some die-hards, who quit the league', () => {
-    const s = playTo(start(), 1900)
+    const s = playTo(start(), 1900, SUPPORTED)
     const gone = s.franchises.find((t) => t.id !== s.userFranchiseId)!
     const entry = groupEntries(s.world).find((e) => e.cityId === gone.cityId)!
     const before = entry.group.leagueFanPct

@@ -1,4 +1,4 @@
-import { regularSeasonGames } from '@/data/competition'
+import { regularSeasonGames } from '@/engine/rules/competition'
 import type { GameState, SeasonResult } from '@/types/game'
 import { createRng } from '../util/rng'
 
@@ -14,7 +14,7 @@ export function recordStandInSeason(state: GameState): GameState {
   const rng = createRng(state.rngState)
   const wins = new Map(state.franchises.map((f) => [f.id, 0]))
   const losses = new Map(state.franchises.map((f) => [f.id, 0]))
-  for (let week = 0; week < regularSeasonGames(); week++) {
+  for (let week = 0; week < regularSeasonGames(state); week++) {
     const order = state.franchises.map((f) => f.id)
     for (let i = order.length - 1; i > 0; i--) {
       const j = rng.int(0, i)

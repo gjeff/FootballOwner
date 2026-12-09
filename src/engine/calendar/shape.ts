@@ -1,4 +1,4 @@
-import type { CompetitionRules } from '@/data/competition'
+import type { CompetitionRules } from '@/engine/rules/competition'
 import type { SeasonShape } from '@/types/calendar'
 
 /**

@@ -21,7 +21,7 @@ import type { TalentState } from './talent'
 import type { FranchiseFinances } from './finance'
 import type { LeagueFinances } from './league'
 
-export const SAVE_VERSION = 5
+export const SAVE_VERSION = 6
 
 // ---------------------------------------------------------------------------------------
 // Calendar and phases
@@ -192,7 +192,8 @@ export interface TeamSettings {
 
 /** Stable catalog id, e.g. 'R-031'. */
 export type RuleId = string
-export type RuleValue = number | string | boolean
+/** null is a rule's off state: None, Disabled, Unrestricted. */
+export type RuleValue = number | string | boolean | null
 
 /**
  * Generic on purpose: rule definitions (ids, ranges, limits, prerequisites, reversal policy)
@@ -202,6 +203,8 @@ export type RuleValue = number | string | boolean
 export interface RulesState {
   /** Enacted value of every rule in force, including inactive dependents (values are kept). */
   enacted: Record<RuleId, RuleValue>
+  /** Concepts the league has discovered; some rules and options need one before they can be used. */
+  concepts: string[]
   /** Edits waiting for next March 1. Validated as one batch, never one edit at a time. */
   pending: PendingRuleChange[]
   /** Suggestions currently on offer (about three a year, spread through the season). */

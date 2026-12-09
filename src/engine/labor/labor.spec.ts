@@ -30,15 +30,15 @@ const withLabor = (s: GameState, patch: Partial<LaborState>): GameState => ({
 })
 
 describe('a new league', () => {
-  it('starts from the era: low expectations, almost no leverage, no organization', () => {
+  it('starts from the era: provisional 45% expectations, almost no leverage, no organization', () => {
     const l = labor(start())
-    expect(l.expectedShare).toBe(0.2)
+    expect(l.expectedShare).toBe(0.45)
     expect(l.bargainingPower).toBe(5)
     expect(l.collectiveAction).toBe(false)
   })
 
   it('interpolates expectations for start years between the reference years', () => {
-    expect(foundLabor(1906, false).expectedShare).toBeCloseTo(0.2 + (0.05 * 16) / 30, 3)
+    expect(foundLabor(1906, false).expectedShare).toBeCloseTo(0.45 + (0.05 * 16) / 135, 3)
   })
 
   it('begins with Labor Relations at its target and players at theirs, so nobody starts in trouble', () => {
@@ -74,15 +74,15 @@ describe('annual processing', () => {
   it('ignores the founding year when evolving expectations', () => {
     const s1 = finishYear(start())
     expect(s1.clock.leagueYear).toBe(1891)
-    expect(labor(s1).expectedShare).toBe(0.2)
+    expect(labor(s1).expectedShare).toBe(0.45)
     expect(laborHistory(s1, 5)).toHaveLength(0)
   })
 
   it('evolves expectations once a year, and the end-of-phase refresh never evolves them again', () => {
     const s2 = finishYear(finishYear(start()))
     const share = labor(s2).expectedShare
-    expect(share).not.toBe(0.2)
-    expect(Math.abs(share - 0.2)).toBeLessThanOrEqual(EXPECTED_SHARE.maxChangePerYear + 1e-9)
+    expect(share).not.toBe(0.45)
+    expect(Math.abs(share - 0.45)).toBeLessThanOrEqual(EXPECTED_SHARE.maxChangePerYear + 1e-9)
     const refreshed = refreshSalaryReference(s2)
     expect(labor(refreshed).expectedShare).toBe(share)
     expect(labor(refreshed).salaryReference!.year).toBe(s2.clock.leagueYear)

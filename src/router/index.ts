@@ -12,6 +12,10 @@ const routes: RouteRecordRaw[] = [
   { path: '/new-game/review', name: 'new-game-review', meta: { needsCity: true }, component: () => import('../views/new-game/NewGameReview.vue') },
 
   { path: '/game', name: 'game', meta: { needsGame: true }, component: () => import('../views/game/GameHome.vue') },
+  { path: '/game/team-settings', name: 'team-settings', meta: { needsGame: true }, component: () => import('../views/settings/TeamSettings.vue') },
+  { path: '/game/franchise-finances', name: 'franchise-finances', meta: { needsGame: true }, component: () => import('../views/finances/FranchiseFinances.vue') },
+  { path: '/game/league-finances', name: 'league-finances', meta: { needsGame: true }, component: () => import('../views/finances/LeagueFinances.vue') },
+  { path: '/game/expansion', name: 'league-expansion', meta: { needsGame: true }, component: () => import('../views/league/LeagueExpansion.vue') },
   { path: '/news', name: 'news', meta: { needsGame: true }, component: () => import('../views/news/NewsScreen.vue') },
 ]
 

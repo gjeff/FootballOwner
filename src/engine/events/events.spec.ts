@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getEra } from '@/data/eras'
-import { playTo, sustainable } from '../testSupport'
+import { playTo, SUPPORTED } from '../testSupport'
 import { EVENT_CATALOG } from '@/data/events'
 import type { EventSource, GameState } from '@/types/game'
 import { addDuration } from '../calendar/dates'
@@ -14,8 +14,7 @@ import { validateCatalog } from './validate'
 // Tests that need finance (media deals) or labor (players association) come back with them.
 
 const start = (seed = 42, events: EventSource = 'real') => {
-  // Sustainable: these tests are about events, not about surviving decades unmanaged.
-  const options = sustainable({ ...buildOptions('normal', getEra(1890)), events })
+  const options = { ...buildOptions('normal', getEra(1890)), events }
   return createNewGame({ startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'L', teamCount: 8, options }, seed)
 }
 
@@ -68,7 +67,7 @@ describe('innovations', () => {
   })
 
   it('happens on schedule, and follow-ons become possible only afterwards', () => {
-    const s = playTo(start(5), 1935)
+    const s = playTo(start(5), 1935, SUPPORTED)
     expect(s.events.completed.RADIO_BROADCASTING!.firstOccurrenceYear).toBe(1920)
     const coverage = s.events.completed.RADIO_FOOTBALL_COVERAGE
     expect(coverage).toBeDefined()
@@ -94,8 +93,9 @@ describe('innovations', () => {
     expect(hasInnovation(s, 'RADIO_BROADCASTING')).toBe(false)
     expect(isGateOpen(s, { innovation: 'RADIO_BROADCASTING' })).toBe(false)
     // The year alone opens nothing: the rule has to be enacted.
-    expect(isGateOpen({ ...s, clock: { ...s.clock, leagueYear: 1906 } }, { rule: 'FORWARD_PASS' })).toBe(false)
-    expect(isGateOpen({ ...s, rules: { ...s.rules, enacted: { FORWARD_PASS: true } } }, { rule: 'FORWARD_PASS' })).toBe(true)
+    expect(isGateOpen({ ...s, clock: { ...s.clock, leagueYear: 1906 } }, { rule: 'FORWARD_PASS_ALLOWED' })).toBe(false)
+    const passing = { ...s.rules, concepts: ['FORWARD_PASS'], enacted: { ...s.rules.enacted, FORWARD_PASS_ALLOWED: true } }
+    expect(isGateOpen({ ...s, rules: passing }, { rule: 'FORWARD_PASS_ALLOWED' })).toBe(true)
   })
 })
 
@@ -108,7 +108,7 @@ describe('processing', () => {
   })
 
   it('reports World Events as they begin, with a dialog for major ones', () => {
-    const s = playTo(start(3), 1893) // the 1893 panic is announced at the Start of League Year
+    const s = playTo(start(3), 1893, SUPPORTED) // the 1893 panic is announced at the Start of League Year
     const panic = s.events.news.find((n) => n.headline === 'Panic of 1893')
     expect(panic?.display).toBe('dialog')
     expect(s.events.dialogQueue).toContain(panic!.id)
@@ -121,7 +121,7 @@ describe('processing', () => {
   })
 
   it('keeps the rolling news history bounded', () => {
-    const s = playTo(start(6), 1900)
+    const s = playTo(start(6), 1900, SUPPORTED)
     const queued = new Set(s.events.dialogQueue)
     expect(s.events.news.filter((n) => !queued.has(n.id)).length).toBeLessThanOrEqual(50)
   })

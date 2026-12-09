@@ -14,6 +14,7 @@ import type { TalentState } from '@/types/talent'
 import { createRng } from '../util/rng'
 import { aiTeamSettings, baselineTeamSettings } from './defaults'
 import { pickMascots } from './teamNames'
+import { initialRules } from '../rules/rules'
 
 // Avoids crypto.randomUUID(), which older mobile WebViews may lack.
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
@@ -78,7 +79,7 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
     franchises,
     foldedFranchises: [],
     userFranchiseId: franchises.at(-1)!.id,
-    rules: { enacted: {}, pending: [], proposals: [], history: [], cooldowns: {} },
+    rules: initialRules(),
     references: null,
     decisions: [],
     economy,
