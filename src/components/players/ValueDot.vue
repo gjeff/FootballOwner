@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Evaluator } from '@/types/scouting'
+import { EVALUATOR_COLORS } from '@/engine/scouting/rosterView'
 
 // Organizational Value (Player Attributes §8): a numbered dot fixed in the middle of a 20-point
 // window (±10 around the primary evaluator's score), a shaded tail for that evaluator's
@@ -33,7 +34,13 @@ const LABEL: Record<Evaluator, string> = { scout: 'Scouts', gm: 'GM', coach: 'Co
   <div class="value" :title="`Value ${value}` + others.map((o) => `, ${LABEL[o.evaluator]} ${o.value}`).join('')">
     <div class="track" />
     <div v-if="showSpread" class="tail" :style="tail" />
-    <span v-for="n in notches" :key="n.evaluator" class="notch" :class="[n.evaluator, n.over]" :style="{ left: n.left }">
+    <span
+      v-for="n in notches"
+      :key="n.evaluator"
+      class="notch"
+      :class="n.over"
+      :style="{ left: n.left, background: n.over ? undefined : EVALUATOR_COLORS[n.evaluator] }"
+    >
       <template v-if="n.over === 'right'">›</template>
       <template v-else-if="n.over === 'left'">‹</template>
     </span>
@@ -46,13 +53,11 @@ const LABEL: Record<Evaluator, string> = { scout: 'Scouts', gm: 'GM', coach: 'Co
 .track { position: absolute; left: 0; right: 0; top: 10px; height: 2px; background: var(--panel-light); }
 .tail { position: absolute; top: 6px; height: 10px; background: color-mix(in srgb, var(--accent) 30%, transparent); }
 .notch { position: absolute; top: 3px; width: 3px; height: 16px; transform: translateX(-50%); font-size: 11px; line-height: 16px; }
-.notch.scout { background: #60a5fa; }
-.notch.gm { background: #f472b6; }
-.notch.coach { background: #34d399; }
 .notch.right, .notch.left { background: none; color: var(--ink); width: auto; }
 .dot {
   position: absolute; left: 50%; top: 0; transform: translateX(-50%);
   min-width: 22px; height: 22px; border-radius: 11px; padding: 0 3px; box-sizing: border-box;
-  background: var(--accent); color: var(--panel, #111); font-size: 11px; line-height: 22px; text-align: center; font-weight: bold;
+  /* See-through, so the other evaluators' notches show beneath it */
+  background: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--panel, #111); font-size: 11px; line-height: 22px; text-align: center; font-weight: bold;
 }
 </style>

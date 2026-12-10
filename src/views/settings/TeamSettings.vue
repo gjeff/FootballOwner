@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import { useGameStore } from '@/stores/game'
 import ManagementFrame from '@/views/game/ManagementFrame.vue'
 import SettingSlider from '@/components/ui/SettingSlider.vue'
+import CollapsibleSection from '@/components/ui/CollapsibleSection.vue'
+import { provideAccordion } from '@/components/ui/accordion'
 import { budgetCosts } from '@/engine/finance/estimators'
 import { PHILOSOPHY_KEYS, philosophyLocked, type AllocationKey, type SliderKey } from '@/engine/league/teamSettings'
 import type { TeamSettings } from '@/types/game'
@@ -13,6 +15,8 @@ import { formatMoney } from '@/utils/format'
 // marker on each slider is the league average of the other franchises.
 
 const game = useGameStore()
+// All sections start collapsed; opening one closes the others.
+provideAccordion()
 const values = computed(() => game.userTeamSettings)
 const league = computed(() => game.leagueSettings)
 
@@ -60,6 +64,11 @@ const LOCKED_NOTE = 'All running until the forward pass is legal.'
 const costs = computed(() =>
   game.state && values.value ? budgetCosts(game.state, values.value.coachingSupportBudget, values.value.scoutingBudget) : null,
 )
+// Budgets show their effect on this year's finances as the sliders move (same figures as the
+// Franchise Finances tiles: the projection already prices these budgets).
+const fin = computed(() => game.userFinances)
+const proj = computed(() => game.userProjection)
+
 const leagueCosts = computed(() =>
   game.state && league.value ? budgetCosts(game.state, league.value.coachingSupportBudget, league.value.scoutingBudget) : null,
 )
@@ -72,8 +81,7 @@ const BUDGET_KEYS: (keyof TeamSettings)[] = ['coachingSupportBudget', 'scoutingB
 <template>
   <ManagementFrame screen="team-settings">
     <div v-if="values && league" class="team-settings">
-      <section class="panel">
-        <h2>Allocation</h2>
+      <CollapsibleSection id="allocation" title="Team Philosophy">
         <p class="blurb">
           How strongly the organization favors each unit for salary, draft picks, trades and scouting. A priority, not a payroll
           split: required roles are still filled.
@@ -88,10 +96,9 @@ const BUDGET_KEYS: (keyof TeamSettings)[] = ['coachingSupportBudget', 'scoutingB
           @commit="game.save()"
         />
         <button class="btn reset" @click="game.resetTeamSettings(ALLOCATION_KEYS)">Reset to league default</button>
-      </section>
+      </CollapsibleSection>
 
-      <section class="panel">
-        <h2>Roster philosophy</h2>
+      <CollapsibleSection id="philosophy" title="Roster Construction">
         <SettingSlider
           v-for="p in PHILOSOPHY"
           :key="p.key"
@@ -107,10 +114,19 @@ const BUDGET_KEYS: (keyof TeamSettings)[] = ['coachingSupportBudget', 'scoutingB
           @commit="game.save()"
         />
         <button class="btn reset" @click="game.resetTeamSettings(STYLE_KEYS)">Reset to league default</button>
-      </section>
+      </CollapsibleSection>
 
-      <section class="panel">
-        <h2>Budgets</h2>
+      <CollapsibleSection id="budgets" title="Budgets">
+        <div v-if="fin && proj" class="glance">
+          <div>
+            <span class="label">{{ fin.closed ? 'Annual profit' : 'Projected profit' }}</span>
+            <span class="value" :class="proj.totals.profit < 0 ? 'bad' : 'good'">{{ formatMoney(proj.totals.profit) }}</span>
+          </div>
+          <div>
+            <span class="label">{{ fin.cash < 0 ? 'Debt' : 'Cash balance' }}</span>
+            <span class="value" :class="{ bad: fin.cash < 0 }">{{ formatMoney(Math.abs(fin.cash)) }}</span>
+          </div>
+        </div>
         <SettingSlider
           label="Coaching Support Budget"
           description="Assistants, analysts, conditioning and other support the era allows. Named coaches are paid separately."
@@ -140,7 +156,7 @@ const BUDGET_KEYS: (keyof TeamSettings)[] = ['coachingSupportBudget', 'scoutingB
           <li><span>League average</span><span>{{ formatMoney(leagueCosts.scouting) }}</span></li>
         </ul>
         <button class="btn reset" @click="game.resetTeamSettings(BUDGET_KEYS)">Reset to league default</button>
-      </section>
+      </CollapsibleSection>
 
       <p class="legend">The dotted marker on each slider shows the league average.</p>
     </div>
@@ -149,8 +165,13 @@ const BUDGET_KEYS: (keyof TeamSettings)[] = ['coachingSupportBudget', 'scoutingB
 
 <style scoped>
 .team-settings { display: grid; gap: 12px; }
-h2 { margin: 0 0 8px; color: var(--accent); font-size: 15px; text-transform: uppercase; }
 .blurb { margin: 0 0 8px; opacity: 0.8; line-height: 1.4; }
 .reset { margin-top: 12px; }
+.glance { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--panel-light); }
+.glance > div { display: grid; gap: 2px; }
+.glance .label { font-size: 11px; text-transform: uppercase; opacity: 0.75; }
+.glance .value { font-size: 16px; font-weight: bold; color: var(--accent); font-variant-numeric: tabular-nums; }
+.glance .value.good { color: var(--good); }
+.glance .value.bad { color: var(--bad); }
 .legend { margin: 0; font-size: 12px; opacity: 0.8; text-align: center; }
 </style>

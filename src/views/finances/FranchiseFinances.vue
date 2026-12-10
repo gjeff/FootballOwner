@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import ManagementFrame from '@/views/game/ManagementFrame.vue'
-import { computed, nextTick, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useGameStore } from '@/stores/game'
 import SettingSlider from '@/components/ui/SettingSlider.vue'
+import CollapsibleSection from '@/components/ui/CollapsibleSection.vue'
+import { provideAccordion } from '@/components/ui/accordion'
 import PixelDialog from '@/components/ui/PixelDialog.vue'
 import FinanceHistoryChart, { type HistoryPoint } from '@/components/charts/FinanceHistoryChart.vue'
 import PopulationBar from '@/components/charts/PopulationBar.vue'
@@ -18,6 +21,12 @@ import { formatMoney, formatNumber, formatPercent } from '@/utils/format'
 import { band, EXPENSE_LABELS, MEDIA_LABELS, REVENUE_LABELS } from './labels'
 
 const game = useGameStore()
+// Arriving from the Overview's "Review Offer": open that offer's dialog, then drop the query
+// so coming back to this screen later doesn't reopen it.
+const route = useRoute()
+const router = useRouter()
+const reviewId = typeof route.query.review === 'string' ? route.query.review : null
+if (reviewId) void router.replace({ query: {} })
 const fin = computed(() => game.userFinances)
 const proj = computed(() => game.userProjection)
 const league = computed(() => game.leaguePolicies)
@@ -55,15 +64,8 @@ const SECTIONS: Section[] = [
 ]
 
 const sections = computed(() => SECTIONS.filter((s) => editable.value || !s.policy))
-const openId = ref<string | null>(distressed.value ? 'credit' : 'history')
-
-function toggle(id: string, e: Event) {
-  const opening = openId.value !== id
-  openId.value = opening ? id : null
-  if (!opening) return
-  const el = (e.currentTarget as HTMLElement).closest('details')
-  nextTick(() => el?.scrollIntoView({ block: 'nearest' }))
-}
+const reviewOpp = fin.value?.media.opportunities.find((o) => o.id === reviewId) ?? null
+provideAccordion(reviewOpp && editable.value ? 'media' : distressed.value ? 'credit' : 'history')
 
 // Every offer on the table, across all media types.
 const pendingMedia = computed(() => fin.value?.media.opportunities.reduce((n, o) => n + o.offers.length, 0) ?? 0)
@@ -199,7 +201,7 @@ function trendLabel(t: number) {
 
 // ---- Media ----
 
-const reviewing = ref<MediaOpportunity | null>(null)
+const reviewing = ref<MediaOpportunity | null>(reviewOpp)
 const activeDeals = computed(() => (fin.value?.media.agreements ?? []).filter((a) => a.startYear <= year.value && agreementEnds(a) >= year.value))
 
 function offerAmount(o: MediaOffer) {
@@ -260,18 +262,10 @@ const ratingIndex = (r: string) => CREDIT_RATINGS.indexOf(r as (typeof CREDIT_RA
       </p>
     </section>
 
-    <details
-      v-for="section in sections"
-      :key="section.id"
-      class="panel section"
-      :open="openId === section.id"
-    >
-      <summary @click.prevent="toggle(section.id, $event)">
-        <span>
-          {{ section.label }}
-          <span v-if="section.id === 'media' && pendingMedia" class="tag">{{ pendingMedia }} offer{{ pendingMedia === 1 ? '' : 's' }}</span>
-        </span>
-      </summary>
+    <CollapsibleSection v-for="section in sections" :id="section.id" :key="section.id" :title="section.label">
+      <template #tags>
+        <span v-if="section.id === 'media' && pendingMedia" class="tag">{{ pendingMedia }} offer{{ pendingMedia === 1 ? '' : 's' }}</span>
+      </template>
 
       <!-- History -->
       <template v-if="section.id === 'fans'">
@@ -469,7 +463,7 @@ const ratingIndex = (r: string) => CREDIT_RATINGS.indexOf(r as (typeof CREDIT_RA
           and your rating sets next year's rate. Cash left over at year end earns half that rate.
         </p>
       </template>
-    </details>
+    </CollapsibleSection>
 
 
     <!-- Media offers -->
@@ -521,22 +515,6 @@ const ratingIndex = (r: string) => CREDIT_RATINGS.indexOf(r as (typeof CREDIT_RA
 
 .warning { box-shadow: 0 0 0 2px var(--bad); }
 .warning p { margin: 4px 0 0; font-size: 12px; line-height: 1.4; }
-
-.section > summary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 28px;
-  cursor: pointer;
-  list-style: none;
-  color: var(--accent);
-  font-weight: bold;
-  text-transform: uppercase;
-}
-.section > summary::-webkit-details-marker { display: none; }
-.section > summary::after { content: '▾'; }
-.section[open] > summary::after { content: '▴'; }
-.section[open] > summary { margin-bottom: 8px; }
 
 .tag {
   margin-left: 8px;

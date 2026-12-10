@@ -156,7 +156,7 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
   border: 0;
   color: var(--ink);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   padding: 0;
   cursor: pointer;
   will-change: transform;

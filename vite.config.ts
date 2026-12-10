@@ -8,7 +8,8 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 export default defineConfig({
   plugins: [
     vue(),
-    vueDevTools(),
+    // vueDevTools(),
+    ...(process.env.VUE_DEVTOOLS ? [vueDevTools()] : []),
   ],
   resolve: {
     alias: {

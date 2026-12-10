@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useGameStore } from '@/stores/game'
 import ManagementFrame from '@/views/game/ManagementFrame.vue'
+import CollapsibleSection from '@/components/ui/CollapsibleSection.vue'
+import { provideAccordion } from '@/components/ui/accordion'
 import { RULE_CATALOG } from '@/data/rules/catalog'
 import { EVENT_CATALOG } from '@/data/events'
 import { getRule, isActive, isOptionAvailable, meets } from '@/engine/rules/rules'
@@ -25,10 +27,20 @@ const config = computed(() => proposedRules(s.value.rules.enacted, s.value.rules
 const issues = computed(() => game.ruleIssues)
 const issuesFor = (id: RuleId) => issues.value.filter((i) => i.ruleId === id)
 
+/** Rules the owner sees as values. The rest (composite and proposal-level rules such as
+ *  Blocking freedom) are hidden attributes that only move through proposals. */
+const visible = (d: RuleDefinition) => d.control === 'direct'
+
+// Advanced options: only rules the owner can change now, plus any with a pending change or a
+// problem to fix. A category with nothing left to show is dropped.
+const showAdvanced = ref(issues.value.length > 0)
 const categories = computed(() => {
-  const by = new Map<string, RuleDefinition[]>()
-  for (const d of RULE_CATALOG) by.set(d.category, [...(by.get(d.category) ?? []), d])
-  return [...by.entries()].map(([name, rules]) => ({
+  // Seeded in catalog order, so categories keep their order whatever is left in them.
+  const by = new Map<string, RuleDefinition[]>(RULE_CATALOG.map((d) => [d.category, []]))
+  for (const d of RULE_CATALOG) {
+    if (editable(d) || pending.value.has(d.id) || issuesFor(d.id).length) by.get(d.category)!.push(d)
+  }
+  return [...by.entries()].filter(([, rules]) => rules.length).map(([name, rules]) => ({
     name,
     rules,
     pendingCount: rules.filter((r) => pending.value.has(r.id)).length,
@@ -36,14 +48,7 @@ const categories = computed(() => {
   }))
 })
 
-const openName = ref<string | null>(null)
-function toggle(name: string, e: Event) {
-  const opening = openName.value !== name
-  openName.value = opening ? name : null
-  if (!opening) return
-  const el = (e.currentTarget as HTMLElement).closest('details')
-  nextTick(() => el?.scrollIntoView({ block: 'nearest' }))
-}
+provideAccordion()
 
 // ---- Values and limits ----
 
@@ -51,8 +56,6 @@ const current = (d: RuleDefinition) => s.value.rules.enacted[d.id] ?? null
 const shown = (d: RuleDefinition) => (pending.value.has(d.id) ? pending.value.get(d.id)! : current(d))
 const fmt = (d: RuleDefinition, v: RuleValue | undefined) => formatRuleValue(d, v)
 
-/** In force now (prerequisites met by the enacted rules). */
-const activeNow = (d: RuleDefinition) => isActive(s.value, d.id)
 /** Can be set for next year: in force in the pending configuration, and set directly. */
 const editable = (d: RuleDefinition) => isDirectlyEditable(d) && isActive(s.value, d.id, config.value)
 
@@ -102,7 +105,7 @@ function whyUnavailable(d: RuleDefinition): string {
 const proposals = computed(() =>
   s.value.rules.proposals.map((p) => {
     const t = getProposalTemplate(p.templateId)
-    const changes = p.changes.map((c) => {
+    const changes = p.changes.filter((c) => visible(getRule(c.ruleId))).map((c) => {
       const d = getRule(c.ruleId)
       return { id: c.ruleId, name: d.name, from: fmt(d, config.value[c.ruleId]), to: fmt(d, c.value), effects: d.effects }
     })
@@ -147,7 +150,7 @@ async function offer() {
 
 const set = (d: RuleDefinition, v: RuleValue) => game.setPendingRule(d.id, v)
 const pendingSummary = computed(() =>
-  s.value.rules.pending.map((p) => {
+  s.value.rules.pending.filter((p) => visible(getRule(p.ruleId))).map((p) => {
     const d = getRule(p.ruleId)
     return { id: p.ruleId, name: d.name, from: fmt(d, current(d)), to: fmt(d, p.value) }
   }),
@@ -195,26 +198,21 @@ const pendingSummary = computed(() =>
       <p v-else-if="!canOfferPackage(s)" class="hint">You've made an offer this week. You can make another next week.</p>
     </section>
 
-    <section class="panel">
+    <section v-if="pendingSummary.length || issues.length" class="panel">
       <h2>Pending changes</h2>
-      <p v-if="!pendingSummary.length" class="hint">
-        None. Changes you make wait here and take effect together on Mar. 1, {{ effectiveYear(s) }}.
+      <ul class="details">
+        <li v-for="p in pendingSummary" :key="p.id">
+          <span>{{ p.name }}</span>
+          <span>{{ p.from }} → <strong>{{ p.to }}</strong></span>
+        </li>
+      </ul>
+      <ul v-if="issues.length" class="issues">
+        <li v-for="(i, n) in issues" :key="n">{{ getRule(i.ruleId).name }}: {{ i.message }}</li>
+      </ul>
+      <p class="hint">
+        {{ issues.length ? 'Fix these before Mar. 1, or the affected changes are dropped.' : `Takes effect Mar. 1, ${effectiveYear(s)}.` }}
       </p>
-      <template v-else>
-        <ul class="details">
-          <li v-for="p in pendingSummary" :key="p.id">
-            <span>{{ p.name }}</span>
-            <span>{{ p.from }} → <strong>{{ p.to }}</strong></span>
-          </li>
-        </ul>
-        <ul v-if="issues.length" class="issues">
-          <li v-for="(i, n) in issues" :key="n">{{ getRule(i.ruleId).name }}: {{ i.message }}</li>
-        </ul>
-        <p class="hint">
-          {{ issues.length ? 'Fix these before Mar. 1, or the affected changes are dropped.' : `Takes effect Mar. 1, ${effectiveYear(s)}.` }}
-        </p>
-        <button class="btn" @click="game.clearPendingRules()">Cancel all changes</button>
-      </template>
+      <button class="btn" @click="game.clearPendingRules()">Cancel all changes</button>
     </section>
 
     <section v-if="proposals.length" class="panel">
@@ -224,7 +222,7 @@ const pendingSummary = computed(() =>
           <span class="name">{{ p.title }}</span>
           <span class="tag">{{ p.proponent }}</span>
         </header>
-        <ul class="details">
+        <ul v-if="p.changes.length" class="details">
           <li v-for="c in p.changes" :key="c.id">
             <span>{{ c.name }}</span>
             <span>{{ c.from }} → <strong>{{ c.to }}</strong></span>
@@ -240,16 +238,15 @@ const pendingSummary = computed(() =>
       <p class="hint">Accepted proposals join the pending changes for next March 1. Leaving one unanswered keeps it open for now.</p>
     </section>
 
-    <details v-for="c in categories" :key="c.name" class="panel section" :open="openName === c.name">
-      <summary @click.prevent="toggle(c.name, $event)">
-        <span>
-          {{ c.name }}
-          <span v-if="c.pendingCount" class="tag">{{ c.pendingCount }} pending</span>
-          <span v-if="c.issueCount" class="tag bad">{{ c.issueCount }} to fix</span>
-        </span>
-      </summary>
+    <button v-if="categories.length" class="btn" @click="showAdvanced = !showAdvanced">Advanced options {{ showAdvanced ? '▴' : '▾' }}</button>
 
-      <article v-for="d in c.rules" :key="d.id" class="rule" :class="{ off: !activeNow(d) && !editable(d) }">
+    <CollapsibleSection v-for="c in showAdvanced ? categories : []" :id="c.name" :key="c.name" :title="c.name">
+      <template #tags>
+        <span v-if="c.pendingCount" class="tag">{{ c.pendingCount }} pending</span>
+        <span v-if="c.issueCount" class="tag bad">{{ c.issueCount }} to fix</span>
+      </template>
+
+      <article v-for="d in c.rules" :key="d.id" class="rule">
         <header>
           <span class="name">{{ d.name }}</span>
           <span class="value">
@@ -277,12 +274,12 @@ const pendingSummary = computed(() =>
           </div>
           <!-- Options -->
           <div v-else-if="d.kind === 'options'" class="choices">
+            <!-- Unavailable options are left out rather than grayed -->
             <button
-              v-for="o in d.options"
+              v-for="o in d.options.filter((o) => optionAvailable(d, o) || current(d) === o)"
               :key="o"
               class="btn small"
               :class="{ chosen: shown(d) === o }"
-              :disabled="!optionAvailable(d, o) && current(d) !== o"
               @click="set(d, o)"
             >
               {{ o }}
@@ -305,7 +302,7 @@ const pendingSummary = computed(() =>
           <p v-if="d.notes" class="hint">{{ d.notes }}</p>
         </details>
       </article>
-    </details>
+    </CollapsibleSection>
   </ManagementFrame>
 </template>
 
@@ -313,15 +310,9 @@ const pendingSummary = computed(() =>
 h2 { margin: 0 0 8px; color: var(--accent); font-size: 15px; text-transform: uppercase; }
 .hint { margin: 4px 0; font-size: 12px; opacity: 0.8; line-height: 1.4; }
 .issues { margin: 8px 0; padding-left: 18px; color: var(--bad); font-size: 12px; }
-.section > summary { display: flex; justify-content: space-between; align-items: center; min-height: 28px; cursor: pointer; list-style: none; font-weight: bold; color: var(--accent); }
-.section > summary::-webkit-details-marker { display: none; }
-.section > summary::after { content: '▾'; }
-.section[open] > summary::after { content: '▴'; }
-.section[open] > summary { margin-bottom: 8px; }
-.tag { margin-left: 8px; color: var(--ink); font-weight: normal; font-size: 12px; }
+.tag { margin-left: 8px; color: var(--ink); font-weight: normal; font-size: 12px; text-transform: none; }
 .tag.bad, .issue { color: var(--bad); }
 .rule { padding: 8px 0; border-top: 1px solid var(--panel-light); }
-.rule.off { opacity: 0.6; }
 .rule header { display: flex; justify-content: space-between; gap: 8px; }
 .name { font-weight: bold; }
 .value { text-align: right; }

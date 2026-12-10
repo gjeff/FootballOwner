@@ -85,7 +85,12 @@ function describe(d: PendingDecision) {
   return d.kind
 }
 const shrinkAllowed = computed(() => canShrink(g.value))
-const reviewMedia = (d: PendingDecision) => router.push({ name: d.refs.scope === 'league' ? 'league-finances' : 'franchise-finances' })
+// Lands on the right finance screen with the media section open and that offer's dialog showing.
+const reviewMedia = (d: PendingDecision) =>
+  router.push({
+    name: d.refs.scope === 'league' ? 'league-finances' : 'franchise-finances',
+    query: { review: String(d.refs.opportunityId) },
+  })
 </script>
 
 <template>

@@ -32,12 +32,12 @@ export const ERAS: Era[] = [
   {
     year: 1890,
     title: 'First Army-Navy Game',
-    blurb: 'Football is a college sport. You are building the first professional clubs.',
+    blurb: 'In 1890, Football is really just a college sport. You are building the first professional clubs.',
     leagueName: 'The League',
     teams: { default: 6, min: 4, max: 8 },
     // Canton is the Canton-Massillon metro, so Massillon is not a separate pick.
     cityIds: ['canton-oh', 'akron-oh', 'cleveland-oh', 'youngstown-oh', 'toledo-oh', 'columbus-oh', 'dayton-oh', 'cincinnati-oh'],
-    initialCapital: 10_000, // placeholder
+    initialCapital: 20_000, // placeholder
     universe: {
       // 16 = MAX_ROSTER_SIZE in 1890: 11 starters (one-platoon) and 5 backups.
       roster: { QB: 2, HB: 3, FB: 2, C: 1, G: 2, T: 3, E: 3 },

@@ -14,11 +14,11 @@ export type ScreenId = 'game' | 'team-settings' | 'roster' | 'franchise-finances
 
 const ALL_SCREENS: { id: ScreenId; title: string }[] = [
   { id: 'game', title: 'Overview' },
+  { id: 'league-finances', title: 'League Finances' },
   { id: 'team-settings', title: 'Team Settings' },
   // Every phase, whenever the owner's roster has anyone on it (Jeff, Dec 9).
   { id: 'roster', title: 'Roster' },
   { id: 'franchise-finances', title: 'Franchise Finances' },
-  { id: 'league-finances', title: 'League Finances' },
   { id: 'league-rules', title: 'League Rules' },
 ]
 

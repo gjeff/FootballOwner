@@ -4,7 +4,7 @@ import { useGameStore } from '@/stores/game'
 import ManagementFrame from '@/views/game/ManagementFrame.vue'
 import HorizontalStatBars from '@/components/ui/HorizontalStatBars.vue'
 import ValueDot from '@/components/players/ValueDot.vue'
-import { EVALUATOR_LABELS, type RosterRow } from '@/engine/scouting/rosterView'
+import { EVALUATOR_COLORS, EVALUATOR_LABELS, type RosterRow } from '@/engine/scouting/rosterView'
 import type { Evaluator } from '@/types/scouting'
 import type { Position } from '@/types/people'
 
@@ -76,13 +76,23 @@ const reportLabel = computed(() => `${EVALUATOR_LABELS[effective.value]} report`
       <section class="panel controls">
         <div class="group">
           <span class="label">View</span>
-          <button v-for="e in evaluators" :key="e" class="chip" :class="{ active: e === effective }" @click="who = e">{{ EVALUATOR_LABELS[e] }}</button>
+          <!-- The views you aren't on wear the color of their notch on the value line -->
+          <button
+            v-for="e in evaluators"
+            :key="e"
+            class="chip"
+            :class="{ active: e === effective }"
+            :style="e === effective ? undefined : { color: EVALUATOR_COLORS[e] }"
+            @click="who = e"
+          >
+            {{ EVALUATOR_LABELS[e] }}
+          </button>
         </div>
         <div class="group">
           <span class="label">Show</span>
-          <button v-for="d in DETAILS" :key="d.id" class="chip" :class="{ active: d.id === detail }" @click="detail = d.id">
-            {{ d.id === 'report' ? reportLabel : d.label }}
-          </button>
+          <select v-model="detail" class="chip" aria-label="Show">
+            <option v-for="d in DETAILS" :key="d.id" :value="d.id">{{ d.id === 'report' ? reportLabel : d.label }}</option>
+          </select>
         </div>
         <div class="group">
           <span class="label">Sort</span>

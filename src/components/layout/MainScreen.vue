@@ -12,7 +12,7 @@ import type { NewsItem } from '@/types/events'
 // The standard game screen frame: banner (yellow title, optional white subtitle), optional
 // circular nav row, content, an optional advance bar, and (with a game loaded) the News Ticker.
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title: string
     subtitle?: string
@@ -40,6 +40,38 @@ const emit = defineEmits<{
 }>()
 
 const showMenu = ref(false)
+
+// Swiping does what the nav arrows do, like turning a page: swipe left (finger moves right to
+// left) for the next screen, swipe right for the previous.
+// The frame fills the screen height (min-height below) so a swipe on empty space counts too. A touch that starts in something that
+// moves sideways itself (a slider, an input, a panel that scrolls horizontally) is left alone.
+const SWIPE_MIN = 60 // px of horizontal travel
+const root = ref<HTMLElement>()
+let touchStart: { x: number; y: number } | null = null
+function handlesSideways(target: EventTarget | null): boolean {
+  for (let el = target instanceof Element ? target : null; el && el !== root.value; el = el.parentElement) {
+    if (el.matches('input, select, textarea, [data-no-swipe]')) return true
+    const overflowX = getComputedStyle(el).overflowX
+    if ((overflowX === 'auto' || overflowX === 'scroll') && el.scrollWidth > el.clientWidth) return true
+  }
+  return false
+}
+function onTouchStart(e: TouchEvent) {
+  const t = e.touches[0]
+  touchStart = props.showNav && e.touches.length === 1 && t && !handlesSideways(e.target) ? { x: t.clientX, y: t.clientY } : null
+}
+function onTouchEnd(e: TouchEvent) {
+  const t = e.changedTouches[0]
+  const s = touchStart
+  touchStart = null
+  if (!s || !t) return
+  const dx = t.clientX - s.x
+  const dy = t.clientY - s.y
+  // Mostly sideways, so a vertical scroll that drifts a little never changes screens.
+  if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < 2 * Math.abs(dy)) return
+  if (dx < 0 && props.showRightArrow) emit('next')
+  else if (dx > 0 && props.showLeftArrow) emit('previous')
+}
 
 function handleMenuAction(action: string) {
   showMenu.value = false
@@ -72,7 +104,16 @@ function onAdvance() {
 </script>
 
 <template>
-  <main class="screen">
+  <main
+    ref="root"
+    class="screen"
+    @touchstart.passive="onTouchStart"
+    @touchend.passive="onTouchEnd"
+    @touchcancel="touchStart = null"
+  >
+    <!-- Banner and nav row stick to the top of the screen once scrolled there -->
+    <div class="top-bar">
+    <div class="top-bar-bg page-bg" aria-hidden="true" />
     <!-- Always-displayed banner -->
     <header class="panel subHeading">
       <div class="titles">
@@ -107,6 +148,7 @@ function onAdvance() {
         <img :src="rightTriangle" alt="" />
       </button>
     </div>
+    </div>
 
     <section class="main-content">
       <slot />
@@ -140,9 +182,33 @@ function onAdvance() {
 
 <style scoped>
 .screen {
-  --ticker-height: 28px;
+  --ticker-height: 32px;
+  /* Fill the screen so a swipe on empty space below short content still counts. The frame is
+     a grid: without align-content its rows would stretch to share the extra height. */
+  min-height: 100%;
+  align-content: start;
   /* Room for the ticker, which is fixed to the bottom and never covers content. */
   padding-bottom: calc(var(--ticker-height) + 8px + env(safe-area-inset-bottom, 0px));
+}
+/* Scrolls up with the page, then sticks at the very top of the physical screen. */
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 6; /* above the news ticker (5), below dialogs (10) */
+  display: grid;
+  gap: 12px;
+  /* 8px of backdrop below the nav row, taken back out so the resting layout doesn't change */
+  margin-bottom: -8px;
+  padding-bottom: 8px;
+}
+/* Backdrop that hides content scrolling under the bar. It is the page background itself
+   (fixed to the screen, see .page-bg in base.css) clipped to the bar's box, so it lines up
+   exactly with the background around it and the bar never looks like a separate band. */
+.top-bar-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: inset(0);
 }
 .main-content {
   display: grid;

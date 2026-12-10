@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import ManagementFrame from '@/views/game/ManagementFrame.vue'
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useGameStore } from '@/stores/game'
 import SettingSlider from '@/components/ui/SettingSlider.vue'
+import CollapsibleSection from '@/components/ui/CollapsibleSection.vue'
+import { provideAccordion } from '@/components/ui/accordion'
 import PixelDialog from '@/components/ui/PixelDialog.vue'
 import SortableTable, { type Column } from '@/components/ui/SortableTable.vue'
 import FinanceHistoryChart, { type HistoryPoint } from '@/components/charts/FinanceHistoryChart.vue'
@@ -30,7 +32,12 @@ import { formatDate, formatMoney, formatPercent } from '@/utils/format'
 import { band, LABOR_CONCERN_LABELS, LEAGUE_EXPENSE_LABELS, LEAGUE_NOTES, LEAGUE_REVENUE_LABELS, MEDIA_LABELS } from './labels'
 
 const game = useGameStore()
+// Arriving from the Overview's "Review Offer": open that offer's dialog, then drop the query
+// so coming back to this screen later doesn't reopen it.
+const route = useRoute()
 const router = useRouter()
+const reviewId = typeof route.query.review === 'string' ? route.query.review : null
+if (reviewId) void router.replace({ query: {} })
 const lf = computed(() => game.leagueFinances)
 const proj = computed(() => game.leagueProjection)
 const year = computed(() => game.year ?? 0)
@@ -52,10 +59,7 @@ const SECTIONS = [
 // Every proposal on the table, across all media types.
 const pendingMedia = computed(() => lf.value?.media.opportunities.reduce((n, o) => n + o.proposals.length, 0) ?? 0)
 // A decision waiting in the required workflow opens itself.
-const openId = ref<string | null>(editable.value && pendingMedia.value ? 'media' : 'performance')
-function toggle(id: string) {
-  openId.value = openId.value === id ? null : id
-}
+provideAccordion(editable.value && pendingMedia.value ? 'media' : 'performance')
 
 // ---- Headline ----
 
@@ -152,6 +156,12 @@ const lastYearAudience = computed(() => {
   const rec = game.state?.world.history.at(-2)
   return rec ? audienceFromRecord(rec) : null
 })
+/** League fans now versus last year, as a percent change; null in the league's first year. */
+const leagueFanChange = computed(() => {
+  const now = nation.value?.audience.league
+  const before = lastYearAudience.value?.league
+  return now !== undefined && before ? (now - before) / before : null
+})
 function pointChange(now: number, before: number | undefined) {
   if (before === undefined) return null
   const d = (now - before) * 100
@@ -170,7 +180,9 @@ const myShare = computed(() => (game.state ? (lf.value?.shares[game.state.userFr
 
 // ---- Media ----
 
-const reviewing = ref<LeagueMediaOpportunity | null>(null)
+const reviewing = ref<LeagueMediaOpportunity | null>(
+  (editable.value && lf.value?.media.opportunities.find((o) => o.id === reviewId)) || null,
+)
 const activeDeals = computed(() => (lf.value?.media.agreements ?? []).filter((a) => a.startYear <= year.value && leagueAgreementEnds(a) >= year.value))
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const perTeam = (p: LeagueMediaProposal) => formatMoney(Math.round(p.annualAmount / Math.max(teams.value.length, 1)))
@@ -320,14 +332,14 @@ const laborTrends = computed<MultiTrendSeries[]>(() => {
       </div>
     </section>
 
-    <details v-for="section in SECTIONS" :key="section.id" class="panel section" :open="openId === section.id">
-      <summary @click.prevent="toggle(section.id)">
-        <span>
-          {{ section.label }}
-          <span v-if="section.id === 'media' && pendingMedia && editable" class="tag">{{ pendingMedia }} offer{{ pendingMedia === 1 ? '' : 's' }}</span>
-          <span v-if="section.id === 'health' && struggling" class="tag">{{ struggling }} struggling</span>
+    <CollapsibleSection v-for="section in SECTIONS" :id="section.id" :key="section.id" :title="section.label">
+      <template #tags>
+        <span v-if="section.id === 'media' && pendingMedia && editable" class="tag">{{ pendingMedia }} offer{{ pendingMedia === 1 ? '' : 's' }}</span>
+        <span v-if="section.id === 'health' && struggling" class="tag">{{ struggling }} struggling</span>
+        <span v-if="section.id === 'popularity' && leagueFanChange !== null" class="tag" :class="{ good: leagueFanChange > 0, bad: leagueFanChange < 0 }">
+          {{ leagueFanChange > 0 ? '+' : '' }}{{ formatPercent(leagueFanChange, 1) }} fans
         </span>
-      </summary>
+      </template>
 
       <!-- Performance -->
       <template v-if="section.id === 'performance'">
@@ -525,7 +537,7 @@ const laborTrends = computed<MultiTrendSeries[]>(() => {
           Salary share is all player salaries over all league-wide football revenue, before revenue sharing and distributions.
         </p>
       </template>
-    </details>
+    </CollapsibleSection>
 
     <!-- Looks like a section, but opens its own screen. -->
     <button type="button" class="panel section link" @click="router.push({ name: 'league-expansion' })">
@@ -576,14 +588,6 @@ const laborTrends = computed<MultiTrendSeries[]>(() => {
 .tile .value.bad { color: var(--bad); }
 .tile .sub { font-size: 11px; opacity: 0.85; }
 
-.section > summary {
-  display: flex; justify-content: space-between; align-items: center; min-height: 28px;
-  cursor: pointer; list-style: none; color: var(--accent); font-weight: bold; text-transform: uppercase;
-}
-.section > summary::-webkit-details-marker { display: none; }
-.section > summary::after { content: '▾'; }
-.section[open] > summary::after { content: '▴'; }
-.section[open] > summary { margin-bottom: 8px; }
 .section[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 
 /* The expansion link wears the section look but navigates. */
@@ -594,6 +598,8 @@ const laborTrends = computed<MultiTrendSeries[]>(() => {
 .section.link::after { content: '▸'; }
 
 .tag { margin-left: 8px; color: var(--ink); font-weight: normal; font-size: 12px; text-transform: none; opacity: 0.8; }
+.tag.good { color: var(--good); }
+.tag.bad { color: var(--bad); }
 .hint { margin: 0; font-size: 12px; opacity: 0.7; line-height: 1.4; }
 .sub-head { margin: 8px 0 0; font-size: 12px; text-transform: uppercase; color: var(--accent); }
 .details small { opacity: 0.7; }

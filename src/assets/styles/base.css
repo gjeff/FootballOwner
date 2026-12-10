@@ -14,7 +14,10 @@ body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
            env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-body::before {
+/* The page background. .page-bg puts the same fixed background behind an element (clip that
+   element to show only its part), e.g. the sticky top bar in MainScreen. */
+body::before,
+.page-bg::before {
   content: '';
   position: fixed;
   inset: 0;
