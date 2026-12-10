@@ -1,17 +1,21 @@
 import { EMERGENCY, ROSTER_STUB } from '@/data/talent'
+import type { OrganizationView } from '@/types/scouting'
 import type { GameState } from '@/types/game'
 import type { Coach, CoachRatings, CoachRole, Player, Position } from '@/types/people'
 import { updateTalentRecord } from '@/engine/talent/background'
 import { ageThresholds } from '@/engine/talent/thresholds'
 import { createRng, type Rng } from '../../util/rng'
 import { isAvailable, today } from '../availability'
-import { abilityAtAge, drawPotential, makePlayer } from './people'
-import { overallOf } from './ratings'
+import { abilityAtAge, drawProspect, makePlayer } from './people'
+import { footballCapability } from './ratings'
+import { viewFor } from '../../scouting/perception'
+import { appraisal } from '../../scouting/yearSteps'
 import { coachRolesFor } from './roles'
 
 // STUB until Free Agency, Player Acquisition and the Coaching/GM hiring designs: every
-// franchise, the user's included, fills open roster spots and named jobs with the best
-// available person. Emergency players (Talent Pool §19) come only from real shortages.
+// franchise, the user's included, fills open roster spots and named jobs with the person it
+// thinks best: players by its own imperfect Organizational Value (Player Attributes §9), never
+// by true ability. Emergency players (Talent Pool §19) come only from real shortages.
 
 /** Rotates who picks first each year, so the same franchise doesn't always get the best player. */
 const pickOrder = <T>(items: T[], year: number) => {
@@ -19,8 +23,15 @@ const pickOrder = <T>(items: T[], year: number) => {
   return [...items.slice(k), ...items.slice(0, k)]
 }
 
-/** A rough look at a player, not his true value: Scouting and the GM replace this. */
-const appraise = (p: Player, rng: Rng) => overallOf(p.ratings) + rng.normal(0, ROSTER_STUB.appraisalSd)
+/** Each franchise's views, copied as they're added to while signing. */
+type Views = Record<string, Record<string, OrganizationView>>
+const viewsCopy = (state: GameState): Views => Object.fromEntries(state.franchises.map((f) => [f.id, { ...state.scouting.views[f.id] }]))
+/** The franchise's Organizational Value for a player, creating its preliminary report if it has none. */
+function appraise(state: GameState, views: Views, teamId: string, p: Player): number {
+  const mine = views[teamId]!
+  mine[p.id] = viewFor(state, mine, teamId, p, p.teamId === teamId)
+  return appraisal(state, mine, teamId, p)
+}
 
 /**
  * Emergency players (§19): only when the available free agents at a position can't cover the
@@ -32,7 +43,7 @@ function emergencyPlayers(state: GameState, players: Player[], position: Positio
   const free = players.filter((p) => p.position === position && !p.teamId && isAvailable(p, at)).length
   const count = needed > 0 ? Math.max(0, needed + 1 - free) : 0
   if (!count) return []
-  const atPosition = players.filter((p) => p.position === position).map((p) => overallOf(p.ratings))
+  const atPosition = players.filter((p) => p.position === position).map((p) => footballCapability(p))
   const weakest = atPosition.length ? Math.min(...atPosition) : state.talent.measures.rookieQuality - 15
   const th = ageThresholds(state, position)
   const m = state.talent.measures
@@ -40,16 +51,16 @@ function emergencyPlayers(state: GameState, players: Player[], position: Positio
   for (let i = 0; i < count; i++) {
     const age = rng.bell(EMERGENCY.age.mean, EMERGENCY.age.sd, EMERGENCY.age.min, EMERGENCY.age.max)
     let ability: number
-    let potential: number
+    let prospect: number
     if (rng.next() < EMERGENCY.exceptionalChance) {
-      potential = drawPotential({ classSize: m.annualDemand, supply: m.qualitySupply, developmentEnvironment: m.developmentEnvironment }, rng)
-      ability = abilityAtAge(potential, age, th, rng)
+      prospect = drawProspect({ classSize: m.annualDemand, supply: m.qualitySupply, developmentEnvironment: m.developmentEnvironment }, rng)
+      ability = abilityAtAge(prospect, age, th, rng)
     } else {
+      // Develops normally afterwards (§19.4): young ones still grow.
       ability = rng.normal(weakest - EMERGENCY.below, EMERGENCY.sd)
-      // Still able to develop normally (§19.4): room to grow if he's young.
-      potential = ability + Math.max(0, th.peak - age) * rng.normal(2.5, 1)
+      prospect = ability
     }
-    out.push(makePlayer({ id: newId(), year: state.clock.leagueYear, position, teamId: null, age, ability, potential, rng }))
+    out.push(makePlayer({ id: newId(), year: state.clock.leagueYear, position, teamId: null, age, ability, prospect, rng }))
   }
   return out
 }
@@ -59,28 +70,23 @@ function emergencyPlayers(state: GameState, players: Player[], position: Positio
  * a position whenever a free agent there looks clearly better. Released players stay in the
  * pool; one who isn't signed again by the end of the year retires involuntarily.
  */
-function upgradeRosters(state: GameState, rng: Rng): Player[] {
+function upgradeRosters(state: GameState, views: Views): Player[] {
   const at = today(state)
   const byId = new Map(state.players.map((p) => [p.id, p]))
   const teams = pickOrder(state.franchises, state.clock.leagueYear)
   for (const position of Object.keys(state.league.universe.roster) as Position[]) {
-    const free = [...byId.values()]
-      .filter((p) => p.position === position && !p.teamId && isAvailable(p, at))
-      .map((p) => ({ p, value: appraise(p, rng) }))
-      .sort((a, b) => b.value - a.value)
-    const looks = new Map<string, number>()
-    const look = (p: Player) => looks.get(p.id) ?? (looks.set(p.id, appraise(p, rng)), looks.get(p.id)!)
-    for (let changed = true; changed && free.length; ) {
+    for (let changed = true, guard = 0; changed && guard < 50; guard++) {
       changed = false
       for (const t of teams) {
-        const best = free[0]
-        if (!best) break
+        const free = [...byId.values()].filter((p) => p.position === position && !p.teamId && isAvailable(p, at))
+        if (!free.length) break
+        const value = (p: Player) => appraise(state, views, t.id, p)
+        const best = free.reduce((a, b) => (value(b) > value(a) ? b : a))
         const mine = [...byId.values()].filter((p) => p.teamId === t.id && p.position === position && isAvailable(p, at))
-        const weakest = mine.sort((a, b) => look(a) - look(b))[0]
-        if (!weakest || best.value < look(weakest) + ROSTER_STUB.upgradeMargin) continue
-        free.shift()
+        const weakest = mine.length ? mine.reduce((a, b) => (value(b) < value(a) ? b : a)) : null
+        if (!weakest || value(best) < value(weakest) + ROSTER_STUB.upgradeMargin) continue
         byId.set(weakest.id, { ...weakest, teamId: null })
-        byId.set(best.p.id, { ...best.p, teamId: t.id })
+        byId.set(best.id, { ...best, teamId: t.id })
         changed = true
       }
     }
@@ -100,7 +106,8 @@ export function fillRosters(state: GameState, opts: { upgrade?: boolean } = {}):
   const year = state.clock.leagueYear
   let nextId = state.nextEntityId
   const newId = () => `p-${nextId++}`
-  let players = opts.upgrade ? upgradeRosters(state, rng) : [...state.players]
+  const views = viewsCopy(state)
+  let players = opts.upgrade ? upgradeRosters(state, views) : [...state.players]
   let emergency = 0
 
   const teams = pickOrder(state.franchises, year)
@@ -116,16 +123,15 @@ export function fillRosters(state: GameState, opts: { upgrade?: boolean } = {}):
     emergency += extra.length
     players = [...players, ...extra]
 
-    const pool = players
-      .filter((p) => p.position === position && !p.teamId && isAvailable(p, at))
-      .map((p) => ({ p, value: appraise(p, rng) }))
-      .sort((a, b) => b.value - a.value)
+    const pool = players.filter((p) => p.position === position && !p.teamId && isAvailable(p, at))
     const signed = new Map<string, string>()
-    // One at a time around the league, so the best free agents are spread out.
+    // One at a time around the league, each franchise taking the player it values most.
     for (let round = 0; pool.length && [...open.values()].some((n) => n > 0); round++) {
       for (const t of teams) {
         if (!(open.get(t.id)! > 0) || !pool.length) continue
-        signed.set(pool.shift()!.p.id, t.id)
+        const value = (p: Player) => appraise(state, views, t.id, p)
+        const i = pool.reduce((bi, p, k) => (value(p) > value(pool[bi]!) ? k : bi), 0)
+        signed.set(pool.splice(i, 1)[0]!.id, t.id)
         open.set(t.id, open.get(t.id)! - 1)
       }
     }
@@ -133,7 +139,9 @@ export function fillRosters(state: GameState, opts: { upgrade?: boolean } = {}):
   }
 
   players = players.map((p) => (p.teamId && p.lastContractYear !== year ? { ...p, lastContractYear: year } : p))
-  const next = { ...state, players, rngState: rng.state(), nextEntityId: nextId }
+  // Newly signed players get their coach's and GM's own views.
+  for (const p of players) if (p.teamId && views[p.teamId]) views[p.teamId]![p.id] = viewFor(state, views[p.teamId]!, p.teamId, p, true)
+  const next = { ...state, players, rngState: rng.state(), nextEntityId: nextId, scouting: { ...state.scouting, views } }
   return emergency ? updateTalentRecord(next, (r) => ({ emergencyPlayers: r.emergencyPlayers + emergency })) : next
 }
 

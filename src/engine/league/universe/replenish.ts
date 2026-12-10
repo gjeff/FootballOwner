@@ -5,8 +5,8 @@ import { updateTalentRecord } from '@/engine/talent/background'
 import { ageThresholds, talentEffects } from '@/engine/talent/thresholds'
 import { interpolate } from '../../util/interpolate'
 import { createRng } from '../../util/rng'
-import { abilityAtAge, drawPotential, makeCoach, makeGm, makePlayer, type Cohort } from './people'
-import { overallOf } from './ratings'
+import { abilityAtAge, drawProspect, makeCoach, makeGm, makePlayer, type Cohort } from './people'
+import { footballCapability } from './ratings'
 import { coachRolesFor } from './roles'
 
 const withBuffer = (slots: number, buffer: number) => slots + Math.ceil(slots * buffer)
@@ -61,10 +61,10 @@ export function replenishUniverse(state: GameState, opts: { founding?: boolean }
       const age = founding
         ? rng.bell(25, 3.5, 18, 36)
         : rng.bell(interpolate(ENTRY_AGE.mean, year), interpolate(ENTRY_AGE.sd, year), ...ENTRY_AGE.range)
-      const potential = drawPotential(cohort, rng)
-      const p = makePlayer({ id: newId('p'), year, position, teamId: null, age, ability: abilityAtAge(potential, age, th, rng), potential, rng })
+      const prospect = drawProspect(cohort, rng)
+      const p = makePlayer({ id: newId('p'), year, position, teamId: null, age, ability: abilityAtAge(prospect, age, th, rng), prospect, rng })
       players.push(p)
-      rookies.push(overallOf(p.ratings))
+      rookies.push(footballCapability(p))
     }
   }
 

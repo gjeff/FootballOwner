@@ -12,6 +12,7 @@
 //  - Records that must persist forever (champions, season results, enactment history) are
 //    small; transient data (plays, drives) is never saved.
 
+import type { ScoutingState } from './scouting'
 import type { YearPlan } from './calendar'
 import type { EconomyState, FranchiseDemographics, WorldEventsState, WorldState } from './world'
 import type { EventsState } from './events'
@@ -21,7 +22,7 @@ import type { TalentState } from './talent'
 import type { FranchiseFinances } from './finance'
 import type { LeagueFinances } from './league'
 
-export const SAVE_VERSION = 11
+export const SAVE_VERSION = 13
 
 // ---------------------------------------------------------------------------------------
 // Calendar and phases
@@ -367,6 +368,8 @@ export interface GameState {
   retired: RetiredPerson[]
   /** Talent Pool & Development: athletic baseline, participation and the derived measures. */
   talent: TalentState
+  /** Each franchise's perceptions of players and its scouting capacity (Player Attributes §4-§5). */
+  scouting: ScoutingState
 
   /** Each franchise's money, stadium, financial controls and media deals, by franchise id. */
   finances: Record<string, FranchiseFinances>
@@ -381,6 +384,4 @@ export interface GameState {
 
   // Ported in later steps, each with its own types file:
   //  step 7  gameplay: GameplayState, tradition (with rules state)
-  //  later   evaluations (per-evaluator perceived ratings with certainty and last
-  //          evaluation date), scouting capacity
 }

@@ -5,7 +5,7 @@ import type { Player } from '@/types/people'
 import { playerSalary, relativePlayerValue } from '../finance/estimators'
 import { estimateLeagueYear, franchiseEstimates } from '../finance/league/projection'
 import { projectConsolidated } from './consolidated'
-import { leagueReferenceOverall } from '../league/universe/ratings'
+import { leagueReferenceCapability } from '../league/universe/ratings'
 
 // Individual salary expectations (Labor Relations §9). The league's financial strength sets the
 // level; comparable pay only nudges it, so a league that underpays everyone can't make low pay
@@ -46,7 +46,7 @@ export interface MarketContext {
 
 export function marketContext(s: GameState): MarketContext {
   const contracted = s.players.filter((p) => p.teamId)
-  const reference = leagueReferenceOverall(s)
+  const reference = leagueReferenceCapability(s)
   const meanValue = contracted.length ? contracted.reduce((t, p) => t + relativePlayerValue(p, reference), 0) / contracted.length : 1
   const policies = s.franchises.map((t) => s.finances[t.id]?.policies.playerCompensation).filter((v) => v !== undefined)
   const averageCompensation = policies.length ? policies.reduce((t, v) => t + v, 0) / policies.length : 50

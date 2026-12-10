@@ -10,11 +10,13 @@ import { formatDate } from '@/utils/format'
 // The frame for the in-game screens: phase title over the date, then a nav row naming the
 // screen, whose arrows cycle through the screens in order (and wrap around).
 
-export type ScreenId = 'game' | 'team-settings' | 'franchise-finances' | 'league-finances' | 'league-rules'
+export type ScreenId = 'game' | 'team-settings' | 'roster' | 'franchise-finances' | 'league-finances' | 'league-rules'
 
-const SCREENS: { id: ScreenId; title: string }[] = [
+const ALL_SCREENS: { id: ScreenId; title: string }[] = [
   { id: 'game', title: 'Overview' },
   { id: 'team-settings', title: 'Team Settings' },
+  // Every phase, whenever the owner's roster has anyone on it (Jeff, Dec 9).
+  { id: 'roster', title: 'Roster' },
   { id: 'franchise-finances', title: 'Franchise Finances' },
   { id: 'league-finances', title: 'League Finances' },
   { id: 'league-rules', title: 'League Rules' },
@@ -27,8 +29,12 @@ const store = useGameStore()
 const help = useHelpStore()
 
 const clock = computed(() => store.game.clock)
-const index = computed(() => SCREENS.findIndex((s) => s.id === props.screen))
-const go = (step: number) => router.push({ name: SCREENS[(index.value + step + SCREENS.length) % SCREENS.length]!.id })
+const SCREENS = computed(() => ALL_SCREENS.filter((s) => s.id !== 'roster' || store.hasRoster || props.screen === 'roster'))
+const index = computed(() => SCREENS.value.findIndex((s) => s.id === props.screen))
+const go = (step: number) => {
+  const list = SCREENS.value
+  router.push({ name: list[(index.value + step + list.length) % list.length]!.id })
+}
 
 const menu = [
   { action: 'news', label: 'News & Innovations' },

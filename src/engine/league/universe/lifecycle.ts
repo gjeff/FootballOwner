@@ -6,7 +6,7 @@ import { ageThresholds, staffDeclineAge, talentEffects } from '@/engine/talent/t
 import { createRng, type Rng } from '../../util/rng'
 import { activeUnavailability, today } from '../availability'
 import { developCoach, developGm, developPlayer } from './development'
-import { overallOf } from './ratings'
+import { footballCapability } from './ratings'
 
 // End of League Year people processing (Talent Pool §26.1, §27), still in the year just
 // played. Ages are for next year: age is derived from birthYear, so aging itself is automatic.
@@ -44,7 +44,7 @@ function closePlayerYear(s: GameState, rng: Rng) {
   const effects = talentEffects(s)
   const developmentRating = new Map(s.coaches.filter((c) => c.teamId && c.role === 'HC').map((c) => [c.teamId!, c.ratings.development]))
   const contracted = s.players.filter((p) => p.teamId)
-  const averageActive = contracted.length ? contracted.reduce((t, p) => t + overallOf(p.ratings), 0) / contracted.length : 0
+  const averageActive = contracted.length ? contracted.reduce((t, p) => t + footballCapability(p), 0) / contracted.length : 0
 
   const active: Player[] = []
   const retired: RetiredPerson[] = []

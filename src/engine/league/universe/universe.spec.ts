@@ -6,7 +6,7 @@ import { createNewGame } from '../newGame'
 import { replenishUniverse } from './replenish'
 import { closePeopleYear } from './lifecycle'
 import { fillRosters, hireStaff } from './acquisition'
-import { overallOf } from './ratings'
+import { footballCapability } from './ratings'
 import { classAbility } from '@/engine/talent/background'
 import { staffDeclineAge } from '@/engine/talent/thresholds'
 import type { GameState } from '@/types/game'
@@ -44,7 +44,7 @@ describe('universe', () => {
   })
 
   it('starts 1890 football well below the modern standard (Talent Pool §9.5)', () => {
-    const avg = mean(rostered(createNewGame(config, 42)).map((p) => overallOf(p.ratings)))
+    const avg = mean(rostered(createNewGame(config, 42)).map((p) => footballCapability(p)))
     expect(avg).toBeGreaterThan(28)
     expect(avg).toBeLessThan(42)
   })
@@ -103,12 +103,32 @@ describe('end of year', () => {
     expect(old).toBeGreaterThan(40)
   })
 
-  it('develops young players toward their potential', () => {
+  it('develops young players with no ceiling, faster with good character', () => {
     const s = createNewGame(config, 42)
-    const young = s.players.map((p) => ({ ...p, birthYear: 1890 - 19, potential: 90, lastContractYear: 1890 }))
-    const before = mean(young.map((p) => overallOf(p.ratings)))
-    const after = mean(closePeopleYear({ ...s, players: young }).players.map((p) => overallOf(p.ratings)))
-    expect(after).toBeGreaterThan(before + 3)
+    const young = (character: number) => s.players.map((p) => ({ ...p, birthYear: 1890 - 19, character, lastContractYear: 1890 }))
+    const gain = (character: number) => {
+      const before = young(character)
+      const after = closePeopleYear({ ...s, players: before }).players
+      return mean(after.map((p) => footballCapability(p))) - mean(before.filter((p) => after.some((a) => a.id === p.id)).map((p) => footballCapability(p)))
+    }
+    expect(gain(50)).toBeGreaterThan(1.5)
+    expect(gain(95)).toBeGreaterThan(gain(5))
+    expect(s.players.every((p) => !('potential' in p))).toBe(true)
+  })
+
+  it('players carry every attribute, a descriptive body and capability on the ability scale', () => {
+    const s = createNewGame(config, 42)
+    for (const p of s.players) {
+      expect(Object.keys(p.attributes)).toHaveLength(18)
+      expect(p.heightInches).toBeGreaterThan(60)
+      expect(p.weightPounds).toBeGreaterThan(120)
+    }
+    const line = s.players.filter((p) => p.position === 'G')
+    const backs = s.players.filter((p) => p.position === 'HB')
+    expect(mean(line.map((p) => p.attributes.runBlocking))).toBeGreaterThan(mean(backs.map((p) => p.attributes.runBlocking)))
+    expect(mean(backs.map((p) => p.attributes.ballCarrying))).toBeGreaterThan(mean(line.map((p) => p.attributes.ballCarrying)))
+    // One-platoon: linemen still have real defensive skills.
+    expect(mean(line.map((p) => p.attributes.runDefense))).toBeGreaterThan(mean(backs.map((p) => p.attributes.runDefense)))
   })
 })
 
@@ -122,9 +142,9 @@ describe('emergency players (§19)', () => {
     const after = fillRosters({ ...s, players })
     const added = after.players.filter((p) => p.position === 'QB').length - qbs.length
     expect(added).toBe(12 + 1)
-    const weakest = Math.min(...qbs.map((p) => overallOf(p.ratings)))
+    const weakest = Math.min(...qbs.map((p) => footballCapability(p)))
     const fresh = after.players.filter((p) => p.position === 'QB' && !qbs.some((q) => q.id === p.id))
-    expect(mean(fresh.map((p) => overallOf(p.ratings)))).toBeLessThan(weakest)
+    expect(mean(fresh.map((p) => footballCapability(p)))).toBeLessThan(weakest)
     expect(after.talent.history.at(-1)?.emergencyPlayers).toBe(13)
   })
 

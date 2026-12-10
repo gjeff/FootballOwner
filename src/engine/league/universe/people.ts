@@ -1,24 +1,12 @@
 import { firstNamesFor, SURNAMES } from '@/data/names'
 import { CHARACTER, FAME } from '@/data/popularity'
+import { ATTRIBUTE_KEYS, ATTRIBUTE_SD, BODY, BODY_SPREAD, DURABILITY, OFFENSE_ROLE, POSITION_BIAS } from '@/data/players'
 import { ABILITY, DEVELOPMENT, ENTRY_GAP_PER_YEAR, STAFF } from '@/data/talent'
-import type { Coach, CoachRatings, Gm, GmRatings, Player, PlayerRatings, Position } from '@/types/people'
+import type { Coach, CoachRatings, Gm, GmRatings, Player, PlayerAttributes, Position } from '@/types/people'
+import { interpolate } from '../../util/interpolate'
 import { inverseNormal } from '../../util/normal'
 import type { Rng } from '../../util/rng'
-import { overallOf } from './ratings'
-
-// Nudges ratings so a guard isn't a sprinter. Tweak freely. Applied around the player's
-// overall ability, so a position's bias shapes his ratings without changing how good he is.
-const POSITION_BIAS: Record<Position, Partial<Record<keyof PlayerRatings, number>>> = {
-    QB: { awareness: 8, skill: 6, speed: -4 },
-    HB: { speed: 10, strength: -2 },
-    FB: { strength: 8, speed: -2, toughness: 4 },
-    C: { strength: 8, speed: -8, awareness: 4 },
-    G: { strength: 10, speed: -10 },
-    T: { strength: 10, speed: -8 },
-    E: { strength: 4, speed: 2 },
-}
-
-const RATING_KEYS = ['speed', 'strength', 'stamina', 'skill', 'awareness', 'toughness'] as const satisfies readonly (keyof PlayerRatings)[]
+import { capabilityAt } from './ratings'
 
 const clampRating = (v: number) => Math.round(Math.min(100, Math.max(1, v)))
 
@@ -37,10 +25,12 @@ export interface Cohort {
 }
 
 /**
- * A new player's eventual ability (§9.3): his standing in his cohort, drawn from the part of
- * the bell curve the league recruits from, plus individual variation.
+ * A new player's standing in his cohort (§9.3) on the ability scale: drawn from the part of the
+ * bell curve the league recruits from, plus individual variation. Used only while creating him
+ * (to place his current ability for his age, and his initial Fame); never stored as a ceiling
+ * (Talent Pool §12.8, Player Attributes §2).
  */
-export function drawPotential(cohort: Cohort, rng: Rng): number {
+export function drawProspect(cohort: Cohort, rng: Rng): number {
     const f = Math.min(0.5, cohort.classSize / Math.max(1, cohort.supply))
     const z = inverseNormal(1 - f * (1 - rng.next())) // uniform within the top f
     return ABILITY.reference + ABILITY.depthScale * (z - ABILITY.zReference) +
@@ -48,8 +38,8 @@ export function drawPotential(cohort: Cohort, rng: Rng): number {
 }
 
 /**
- * Ability at an age, from eventual ability: still growing before the Peak Development Age,
- * fading past the Decline Age (§13.5, §15.5). Used when a player is created, not each year.
+ * Current ability at an age, from his cohort standing: still growing before the Peak
+ * Development Age, fading past the Decline Age (§13.5, §15.5). Used when a player is created.
  */
 export function abilityAtAge(potential: number, age: number, th: { peak: number; decline: number }, rng: Rng): number {
     if (age < th.peak) return potential - (th.peak - age) * ENTRY_GAP_PER_YEAR * Math.max(0.2, rng.normal(1, 0.3))
@@ -64,32 +54,57 @@ export function abilityAtAge(potential: number, age: number, th: { peak: number;
  * §16.2). Fame is a positive relationship with the public, so good character helps a little.
  * ROUGH until the Player Universe design revisits creation.
  */
-function initialFame(potential: number, character: number, rng: Rng): number {
+function initialFame(prospect: number, character: number, rng: Rng): number {
     const x = FAME.exceptional
-    const f = potential >= x.potentialAtLeast && rng.next() < x.chance ? x : FAME.typical
+    const f = prospect >= x.potentialAtLeast && rng.next() < x.chance ? x : FAME.typical
     const nudge = (character - 50) * FAME.characterInfluence * (f.mean / FAME.typical.mean) ** 0.5
     return Math.round(Math.min(f.max, Math.max(f.min, rng.bell(f.mean, f.sd, f.min, f.max) + nudge)))
 }
 
+const clampFine = (v: number) => Math.min(100, Math.max(1, v))
+
+/**
+ * Attributes around a target capability: position strengths and weaknesses plus individual
+ * spread, then shifted together so his football capability lands on `ability` (the Talent Pool
+ * scale stays calibrated). Durability is drawn separately: it isn't football capability.
+ */
+function makeAttributes(position: Position, ability: number, rng: Rng): PlayerAttributes {
+    const bias = POSITION_BIAS[position]
+    const raw = Object.fromEntries(ATTRIBUTE_KEYS.map((k) => [k, ability + (bias[k] ?? 0) + rng.normal(0, ATTRIBUTE_SD)])) as unknown as PlayerAttributes
+    // Two passes: clamping can move the result, so correct once more.
+    let attrs = raw
+    for (let i = 0; i < 2; i++) {
+        const shift = ability - capabilityAt(position, attrs)
+        attrs = Object.fromEntries(ATTRIBUTE_KEYS.map((k) => [k, clampFine(attrs[k] + shift)])) as unknown as PlayerAttributes
+    }
+    const rounded = Object.fromEntries(ATTRIBUTE_KEYS.map((k) => [k, clampRating(attrs[k])])) as unknown as PlayerAttributes
+    return { ...rounded, durability: clampRating(rng.normal(DURABILITY.initial.mean, DURABILITY.initial.sd)) }
+}
+
+/** Descriptive height and weight (§2): era and position group, stronger men a little heavier. PLACEHOLDER sizes. */
+function body(position: Position, year: number, strengthAboveAbility: number, rng: Rng) {
+    const b = BODY[OFFENSE_ROLE[position]]
+    const heightInches = Math.round(rng.normal(interpolate(b.height, year), BODY_SPREAD.heightSd))
+    const mean = interpolate(b.weight, year)
+    const weightPounds = Math.round(rng.normal(mean, mean * BODY_SPREAD.weightSd) + strengthAboveAbility * BODY_SPREAD.weightPerStrength)
+    return { heightInches, weightPounds }
+}
+
 export function makePlayer(a: {
     id: string; year: number; position: Position; teamId: string | null
-    age: number; ability: number; potential: number; rng: Rng
+    age: number; ability: number; prospect: number; rng: Rng
     }): Player {
 
     const { id, year, position, teamId, age, rng } = a
-    const bias = POSITION_BIAS[position]
-    const meanBias = RATING_KEYS.reduce((t, k) => t + (bias[k] ?? 0), 0) / RATING_KEYS.length
-    const rate = (key: keyof PlayerRatings) => clampRating(a.ability + (bias[key] ?? 0) - meanBias + rng.normal(0, ABILITY.attributeSd))
-
-    const ratings = Object.fromEntries(RATING_KEYS.map((k) => [k, rate(k)])) as unknown as PlayerRatings
-    const potential = Math.max(Math.round(overallOf(ratings)), clampRating(a.potential))
+    const attributes = makeAttributes(position, a.ability, rng)
     const character = rng.bell(CHARACTER.mean, CHARACTER.sd, 1, 100)
-    const fame = initialFame(potential, character, rng)
+    const fame = initialFame(Math.max(a.prospect, a.ability), character, rng)
 
     // Happiness starts neutral; the labor step sets each contracted player's real value.
     return {
-        id, ...nameOf(rng, year), birthYear: year - age, position, ratings, potential, fame, character, teamId,
-        happiness: 50, unavailability: [], lastContractYear: teamId ? year : null, seasons: 0,
+        id, ...nameOf(rng, year), birthYear: year - age, position, attributes,
+        ...body(position, year, attributes.strength - a.ability, rng),
+        fame, character, teamId, happiness: 50, unavailability: [], lastContractYear: teamId ? year : null, seasons: 0,
     }
 }
 

@@ -1,0 +1,168 @@
+import { describe, expect, it } from 'vitest'
+import { getEra } from '@/data/eras'
+import type { GameState } from '@/types/game'
+import type { Player } from '@/types/people'
+import { buildOptions } from '../league/difficulty'
+import { createNewGame } from '../league/newGame'
+import { fillRosters } from '../league/universe/acquisition'
+import { trimRosters } from '../labor/strikes'
+import { finishYear, SUPPORTED } from '../testSupport'
+import { actualPassRun, organizationalValue, passWeight, preliminaryScout, reassessAfterInjury, viewFor } from './perception'
+import { closeScoutingYear, startScoutingYear } from './yearSteps'
+
+const start = (seed = 42) =>
+  createNewGame(
+    { startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'L', teamCount: 6, options: buildOptions('normal', getEra(1890)) },
+    seed,
+  )
+const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length
+const withBudget = (s: GameState, budget: number): GameState => ({
+  ...s,
+  franchises: s.franchises.map((f) => ({ ...f, settings: { ...f.settings, scoutingBudget: budget } })),
+})
+
+describe('perceptions (Player Attributes & Perceptions §4-§7)', () => {
+  it('every franchise has at least a preliminary, uncertain report on every available player', () => {
+    const s = start()
+    for (const f of s.franchises) {
+      const views = s.scouting.views[f.id]!
+      for (const p of s.players.filter((p) => !p.teamId || p.teamId === f.id)) {
+        const v = views[p.id]
+        expect(v?.scout).toBeDefined()
+        expect(v!.scout!.certainty).toBeGreaterThan(0)
+      }
+      for (const p of s.players.filter((p) => p.teamId === f.id)) expect(views[p.id]!.gm && views[p.id]!.coach).toBeTruthy()
+    }
+  })
+
+  it('hidden development does not leak: perceptions move only with evidence', () => {
+    const s = start()
+    const p = s.players.find((x) => x.teamId === s.userFranchiseId)!
+    const before = s.scouting.views[s.userFranchiseId]![p.id]!
+    const better: Player = { ...p, attributes: Object.fromEntries(Object.entries(p.attributes).map(([k, v]) => [k, Math.min(100, v + 20)])) as unknown as Player['attributes'] }
+    const s2 = { ...s, players: s.players.map((x) => (x.id === p.id ? better : x)) }
+    expect(startScoutingYear(s2).scouting.views[s.userFranchiseId]![p.id]!.coach).toEqual(before.coach)
+    const after = closeScoutingYear(s2).scouting.views[s.userFranchiseId]![p.id]!
+    const unchanged = closeScoutingYear(s).scouting.views[s.userFranchiseId]![p.id]!
+    expect(after.coach!.run).toBeGreaterThan(unchanged.coach!.run)
+    expect(after.coach!.certainty).toBeGreaterThan(before.coach!.certainty)
+  })
+
+  it('better scouting buys more capacity and more accurate reports', () => {
+    const errorAt = (budget: number) => {
+      const s = startScoutingYear(withBudget(start(), budget))
+      const errs: number[] = []
+      for (const f of s.franchises) for (const p of s.players.filter((x) => !x.teamId)) errs.push(Math.abs(s.scouting.views[f.id]![p.id]!.scout!.run - actualPassRun(p).run))
+      return { error: mean(errs), capacity: s.scouting.capacity[s.franchises[0]!.id]!.total }
+    }
+    const low = errorAt(0)
+    const high = errorAt(100)
+    expect(high.capacity).toBeGreaterThan(low.capacity)
+    expect(low.capacity).toBeGreaterThan(0)
+    expect(high.error).toBeLessThan(low.error)
+  })
+
+  it('GM and coach errors are correlated with the scouting report (groupthink)', () => {
+    const s = start()
+    const diffs: number[] = []
+    const errs: number[] = []
+    for (const f of s.franchises)
+      for (const p of s.players.filter((x) => x.teamId === f.id)) {
+        const v = s.scouting.views[f.id]![p.id]!
+        diffs.push(Math.abs(v.gm!.run - v.scout!.run))
+        errs.push(Math.abs(v.scout!.run - actualPassRun(p).run))
+      }
+    expect(mean(diffs)).toBeLessThan(mean(errs))
+  })
+
+  it('opinions firm up over seasons on the franchise’s own players', () => {
+    let s = start()
+    const err = (s: GameState) =>
+      mean(s.players.filter((p) => p.teamId === s.userFranchiseId).map((p) => Math.abs(s.scouting.views[s.userFranchiseId]![p.id]!.coach!.run - actualPassRun(p).run)))
+    const cert = (s: GameState) => mean(s.players.filter((p) => p.teamId === s.userFranchiseId).map((p) => s.scouting.views[s.userFranchiseId]![p.id]!.coach!.certainty))
+    const [e0, c0] = [err(s), cert(s)]
+    for (let i = 0; i < 4; i++) s = finishYear(s, SUPPORTED)
+    expect(cert(s)).toBeGreaterThan(c0)
+    expect(err(s)).toBeLessThan(e0)
+  })
+
+  it('an injury lowers football certainty without rerolling the opinion', () => {
+    const s = start()
+    const p = s.players.find((x) => x.teamId === s.userFranchiseId)!
+    const v = s.scouting.views[s.userFranchiseId]![p.id]!
+    const after = reassessAfterInjury(s, s.userFranchiseId, p, v, 0.8)
+    expect(after.coach!.run).toBe(v.coach!.run)
+    expect(after.coach!.certainty).toBeLessThan(v.coach!.certainty)
+  })
+})
+
+describe('organizational value and roster decisions', () => {
+  it('passing counts for nothing while it is illegal; backups are worth less but not nothing', () => {
+    const s = start()
+    expect(passWeight(s, s.userFranchiseId)).toBe(0)
+    const p = s.players.find((x) => x.teamId === s.userFranchiseId && x.position === 'HB')!
+    const v = s.scouting.views[s.userFranchiseId]![p.id]!
+    const starter = organizationalValue(s, s.userFranchiseId, p, v, 'gm', 0)
+    const deep = organizationalValue(s, s.userFranchiseId, p, v, 'gm', 5)
+    expect(deep).toBeLessThan(starter)
+    expect(deep).toBeGreaterThan(0)
+  })
+
+  it('franchises sign the players they think are best, right or wrong', () => {
+    const s = start()
+    const team = s.userFranchiseId
+    const mine = s.players.filter((p) => p.teamId === team && p.position === 'QB')
+    const free = s.players.filter((p) => !p.teamId && p.position === 'QB')
+    const weakest = free.reduce((a, b) => (actualPassRun(b).run < actualPassRun(a).run ? b : a))
+    // Release a QB, and make the owner's GM badly overrate the weakest free agent.
+    const views = { ...s.scouting.views[team]! }
+    const v = viewFor(s, views, team, weakest, true)
+    views[weakest.id] = { ...v, gm: { ...v.gm!, run: 99, pass: 99 } }
+    const s2: GameState = {
+      ...s,
+      players: s.players.map((p) => (p.id === mine[0]!.id ? { ...p, teamId: null } : p)),
+      scouting: { ...s.scouting, views: { ...s.scouting.views, [team]: views } },
+    }
+    expect(fillRosters(s2).players.find((p) => p.id === weakest.id)!.teamId).toBe(team)
+  })
+
+  it('trimming keeps the players the GM values most', () => {
+    const s = start()
+    const team = s.userFranchiseId
+    const extra = s.players.find((p) => !p.teamId && p.position === 'HB')!
+    const views = { ...s.scouting.views[team]! }
+    const v = viewFor(s, views, team, extra, true)
+    views[extra.id] = { ...v, gm: { ...v.gm!, run: 1, pass: 1 } }
+    const s2: GameState = {
+      ...s,
+      players: s.players.map((p) => (p.id === extra.id ? { ...p, teamId: team } : p)),
+      scouting: { ...s.scouting, views: { ...s.scouting.views, [team]: views } },
+    }
+    expect(trimRosters(s2).players.find((p) => p.id === extra.id)!.teamId).toBeNull()
+  })
+
+  it('preliminary reports are reproducible for the same franchise and player', () => {
+    const s = start()
+    const p = s.players[0]!
+    expect(preliminaryScout(s, s.userFranchiseId, p)).toEqual(preliminaryScout(s, s.userFranchiseId, p))
+  })
+})
+
+describe('roster view (§8)', () => {
+  it('shows perceptions only; switching evaluator keeps the shared medical view and Fame', async () => {
+    const { rosterRows } = await import('./rosterView')
+    const s = start()
+    const coach = rosterRows(s, s.userFranchiseId, 'coach')
+    const scout = rosterRows(s, s.userFranchiseId, 'scout')
+    expect(coach).toHaveLength(16)
+    // Depth chart: the 1890 starting eleven, by the evaluator's own values.
+    expect(coach.filter((r) => r.starter)).toHaveLength(11)
+    for (const r of coach) {
+      const other = scout.find((x) => x.id === r.id)!
+      expect(other.bars.durability).toBe(r.bars.durability)
+      expect(other.bars.fame).toBe(r.bars.fame)
+      expect(r.others.map((o) => o.evaluator).sort()).toEqual(['gm', 'scout'])
+      expect(r.report.length).toBeGreaterThan(10)
+    }
+  })
+})

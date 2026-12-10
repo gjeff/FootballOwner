@@ -1,7 +1,8 @@
+import { ATTRIBUTE_KEYS, DEVELOPMENT_INTERIM as I, DURABILITY, PHYSICAL } from '@/data/players'
 import { DEVELOPMENT, STAFF } from '@/data/talent'
-import type { Coach, CoachRatings, Gm, GmRatings, Player, PlayerRatings } from '@/types/people'
+import type { Coach, CoachRatings, Gm, GmRatings, Player, PlayerAttributes } from '@/types/people'
 import type { Rng } from '../../util/rng'
-import { overallOf } from './ratings'
+import { footballCapability } from './ratings'
 
 // Annual natural development and aging (Talent Pool §15, §23-§25), applied at the End of
 // League Year for the age each person will be next year. Participation-based development
@@ -11,30 +12,39 @@ const clampRating = (v: number) => Math.round(Math.min(100, Math.max(1, v)))
 const shift = <R extends object>(r: R, delta: (k: keyof R) => number): R =>
   Object.fromEntries((Object.keys(r) as (keyof R)[]).map((k) => [k, clampRating((r[k] as number) + delta(k))])) as R
 
-const DECLINE_MEAN_WEIGHT =
-  Object.values(DEVELOPMENT.declineWeights).reduce((a, b) => a + b, 0) / Object.keys(DEVELOPMENT.declineWeights).length
+const clampFine = (v: number) => Math.min(100, Math.max(1, v))
+const groupOf = (k: keyof PlayerAttributes) => (PHYSICAL.includes(k) ? 'physical' : k === 'intelligence' || k === 'discipline' ? 'mental' : 'technical')
+const lerp = ([lo, hi]: [number, number], t: number) => lo + (hi - lo) * Math.min(1, Math.max(0, t))
 
 /**
- * One year of a player's natural development (§15.5). Before his peak he closes part of the
- * gap to his potential, faster the closer he is to it, helped by good coaching (`coaching`
- * near 1, 0.8-1.2). In his prime he drifts. Past his Decline Age he loses ratings, physical
- * ones first, a little more each year.
+ * One year of a player's natural development (Talent Pool §15, interim formula approved Dec 9):
+ * no ceiling. Before his peak he grows by about `gainPerYear`, less once he is already very
+ * good, more with good Character and coaching (`coaching` near 1, 0.8-1.2). Skills and football
+ * intelligence keep growing a little past the physical peak. In his prime he drifts. Past his
+ * Decline Age he loses ground, physical attributes first. Durability matures while young and
+ * fades with age (injuries come with the game simulation).
  */
 export function developPlayer(p: Player, age: number, th: { peak: number; decline: number }, coaching: number, rng: Rng): Player {
   const D = DEVELOPMENT
-  let ratings: PlayerRatings
-  if (age <= th.peak) {
-    const gap = Math.max(0, p.potential - overallOf(p.ratings))
-    const gain = (gap / Math.max(1, th.peak - age + 1)) * Math.max(0, rng.normal(1, D.growthVariation)) * coaching
-    ratings = shift(p.ratings, () => gain + rng.normal(0, 0.5))
-  } else if (age <= th.decline) {
-    ratings = shift(p.ratings, () => rng.normal(0, D.primeNoise))
-  } else {
-    const loss = (D.declineBase + D.declinePerYear * (age - th.decline - 1)) * Math.max(0, rng.normal(1, D.declineVariation))
-    ratings = shift(p.ratings, (k) => -loss * (D.declineWeights[k] / DECLINE_MEAN_WEIGHT))
+  const capability = footballCapability(p)
+  const room = Math.min(I.room[1], Math.max(I.room[0], (I.roomCeiling - capability) / (I.roomCeiling - 50)))
+  const growth = I.gainPerYear * room * lerp(I.character, p.character / 100) * coaching * Math.max(0, rng.normal(1, D.growthVariation))
+  const pastDecline = age - th.decline
+  const loss = pastDecline > 0 ? (D.declineBase + D.declinePerYear * (pastDecline - 1)) * Math.max(0, rng.normal(1, D.declineVariation)) : 0
+  const next = { ...p.attributes }
+  for (const k of ATTRIBUTE_KEYS) {
+    if (k === 'durability') continue
+    const g = groupOf(k)
+    const peak = g === 'physical' ? th.peak : th.peak + I.skillYearsAfterPeak
+    let delta: number
+    if (age <= peak) delta = growth + rng.normal(0, 0.5)
+    else if (pastDecline <= 0) delta = rng.normal(0, D.primeNoise)
+    else delta = -loss * I.declineWeight[g]
+    next[k] = Math.round(clampFine(p.attributes[k] + delta))
   }
-  // Potential is his ceiling: if he's outgrown it, the ceiling was wrong.
-  return { ...p, ratings, potential: Math.max(p.potential, Math.round(overallOf(ratings))) }
+  const dur = age <= DURABILITY.maturesUntil ? DURABILITY.maturation : pastDecline > 0 ? -(DURABILITY.decline + DURABILITY.declinePerYear * (pastDecline - 1)) : 0
+  next.durability = Math.round(clampFine(p.attributes.durability + dur + rng.normal(0, 0.3)))
+  return { ...p, attributes: next }
 }
 
 const gain = (rng: Rng, [mean, sd]: [number, number]) => rng.normal(mean, sd)

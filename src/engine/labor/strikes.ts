@@ -5,7 +5,7 @@ import type { ActiveStrike, LaborState } from '@/types/league'
 import { phaseKey } from '../events/engine'
 import { removeUnavailabilityFrom, today } from '../league/availability'
 import { fillRosters } from '../league/universe/acquisition'
-import { overallOf } from '../league/universe/ratings'
+import { deciderOf, rosterValues } from '../scouting/perception'
 import { getRule } from '../rules/rules'
 import { formatRuleValue, proposedRules, validatePending } from '../rules/validate'
 import { regularSeasonGames } from '../rules/competition'
@@ -153,8 +153,15 @@ export function trimRosters(s: GameState): GameState {
     for (const [position, perTeam] of Object.entries(s.league.universe.roster)) {
       const here = s.players
         .filter((p) => p.teamId === f.id && p.position === position && !p.unavailability.some((u) => u.startDate <= at && (u.expirationDate === null || at < u.expirationDate)))
-        .sort((a, b) => overallOf(b.ratings) - overallOf(a.ratings))
-      for (const p of here.slice(perTeam ?? 0)) release.add(p.id)
+      // GM's organizational usefulness, recalculated after each release (Player Attributes §9).
+      const views = s.scouting.views[f.id] ?? {}
+      const who = deciderOf(s, f.id)
+      let keep = here
+      while (keep.length > (perTeam ?? 0)) {
+        const worst = rosterValues(s, f.id, keep, views, who).at(-1)!.p
+        release.add(worst.id)
+        keep = keep.filter((p) => p !== worst)
+      }
     }
   }
   if (!release.size) return s

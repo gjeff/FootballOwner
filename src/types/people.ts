@@ -26,15 +26,32 @@ export interface RetiredPerson {
   reason?: 'voluntary' | 'involuntary'
 }
 
-// All ratings below are ACTUAL values on a 1-100 scale. Per the design doc the player
-// never sees these directly; perceived ratings come later. Convert to stars for display.
-export interface PlayerRatings {
-  speed: number
+// Ratings below are ACTUAL values on a 1-100 scale. The owner never sees them; decisions use
+// perceptions (Player Attributes & Perceptions §1-§4).
+
+/** Universal and position-relevant technical attributes (§2). Character lives on `Player`. */
+export interface PlayerAttributes {
   strength: number
+  speed: number
+  agility: number
   stamina: number
-  skill: number      // the position's main craft; split into position-specific ratings later
-  awareness: number
-  toughness: number
+  /** Football Intelligence. */
+  intelligence: number
+  /** Execution and avoiding mistakes; absorbs composure. */
+  discipline: number
+  /** Long-term physical resilience (§7). Not part of football capability. */
+  durability: number
+  throwingPower: number
+  passingAccuracy: number
+  ballCarrying: number
+  catching: number
+  routeRunning: number
+  runBlocking: number
+  passBlocking: number
+  runDefense: number
+  passRush: number
+  passCoverage: number
+  tackling: number
 }
 
 export interface CoachRatings {
@@ -71,8 +88,10 @@ export interface PlayerUnavailability {
 
 export interface Player extends Person {
   position: Position
-  ratings: PlayerRatings
-  potential: number
+  attributes: PlayerAttributes
+  /** Descriptive only (§2): never used in gameplay, injury, development or valuation. */
+  heightInches: number
+  weightPounds: number
   /** 0-100 positive relationship with the public: popularity, reputation, star appeal (Events & News §20.2). */
   fame: number
   /** 0-100 actual predisposition toward good or bad behavior (§20.1). Perceived Character comes with Scouting. */

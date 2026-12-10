@@ -186,7 +186,7 @@ export const FAME = {
   /** Most players start almost unknown. */
   typical: { mean: 5, sd: 4, min: 0, max: 30 },
   /** An exceptional prospect may arrive with a name. */
-  exceptional: { potentialAtLeast: 85, chance: 0.3, mean: 35, sd: 15, min: 10, max: 90 },
+  exceptional: { potentialAtLeast: 85 /* cohort standing or current capability */, chance: 0.3, mean: 35, sd: 15, min: 10, max: 90 },
   /** Fame of the franchise's three best-known players, averaged, against this neutral level. */
   neutral: 10,
   /** Fame points per point of Character away from 50, at typical fame. A rough correlation. */

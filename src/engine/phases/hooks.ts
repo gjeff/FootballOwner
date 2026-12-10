@@ -14,6 +14,7 @@ import { startTalentYear } from '../talent/background'
 import { replenishUniverse } from '../league/universe/replenish'
 import { fillRosters, hireStaff } from '../league/universe/acquisition'
 import { closePeopleYear } from '../league/universe/lifecycle'
+import { closeScoutingYear, startScoutingYear } from '../scouting/yearSteps'
 import { startLeagueYear as startLeagueFinances } from '../finance/league/yearStart'
 import { raiseFailureDecisions } from '../finance/league/edit'
 import { dropSettledMediaDecisions, raiseMediaDecisions } from '../finance/decisions'
@@ -63,6 +64,7 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
       startTalentYear,
       (s) => replenishUniverse(s),
       hireStaff,
+      startScoutingYear, // preliminary reports and the year's scouting, before anyone signs
       (s) => fillRosters(s, { upgrade: true }),
       // The league before the franchises, so their media offers respect its exclusive deals;
       // labor last, since the salary reference prices off the year's projected revenue.
@@ -93,6 +95,7 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
       discoverAtYearEnd, // a tie at the top can make a championship game thinkable
       closeFinancialYear, // before retirements, so the year is paid against the roster that played it
       closeLaborYear, // players react to the season they were paid for; needs the closed books
+      closeScoutingYear, // what the season showed, before development changes the players unseen
       closePeopleYear, // development, aging, retirement and unsigned players leaving (Talent Pool §26.1)
     ],
   },

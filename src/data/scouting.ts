@@ -1,0 +1,99 @@
+import type { Position } from '../types/people'
+
+// PROVISIONAL scouting and evaluation numbers (Player Attributes & Perceptions §4-§7, Detailed
+// Screens Draft 13 §4). All placeholders; the design calls its examples illustrative only.
+
+export const SCOUTING = {
+  /** Observation error at a certainty: sd = base + range × (1 − certainty/100)² (Draft 13 §4 example). */
+  errorBase: 2,
+  errorRange: 23,
+  /** Character is harder to read than football. */
+  characterErrorScale: 1.5,
+  /** Persistent bias sd = biasBase + biasRange × (1 − skill/100). */
+  biasBase: 2,
+  biasRange: 8,
+  /** Depth levels: cumulative capacity cost and certainty band (preliminary … comprehensive). */
+  levelCost: [0, 1, 3, 6, 10],
+  levelCertainty: [[10, 25], [25, 45], [45, 65], [65, 85], [85, 95]] as [number, number][],
+  /** Younger entrants carry less evidence (Draft 13 §4). */
+  youngAge: 23,
+  youngCertaintyPenalty: 5,
+  /** Scouting department skill from the budget: low + range × √(budget/100). */
+  skill: { low: 30, range: 50 },
+  /** Yearly capacity = base + range × √(budget/100), in level-cost units. Baseline survives minimum investment. */
+  capacity: { base: 6, range: 60 },
+  /** Kept back for unexpected opportunities. */
+  reserve: 0.15,
+  /** Staleness: certainty lost per year without new evidence, never below the floor. */
+  stalePerYear: 4,
+  staleFloor: 10,
+}
+
+/** Innovation effects (§9 proposed mapping; none of these innovations has another effect). */
+export const SCOUTING_TECH = {
+  /** Preliminary reports more reliable. */
+  SCOUT_STANDARD: { preliminaryError: 0.8 },
+  /** More evaluations from the same budget. */
+  SCOUT_DATABASE: { capacity: 1.3 },
+  /** Evidence interpreted better: less persistent bias. */
+  ANALYTICS: { bias: 0.8 },
+  /** Better access to evidence: less noise in season evidence. */
+  FILM: { evidence: 0.8 },
+}
+
+/** GM and Coach start from the scout's report and add their own judgment (§6). */
+export const STAFF_VIEWS = {
+  /** Their own extra bias, by skill: base + range × (1 − skill/100). */
+  ownBiasBase: 1,
+  ownBiasRange: 5,
+  /** They're a little less sure than the report they read. */
+  certaintyShare: 0.9,
+}
+
+/** Season evidence on the franchise's own players (STAND-IN until games are simulated). */
+export const EVIDENCE = {
+  /** Noise in what a season shows. */
+  sd: 6,
+  /** Share of the gap closed: slow when sure (§6). weight = base + range × (1 − certainty/100). */
+  weightBase: 0.05,
+  weightRange: 0.35,
+  certaintyGain: 10,
+  certaintyCap: 90,
+  /** The GM follows the coach's reports more than raw results. */
+  gmFromCoach: 0.3,
+}
+
+/** Shared medical assessment (§7): facilities and medical technology improve it. */
+export const MEDICAL = {
+  /** Observation sd at facilities 0 and 100. */
+  error: [12, 5] as [number, number],
+  certainty: [25, 60] as [number, number],
+  tech: { XRAY: 0.85, SPORTS_MEDICINE: 0.85, MRI: 0.8 } as Record<string, number>,
+  techCertainty: 8,
+  /** Yearly check-up on own players: share of the gap closed. */
+  checkup: 0.3,
+  /** Football certainty lost per unit of injury severity (0-1) (§7). */
+  injuryCertaintyLoss: 40,
+}
+
+/** Organizational Value (§3): placeholder adjustments on the perceived-capability scale. */
+export const ORG_VALUE = {
+  /** Pass weight in perceived capability: from roster philosophy; nothing while passing is illegal. */
+  passWeight: [0.15, 0.65] as [number, number],
+  importance: { QB: 1.08, HB: 1.04, FB: 1, E: 1, C: 1, G: 0.97, T: 0.97 } as Record<Position, number>,
+  /** Depth: starters full value; backups count, less (backup value is not zero). */
+  backup: -3,
+  deep: -6,
+  /** Per year before the peak, scaled by Win Now (−) … Future (+). */
+  youthPerYear: 0.6,
+  /** Per year past the Decline Age. */
+  agePerYear: -1,
+  durabilityPerPoint: 0.08,
+  durabilityNeutral: 60,
+  characterPerPoint: 0.04,
+  characterNeutral: 55,
+  famePerPoint: 0.02,
+}
+
+/** Players on the field at each position in the 1890 game (one-platoon). PLACEHOLDER until formations. */
+export const STARTERS: Record<Position, number> = { QB: 1, HB: 2, FB: 1, E: 2, T: 2, G: 2, C: 1 }

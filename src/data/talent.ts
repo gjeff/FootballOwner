@@ -71,7 +71,7 @@ export const SUPPLY = {
 }
 
 /**
- * A player's eventual ability (his potential) comes from how deep into his cohort the league
+ * A player's standing in his cohort comes from how deep into his cohort the league
  * has to recruit: z is his standing among all capable athletes, so a league needing more
  * players per cohort reaches further down (talent dilution, §10). Development conditions move
  * the whole cohort. Ability = reference + depthScale × (z - zReference) + devScale ×
@@ -83,8 +83,6 @@ export const ABILITY = {
   depthScale: 8,
   devScale: 0.2,
   individualSd: 7,
-  /** Spread of the six ratings around his overall ability. */
-  attributeSd: 9,
   /** Founding players come from this many cohorts at once (§14). */
   foundingCohorts: 8,
 }
@@ -120,7 +118,7 @@ export const AGE_THRESHOLDS: Record<Position, { peak: number; decline: number }>
 }
 
 export const DEVELOPMENT = {
-  /** Before the peak, the share of the gap to potential closed each year, times years left. */
+  /** Year-to-year variation in growth before the peak (interim rule in data/players.ts). */
   growthVariation: 0.35,
   /** In his prime, a little drift either way. */
   primeNoise: 0.6,
@@ -128,8 +126,6 @@ export const DEVELOPMENT = {
   declineBase: 1.5,
   declinePerYear: 1,
   declineVariation: 0.4,
-  /** Physical ratings go first; know-how lasts. */
-  declineWeights: { speed: 1.3, stamina: 1.2, strength: 1, toughness: 0.9, skill: 0.6, awareness: 0.3 },
 }
 
 // ---- Retirement (§17) ----

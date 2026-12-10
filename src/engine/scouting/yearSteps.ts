@@ -1,0 +1,120 @@
+import { SCOUTING, SCOUTING_TECH } from '@/data/scouting'
+import type { GameState } from '@/types/game'
+import type { Player, Position } from '@/types/people'
+import type { OrganizationView, ScoutingState } from '@/types/scouting'
+import { isAvailable, today } from '../league/availability'
+import { deciderOf, deepen, organizationalValue, passWeight, perceivedCapability, rosterValues, seasonEvidence, viewFor } from './perception'
+
+// The scouting year (Player Attributes & Perceptions §5, Detailed Screens Draft 13 §4). At the
+// Start of League Year every franchise's abstract scouting department gets capacity from the
+// Team Settings budget (no separate cash, no scout employees, no owner assignments), gives every
+// available player a preliminary report, then spends the rest automatically by priority.
+
+const budget = (s: GameState, teamId: string) => s.franchises.find((f) => f.id === teamId)?.settings.scoutingBudget ?? 0
+
+export function capacityFor(s: GameState, teamId: string): number {
+  const tech = s.events.completed.SCOUT_DATABASE ? SCOUTING_TECH.SCOUT_DATABASE.capacity : 1
+  return Math.round((SCOUTING.capacity.base + SCOUTING.capacity.range * Math.sqrt(budget(s, teamId) / 100)) * tech)
+}
+
+/** Players a franchise has reason to know about now: its own roster and everyone available to sign. */
+const known = (s: GameState, teamId: string) => s.players.filter((p) => p.teamId === teamId || !p.teamId)
+
+/**
+ * Spend capacity on deeper looks (§5): priority from the preliminary picture (perceived
+ * capability under the franchise's priorities), roster need at the position and how uncertain
+ * the report still is. Never hidden true ability. Keeps a reserve for surprises.
+ */
+function allocate(s: GameState, teamId: string, views: Record<string, OrganizationView>, total: number) {
+  const pw = passWeight(s, teamId)
+  const at = today(s)
+  const who = deciderOf(s, teamId)
+  const weakest = new Map<Position, number>()
+  for (const position of Object.keys(s.league.universe.roster) as Position[]) {
+    const mine = s.players.filter((p) => p.teamId === teamId && p.position === position)
+    const vals = rosterValues(s, teamId, mine, views, who).map((x) => x.value)
+    weakest.set(position, vals.length >= (s.league.universe.roster[position] ?? 0) ? Math.min(...vals) : -Infinity)
+  }
+  const candidates = s.players.filter((p) => !p.teamId && isAvailable(p, at))
+  const limit = total * (1 - SCOUTING.reserve)
+  let used = 0
+  for (let guard = 0; guard < 500; guard++) {
+    let best: Player | null = null
+    let bestPriority = -Infinity
+    let bestCost = 0
+    for (const p of candidates) {
+      const v = views[p.id]!.scout!
+      if (v.level >= SCOUTING.levelCost.length - 1) continue
+      const cost = SCOUTING.levelCost[v.level + 1]! - SCOUTING.levelCost[v.level]!
+      if (used + cost > limit) continue
+      const seen = perceivedCapability(v, pw)
+      const need = seen > (weakest.get(p.position) ?? -Infinity) ? 5 : 0
+      const priority = seen + need + (100 - v.certainty) * 0.08 - cost
+      if (priority > bestPriority) [best, bestPriority, bestCost] = [p, priority, cost]
+    }
+    if (!best) break
+    const v = views[best.id]!
+    views[best.id] = { ...v, scout: deepen(s, teamId, best, v.scout!) }
+    used += bestCost
+  }
+  return used
+}
+
+/**
+ * Keep views sparse (storage grows with the league): drop people who left the game, and bare
+ * preliminary reports on other franchises' players, which nothing relies on and which would come
+ * out the same if looked at again. Deeper evaluations and staff opinions are kept.
+ */
+function prune(s: GameState, scouting: ScoutingState): ScoutingState['views'] {
+  const team = new Map(s.players.map((p) => [p.id, p.teamId]))
+  const out: ScoutingState['views'] = {}
+  for (const f of s.franchises) {
+    const mine = scouting.views[f.id] ?? {}
+    out[f.id] = Object.fromEntries(
+      Object.entries(mine).filter(([id, v]) => {
+        if (!team.has(id)) return false
+        const t = team.get(id)
+        return t === f.id || t === null || !!v.gm || !!v.coach || (v.scout?.level ?? 0) > 0
+      }),
+    )
+  }
+  return out
+}
+
+export function startScoutingYear(s: GameState): GameState {
+  const scouting = s.scouting
+  const views = prune(s, scouting)
+  const capacity: ScoutingState['capacity'] = {}
+  for (const f of s.franchises) {
+    const v = { ...views[f.id] }
+    for (const p of known(s, f.id)) v[p.id] = viewFor(s, v, f.id, p, p.teamId === f.id)
+    const total = capacityFor(s, f.id)
+    capacity[f.id] = { year: s.clock.leagueYear, total, used: allocate(s, f.id, v, total) }
+    views[f.id] = v
+  }
+  return { ...s, scouting: { views, capacity } }
+}
+
+/**
+ * End of the season: the franchise's own players have shown something (coach first, GM partly
+ * through the coach, medical check-ups); scouting reports on everyone else go stale.
+ */
+export function closeScoutingYear(s: GameState): GameState {
+  const views: ScoutingState['views'] = {}
+  for (const f of s.franchises) {
+    const out: Record<string, OrganizationView> = {}
+    for (const [id, v] of Object.entries(s.scouting.views[f.id] ?? {})) {
+      const p = s.players.find((x) => x.id === id)
+      if (!p) continue
+      if (p.teamId === f.id) out[id] = seasonEvidence(s, f.id, p, viewFor(s, { [id]: v }, f.id, p, true))
+      else out[id] = v.scout ? { ...v, scout: { ...v.scout, certainty: Math.max(SCOUTING.staleFloor, v.scout.certainty - SCOUTING.stalePerYear) } } : v
+    }
+    views[f.id] = out
+  }
+  return { ...s, scouting: { ...s.scouting, views } }
+}
+
+/** The deciding evaluator's Organizational Value for a player at a franchise (without depth). */
+export function appraisal(s: GameState, views: Record<string, OrganizationView>, teamId: string, p: Player): number {
+  return organizationalValue(s, teamId, p, viewFor(s, views, teamId, p), deciderOf(s, teamId))
+}

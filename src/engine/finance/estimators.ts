@@ -13,7 +13,7 @@ import type {
 import { distanceMiles } from '../league/geo'
 import { eraOverhead, nominal, spendingFactor, wageFactor } from './economy'
 import { exclusivePopulations, footballAudience, groupEntries, levelFor } from '../world/fans'
-import { leagueReferenceOverall } from '../league/universe/ratings'
+import { leagueReferenceCapability } from '../league/universe/ratings'
 import { coachRolesFor } from '../league/universe/roles'
 import { attendancePropensity, travelCostIndexFor } from '../technology/transport'
 import { activeAgreements } from './media'
@@ -123,7 +123,7 @@ export function estimatePayroll(s: GameState, teamId: string, compensation: numb
   const players = s.players.filter((p) => p.teamId === teamId)
   const base = basePlayerSalary(s)
   const philosophy = payPhilosophy(compensation)
-  const reference = leagueReferenceOverall(s)
+  const reference = leagueReferenceCapability(s)
   const signed = players.reduce((sum, p) => sum + base * relativePlayerValue(p, reference) * philosophy, 0)
   // Nobody fills a vacancy until Free Agency exists, so price empty roster spots as an
   // average player. Otherwise payroll would shrink every year as players retire.

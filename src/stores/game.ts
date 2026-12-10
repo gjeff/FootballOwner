@@ -1,3 +1,6 @@
+import { rosterRows } from '@/engine/scouting/rosterView'
+import { evaluatorsOf } from '@/engine/scouting/perception'
+import type { Evaluator } from '@/types/scouting'
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { AdvanceOutcome, AdvanceRequest } from '@/types/calendar'
@@ -100,6 +103,11 @@ export const useGameStore = defineStore('game', () => {
   const setTeamAllocation = (key: AllocationKey, value: number) => update((s) => setAllocation(s, s.userFranchiseId, key, value))
   const resetTeamSettings = (keys: (keyof TeamSettings)[]) => apply((s) => resetSettings(s, s.userFranchiseId, keys))
 
+  // ---- Roster (Player Attributes §8): perceptions only ----
+  const hasRoster = computed(() => !!state.value?.players.some((p) => p.teamId === state.value!.userFranchiseId))
+  const rosterFor = (who: Evaluator) => (state.value ? rosterRows(state.value, state.value.userFranchiseId, who) : [])
+  const rosterEvaluators = computed(() => (state.value ? evaluatorsOf(state.value, state.value.userFranchiseId) : []))
+
   // ---- Franchise finances ----
   const userFinances = computed(() => (state.value ? (state.value.finances[state.value.userFranchiseId] ?? null) : null))
   /** Derived from current state, so these update live while a slider moves. */
@@ -176,6 +184,7 @@ export const useGameStore = defineStore('game', () => {
     news, innovationHistory, pendingDialog, ticker, acknowledgeNews,
     update, apply, save, year, phase,
     userTeamSettings, leagueSettings, setTeamSetting, setTeamAllocation, resetTeamSettings,
+    hasRoster, rosterFor, rosterEvaluators,
     userFinances, leagueProjection, userProjection, franchiseProjections, leaguePolicies,
     setFinancePolicy, resetFinancePolicies, respondToMedia,
     leagueFinances, setLeagueMarketingBudget, setFootballEducation, respondToLeagueMediaOffer, resolveFailure,

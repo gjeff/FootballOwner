@@ -2,7 +2,7 @@ import { DISCOVERY_CONDITIONS, type DiscoveryCondition, type Pressure } from '@/
 import type { GameState } from '@/types/game'
 import { CREDIT_RATINGS } from '@/types/finance'
 import { relativePlayerValue } from '../finance/salaries'
-import { leagueReferenceOverall } from '../league/universe/ratings'
+import { leagueReferenceCapability } from '../league/universe/ratings'
 import { fireEvent } from '../events/engine'
 import { createRng } from '../util/rng'
 import { regularSeasonGames } from './competition'
@@ -62,7 +62,7 @@ export function pressure(s: GameState, p: Pressure): number {
     case 'externalPrecedent':
       return s.clock.leagueYear >= 1983 ? 1 : 0
     case 'salarySpread': {
-      const reference = leagueReferenceOverall(s)
+      const reference = leagueReferenceCapability(s)
       const values = s.players.filter((x) => x.teamId).map((x) => relativePlayerValue(x, reference))
       const m = median(values)
       return m > 0 ? clamp01((Math.max(...values) / m - 2) / 3) : 0

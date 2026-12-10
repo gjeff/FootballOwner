@@ -9,6 +9,7 @@ import { emptyEvents, foundEvents } from '../events/engine'
 import { initTechnology } from '../technology/yearStart'
 import { foundTalent } from '../talent/background'
 import { replenishUniverse } from './universe/replenish'
+import { emptyScouting } from '../scouting/perception'
 import { assignFoundingTeams } from './universe/founding'
 import type { TalentState } from '@/types/talent'
 import { createRng } from '../util/rng'
@@ -97,6 +98,7 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
     leagueFinances: null,
     // Set by foundTalent below, once technology and the world exist.
     talent: null as unknown as TalentState,
+    scouting: emptyScouting(),
     results: [],
     champions: [],
     gameOver: null,
