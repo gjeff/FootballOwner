@@ -5,17 +5,20 @@ import type { GameInput, HighlightTag, InjuryOutcome, PlayRecord } from './types
 // included. A highlight is a tag on the play itself (no separate entity), colored relative to
 // the owner's franchise.
 
+// Injury titles are coloured by how bad the injury is, for either team (Jeff, Dec 12).
+const INJURY_STATUS: Record<InjuryOutcome['severity'], HighlightTag['titleStatus']> = { minor: 'Neutral', moderate: 'Yellow', serious: 'Red', major: 'Red' }
+
 export function selectHighlights(plays: PlayRecord[], injuries: InjuryOutcome[], input: GameInput, fieldLength: number): [number, HighlightTag][] {
   const owner = input.ownerTeamId === input.home.id ? 0 : input.ownerTeamId === input.away.id ? 1 : null
   const status = (good: 0 | 1 | null): HighlightTag['titleStatus'] => (owner === null || good === null ? 'Neutral' : good === owner ? 'Green' : 'Red')
   const mandatory = new Map<number, HighlightTag>()
   for (const inj of injuries) {
     if (inj.days < MANDATORY_INJURY_DAYS && !inj.catastrophic) continue
-    const team = inj.teamId === input.home.id ? 0 : 1
-    const name = [...input.home.players, ...input.away.players].find((p) => p.id === inj.playerId)?.name ?? 'A player'
+    const side = inj.teamId === input.home.id ? input.home : input.away
+    const name = `${side.players.find((p) => p.id === inj.playerId)?.name ?? 'A player'} (${side.abbreviation})`
     const tag: HighlightTag = inj.catastrophic
       ? { text: `${name} is carried from the field after a catastrophic injury`, title: 'Tragedy', titleStatus: 'Red', icon: 'catastrophe' }
-      : { text: `${name} is hurt (${inj.severity}; out about ${Math.max(1, Math.round(inj.days / 7))} week${inj.days >= 14 ? 's' : ''})`, title: 'Injury', titleStatus: owner === null ? 'Neutral' : team === owner ? 'Red' : 'Yellow', icon: 'injury' }
+      : { text: `${name} is hurt (${inj.severity}; out about ${Math.max(1, Math.round(inj.days / 7))} week${inj.days >= 14 ? 's' : ''})`, title: 'Injury', titleStatus: INJURY_STATUS[inj.severity], icon: 'injury' }
     if (!mandatory.has(inj.playIndex)) mandatory.set(inj.playIndex, tag)
   }
   const scored: { i: number; score: number; tag: HighlightTag }[] = []

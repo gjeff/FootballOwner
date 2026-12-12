@@ -19,10 +19,11 @@ import type { EventsState } from './events'
 import type { TechnologyState } from './technology'
 import type { Coach, Gm, Player, Position, RetiredPerson } from './people'
 import type { TalentState } from './talent'
+import type { SeasonState, StatsHistory, TeamSeasonTotals } from './season'
 import type { FranchiseFinances } from './finance'
 import type { LeagueFinances } from './league'
 
-export const SAVE_VERSION = 14
+export const SAVE_VERSION = 16
 
 // ---------------------------------------------------------------------------------------
 // Calendar and phases
@@ -145,6 +146,8 @@ export interface Franchise {
   /** Location name shown to the player; usually the city, but the player can change it. */
   name: string
   mascot: string
+  /** Two or three letters ("CLE"), unique in the league; set at New Game, defaulted from the city. */
+  abbreviation: string
   foundedYear: number
   /** Set when the franchise folds and moves to GameState.foldedFranchises. */
   foldedYear: number | null
@@ -274,6 +277,7 @@ export type DecisionKind =
   | 'financialCritical'
   | 'injuryRosterNeed'
   | 'franchiseFailure' // AI franchise at D with debt: replace, shrink, ...
+  | 'catastrophicInjury' // acknowledgement only: stops automatic advancement once (Simulation Engine §6)
 
 export interface PendingDecision {
   id: string
@@ -314,6 +318,8 @@ export interface SeasonResult {
   champion: boolean
   pointsFor: number
   pointsAgainst: number
+  /** Compact team totals for sortable standings (Simulation Engine §12). */
+  totals?: TeamSeasonTotals
 }
 
 export interface Champion {
@@ -376,8 +382,15 @@ export interface GameState {
   /** The league's own books, media deals, marketing, Football Education and labor relations. */
   leagueFinances: LeagueFinances | null
 
+  /** Final scores, permanently. */
   results: GameResult[]
   champions: Champion[]
+  /** The season being played: schedule, box scores, standings, the latest Game Week's plays. */
+  season: SeasonState | null
+  /** Last season's per-game detail, kept through the offseason until the next regular season begins. */
+  lastSeason: SeasonState | null
+  /** Permanent player season lines and league annual totals. */
+  stats: StatsHistory
 
   /** Set when the owner's franchise ends a year at D with debt still owed. */
   gameOver: { leagueYear: number; reason: 'bankruptcy' } | null

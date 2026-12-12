@@ -30,7 +30,7 @@ export interface RetiredPerson {
   /** Seasons on a contracted roster (players) or in a named job (staff). */
   seasons?: number
   /** Voluntary, or involuntary: a former professional who couldn't find work (Talent Pool §17.2). */
-  reason?: 'voluntary' | 'involuntary'
+  reason?: 'voluntary' | 'involuntary' | 'injury' | 'disability' | 'deceased'
 }
 
 // Ratings below are ACTUAL values on a 1-100 scale. The owner never sees them; decisions use
@@ -93,6 +93,9 @@ export interface PlayerUnavailability {
   expirationDate: GameDate | null
   /** What caused it, e.g. the strike event id, so resolving it removes only its own records. */
   sourceId?: string
+  /** Injuries: severity, and the chance he retires once recovered (decided at the End of League Year). */
+  severity?: 'minor' | 'moderate' | 'serious' | 'major'
+  retirementRisk?: number
 }
 
 export interface Player extends Person {
@@ -120,6 +123,8 @@ export interface Player extends Person {
   lastContractYear: number | null
   /** Seasons completed on a contracted roster: his professional career length so far. */
   seasons: number
+  /** Accumulated fatigue 0-100 (Simulation Engine §5): persists between games, recovers by elapsed days. */
+  fatigue: number
 }
 
 /** Named staff: coaches and General Managers (Talent Pool §20-25). */

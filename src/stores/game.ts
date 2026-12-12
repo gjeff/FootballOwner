@@ -169,6 +169,11 @@ export const useGameStore = defineStore('game', () => {
     const normal = s.events.news.filter((n) => !breaking.includes(n)).slice(0, NEWS_UI.tickerRotation)
     return { breaking, normal }
   })
+  /** Acknowledge an optional decision (e.g. a catastrophic injury) so it stops showing. */
+  async function dismissDecision(id: string) {
+    if (state.value) await commit({ ...state.value, decisions: state.value.decisions.filter((d) => d.id !== id) })
+  }
+
   async function acknowledgeNews(id: string) {
     if (state.value) await commit(acknowledge(state.value, id))
   }
@@ -181,7 +186,7 @@ export const useGameStore = defineStore('game', () => {
 
   return {
     state, hasSave, busy, lastOutcome, isLoaded, game, userFranchise, checkSave, continueGame, newGame, advance, unload,
-    news, innovationHistory, pendingDialog, ticker, acknowledgeNews,
+    news, innovationHistory, pendingDialog, ticker, acknowledgeNews, dismissDecision,
     update, apply, save, year, phase,
     userTeamSettings, leagueSettings, setTeamSetting, setTeamAllocation, resetTeamSettings,
     hasRoster, rosterFor, rosterEvaluators,

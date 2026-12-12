@@ -4,7 +4,7 @@ import { replaceFranchise } from './finance/league/edit'
 import { respondToMediaOpportunity } from './finance/edit'
 import { scoreOffer } from './finance/media'
 import { closeFinancialYear } from './finance/yearEnd'
-import { recordStandInSeason } from './league/standinSeason'
+import { closeSeason } from './season/close'
 import { advance, closeDecision } from './phases/advance'
 
 // Test helpers only. Long simulations stop for decisions like a player would; these act as a
@@ -33,7 +33,7 @@ export const SUPPORTED: PlayOptions = { supported: true }
 export function supportFinances(s: GameState): GameState {
   if (s.clock.phase !== 'EndOfLeagueYear') return s
   const id = s.userFranchiseId
-  const record = closeFinancialYear(recordStandInSeason(s)).finances[id]?.history.at(-1)
+  const record = closeFinancialYear(closeSeason(s)).finances[id]?.history.at(-1)
   if (!record || record.year !== s.clock.leagueYear) return s
   const shortfall = -(record.endingCash + record.interestExpense)
   if (shortfall <= 0) return s

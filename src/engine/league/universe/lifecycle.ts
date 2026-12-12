@@ -4,7 +4,7 @@ import type { Coach, Gm, Player, RetiredPerson, Staff } from '@/types/people'
 import { updateTalentRecord } from '@/engine/talent/background'
 import { ageThresholds, staffDeclineAge, talentEffects } from '@/engine/talent/thresholds'
 import { createRng, type Rng } from '../../util/rng'
-import { activeUnavailability, today } from '../availability'
+import { activeUnavailability, isActive, today } from '../availability'
 import { developCoach, developGm, developPlayer } from './development'
 import { footballCapability } from './ratings'
 
@@ -21,11 +21,11 @@ function naturalChance(offset: number): number {
 }
 
 /** Voluntary retirement (§17.5): the natural chance, made likelier by circumstances. */
-function retirementChance(s: GameState, p: Player, age: number, decline: number): number {
+function retirementChance(s: GameState, p: Player, age: number, decline: number, injuryJudgedSeparately: boolean): number {
   const N = NATURAL_RETIREMENT
   let chance = naturalChance(age - decline)
   if (p.happiness < N.unhappy.below) chance *= N.unhappy.multiplier
-  if (activeUnavailability(p, today(s)).some((u) => u.type === 'INJURY')) chance *= N.injured
+  if (!injuryJudgedSeparately && activeUnavailability(p, today(s)).some((u) => u.type === 'INJURY')) chance *= N.injured
   chance *= (50 / Math.max(1, s.talent.measures.careerAttractiveness)) ** N.attractivenessExponent
   return Math.min(N.cap, chance)
 }
@@ -48,6 +48,8 @@ function closePlayerYear(s: GameState, rng: Rng) {
 
   const active: Player[] = []
   const retired: RetiredPerson[] = []
+  // Expired injury records are dropped at year end (after this year's injury retirements are judged).
+  const at = today(s)
   for (const original of s.players) {
     const played = original.lastContractYear === year
     const p = played ? { ...original, seasons: original.seasons + 1 } : original
@@ -60,8 +62,12 @@ function closePlayerYear(s: GameState, rng: Rng) {
     const th = ageThresholds(s, p.position, effects)
     // Professional coaching helps development; without a franchise there's none (§16.5).
     const coaching = p.teamId ? 0.8 + (0.4 * (developmentRating.get(p.teamId) ?? 50)) / 100 : 0.8
-    const developed = developPlayer(p, age, th, coaching, rng)
-    if (rng.next() < retirementChance(s, developed, age, th.decline)) {
+    const developed = { ...developPlayer(p, age, th, coaching, rng), unavailability: p.unavailability.filter((u) => u.type !== 'INJURY' || isActive(u, at)) }
+    // Serious and major injuries this year: the chance he retires rather than come back (Simulation Engine §6; forced-retirement trial).
+    const injuryRisk = Math.max(0, ...p.unavailability.filter((u) => u.type === 'INJURY' && u.startDate.startsWith(String(year))).map((u) => u.retirementRisk ?? 0))
+    if (injuryRisk > 0 && rng.next() < injuryRisk) {
+      retired.push(retiredRecord(developed, 'player', year, { position: p.position, reason: 'injury' }))
+    } else if (rng.next() < retirementChance(s, developed, age, th.decline, injuryRisk > 0)) {
       retired.push(retiredRecord(developed, 'player', year, { position: p.position, reason: 'voluntary' }))
     } else {
       active.push(developed)

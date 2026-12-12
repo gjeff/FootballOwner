@@ -96,8 +96,9 @@ export function startScoutingYear(s: GameState): GameState {
 }
 
 /**
- * End of the season: the franchise's own players have shown something (coach first, GM partly
- * through the coach, medical check-ups); scouting reports on everyone else go stale.
+ * End of the season: the franchise's own players have shown something in practice and, if they
+ * played, in games (coach first, GM partly through the coach, medical check-ups); scouting
+ * reports on everyone else go stale.
  */
 export function closeScoutingYear(s: GameState): GameState {
   const views: ScoutingState['views'] = {}
@@ -106,7 +107,11 @@ export function closeScoutingYear(s: GameState): GameState {
     for (const [id, v] of Object.entries(s.scouting.views[f.id] ?? {})) {
       const p = s.players.find((x) => x.id === id)
       if (!p) continue
-      if (p.teamId === f.id) out[id] = seasonEvidence(s, f.id, p, viewFor(s, { [id]: v }, f.id, p, true))
+      if (p.teamId === f.id) {
+        const line = s.season?.year === s.clock.leagueYear ? s.season.players[id] : undefined
+        const game = line ? { perfOpp: (line.regular.perfOpp ?? 0) + (line.post.perfOpp ?? 0), perfExec: (line.regular.perfExec ?? 0) + (line.post.perfExec ?? 0), perfExp: (line.regular.perfExp ?? 0) + (line.post.perfExp ?? 0) } : undefined
+        out[id] = seasonEvidence(s, f.id, p, viewFor(s, { [id]: v }, f.id, p, true), game)
+      }
       else out[id] = v.scout ? { ...v, scout: { ...v.scout, certainty: Math.max(SCOUTING.staleFloor, v.scout.certainty - SCOUTING.stalePerYear) } } : v
     }
     views[f.id] = out

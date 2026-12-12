@@ -34,7 +34,7 @@ export function matchupFor(o: HarnessOptions, index: number): MatchupOptions {
 }
 
 export function simulateOne(s: GameState, o: HarnessOptions, index: number, detailed = false): GameResult {
-  const input = buildGameInput(s, { ...matchupFor(o, index), detailed })
+  const input = buildGameInput(s, { ...matchupFor(o, index), detailed, freshCondition: true })
   return simulateGame(o.tweak ? o.tweak(input) : input)
 }
 

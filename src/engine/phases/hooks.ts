@@ -21,7 +21,9 @@ import { dropSettledMediaDecisions, raiseMediaDecisions } from '../finance/decis
 import { lockFinancialExpectations, startFinancialYear } from '../finance/yearStart'
 import { closeFinancialYear } from '../finance/yearEnd'
 import { closeLaborYear, refreshSalaryReference, startLaborYear } from '../labor/yearSteps'
-import { recordStandInSeason } from '../league/standinSeason'
+import { closeSeason } from '../season/close'
+import { playGameWeek } from '../season/gameWeek'
+import { ensureSchedule } from '../season/schedule'
 
 // What runs when (Overall Design §6 phase architecture): a phase's background work on entry,
 // its results on exit, and the work of each Game Week. Steps are pure: state in, state out.
@@ -81,9 +83,10 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
   Draft: none(),
   OffseasonWorkouts: none(),
   TrainingCamp: none(),
-  Preseason: none(),
+  // The provisional schedule is built when the first season phase begins (teams are settled by then).
+  Preseason: { enter: [ensureSchedule], exit: [] },
   // A strike can only begin as the regular season opens, before rosters are set (Labor §15.3).
-  RegularSeason: { enter: [considerStrike], exit: [] },
+  RegularSeason: { enter: [ensureSchedule, considerStrike], exit: [] },
   Playoffs: none(),
   Championship: none(),
   // Year-end order (Draft 11): results and awards, league settlement, financial statistics,
@@ -91,7 +94,7 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
   EndOfLeagueYear: {
     enter: [],
     exit: [
-      recordStandInSeason, // STAND-IN for the season's results until the game simulation (step 7)
+      closeSeason, // standings, champion and the season's statistics into history
       discoverAtYearEnd, // a tie at the top can make a championship game thinkable
       closeFinancialYear, // before retirements, so the year is paid against the roster that played it
       closeLaborYear, // players react to the season they were paid for; needs the closed books
@@ -105,7 +108,7 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
 // Rule proposals arrive through the year, about three in all; they never stop advancement.
 export const AFTER_EVERY_PHASE: Step[] = [endPhaseEvents, offerRuleProposals, offerSuggestions]
 
-/** Runs for each Game Week after the clock moves to it: games, injuries, recovery, ... */
-export const GAME_WEEK_STEPS: Step[] = [strikeWeek]
+/** Runs for each Game Week after the clock moves to it: the strike first, then preparation, the week's games and their results (Simulation Engine §14). */
+export const GAME_WEEK_STEPS: Step[] = [strikeWeek, playGameWeek]
 
 export const runSteps = (state: GameState, steps: readonly Step[]) => steps.reduce((s, step) => step(s), state)

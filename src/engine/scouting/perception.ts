@@ -1,5 +1,5 @@
 import { CAPABILITY_WEIGHTS, defenseRole, offenseRole } from '@/data/players'
-import { EVIDENCE, MEDICAL, ORG_VALUE, SCOUTING, SCOUTING_TECH, STAFF_VIEWS, STARTERS } from '@/data/scouting'
+import { EVIDENCE, GAME_EVIDENCE, MEDICAL, ORG_VALUE, SCOUTING, SCOUTING_TECH, STAFF_VIEWS, STARTERS } from '@/data/scouting'
 import type { GameState } from '@/types/game'
 import type { Player, PlayerAttributes } from '@/types/people'
 import type { Evaluator, OrganizationView, Perception, ScoutingState } from '@/types/scouting'
@@ -220,15 +220,28 @@ export function rosterValues(s: GameState, teamId: string, players: Player[], vi
   return rough.map((x, i) => ({ p: x.p, value: organizationalValue(s, teamId, x.p, viewFor(s, views, teamId, x.p), who, i) }))
 }
 
-/** Season evidence (STAND-IN until games are simulated): own players' coach and GM views move slowly (§6). */
-export function seasonEvidence(s: GameState, teamId: string, p: Player, v: OrganizationView): OrganizationView {
+/** Season totals of realized execution from the game engine (StatLine perf* keys). */
+export interface GameEvidence {
+  perfOpp?: number
+  perfExec?: number
+  perfExp?: number
+}
+
+/**
+ * End-of-season evidence on own players (§6; Jeff, Dec 11). Practice evidence reaches every
+ * rostered player, independently of game participation. Game evidence comes from actual play
+ * opportunities and realized performance: the more he played, the more it counts, and what the
+ * staff see is his ability through that season's realized execution (good or bad luck included),
+ * read imperfectly. Weights are PROVISIONAL (EVIDENCE, GAME_EVIDENCE in data/scouting.ts); the
+ * displayed performance grade is a separate, unfinished design.
+ */
+export function seasonEvidence(s: GameState, teamId: string, p: Player, v: OrganizationView, game?: GameEvidence): OrganizationView {
   const rng = lookRng(p.id, teamId, 'evidence', s.clock.leagueYear)
   const truth = actualPassRun(p)
   const sd = EVIDENCE.sd * techFactor(s, 'FILM', 'evidence')
-  const obs = { pass: truth.pass + rng.normal(0, sd), run: truth.run + rng.normal(0, sd), character: p.character + rng.normal(0, sd) }
-  const update = (perc: Perception | undefined, toward: { pass: number; run: number; character: number }, extra = 0): Perception | undefined => {
-    if (!perc) return perc
-    const w = EVIDENCE.weightBase + EVIDENCE.weightRange * (1 - perc.certainty / 100) + extra
+  const update = (perc: Perception | undefined, toward: { pass: number; run: number; character: number }, share: number, extra = 0): Perception | undefined => {
+    if (!perc || share <= 0) return perc
+    const w = (EVIDENCE.weightBase + EVIDENCE.weightRange * (1 - perc.certainty / 100) + extra) * share
     // Interpreted, not seen directly: half the evaluator's bias colors the evidence.
     const move = (old: number, x: number, b: number) => Math.round(clamp(old + w * (x + b / 2 - old)))
     return {
@@ -236,13 +249,21 @@ export function seasonEvidence(s: GameState, teamId: string, p: Player, v: Organ
       pass: move(perc.pass, toward.pass, perc.bias.pass),
       run: move(perc.run, toward.run, perc.bias.run),
       character: move(perc.character, toward.character, perc.bias.character),
-      certainty: Math.min(EVIDENCE.certaintyCap, perc.certainty + EVIDENCE.certaintyGain),
+      certainty: Math.min(EVIDENCE.certaintyCap, Math.round(perc.certainty + EVIDENCE.certaintyGain * share)),
       date: today(s),
     }
   }
-  const coach = update(v.coach, obs)
-  const gmToward = coach ? { pass: coach.pass, run: coach.run, character: coach.character } : obs
-  const gm = update(v.gm, gmToward, coach ? EVIDENCE.gmFromCoach - EVIDENCE.weightBase : 0)
+  const practice = { pass: truth.pass + rng.normal(0, sd), run: truth.run + rng.normal(0, sd), character: p.character + rng.normal(0, sd) }
+  let coach = update(v.coach, practice, GAME_EVIDENCE.practiceShare)
+  const opps = game?.perfOpp ?? 0
+  if (opps > 0) {
+    const luck = ((game!.perfExec ?? 0) - (game!.perfExp ?? 0)) / opps
+    const exposure = opps / (opps + GAME_EVIDENCE.halfExposure)
+    const seen = { pass: truth.pass + luck + rng.normal(0, sd), run: truth.run + luck + rng.normal(0, sd), character: p.character + rng.normal(0, sd) }
+    coach = update(coach, seen, exposure)
+  }
+  const gmToward = coach ? { pass: coach.pass, run: coach.run, character: coach.character } : practice
+  const gm = update(v.gm, gmToward, 1, coach ? EVIDENCE.gmFromCoach - EVIDENCE.weightBase : 0)
   const med = medicalLook(s, teamId, p, s.clock.leagueYear)
   return {
     ...v,

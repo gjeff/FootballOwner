@@ -41,6 +41,8 @@ export interface RosterRow {
   starter: boolean
   report: string
   medical: string
+  /** Factual, evaluator-independent season line (Simulation Engine §15). */
+  seasonStats: string
 }
 
 const feetInches = (inches: number) => `${Math.floor(inches / 12)}'${inches % 12}"`
@@ -119,6 +121,26 @@ function medicalText(v: OrganizationView, age: number, declineAge: number): stri
 }
 
 
+/** The player's latest season (current, or last season during the offseason): the few lines that matter for him. */
+export function seasonStatsText(s: GameState, playerId: string): string {
+  const season = s.season
+  const line = season?.players[playerId]?.regular
+  if (!season || !line || !Object.keys(line).length) return 'No games played this season.'
+  const n = (k: keyof typeof line) => line[k] ?? 0
+  const parts: string[] = [`${season.year}: ${n('gp')} GP${n('gs') ? `, ${n('gs')} GS` : ''}`]
+  if (n('passAtt')) parts.push(`${n('passComp')}/${n('passAtt')} passing, ${n('passYds')} yds, ${n('passTd')} TD, ${n('passInt')} INT`)
+  if (n('rushAtt')) parts.push(`${n('rushAtt')} rushes, ${n('rushYds')} yds (${(n('rushYds') / n('rushAtt')).toFixed(1)}), ${n('rushTd')} TD`)
+  if (n('rec')) parts.push(`${n('rec')} catches, ${n('recYds')} yds, ${n('recTd')} TD`)
+  if (n('tackles')) parts.push(`${n('tackles')} tackles${n('tfl') ? ` (${n('tfl')} for loss)` : ''}${n('sacks') ? `, ${n('sacks')} sacks` : ''}`)
+  if (n('int')) parts.push(`${n('int')} INT`)
+  if (n('fga') || n('convKickAtt')) parts.push(`FG ${n('fgm')}/${n('fga')}${n('convKickAtt') ? `, conversions ${n('convKickMade')}/${n('convKickAtt')}` : ''}`)
+  if (n('punts')) parts.push(`${n('punts')} punts, ${(n('puntGross') / n('punts')).toFixed(1)} avg`)
+  if (n('kr') + n('pr')) parts.push(`${n('kr') + n('pr')} returns, ${n('krYds') + n('prYds')} yds`)
+  if (n('fumblesLost')) parts.push(`${n('fumblesLost')} fumbles lost`)
+  if (parts.length === 1) parts.push(`${n('snapsOff') + n('snapsDef') + n('snapsSt')} snaps`)
+  return parts.join(' · ')
+}
+
 /** The franchise's roster as its chosen evaluator sees it, grouped by position, best first. */
 export function rosterRows(s: GameState, teamId: string, who: Evaluator = 'coach'): RosterRow[] {
   const views = { ...s.scouting.views[teamId] }
@@ -164,5 +186,6 @@ function row(s: GameState, p: Player, v: OrganizationView, who: Evaluator, value
     certainty: perc.certainty,
     report: reportText(who, perc, v, p.id, perc.certainty < 30 && perc.certainty <= typicalCertainty - 10),
     medical: medicalText(v, age, declineAge),
+    seasonStats: seasonStatsText(s, p.id),
   }
 }

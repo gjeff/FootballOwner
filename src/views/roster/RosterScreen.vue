@@ -16,10 +16,11 @@ import type { Position } from '@/types/people'
 
 const game = useGameStore()
 
-type Detail = 'compact' | 'report' | 'medical' | 'body'
+type Detail = 'compact' | 'report' | 'stats' | 'medical' | 'body'
 const DETAILS: { id: Detail; label: string }[] = [
   { id: 'compact', label: 'Compact' },
   { id: 'report', label: 'Coach report' },
+  { id: 'stats', label: 'Season Stats' },
   { id: 'medical', label: 'Medical' },
   { id: 'body', label: 'Size' },
 ]
@@ -126,6 +127,7 @@ const reportLabel = computed(() => `${EVALUATOR_LABELS[effective.value]} report`
               <HorizontalStatBars :stats="bars(r)" :colors="BAR_COLORS" :max-value="100" />
             </div>
             <p v-if="detail === 'report'" class="second">{{ r.report }}</p>
+            <p v-else-if="detail === 'stats'" class="second">{{ r.seasonStats }}</p>
             <p v-else-if="detail === 'medical'" class="second">{{ r.medical }}</p>
             <p v-else-if="detail === 'body'" class="second">{{ r.height }}, {{ r.weight }} lb</p>
           </li>

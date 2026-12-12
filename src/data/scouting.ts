@@ -63,6 +63,13 @@ export const EVIDENCE = {
   gmFromCoach: 0.3,
 }
 
+/**
+ * Game evidence (Jeff, Dec 11; PROVISIONAL weights): practice evidence counts at `practiceShare`
+ * of a full season's weight for every rostered player; game evidence scales with play
+ * opportunities, reaching half weight at `halfExposure` opportunities.
+ */
+export const GAME_EVIDENCE = { practiceShare: 0.4, halfExposure: 150 }
+
 /** Shared medical assessment (§7): facilities and medical technology improve it. */
 export const MEDICAL = {
   /** Observation sd at facilities 0 and 100. */

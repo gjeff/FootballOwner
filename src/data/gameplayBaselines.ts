@@ -46,6 +46,8 @@ export interface GameplayBaselines {
   IN_GAME_RECOVERY: number
   POST_GAME_RECOVERY: number
   GAME_INJURY_RATE: number
+  /** Practice injuries per 1,000 equivalent exposures (sessions). */
+  PRACTICE_INJURY_RATE: number
   /** Minor / moderate / serious / major, summing to 1. */
   INJURY_SEVERITY: [number, number, number, number]
   INJURY_RECOVERY_DURATION: number
@@ -92,6 +94,7 @@ export const BASELINES_1890: GameplayBaselines = {
   IN_GAME_RECOVERY: 0.7,
   POST_GAME_RECOVERY: 0.25,
   GAME_INJURY_RATE: 0.6,
+  PRACTICE_INJURY_RATE: 12,
   // Catalog 1890: 35/30/20/15. TRIAL (Jeff, Dec 11): somewhat fewer major injuries.
   INJURY_SEVERITY: [0.38, 0.32, 0.2, 0.1],
   INJURY_RECOVERY_DURATION: 1.8,

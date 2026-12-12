@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { cityAbbreviation } from '@/engine/league/teamNames'
 import { computed, ref } from 'vue'
 import { getEra, maxTeams } from '@/data/eras'
 import { getCity } from '@/data/cities'
@@ -13,6 +14,7 @@ export const useNewGameStore = defineStore('newGame', () => {
   const cityId = ref<string | null>(null)
   const teamLocationName = ref('')
   const mascotName = ref('')
+  const abbreviation = ref('')
   const leagueName = ref(getEra(DEFAULT_YEAR).leagueName)
   const teamCount = ref(getEra(DEFAULT_YEAR).teams.default)
   const difficulty = ref<Difficulty>('normal')
@@ -36,6 +38,7 @@ export const useNewGameStore = defineStore('newGame', () => {
 
   function setCity(id: string) {
     teamLocationName.value = getCity(id).name
+    abbreviation.value = cityAbbreviation(getCity(id))
     cityId.value = id
   }
 
@@ -71,6 +74,7 @@ export const useNewGameStore = defineStore('newGame', () => {
     cityId.value = null
     teamLocationName.value = ''
     mascotName.value = ''
+    abbreviation.value = ''
     leagueName.value = getEra(DEFAULT_YEAR).leagueName
     teamCount.value = getEra(DEFAULT_YEAR).teams.default
     difficulty.value = 'normal'
@@ -84,6 +88,7 @@ export const useNewGameStore = defineStore('newGame', () => {
       cityId: cityId.value,
       teamLocationName: teamLocationName.value.trim(),
       mascotName: mascotName.value.trim(),
+      abbreviation: abbreviation.value,
       leagueName: leagueName.value.trim(),
       teamCount: teamCount.value,
       options: options.value,
@@ -91,7 +96,7 @@ export const useNewGameStore = defineStore('newGame', () => {
   }
 
   return {
-    startYear, cityId, teamLocationName, leagueName, teamCount, mascotName, difficulty, options, era,
+    startYear, cityId, teamLocationName, leagueName, teamCount, mascotName, abbreviation, difficulty, options, era,
     setYear, setCity, setDifficulty, setTeamCount, setOption, setFinance, setInvolvement, reset, toConfig,
   }
 })

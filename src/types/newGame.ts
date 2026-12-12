@@ -6,6 +6,8 @@ export interface NewGameConfig {
   teamLocationName: string
   /** Blank gets a random mascot. */
   mascotName?: string
+  /** Blank or invalid gets the city's default. */
+  abbreviation?: string
   leagueName: string
   teamCount: number
   options: GameOptions

@@ -7,6 +7,7 @@ import { getCity } from '@/data/cities'
 import { nextPhase, weeksIn } from '@/engine/calendar/plan'
 import { teamFullName } from '@/engine/league/teamNames'
 import { canShrink } from '@/engine/finance/league/edit'
+import { standingsOrder } from '@/engine/season/schedule'
 import { PHASE_TITLES, type PendingDecision, type Phase } from '@/types/game'
 import type { AdvanceRequest } from '@/types/calendar'
 import { formatDate, formatPercent } from '@/utils/format'
@@ -59,11 +60,39 @@ const economy = computed(() => g.value.economy)
 const pct = (v: number) => formatPercent(v, 1)
 
 const decisions = computed(() => g.value.decisions)
+
+// The current season: the latest Game Week's scores and the standings.
+const currentSeason = computed(() => (g.value.season?.year === clock.value.leagueYear ? g.value.season : null))
+const shortName = (id: string) => {
+  const f = g.value.franchises.find((x) => x.id === id)
+  return f ? getCity(f.cityId).name : id
+}
+const lastWeek = computed(() => {
+  const season = currentSeason.value
+  if (!season?.lastWeek) return []
+  return season.lastWeek.results.map((r) => {
+    const game = season.games.find((x) => x.id === r.gameId)
+    return {
+      id: r.gameId, home: shortName(r.homeId), away: shortName(r.awayId), homeScore: r.score[0], awayScore: r.score[1], ot: r.overtimePeriods > 0,
+      neutral: !!game?.neutral, mine: r.homeId === g.value.userFranchiseId || r.awayId === g.value.userFranchiseId,
+    }
+  })
+})
+const standings = computed(() => {
+  const season = currentSeason.value
+  if (!season || !season.games.some((x) => x.played)) return []
+  return standingsOrder(season, g.value.franchises.map((f) => f.id)).map((id) => ({ id, name: shortName(id), ...season.standings[id]! }))
+})
 const stoppedFor = computed(() => (store.lastOutcome?.stop.reason === 'decision' ? store.lastOutcome.stop.decisionIds : []))
 
 async function go(request: AdvanceRequest) {
+  const before = g.value.season?.lastWeek?.key
   const outcome = await store.advance(request)
-  if (outcome?.stop.reason === 'gameOver') router.push({ name: 'entry' })
+  if (outcome?.stop.reason === 'gameOver') return router.push({ name: 'entry' })
+  // Play Week opens the owner's game (Simulate Week and multiweek advances skip the presentation).
+  const week = g.value.season?.lastWeek
+  const own = week && week.key !== before ? week.results.find((r) => r.homeId === g.value.userFranchiseId || r.awayId === g.value.userFranchiseId) : undefined
+  if (request.kind === 'playWeek' && own) router.push({ name: 'game-day', params: { gameId: own.gameId }, query: { autoplay: '1' } })
 }
 
 // What each decision asks, and where it is answered.
@@ -76,6 +105,10 @@ function describe(d: PendingDecision) {
   if (d.kind === 'strikeOnset') {
     const strike = g.value.leagueFinances?.labor.strike
     return strike ? `The players are on strike: ${strike.participants} walked out, ${strike.unpaidWeeks} unpaid weeks so far.` : 'The players are on strike.'
+  }
+  if (d.kind === 'catastrophicInjury') {
+    const r = g.value.retired.find((x) => x.id === d.refs.playerId)
+    return `${r ? `${r.firstName} ${r.lastName}` : 'A player'} of the ${teamName(d.refs.franchiseId)} ${r?.reason === 'deceased' ? 'died after an injury on the field' : 'suffered a catastrophic injury and will never play again'}.`
   }
   if (d.kind === 'mediaOfferExpiring') {
     return d.refs.scope === 'league'
@@ -112,6 +145,9 @@ const reviewMedia = (d: PendingDecision) =>
         </div>
         <div v-else-if="d.kind === 'strikeOnset'" class="actions">
           <button class="btn" @click="router.push({ name: 'league-rules' })">Negotiate</button>
+        </div>
+        <div v-else-if="d.kind === 'catastrophicInjury'" class="actions">
+          <button class="btn" :disabled="store.busy" @click="store.dismissDecision(d.id)">Acknowledge</button>
         </div>
         <div v-else-if="d.kind === 'mediaOfferExpiring'" class="actions">
           <button class="btn" @click="reviewMedia(d)">Review Offer</button>
@@ -169,6 +205,29 @@ const reviewMedia = (d: PendingDecision) =>
       </ul>
     </section>
 
+    <!-- The season so far: latest results and standings (a full sortable Standings screen comes later). -->
+    <section v-if="lastWeek.length" class="panel">
+      <h2>Latest results</h2>
+      <p class="hint">Tap a game to see it.</p>
+      <ul class="details">
+        <li v-for="r in lastWeek" :key="r.id" class="result" :class="{ mine: r.mine }" role="button" tabindex="0" @click="router.push({ name: 'game-day', params: { gameId: r.id } })" @keydown.enter="router.push({ name: 'game-day', params: { gameId: r.id } })">
+          <span>{{ r.away }} at {{ r.home }}{{ r.neutral ? ' (neutral)' : '' }}</span>
+          <span>{{ r.awayScore }}-{{ r.homeScore }}{{ r.ot ? ' OT' : '' }}</span>
+        </li>
+      </ul>
+    </section>
+    <section v-if="standings.length" class="panel">
+      <h2>Standings</h2>
+      <table class="standings">
+        <thead><tr><th></th><th>W</th><th>L</th><th>T</th><th>PF</th><th>PA</th></tr></thead>
+        <tbody>
+          <tr v-for="t in standings" :key="t.id" :class="{ mine: t.id === g.userFranchiseId }">
+            <td>{{ t.name }}</td><td>{{ t.wins }}</td><td>{{ t.losses }}</td><td>{{ t.ties }}</td><td>{{ t.pointsFor }}</td><td>{{ t.pointsAgainst }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
     <!-- Advance controls. They live with the content rather than in a confirm bar, so all of them fit. -->
     <section class="panel controls">
       <template v-if="weeksLeft > 0">
@@ -189,9 +248,13 @@ const reviewMedia = (d: PendingDecision) =>
 <style scoped>
 .controls { display: grid; gap: 8px; }
 .mine { color: var(--accent); }
+.result { cursor: pointer; }
 .decision + .decision { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line, rgba(255, 255, 255, 0.15)); }
 .decision p { margin: 0 0 8px; line-height: 1.4; }
 .tag { margin-left: 6px; font-size: 12px; opacity: 0.7; }
 .actions { display: grid; gap: 8px; }
 .hint { font-size: 12px; opacity: 0.8; }
+.standings { width: 100%; border-collapse: collapse; font-size: 13px; }
+.standings th, .standings td { padding: 2px 4px; text-align: right; }
+.standings th:first-child, .standings td:first-child { text-align: left; }
 </style>

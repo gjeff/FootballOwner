@@ -29,7 +29,7 @@ function kickingView(s: GameState, teamId: string, p: Player, evaluation: number
   return actual + lookRng(p.id, teamId, 'kicking', s.clock.leagueYear).normal(0, sd)
 }
 
-function simTeam(s: GameState, teamId: string, date: string, travelMiles: number): SimTeam {
+function simTeam(s: GameState, teamId: string, date: string, travelMiles: number, fresh = false): SimTeam {
   const f = s.franchises.find((t) => t.id === teamId)
   if (!f) throw new Error(`Unknown franchise ${teamId}`)
   const coach = s.coaches.find((c) => c.teamId === teamId && c.role === 'HC')
@@ -44,11 +44,11 @@ function simTeam(s: GameState, teamId: string, date: string, travelMiles: number
         id: p.id, name: `${p.firstName} ${p.lastName}`, position: p.position, secondaryPosition: p.secondaryPosition,
         age: s.clock.leagueYear - p.birthYear, attributes: p.attributes, character: p.character, fame: p.fame,
         perceived: { pass: perc.pass, run: perc.run }, perceivedKicking: kickingView(s, teamId, p, evaluation),
-        declineAge: ageThresholds(s, p.position).decline, medicalDurability: v.durability, fatigue: clamp((travelMiles / 100) * TRAVEL_FATIGUE_PER_100_MILES, 0, 100), impairment: 0,
+        declineAge: ageThresholds(s, p.position).decline, medicalDurability: v.durability, fatigue: clamp((fresh ? 0 : (p.fatigue ?? 0)) + (travelMiles / 100) * TRAVEL_FATIGUE_PER_100_MILES, 0, 100), impairment: 0,
       }
     })
   return {
-    id: f.id, name: teamFullName(f), abbreviation: f.name.slice(0, 3).toUpperCase(), players,
+    id: f.id, name: teamFullName(f), abbreviation: f.abbreviation, players,
     coach: coach
       ? { tactician: coach.ratings.tactics, disciplinarian: coach.ratings.discipline, motivator: coach.ratings.motivation, evaluation }
       : { tactician: 40, disciplinarian: 40, motivator: 40, evaluation },
@@ -102,6 +102,8 @@ export interface MatchupOptions {
   elimination?: boolean
   importance?: number
   detailed?: boolean
+  /** Ignore accumulated fatigue (test harness: independent games reset condition). */
+  freshCondition?: boolean
 }
 
 /** Engine input for one game between two franchises of a saved league. Pure: never changes `s`. */
@@ -116,8 +118,8 @@ export function buildGameInput(s: GameState, o: MatchupOptions): GameInput {
   return {
     gameId: o.gameId ?? `${s.clock.leagueYear}-${o.homeId}-${o.awayId}-${o.seed}`,
     date,
-    home: simTeam(s, o.homeId, date, 0),
-    away: simTeam(s, o.awayId, date, miles),
+    home: simTeam(s, o.homeId, date, 0, o.freshCondition),
+    away: simTeam(s, o.awayId, date, miles, o.freshCondition),
     neutralSite: o.neutralSite ?? false,
     rules: simRules(s),
     baselines: simBaselines(),

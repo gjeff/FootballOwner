@@ -16,6 +16,7 @@ import { exclusivePopulations, footballAudience, groupEntries, levelFor } from '
 import { leagueReferenceCapability } from '../league/universe/ratings'
 import { coachRolesFor } from '../league/universe/roles'
 import { attendancePropensity, travelCostIndexFor } from '../technology/transport'
+import { CHAMPIONSHIP_GATE_SHARE } from '@/data/season'
 import { activeAgreements } from './media'
 
 // Full-year estimates for one franchise. Several of these are STUBS standing in for
@@ -107,8 +108,47 @@ export function estimateTickets(s: GameState, teamId: string, fin: FranchiseFina
   const demand = team ? baseGameDemand(s, team) * quality : 0
   const attendance = Math.round(Math.min(fin.stadium.capacity, demand * mult ** -BASE.priceElasticity))
   const price = marketPrice * mult
-  const games = homeGames(s)
-  return { marketPrice, price, attendance, capacity: fin.stadium.capacity, homeGames: games, revenue: Math.round(attendance * price * games) }
+  const actual = seasonGate(s, teamId)
+  if (!actual) {
+    const games = homeGames(s)
+    return { marketPrice, price, attendance, capacity: fin.stadium.capacity, homeGames: games, revenue: Math.round(attendance * price * games) }
+  }
+  // Ticket revenue is the sum of actual game attendance (Jeff, Dec 11): games already played at
+  // the price paid on the day, the rest of the schedule at today's estimate, plus a finalist's
+  // share of a neutral championship gate (Rules §9).
+  const remaining = actual.scheduled - actual.played
+  const crowd = actual.attendance + remaining * attendance
+  const games = Math.max(1, actual.scheduled)
+  return {
+    marketPrice, price, attendance: Math.round(crowd / games), capacity: fin.stadium.capacity, homeGames: actual.scheduled,
+    revenue: Math.round(actual.revenue + remaining * attendance * price + actual.championshipShare),
+  }
+}
+
+/** This season's home games for a franchise: scheduled and played, with actual crowds and gate. Null before a schedule exists. */
+function seasonGate(s: GameState, teamId: string) {
+  const season = s.season
+  if (!season || season.year !== s.clock.leagueYear) return null
+  let scheduled = 0
+  let played = 0
+  let attendance = 0
+  let revenue = 0
+  let championshipShare = 0
+  for (const g of season.games) {
+    const box = season.box[g.id]
+    if (g.neutral) {
+      if (box && (g.homeId === teamId || g.awayId === teamId)) championshipShare += box.attendance * box.price * CHAMPIONSHIP_GATE_SHARE
+      continue
+    }
+    if (g.homeId !== teamId || g.phase === 'Preseason') continue
+    scheduled++
+    if (box) {
+      played++
+      attendance += box.attendance
+      revenue += box.attendance * box.price
+    }
+  }
+  return { scheduled, played, attendance, revenue, championshipShare }
 }
 
 // Player pay lives in ./salaries (one definition); re-exported here for existing callers.
@@ -129,8 +169,17 @@ export function estimatePayroll(s: GameState, teamId: string, compensation: numb
   // average player. Otherwise payroll would shrink every year as players retire.
   const slots = Object.values(s.league.universe.roster).reduce((t, n) => t + (n ?? 0), 0)
   const vacancies = Math.max(0, slots - players.length)
-  const total = signed + vacancies * base * philosophy
-  return { total: Math.round(total), rosterSize: Math.max(slots, players.length) }
+  const fullSeason = signed + vacancies * base * philosophy
+  // Once the season is under way, pay is what each player earned for the weeks he was on the
+  // roster (Jeff, Dec 11), plus the current roster for the weeks still to come.
+  const season = s.season
+  if (season && season.year === s.clock.leagueYear && s.yearPlan) {
+    const weeks = Math.max(1, s.yearPlan.weeks.filter((w) => w.phase === 'RegularSeason').length)
+    const left = Math.max(0, weeks - season.paidWeeks)
+    const total = (season.payroll[teamId] ?? 0) + (fullSeason * left) / weeks
+    return { total: Math.round(total), rosterSize: Math.max(slots, players.length) }
+  }
+  return { total: Math.round(fullSeason), rosterSize: Math.max(slots, players.length) }
 }
 
 /**

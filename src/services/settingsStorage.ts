@@ -1,6 +1,10 @@
 export interface Settings {
   seenHelp: string[]
+  /** Game presentation speed (1x, 2x or 4x), kept between games (Design §6, proposed). */
+  gameSpeed: 1 | 2 | 4
 }
+
+const SPEEDS = [1, 2, 4] as const
 
 const KEY = 'football-owner-settings'
 
@@ -11,15 +15,16 @@ export const settingsStorage = {
       const raw = localStorage.getItem(KEY)
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<Settings>
-        return { seenHelp: parsed.seenHelp ?? [] }
+        return { seenHelp: parsed.seenHelp ?? [], gameSpeed: SPEEDS.find((x) => x === parsed.gameSpeed) ?? 1 }
       }
     } catch {
       /* fall through to defaults */
     }
-    return { seenHelp: [] }
+    return { seenHelp: [], gameSpeed: 1 }
   },
 
-  async save(settings: Settings): Promise<void> {
-    localStorage.setItem(KEY, JSON.stringify(settings))
+  /** Merges into what is stored, so each caller only writes its own settings. */
+  async save(patch: Partial<Settings>): Promise<void> {
+    localStorage.setItem(KEY, JSON.stringify({ ...(await this.load()), ...patch }))
   },
 }

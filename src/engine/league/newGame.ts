@@ -14,7 +14,7 @@ import { assignFoundingTeams } from './universe/founding'
 import type { TalentState } from '@/types/talent'
 import { createRng } from '../util/rng'
 import { aiTeamSettings, baselineTeamSettings } from './defaults'
-import { pickMascots } from './teamNames'
+import { cityAbbreviation, cleanAbbreviation, isValidAbbreviation, pickMascots, uniqueAbbreviation } from './teamNames'
 import { initialRules } from '../rules/rules'
 
 // Avoids crypto.randomUUID(), which older mobile WebViews may lack.
@@ -39,16 +39,23 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
 
   // Ids never mean anything: a city can host several franchises, and franchises move. They
   // share one counter, so an id is never reused, even after a franchise folds.
+  // The owner's abbreviation is claimed first; AI teams take their city's code, made unique.
+  const userAbbr = cleanAbbreviation(config.abbreviation ?? '')
+  const taken: string[] = [isValidAbbreviation(userAbbr) ? userAbbr : cityAbbreviation(getCity(config.cityId))]
+
   let nextEntityId = 1
   const franchises: Franchise[] = cityIds.map((cityId, i) => {
     const isUser = cityId === config.cityId
     const name = isUser ? config.teamLocationName : getCity(cityId).name
     const mascot = isUser && userMascot ? userMascot : (mascots[i] ?? '')
+    const abbreviation = isUser ? taken[0]! : uniqueAbbreviation(getCity(cityId), mascot, taken)
+    if (!isUser) taken.push(abbreviation)
     return {
       id: `t${nextEntityId++}`,
       cityId,
       name,
       mascot,
+      abbreviation,
       foundedYear: config.startYear,
       foldedYear: null,
       // The player starts on the league baseline; AI owners vary around it.
@@ -101,6 +108,9 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
     scouting: emptyScouting(),
     results: [],
     champions: [],
+    season: null,
+    lastSeason: null,
+    stats: { players: {}, league: [] },
     gameOver: null,
   }
 

@@ -5,6 +5,7 @@ import { useNewGameStore } from '@/stores/newGame'
 import { CITIES, getCity } from '@/data/cities'
 import { centroid, distanceMiles } from '@/engine/league/geo'
 import ComboBox from '@/components/ui/ComboBox.vue'
+import { cleanAbbreviation, isValidAbbreviation } from '@/engine/league/teamNames'
 
 const router = useRouter()
 const draft = useNewGameStore()
@@ -23,7 +24,8 @@ const pickedOutsidePool = computed(
   () => draft.cityId !== null && !draft.era.cityIds.includes(draft.cityId)
 )
 const otherValue = computed(() => (pickedOutsidePool.value ? draft.cityId! : ''))
-const canContinue = computed(() => draft.cityId !== null && draft.teamLocationName.trim().length > 0)
+const canContinue = computed(() => draft.cityId !== null && draft.teamLocationName.trim().length > 0 && isValidAbbreviation(draft.abbreviation))
+const onAbbreviation = (e: Event) => (draft.abbreviation = cleanAbbreviation((e.target as HTMLInputElement).value))
 
 // function onPickOther(e: Event) {
 //   const id = (e.target as HTMLSelectElement).value
@@ -112,6 +114,17 @@ const otherCityOptions = computed(() =>
         maxlength="30"
         placeholder="Mascot"
       />
+      <h2 class="field-heading">Abbreviation</h2>
+      <input
+        :value="draft.abbreviation"
+        class="text-input abbr"
+        type="text"
+        maxlength="3"
+        placeholder="CLE"
+        autocapitalize="characters"
+        @input="onAbbreviation"
+      />
+      <p class="note">Two or three letters, used in game summaries. Other teams get their city's code.</p>
     </section>
 
 
@@ -128,5 +141,6 @@ const otherCityOptions = computed(() =>
 .city-list { display: grid; gap: 8px; }
 .city-select,
 .note { margin: 8px 0 0; opacity: 0.8; font-size: 12px; }
+.abbr { max-width: 6em; text-transform: uppercase; }
 
 </style>

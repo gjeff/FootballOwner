@@ -99,7 +99,9 @@ describe('year end', () => {
     const rec = me.history[0]!
     expect(rec.profit).toBe(sum(rec.revenue) - sum(rec.expenses))
     expect(rec.endingCash).toBe(rec.beginningCash + rec.profit)
-    expect(rec.profit).toBe(projected.totals.profit)
+    // Played games replace the estimate (actual crowds, weekly pay, injury replacements), so the
+    // books land near the March projection rather than on it.
+    expect(Math.abs(rec.profit - projected.totals.profit)).toBeLessThan(Math.max(300, Math.abs(projected.totals.profit) * 0.5))
     expect(me.beginningCash).toBe(rec.endingCash)
     expect(me.closed).toBe(false)
   })

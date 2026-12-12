@@ -41,7 +41,7 @@ async function onCreate() {
     <section class="panel">
       <h2>Your franchise</h2>
       <ul class="details">
-        <li><span>Team</span><span>{{ draft.teamLocationName }} {{ draft.mascotName }}</span></li>
+        <li><span>Team</span><span>{{ draft.teamLocationName }} {{ draft.mascotName }} ({{ draft.abbreviation }})</span></li>
         <li><span>City</span><span>{{ city?.name }}, {{ city?.state }}</span></li>
         <li><span>Starting year</span><span>{{ draft.startYear }}</span></li>
       </ul>

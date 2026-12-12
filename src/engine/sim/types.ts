@@ -158,7 +158,7 @@ export type StatKey =
   | 'fga' | 'fgm' | 'fgLong' | 'fgBlocked' | 'convKickAtt' | 'convKickMade' | 'kickoffs' | 'kickoffYds' | 'kickoffTouchbacks' | 'kickoffOob' | 'onsideAtt' | 'onsideRec'
   | 'punts' | 'puntGross' | 'puntNet' | 'puntLong' | 'puntsBlocked' | 'puntTouchbacks' | 'puntsInside20' | 'puntRecoveries'
   | 'kr' | 'krYds' | 'krTd' | 'krLong' | 'pr' | 'prYds' | 'prTd' | 'prLong' | 'fairCatches' | 'stTackles' | 'kicksBlocked'
-  | 'perfOpp' | 'perfExec' | 'perfContrib'
+  | 'perfOpp' | 'perfExec' | 'perfExp' | 'perfContrib'
 
 /** Sparse per-player game line. Rates are derived from raw totals; "Long" keys keep the max. */
 export type StatLine = Partial<Record<StatKey, number>>

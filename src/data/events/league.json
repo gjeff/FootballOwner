@@ -60,6 +60,10 @@
       "importance": "Major",
       "newsData": { "category": "franchise" }
     },
+    {"id": "GAME_UPSET", "eventType": "Gameplay", "triggerType": "Explicit", "headlines": ["|ctx.teamName| Stun |ctx.opponentName|", "Upset: |ctx.teamName| Beat |ctx.opponentName|"], "descriptions": ["Few gave the |ctx.teamName| much chance, but they beat the |ctx.opponentName| |ctx.score|."], "importance": "Minor", "newsData": {"category": "franchise"}},
+    {"id": "GAME_COMEBACK", "eventType": "Gameplay", "triggerType": "Explicit", "headlines": ["|ctx.teamName| Rally to Beat |ctx.opponentName|"], "descriptions": ["The |ctx.teamName| came from well behind to beat the |ctx.opponentName| |ctx.score|."], "importance": "Minor", "newsData": {"category": "franchise"}},
+    {"id": "CATASTROPHIC_INJURY_DEATH", "eventType": "Gameplay", "triggerType": "Explicit", "headlines": ["Tragedy: |ctx.playerName| Dies After Injury on the Field"], "descriptions": ["|ctx.playerName| of the |ctx.teamName| died of injuries suffered in a game. The death has shocked the public and renewed questions about the safety of the game."], "consequenceDescription": "Expect the public, players and lawmakers to ask hard questions about how dangerous football has become.", "importance": "Dialog", "newsData": {"category": "league"}},
+    {"id": "CATASTROPHIC_INJURY_DISABILITY", "eventType": "Gameplay", "triggerType": "Explicit", "headlines": ["|ctx.playerName| Gravely Injured on the Field"], "descriptions": ["|ctx.playerName| of the |ctx.teamName| suffered a catastrophic injury in a game and will never play again. Doctors say he is unlikely to recover fully."], "consequenceDescription": "Injuries this severe draw public attention to the safety of the game.", "importance": "Dialog", "newsData": {"category": "league"}},
     {
       "id": "FRANCHISE_FAILED",
       "eventType": "League",

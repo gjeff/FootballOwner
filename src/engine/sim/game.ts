@@ -6,7 +6,7 @@ import {
   KICKOFF_OUT_OF_BOUNDS, KICKOFF_SD, KICK_FATIGUE_SENSITIVITY, KICK_SETBACK, MASS_MOMENTUM_INJURY, MINOR_LEAVES, MOTIVATOR, OTHER_DUTY_FACTOR,
   OUT_OF_BOUNDS, PASS_DEPTHS, PASS_MATCHUP_BETA, PENALTY_TABLE, PERIOD_BREAK_SECONDS, PLAY_DURATION_BY_TYPE,
   PLAY_SECONDS_PER_YARD, PRE_SNAP_SHARE, PUNT_OUTCOMES, PUNT_SD, RETURN_INJURY_FACTOR, RETURN_OPPORTUNITY,
-  REPLAY_ERROR_REVIEW_SHARE, RETIREMENT_RISK, RETURN_SD_SHARE, RUGBY_KICKOFF, RUNNER_BUCKET_SHIFT, RUN_BLOCK_RANK_DECAY, RUSH_BUCKETS, RUSH_SHAPES, RUSH_TAIL_MEAN,
+  REPLAY_ERROR_REVIEW_SHARE, RETURN_SD_SHARE, RUGBY_KICKOFF, RUNNER_BUCKET_SHIFT, RUN_BLOCK_RANK_DECAY, RUSH_BUCKETS, RUSH_SHAPES, RUSH_TAIL_MEAN,
   SCORE_STOPPAGE_SECONDS, SCRIMMAGE_RECOVERY_DISTANCE, SECURITY_HALVING, SEVERITY_DAYS, SHORT_YARDAGE_SHAPE,
   STAGE_SCALE, STAMINA_LOAD_PER_POINT, SUPPORT_BLOCK_SHARE, TACTICIAN_EFFECT, TEMPO, TIMEOUT_SECONDS,
   TURNOVER_RETURN_MEAN, WEATHER_EFFECTS, WORKLOAD,
@@ -19,6 +19,7 @@ import { combinedFatigue, fatigueFactor, fatigueInjuryFactor, stageCapabilities,
 import { earlyKickEligibility, kickGeometry, kickSuccess } from './strategy'
 import { valueTable, type ValueTable } from './valueTable'
 import { selectHighlights } from './highlights'
+import { injuryRetirementRisk } from './injury'
 import { winProbability } from './winProbability'
 import type {
   CandidateEvent, DriveRecord, DriveResult, GameInput, GameResult, InjuryOutcome, LeagueReference, PlayRecord, PlayType,
@@ -382,8 +383,13 @@ class Game {
 
   /** A realized execution draw (§2): the same draw drives the outcome and the player's performance evidence. */
   draw(l: Live, stage: Stage | 'sackSecurity'): number {
+    return this.expected(l, stage) + this.rng.normal(0, EXECUTION_SD)
+  }
+
+  /** Effective capability for a stage without the execution noise (what the draw is centred on). */
+  expected(l: Live, stage: Stage | 'sackSecurity'): number {
     const perf = stage === 'kickPower' || stage === 'kickAccuracy' ? 1 - (1 - this.perf(l)) * KICK_FATIGUE_SENSITIVITY : this.perf(l)
-    return l.cap[stage] * perf + this.rng.normal(0, EXECUTION_SD)
+    return l.cap[stage] * perf
   }
 
   rest(seconds: number) {
@@ -581,9 +587,10 @@ class Game {
   }
 
   /** Realized execution evidence for every participant (§11): kept even on nullified plays. */
-  perfEvidence(l: Live, realized: number, contribution: number, weight = 1) {
+  perfEvidence(l: Live, realized: number, expected: number, contribution: number, weight = 1) {
     this.write(l, 'perfOpp', weight)
     this.write(l, 'perfExec', realized * weight)
+    this.write(l, 'perfExp', expected * weight)
     this.write(l, 'perfContrib', contribution * weight)
   }
 
@@ -1331,16 +1338,8 @@ class Game {
     return u < a ? 'minor' : u < a + b ? 'moderate' : u < a + b + c ? 'serious' : 'major'
   }
 
-  /** Forced-retirement risk after a serious or major injury (RETIREMENT_RISK, trial). */
   retirementRisk(l: Live, severity: Severity): number {
-    if (severity !== 'serious' && severity !== 'major') return 0
-    const R = RETIREMENT_RISK
-    const [lo, hi] = R.factorLimits
-    const base = this.b.CAREER_ENDING_INJURY_RATE * (severity === 'serious' ? R.seriousShare : 1)
-    const age = clamp(1 + R.perYearPastDecline * (l.p.age - l.p.declineAge), R.ageFactor[0], R.ageFactor[1])
-    const durability = clamp(2 ** ((50 - l.p.attributes.durability) / R.durabilityHalving), lo, hi)
-    const worth = clamp(2 ** ((50 - this.input.careerAttractiveness) / R.attractivenessHalving), lo, hi)
-    return Math.min(R.max, base * age * durability * worth)
+    return injuryRetirementRisk({ age: l.p.age, declineAge: l.p.declineAge, durability: l.p.attributes.durability }, severity, this.b, this.input.careerAttractiveness)
   }
 
   injure(l: Live, severity: Severity, playIndex: number, catastrophic: 'death' | 'disability' | null) {
@@ -1428,15 +1427,15 @@ class Game {
     // Opportunity: blocking versus disruption.
     const blockers = this.blockWeights(o, off, carrier)
     const line = this.lineWeights(def)
-    const bDraws = blockers.map((x) => ({ ...x, v: this.draw(x.l, 'runBlock') }))
-    const dDraws = line.map((x) => ({ ...x, v: this.draw(x.l, 'runDisrupt') }))
+    const bDraws = blockers.map((x) => ({ ...x, v: this.draw(x.l, 'runBlock'), e: this.expected(x.l, 'runBlock') }))
+    const dDraws = line.map((x) => ({ ...x, v: this.draw(x.l, 'runDisrupt'), e: this.expected(x.l, 'runDisrupt') }))
     const blockSum = bDraws.reduce((t, x) => t + x.v * x.w, 0)
     const disruptSum = dDraws.reduce((t, x) => t + x.v * x.w, 0) * (1 + this.emphasis('run'))
     const b = Math.tanh((blockSum - disruptSum - this.center.run * this.groupPerf([...off, ...def])) / STAGE_SCALE)
     // Realized gain: runner versus containment.
     const carryDraw = this.draw(carrier, 'carry')
     const tacklers0 = this.tackleWeights(def, 3)
-    const tDraws = tacklers0.map((x) => ({ ...x, v: this.draw(x.l, 'tackle') }))
+    const tDraws = tacklers0.map((x) => ({ ...x, v: this.draw(x.l, 'tackle'), e: this.expected(x.l, 'tackle') }))
     const tackleSum = tDraws.reduce((t, x) => t + x.v * x.w, 0)
     const rr = Math.tanh((carryDraw - tackleSum - this.center.runner * this.groupPerf([carrier, ...def])) / STAGE_SCALE)
     const raw = rawRush(this.rng, b, rr, this.toGo, this.b.RUSH_SHORT_YARDAGE_EFFICIENCY)
@@ -1450,14 +1449,14 @@ class Game {
     // Evidence: blockers own the opportunity, the runner the realized part; defenders the reverse (§11).
     const delta = (yards - avg) / 3
     for (const x of bDraws) {
-      this.perfEvidence(x.l, x.v, delta * 0.6 * x.w * blockers.length, 1)
+      this.perfEvidence(x.l, x.v, x.e, delta * 0.6 * x.w * blockers.length, 1)
       this.st(x.l, 'blockOpps', 1)
       this.st(x.l, 'blockExec', Math.round(x.v))
       this.st(x.l, 'blockContrib', Math.round(delta * 0.6 * x.w * 100) / 100)
     }
-    this.perfEvidence(carrier, carryDraw, delta * 0.4, 1)
-    for (const x of dDraws) this.perfEvidence(x.l, x.v, -delta * 0.6 * x.w * line.length, 1)
-    for (const x of tDraws) this.perfEvidence(x.l, x.v, -delta * 0.4 * x.w * def.length, 0.5)
+    this.perfEvidence(carrier, carryDraw, this.expected(carrier, 'carry'), delta * 0.4, 1)
+    for (const x of dDraws) this.perfEvidence(x.l, x.v, x.e, -delta * 0.6 * x.w * line.length, 1)
+    for (const x of tDraws) this.perfEvidence(x.l, x.v, x.e, -delta * 0.4 * x.w * def.length, 0.5)
     this.physicality += this.r.blockingFreedom / 10
     const injured = this.exposure([...off, ...def], 1, rec.index)
     if (injured.length) rec.injuries = injured
@@ -1696,8 +1695,8 @@ class Game {
     const depth = PASS_DEPTHS[depthKey]
     const protectors = off.filter((l) => l !== qb && (l.offSlot === 'OL' || l.offSlot === 'TE' || l.offSlot === 'RB'))
     const rushers = def.filter((l) => l.defSlot === 'DL' || l.defSlot === 'EDGE')
-    const pDraws = protectors.map((l) => ({ l, v: this.draw(l, 'passBlock') }))
-    const rDraws = rushers.map((l) => ({ l, v: this.draw(l, 'passRush') }))
+    const pDraws = protectors.map((l) => ({ l, v: this.draw(l, 'passBlock'), e: this.expected(l, 'passBlock') }))
+    const rDraws = rushers.map((l) => ({ l, v: this.draw(l, 'passRush'), e: this.expected(l, 'passRush') }))
     const avg = (xs: { v: number }[]) => (xs.length ? xs.reduce((t, x) => t + x.v, 0) / xs.length : 20)
     const zSack = (avg(rDraws) - avg(pDraws) - this.center.sack * this.groupPerf([...protectors, ...rushers])) / STAGE_SCALE
     const pSack = clamp(this.b.PASS_SACK_RATE * depth.sack * Math.exp(PASS_MATCHUP_BETA.sack * zSack), 0.005, 0.5)
@@ -1718,8 +1717,8 @@ class Game {
         this.st(sacker, 'tfl', 1)
       }
       if (allowed) this.st(allowed, 'sacksAllowed', 1)
-      for (const x of pDraws) this.perfEvidence(x.l, x.v, x.l === allowed ? -1 : -0.2, 1)
-      for (const x of rDraws) this.perfEvidence(x.l, x.v, x.l === sacker ? 1 : 0.2, 1)
+      for (const x of pDraws) this.perfEvidence(x.l, x.v, x.e, x.l === allowed ? -1 : -0.2, 1)
+      for (const x of rDraws) this.perfEvidence(x.l, x.v, x.e, x.l === sacker ? 1 : 0.2, 1)
       // Sack fumbles: 18 x sqrt(rate in percentage points / 1.5), as a % (Gameplay Baselines FUMBLE_RATE; Jeff, Dec 11).
       const sackRate = clamp(18 * Math.sqrt((this.b.FUMBLE_RATE * 100) / 1.5), 0, 100) / 100
       const secDraw = qb.cap.sackSecurity + this.rng.normal(0, EXECUTION_SD)
@@ -1732,7 +1731,7 @@ class Game {
     const receivers = off.filter((l) => l !== qb && l.offSlot !== 'OL')
     const target = this.pick(receivers, (l) => (l.offSlot === 'WR' ? 1.4 : l.offSlot === 'TE' ? 1 : 0.6) * l.p.perceived.pass * this.condition(l)) ?? receivers[0] ?? qb
     const coverers = def.filter((l) => l.defSlot === 'DB' || l.defSlot === 'LB')
-    const cDraws = coverers.map((l) => ({ l, v: this.draw(l, 'coverage') }))
+    const cDraws = coverers.map((l) => ({ l, v: this.draw(l, 'coverage'), e: this.expected(l, 'coverage') }))
     const cover = this.pick(cDraws, (x) => (x.l.defSlot === 'DB' ? 2 : 1) * x.v)
     const qbDraw = this.draw(qb, 'throwAccuracy') + (depthKey === 'deep' ? (this.draw(qb, 'throwPower') - qb.cap.throwPower) * 0.3 : 0)
     const recDraw = this.draw(target, 'receive')
@@ -1745,11 +1744,11 @@ class Game {
     if (sum > 0.95) { pComp *= 0.95 / sum; pInt *= 0.95 / sum }
     this.st(qb, 'passAtt', 1)
     this.st(target, 'targets', 1)
-    this.perfEvidence(qb, qbDraw, z, 1)
-    this.perfEvidence(target, recDraw, z, 1)
-    if (cover) this.perfEvidence(cover.l, cover.v, -z, 1)
-    for (const x of pDraws) this.perfEvidence(x.l, x.v, -zSack * 0.3, 0.5)
-    for (const x of rDraws) this.perfEvidence(x.l, x.v, zSack * 0.3, 0.5)
+    this.perfEvidence(qb, qbDraw, this.expected(qb, 'throwAccuracy'), z, 1)
+    this.perfEvidence(target, recDraw, this.expected(target, 'receive'), z, 1)
+    if (cover) this.perfEvidence(cover.l, cover.v, cover.e, -z, 1)
+    for (const x of pDraws) this.perfEvidence(x.l, x.v, x.e, -zSack * 0.3, 0.5)
+    for (const x of rDraws) this.perfEvidence(x.l, x.v, x.e, zSack * 0.3, 0.5)
     const u = this.rng.next()
     const air = Math.max(1, Math.round(this.rng.normal(this.b.PASS_DEPTH_TENDENCY * depth.air, this.b.PASS_DEPTH_TENDENCY * depth.air * 0.35)))
     if (u < pComp) {
@@ -1921,7 +1920,7 @@ class Game {
     const power = this.draw(kicker.l, 'kickPower') * kicker.factor
     const accuracy = this.draw(kicker.l, 'kickAccuracy') * kicker.factor
     const p = kickSuccess(this.b, g.path, g.width, { power, accuracy }, { power: this.ref.kickPower, accuracy: this.ref.kickAccuracy }, this.input.weather)
-    this.perfEvidence(kicker.l, (power + accuracy) / 2, 0, 1)
+    this.perfEvidence(kicker.l, (power + accuracy) / 2, ((this.expected(kicker.l, 'kickPower') + this.expected(kicker.l, 'kickAccuracy')) / 2) * kicker.factor, 0, 1)
     return this.rng.next() < p ? 'good' : 'miss'
   }
 
@@ -2121,7 +2120,7 @@ class Game {
     if (start + yards >= this.L) this.st(returner, `${prefix}Td` as StatKey, 1)
     const tackler = start + yards < this.L ? this.pick(coverage, (l) => l.cap.tackle) : null
     if (tackler) this.st(tackler, 'stTackles', 1)
-    this.perfEvidence(returner, retDraw, (yards - mean) / 5, 1)
+    this.perfEvidence(returner, retDraw, this.expected(returner, 'returner'), (yards - mean) / 5, 1)
     const secDraw = returner.cap.security + (retDraw - returner.cap.returner * this.perf(returner))
     const f = this.fumbleCheck(returner, secDraw, FUMBLE_CONTEXT[context], FUMBLE_RETAIN.return, yards, coverage)
     void team
