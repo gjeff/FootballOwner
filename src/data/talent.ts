@@ -109,12 +109,16 @@ export const MIN_ROOKIE_INTAKE = 0.08
  */
 export const AGE_THRESHOLDS: Record<Position, { peak: number; decline: number }> = {
   QB: { peak: 26, decline: 31 },
-  HB: { peak: 23, decline: 26 },
-  FB: { peak: 24, decline: 28 },
-  C: { peak: 25, decline: 29 },
-  G: { peak: 25, decline: 28 },
-  T: { peak: 25, decline: 28 },
-  E: { peak: 24, decline: 28 },
+  RB: { peak: 23, decline: 27 },
+  WR: { peak: 25, decline: 29 },
+  TE: { peak: 24, decline: 28 },
+  OL: { peak: 25, decline: 28 },
+  DL: { peak: 25, decline: 28 },
+  EDGE: { peak: 24, decline: 28 },
+  LB: { peak: 24, decline: 28 },
+  DB: { peak: 25, decline: 28 },
+  K: { peak: 28, decline: 35 },
+  P: { peak: 28, decline: 35 },
 }
 
 export const DEVELOPMENT = {

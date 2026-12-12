@@ -1,6 +1,6 @@
 import { firstNamesFor, SURNAMES } from '@/data/names'
 import { CHARACTER, FAME } from '@/data/popularity'
-import { ATTRIBUTE_KEYS, ATTRIBUTE_SD, BODY, BODY_SPREAD, DURABILITY, OFFENSE_ROLE, POSITION_BIAS } from '@/data/players'
+import { ATTRIBUTE_KEYS, ATTRIBUTE_SD, BODY, BODY_SPREAD, biasFor, DURABILITY, offenseRole, OPPOSITE_SIDE } from '@/data/players'
 import { ABILITY, DEVELOPMENT, ENTRY_GAP_PER_YEAR, STAFF } from '@/data/talent'
 import type { Coach, CoachRatings, Gm, GmRatings, Player, PlayerAttributes, Position } from '@/types/people'
 import { interpolate } from '../../util/interpolate'
@@ -68,22 +68,32 @@ const clampFine = (v: number) => Math.min(100, Math.max(1, v))
  * spread, then shifted together so his football capability lands on `ability` (the Talent Pool
  * scale stays calibrated). Durability is drawn separately: it isn't football capability.
  */
-function makeAttributes(position: Position, ability: number, rng: Rng): PlayerAttributes {
-    const bias = POSITION_BIAS[position]
+function makeAttributes(position: Position, secondary: Position | null, ability: number, rng: Rng): PlayerAttributes {
+    const bias = biasFor(position, secondary)
     const raw = Object.fromEntries(ATTRIBUTE_KEYS.map((k) => [k, ability + (bias[k] ?? 0) + rng.normal(0, ATTRIBUTE_SD)])) as unknown as PlayerAttributes
     // Two passes: clamping can move the result, so correct once more.
     let attrs = raw
     for (let i = 0; i < 2; i++) {
-        const shift = ability - capabilityAt(position, attrs)
+        const shift = ability - capabilityAt(position, secondary, attrs)
         attrs = Object.fromEntries(ATTRIBUTE_KEYS.map((k) => [k, clampFine(attrs[k] + shift)])) as unknown as PlayerAttributes
     }
     const rounded = Object.fromEntries(ATTRIBUTE_KEYS.map((k) => [k, clampRating(attrs[k])])) as unknown as PlayerAttributes
     return { ...rounded, durability: clampRating(rng.normal(DURABILITY.initial.mean, DURABILITY.initial.sd)) }
 }
 
+/**
+ * The stored secondary position from the automatic opposite-side assignment (Gameplay Baselines
+ * §9; Jeff, Dec 11). Every player is two-way for now; specialists (null) arrive with relaxed
+ * substitution rules and specialized cohorts.
+ */
+function oppositeSide(position: Position, rng: Rng): Position | null {
+    const options = OPPOSITE_SIDE[position]
+    return options ? rng.pickWeighted(options) : null
+}
+
 /** Descriptive height and weight (§2): era and position group, stronger men a little heavier. PLACEHOLDER sizes. */
 function body(position: Position, year: number, strengthAboveAbility: number, rng: Rng) {
-    const b = BODY[OFFENSE_ROLE[position]]
+    const b = BODY[offenseRole({ position })]
     const heightInches = Math.round(rng.normal(interpolate(b.height, year), BODY_SPREAD.heightSd))
     const mean = interpolate(b.weight, year)
     const weightPounds = Math.round(rng.normal(mean, mean * BODY_SPREAD.weightSd) + strengthAboveAbility * BODY_SPREAD.weightPerStrength)
@@ -96,13 +106,14 @@ export function makePlayer(a: {
     }): Player {
 
     const { id, year, position, teamId, age, rng } = a
-    const attributes = makeAttributes(position, a.ability, rng)
+    const secondaryPosition = oppositeSide(position, rng)
+    const attributes = makeAttributes(position, secondaryPosition, a.ability, rng)
     const character = rng.bell(CHARACTER.mean, CHARACTER.sd, 1, 100)
     const fame = initialFame(Math.max(a.prospect, a.ability), character, rng)
 
     // Happiness starts neutral; the labor step sets each contracted player's real value.
     return {
-        id, ...nameOf(rng, year), birthYear: year - age, position, attributes,
+        id, ...nameOf(rng, year), birthYear: year - age, position, secondaryPosition, attributes,
         ...body(position, year, attributes.strength - a.ability, rng),
         fame, character, teamId, happiness: 50, unavailability: [], lastContractYear: teamId ? year : null, seasons: 0,
     }

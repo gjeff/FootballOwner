@@ -22,7 +22,7 @@ import type { TalentState } from './talent'
 import type { FranchiseFinances } from './finance'
 import type { LeagueFinances } from './league'
 
-export const SAVE_VERSION = 13
+export const SAVE_VERSION = 14
 
 // ---------------------------------------------------------------------------------------
 // Calendar and phases

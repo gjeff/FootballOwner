@@ -1,6 +1,13 @@
-// Extend these unions as eras get built (1890 football has no OL/DL/WR yet).
-export const POSITIONS = ['QB', 'HB', 'FB', 'C', 'G', 'T', 'E'] as const
+/**
+ * Positional groups (Football Simulation Engine §2): no named line slots and no separate
+ * returner, snapper or holder positions. Screens show era labels (positionLabel); 1890 rosters
+ * use QB, RB, TE (ends) and OL, with DL, EDGE, LB and DB as their two-way secondary positions.
+ */
+export const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'EDGE', 'LB', 'DB', 'K', 'P'] as const
 export type Position = (typeof POSITIONS)[number]
+export const OFFENSIVE_POSITIONS: readonly Position[] = ['QB', 'RB', 'WR', 'TE', 'OL']
+export const DEFENSIVE_POSITIONS: readonly Position[] = ['DL', 'EDGE', 'LB', 'DB']
+export const KICKING_POSITIONS: readonly Position[] = ['K', 'P']
 /** Named coaching jobs (Talent Pool §20). A coach isn't tied to one; it's the job he holds. */
 export type CoachRole = 'HC' | 'OC' | 'DC'
 
@@ -52,6 +59,8 @@ export interface PlayerAttributes {
   passRush: number
   passCoverage: number
   tackling: number
+  kickingPower: number
+  kickingAccuracy: number
 }
 
 export interface CoachRatings {
@@ -88,6 +97,12 @@ export interface PlayerUnavailability {
 
 export interface Player extends Person {
   position: Position
+  /**
+   * The other side of the ball (Simulation Engine §2, Jeff Dec 11): set once at creation by the
+   * automatic opposite-side assignment (Gameplay Baselines §9). Null for a one-way specialist.
+   * Relevant technical skills are the union of both positions'.
+   */
+  secondaryPosition: Position | null
   attributes: PlayerAttributes
   /** Descriptive only (§2): never used in gameplay, injury, development or valuation. */
   heightInches: number

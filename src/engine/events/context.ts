@@ -71,7 +71,7 @@ const teamCity = (s: GameState, teamId: string | null | undefined) => {
 
 const ROLE_TITLES: Record<string, string> = { HC: 'head coach', OC: 'offensive coordinator', DC: 'defensive coordinator' }
 const POSITION_NAMES: Record<string, string> = {
-  QB: 'quarterback', HB: 'halfback', FB: 'fullback', C: 'center', G: 'guard', T: 'tackle', E: 'end',
+  QB: 'quarterback', RB: 'back', EDGE: 'end', DB: 'defensive back', HB: 'halfback', FB: 'fullback', C: 'center', G: 'guard', T: 'tackle', E: 'end',
   WR: 'receiver', TE: 'tight end', OL: 'lineman', DL: 'lineman', LB: 'linebacker', CB: 'cornerback', S: 'safety', K: 'kicker', P: 'punter',
 }
 

@@ -56,7 +56,10 @@ const rows = computed<RosterRow[]>(() => {
   if (sort.value === 'depth') return [...all.filter((r) => r.starter), ...all.filter((r) => !r.starter)]
   return all
 })
-const positions = computed(() => [...new Set(game.rosterFor(effective.value).map((r) => r.position))])
+const positions = computed(() => {
+  const rows = game.rosterFor(effective.value)
+  return [...new Map(rows.map((r) => [r.position, r.positionLabel.split('/')[0]!])).entries()].map(([value, label]) => ({ value, label }))
+})
 
 const BAR_LABELS = ['Pass', 'Run', 'Character', 'Durability', 'Fame']
 const BAR_COLORS = ['#3b82f6', '#f59e0b', '#10b981', '#ef4444', '#a78bfa']
@@ -99,7 +102,7 @@ const reportLabel = computed(() => `${EVALUATOR_LABELS[effective.value]} report`
           <button v-for="s in SORTS" :key="s" class="chip" :class="{ active: s === sort }" @click="sort = s">{{ s }}</button>
           <select v-model="filter" class="chip" aria-label="Position filter">
             <option value="all">All</option>
-            <option v-for="p in positions" :key="p" :value="p">{{ p }}</option>
+            <option v-for="p in positions" :key="p.value" :value="p.value">{{ p.label }}</option>
           </select>
         </div>
       </section>
@@ -117,7 +120,7 @@ const reportLabel = computed(() => `${EVALUATOR_LABELS[effective.value]} report`
             <div class="main">
               <div class="who">
                 <span class="name">{{ r.name }}</span>
-                <span class="meta">{{ r.position }} · {{ r.age }}</span>
+                <span class="meta">{{ r.positionLabel }} · {{ r.age }}</span>
               </div>
               <ValueDot :value="r.value" :spread="r.spread" :others="r.others" :show-spread="false" />
               <HorizontalStatBars :stats="bars(r)" :colors="BAR_COLORS" :max-value="100" />

@@ -36,8 +36,8 @@ describe('universe', () => {
       expect(s.gms.filter((g) => g.teamId === team.id)).toHaveLength(1)
     }
     // 6 teams x 16 slots + buffer (25% per position, rounded up)
-    expect(s.players).toHaveLength(122)
-    expect(s.players.filter((p) => p.teamId === null)).toHaveLength(26)
+    expect(s.players).toHaveLength(121)
+    expect(s.players.filter((p) => p.teamId === null)).toHaveLength(25)
     expect(s.coaches).toHaveLength(9)
     expect(s.gms).toHaveLength(9)
     expect(rostered(s).every((p) => p.lastContractYear === 1890)).toBe(true)
@@ -119,16 +119,31 @@ describe('end of year', () => {
   it('players carry every attribute, a descriptive body and capability on the ability scale', () => {
     const s = createNewGame(config, 42)
     for (const p of s.players) {
-      expect(Object.keys(p.attributes)).toHaveLength(18)
+      expect(Object.keys(p.attributes)).toHaveLength(20)
       expect(p.heightInches).toBeGreaterThan(60)
       expect(p.weightPounds).toBeGreaterThan(120)
     }
-    const line = s.players.filter((p) => p.position === 'G')
-    const backs = s.players.filter((p) => p.position === 'HB')
+    const line = s.players.filter((p) => p.position === 'OL')
+    const backs = s.players.filter((p) => p.position === 'RB')
     expect(mean(line.map((p) => p.attributes.runBlocking))).toBeGreaterThan(mean(backs.map((p) => p.attributes.runBlocking)))
     expect(mean(backs.map((p) => p.attributes.ballCarrying))).toBeGreaterThan(mean(line.map((p) => p.attributes.ballCarrying)))
     // One-platoon: linemen still have real defensive skills.
     expect(mean(line.map((p) => p.attributes.runDefense))).toBeGreaterThan(mean(backs.map((p) => p.attributes.runDefense)))
+  })
+})
+
+describe('positions (Simulation Engine §2)', () => {
+  it('builds 1890 rosters from QB, RB, ends and linemen, each with a two-way secondary position', async () => {
+    const { rosterRows } = await import('@/engine/scouting/rosterView')
+    const s = createNewGame(config, 42)
+    const team = s.players.filter((p) => p.teamId === s.userFranchiseId)
+    const count = (pos: string) => team.filter((p) => p.position === pos).length
+    expect([count('QB'), count('RB'), count('OL'), count('TE')]).toEqual([2, 5, 6, 3])
+    const other: Record<string, string[]> = { QB: ['DB'], RB: ['LB', 'DB'], OL: ['DL'], TE: ['EDGE'] }
+    for (const p of team) expect(other[p.position]).toContain(p.secondaryPosition)
+    // One-platoon football shows the period's names.
+    const labels = new Set(rosterRows(s, s.userFranchiseId).map((r) => r.positionLabel))
+    expect([...labels].sort()).toEqual(['Back', 'End', 'Line', 'QB'])
   })
 })
 

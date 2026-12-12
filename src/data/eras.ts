@@ -40,7 +40,7 @@ export const ERAS: Era[] = [
     initialCapital: 20_000, // placeholder
     universe: {
       // 16 = MAX_ROSTER_SIZE in 1890: 11 starters (one-platoon) and 5 backups.
-      roster: { QB: 2, HB: 3, FB: 2, C: 1, G: 2, T: 3, E: 3 },
+      roster: { QB: 2, RB: 5, OL: 6, TE: 3 },
       hasGms: true,
       buffer: { players: 0.25, coaches: 0.5, gms: 0.5 },
     },

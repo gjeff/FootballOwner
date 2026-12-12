@@ -1,4 +1,4 @@
-import { CAPABILITY_MIX, CAPABILITY_WEIGHTS, DEFENSE_ROLE, OFFENSE_ROLE } from '@/data/players'
+import { CAPABILITY_MIX, CAPABILITY_WEIGHTS, defenseRole, offenseRole } from '@/data/players'
 import { ABILITY } from '@/data/talent'
 import type { Player, PlayerAttributes, Position } from '@/types/people'
 
@@ -14,15 +14,15 @@ export interface Capabilities {
   defensePass: number
 }
 
-type Rated = Pick<Player, 'position' | 'attributes'>
+type Rated = Pick<Player, 'position' | 'attributes'> & { secondaryPosition?: Position | null }
 
 const weighted = (a: PlayerAttributes, w: Partial<Record<keyof PlayerAttributes, number>>) =>
   Object.entries(w).reduce((t, [k, v]) => t + a[k as keyof PlayerAttributes] * (v ?? 0), 0)
 
 export function capabilities(p: Rated): Capabilities {
   const W = CAPABILITY_WEIGHTS
-  const o = OFFENSE_ROLE[p.position]
-  const d = DEFENSE_ROLE[p.position]
+  const o = offenseRole(p)
+  const d = defenseRole(p)
   return {
     offenseRun: weighted(p.attributes, W.offenseRun[o]),
     offensePass: weighted(p.attributes, W.offensePass[o]),
@@ -43,7 +43,8 @@ export function footballCapability(p: Rated): number {
 }
 
 /** Capability of a set of attributes at a position (used while generating a player). */
-export const capabilityAt = (position: Position, attributes: PlayerAttributes) => footballCapability({ position, attributes })
+export const capabilityAt = (position: Position, secondaryPosition: Position | null, attributes: PlayerAttributes) =>
+  footballCapability({ position, secondaryPosition, attributes })
 
 const references = new WeakMap<readonly Player[], number>()
 

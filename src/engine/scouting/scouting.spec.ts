@@ -100,7 +100,7 @@ describe('organizational value and roster decisions', () => {
   it('passing counts for nothing while it is illegal; backups are worth less but not nothing', () => {
     const s = start()
     expect(passWeight(s, s.userFranchiseId)).toBe(0)
-    const p = s.players.find((x) => x.teamId === s.userFranchiseId && x.position === 'HB')!
+    const p = s.players.find((x) => x.teamId === s.userFranchiseId && x.position === 'RB')!
     const v = s.scouting.views[s.userFranchiseId]![p.id]!
     const starter = organizationalValue(s, s.userFranchiseId, p, v, 'gm', 0)
     const deep = organizationalValue(s, s.userFranchiseId, p, v, 'gm', 5)
@@ -129,7 +129,7 @@ describe('organizational value and roster decisions', () => {
   it('trimming keeps the players the GM values most', () => {
     const s = start()
     const team = s.userFranchiseId
-    const extra = s.players.find((p) => !p.teamId && p.position === 'HB')!
+    const extra = s.players.find((p) => !p.teamId && p.position === 'RB')!
     const views = { ...s.scouting.views[team]! }
     const v = viewFor(s, views, team, extra, true)
     views[extra.id] = { ...v, gm: { ...v.gm!, run: 1, pass: 1 } }

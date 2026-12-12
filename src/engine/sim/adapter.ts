@@ -1,0 +1,136 @@
+import { CLIMATE, KICKING_VIEW_SD } from '@/data/sim'
+import { getCity } from '@/data/cities'
+import type { GameState } from '@/types/game'
+import type { Player } from '@/types/people'
+import { isAvailable } from '../league/availability'
+import { distanceMiles } from '../league/geo'
+import { teamFullName } from '../league/teamNames'
+import { estimateTickets } from '../finance/estimators'
+import { lookRng, perceptionOf, viewFor } from '../scouting/perception'
+import { ageThresholds } from '../talent/thresholds'
+import { stageCapabilities } from './capability'
+import { simBaselines, simRules } from './rules'
+import type { GameInput, LeagueReference, SimPlayer, SimTeam, Weather } from './types'
+
+// Builds engine inputs from a saved league without changing it (§1, §16: isolated copy, no
+// writes). Selection inputs are the head coach's perceptions; actual attributes go along for
+// execution only.
+
+/** PROVISIONAL travel burden until Game Week orchestration owns recovery and travel (§14): accumulated fatigue per 100 miles. */
+const TRAVEL_FATIGUE_PER_100_MILES = 3
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+
+/** Coach's practice view of kicking: no perceived technical catalog exists, so this stable, skill-dependent read stands in. */
+function kickingView(s: GameState, teamId: string, p: Player, evaluation: number): number {
+  const cap = stageCapabilities(p.attributes)
+  const actual = (cap.kickPower + cap.kickAccuracy) / 2
+  const sd = KICKING_VIEW_SD[0] + (KICKING_VIEW_SD[1] - KICKING_VIEW_SD[0]) * (evaluation / 100)
+  return actual + lookRng(p.id, teamId, 'kicking', s.clock.leagueYear).normal(0, sd)
+}
+
+function simTeam(s: GameState, teamId: string, date: string, travelMiles: number): SimTeam {
+  const f = s.franchises.find((t) => t.id === teamId)
+  if (!f) throw new Error(`Unknown franchise ${teamId}`)
+  const coach = s.coaches.find((c) => c.teamId === teamId && c.role === 'HC')
+  const evaluation = coach ? (coach.ratings.development + coach.ratings.tactics) / 2 : 40
+  const views = { ...s.scouting.views[teamId] }
+  const players: SimPlayer[] = s.players
+    .filter((p) => p.teamId === teamId && isAvailable(p, date))
+    .map((p) => {
+      const v = viewFor(s, views, teamId, p, true)
+      const perc = perceptionOf(v, 'coach')
+      return {
+        id: p.id, name: `${p.firstName} ${p.lastName}`, position: p.position, secondaryPosition: p.secondaryPosition,
+        age: s.clock.leagueYear - p.birthYear, attributes: p.attributes, character: p.character, fame: p.fame,
+        perceived: { pass: perc.pass, run: perc.run }, perceivedKicking: kickingView(s, teamId, p, evaluation),
+        declineAge: ageThresholds(s, p.position).decline, medicalDurability: v.durability, fatigue: clamp((travelMiles / 100) * TRAVEL_FATIGUE_PER_100_MILES, 0, 100), impairment: 0,
+      }
+    })
+  return {
+    id: f.id, name: teamFullName(f), abbreviation: f.name.slice(0, 3).toUpperCase(), players,
+    coach: coach
+      ? { tactician: coach.ratings.tactics, disciplinarian: coach.ratings.discipline, motivator: coach.ratings.motivation, evaluation }
+      : { tactician: 40, disciplinarian: 40, motivator: 40, evaluation },
+    passPriority: f.settings.offensivePhilosophy,
+  }
+}
+
+/** League-wide reference levels, so "average" kicks, fumbles and returns match the baselines. */
+export function leagueReference(s: GameState): LeagueReference {
+  const rostered = s.players.filter((p) => p.teamId)
+  const avg = (xs: number[]) => (xs.length ? xs.reduce((t, x) => t + x, 0) / xs.length : 30)
+  const caps = new Map(rostered.map((p) => [p.id, stageCapabilities(p.attributes)]))
+  const bestKickers = s.franchises.map((f) => {
+    const mine = rostered.filter((p) => p.teamId === f.id)
+    return mine.reduce((best, p) => {
+      const c = caps.get(p.id)!
+      return (c.kickPower + c.kickAccuracy) / 2 > (best ? (caps.get(best.id)!.kickPower + caps.get(best.id)!.kickAccuracy) / 2 : -1) ? p : best
+    }, null as Player | null)
+  }).filter((p): p is Player => !!p)
+  const backs = rostered.filter((p) => p.position === 'RB' || p.position === 'WR')
+  return {
+    kickPower: avg(bestKickers.map((p) => caps.get(p.id)!.kickPower)),
+    kickAccuracy: avg(bestKickers.map((p) => caps.get(p.id)!.kickAccuracy)),
+    security: avg(backs.map((p) => caps.get(p.id)!.security)),
+    returner: avg(backs.map((p) => caps.get(p.id)!.returner)),
+    discipline: avg(rostered.map((p) => p.attributes.discipline)),
+    tackle: avg(rostered.map((p) => caps.get(p.id)!.tackle)),
+  }
+}
+
+/** Temporary weather generator from the home city's climate and the date (Jeff, Dec 11). */
+export function gameWeather(s: GameState, homeId: string, date: string, seed: number): Weather {
+  const f = s.franchises.find((t) => t.id === homeId)
+  const climate = CLIMATE[(f && s.world.cities[f.cityId]?.climateType) || 'temperateContinental']
+  const month = Math.max(0, Math.min(11, Number(date.slice(5, 7)) - 1))
+  const rng = lookRng('weather', seed)
+  const temperature = Math.round(rng.normal(climate.temp[month]!, 8))
+  const wet = rng.next() < climate.precip[month]!
+  const precipitation: Weather['precipitation'] = !wet ? 'none' : temperature <= 32 ? 'snow' : rng.next() < 0.25 ? 'heavyRain' : 'rain'
+  return { temperature, precipitation, windMph: Math.max(0, Math.round(rng.normal(climate.windMean, 5))), humidity: climate.humidity, indoors: false }
+}
+
+export interface MatchupOptions {
+  homeId: string
+  awayId: string
+  seed: number
+  /** ISO date; defaults to mid-October of the league year. */
+  date?: string
+  gameId?: string
+  neutralSite?: boolean
+  elimination?: boolean
+  importance?: number
+  detailed?: boolean
+}
+
+/** Engine input for one game between two franchises of a saved league. Pure: never changes `s`. */
+export function buildGameInput(s: GameState, o: MatchupOptions): GameInput {
+  const date = o.date ?? `${s.clock.leagueYear}-10-15`
+  const homeF = s.franchises.find((t) => t.id === o.homeId)
+  const awayF = s.franchises.find((t) => t.id === o.awayId)
+  if (!homeF || !awayF) throw new Error('Unknown franchise')
+  const miles = o.neutralSite ? 0 : distanceMiles(getCity(homeF.cityId), getCity(awayF.cityId))
+  const fin = s.finances[o.homeId]
+  const tickets = fin ? estimateTickets(s, o.homeId, fin, fin.policies.ticketPricing) : null
+  return {
+    gameId: o.gameId ?? `${s.clock.leagueYear}-${o.homeId}-${o.awayId}-${o.seed}`,
+    date,
+    home: simTeam(s, o.homeId, date, 0),
+    away: simTeam(s, o.awayId, date, miles),
+    neutralSite: o.neutralSite ?? false,
+    rules: simRules(s),
+    baselines: simBaselines(),
+    reference: leagueReference(s),
+    weather: gameWeather(s, o.homeId, date, o.seed),
+    attendance: tickets?.attendance ?? 0,
+    capacity: tickets?.capacity ?? 0,
+    homeShare: o.neutralSite ? 0.5 : 0.85,
+    careerAttractiveness: s.talent.measures.careerAttractiveness,
+    importance: o.importance ?? 0.5,
+    elimination: o.elimination ?? false,
+    ownerTeamId: s.userFranchiseId,
+    seed: o.seed,
+    detailed: o.detailed,
+  }
+}

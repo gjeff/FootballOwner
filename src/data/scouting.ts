@@ -80,7 +80,7 @@ export const MEDICAL = {
 export const ORG_VALUE = {
   /** Pass weight in perceived capability: from roster philosophy; nothing while passing is illegal. */
   passWeight: [0.15, 0.65] as [number, number],
-  importance: { QB: 1.08, HB: 1.04, FB: 1, E: 1, C: 1, G: 0.97, T: 0.97 } as Record<Position, number>,
+  importance: { QB: 1.08, RB: 1.03, WR: 1, TE: 1, OL: 0.98, DL: 0.98, EDGE: 1, LB: 1, DB: 1, K: 0.9, P: 0.85 } as Record<Position, number>,
   /** Depth: starters full value; backups count, less (backup value is not zero). */
   backup: -3,
   deep: -6,
@@ -95,5 +95,5 @@ export const ORG_VALUE = {
   famePerPoint: 0.02,
 }
 
-/** Players on the field at each position in the 1890 game (one-platoon). PLACEHOLDER until formations. */
-export const STARTERS: Record<Position, number> = { QB: 1, HB: 2, FB: 1, E: 2, T: 2, G: 2, C: 1 }
+/** Starters per primary position (1890 one-platoon: QB 1, RB 3, TE 2, OL 5). PLACEHOLDER until the engine lineup feeds depth; modern counts unused yet. */
+export const STARTERS: Record<Position, number> = { QB: 1, RB: 3, WR: 2, TE: 2, OL: 5, DL: 4, EDGE: 2, LB: 3, DB: 4, K: 1, P: 1 }

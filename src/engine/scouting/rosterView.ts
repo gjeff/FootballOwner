@@ -4,6 +4,7 @@ import type { Evaluator, OrganizationView, Perception } from '@/types/scouting'
 import { STARTERS } from '@/data/scouting'
 import { deciderOf, errorSd, evaluatorsOf, organizationalValue, perceptionOf, viewFor } from './perception'
 import { ageThresholds } from '../talent/thresholds'
+import { POSITION_ORDER, positionPairLabel } from '../league/positions'
 
 // What the owner sees of his roster (Player Attributes §8): perceived values, never actual
 // ratings. Value is the evaluator's Organizational Value with depth; the tail is that
@@ -14,6 +15,7 @@ export const ATTRIBUTE_LABELS: Record<keyof PlayerAttributes, string> = {
   discipline: 'discipline', durability: 'durability', throwingPower: 'arm strength', passingAccuracy: 'accuracy',
   ballCarrying: 'ball carrying', catching: 'hands', routeRunning: 'route running', runBlocking: 'run blocking',
   passBlocking: 'pass blocking', runDefense: 'run defense', passRush: 'pass rush', passCoverage: 'coverage', tackling: 'tackling',
+  kickingPower: 'kicking power', kickingAccuracy: 'kicking accuracy',
 }
 
 export const EVALUATOR_LABELS: Record<Evaluator, string> = { scout: 'Scouts', gm: 'GM', coach: 'Coach' }
@@ -24,6 +26,8 @@ export interface RosterRow {
   id: string
   name: string
   position: Position
+  /** Era label for the screen ("Line", "RB/LB"). */
+  positionLabel: string
   age: number
   height: string
   weight: number
@@ -114,7 +118,6 @@ function medicalText(v: OrganizationView, age: number, declineAge: number): stri
   return `${d}.${aging} Medical confidence ${v.medicalCertainty >= 60 ? 'high' : v.medicalCertainty >= 35 ? 'moderate' : 'low'}.`
 }
 
-const POSITION_ORDER: Position[] = ['QB', 'HB', 'FB', 'E', 'T', 'G', 'C']
 
 /** The franchise's roster as its chosen evaluator sees it, grouped by position, best first. */
 export function rosterRows(s: GameState, teamId: string, who: Evaluator = 'coach'): RosterRow[] {
@@ -150,6 +153,7 @@ function row(s: GameState, p: Player, v: OrganizationView, who: Evaluator, value
     id: p.id,
     name: `${p.firstName} ${p.lastName}`,
     position: p.position,
+    positionLabel: positionPairLabel(s, p.position, p.secondaryPosition),
     age,
     height: feetInches(p.heightInches),
     weight: p.weightPounds,

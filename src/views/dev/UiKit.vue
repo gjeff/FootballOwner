@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import MainScreen from '@/components/layout/MainScreen.vue'
 import SettingSlider from '@/components/ui/SettingSlider.vue'
@@ -7,8 +7,15 @@ import TrendChart from '@/components/charts/TrendChart.vue'
 import DonutChart from '@/components/charts/DonutChart.vue'
 import { useHelpStore } from '@/stores/help'
 import { formatMoney } from '@/utils/format'
+import SimulationTesting from './SimulationTesting.vue'
 
-// DEV ONLY: a quick visual check that the carried-over UI kit renders in the new project.
+// DEV ONLY: a quick visual check that the carried-over UI kit renders in the new project, plus
+// developer test pages. The nav arrows (and swipes) cycle through the pages; add new test
+// screens to PAGES.
+const PAGES = ['Components', 'Simulation Testing - Gameplay'] as const
+const page = ref(0)
+const pageTitle = computed(() => PAGES[page.value]!)
+const step = (d: number) => (page.value = (page.value + d + PAGES.length) % PAGES.length)
 const router = useRouter()
 const help = useHelpStore()
 const slider = ref(50)
@@ -36,8 +43,10 @@ function onMenu(action: string) {
 </script>
 
 <template>
-  <MainScreen title="UI Kit" subtitle="1890" show-nav nav-title="Components" show-left-arrow show-right-arrow
-    :menu-actions="menu" @menu-action="onMenu">
+  <MainScreen title="UI Kit" subtitle="Developer" show-nav :nav-title="pageTitle" show-left-arrow show-right-arrow
+    :menu-actions="menu" @menu-action="onMenu" @previous="step(-1)" @next="step(1)">
+    <SimulationTesting v-if="page === 1" />
+    <template v-else>
     <section class="panel">
       <SettingSlider v-model="slider" label="Sample setting" low-label="Low" high-label="High" :baseline="40" />
     </section>
@@ -47,5 +56,6 @@ function onMenu(action: string) {
     <section class="panel">
       <DonutChart :slices="slices" center-label="Revenue" center-value="100%" />
     </section>
+    </template>
   </MainScreen>
 </template>

@@ -189,8 +189,10 @@ describe('franchise failure', () => {
     expect(s.clock.phase).toBe('StartOfLeagueYear')
     expect(s.leagueFinances!.failures).toEqual([victim])
     // A mandatory decision: advancement won't move past it.
-    expect(s.decisions.map((d) => d.kind)).toEqual(['franchiseFailure'])
-    expect(s.decisions[0]!.refs.franchiseId).toBe(victim)
+    // Other (optional) decisions such as media offers may also be waiting, depending on the seed.
+    const mandatory = s.decisions.filter((d) => d.mandatory)
+    expect(mandatory.map((d) => d.kind)).toEqual(['franchiseFailure'])
+    expect(mandatory[0]!.refs.franchiseId).toBe(victim)
     expect(advance(s, { kind: 'endOfPhase' }).state).toBe(s)
   })
 
@@ -202,7 +204,7 @@ describe('franchise failure', () => {
     expect(next.players.some((p) => p.teamId === victim)).toBe(false)
     expect(Object.keys(next.leagueFinances!.shares)).toHaveLength(5)
     expect(sum(next.leagueFinances!.shares)).toBeCloseTo(1)
-    expect(next.decisions).toEqual([])
+    expect(next.decisions.filter((d) => d.kind === 'franchiseFailure')).toEqual([])
     expect(next.foldedFranchises.map((t) => t.id)).toContain(victim)
   })
 

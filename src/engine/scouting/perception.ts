@@ -1,4 +1,4 @@
-import { CAPABILITY_WEIGHTS, DEFENSE_ROLE, OFFENSE_ROLE } from '@/data/players'
+import { CAPABILITY_WEIGHTS, defenseRole, offenseRole } from '@/data/players'
 import { EVIDENCE, MEDICAL, ORG_VALUE, SCOUTING, SCOUTING_TECH, STAFF_VIEWS, STARTERS } from '@/data/scouting'
 import type { GameState } from '@/types/game'
 import type { Player, PlayerAttributes } from '@/types/people'
@@ -27,7 +27,7 @@ export function lookRng(...parts: (string | number)[]): Rng {
 }
 
 /** Actual Pass and Run: offense and defense together while football is one-platoon (§3). */
-export function actualPassRun(p: Pick<Player, 'position' | 'attributes'>) {
+export function actualPassRun(p: Pick<Player, 'position' | 'secondaryPosition' | 'attributes'>) {
   const c = capabilities(p)
   return { pass: (c.offensePass + c.defensePass) / 2, run: (c.offenseRun + c.defenseRun) / 2 }
 }
@@ -72,10 +72,10 @@ const biasSd = (s: GameState, skill: number) =>
   ((SCOUTING.biasBase + SCOUTING.biasRange * (1 - skill / 100)) * techFactor(s, 'ANALYTICS', 'bias')) / accuracy(s)
 
 /** Attributes that matter for the player's roles, for reports (position relevance, §8). */
-function relevantAttributes(p: Pick<Player, 'position'>): (keyof PlayerAttributes)[] {
+function relevantAttributes(p: Pick<Player, 'position' | 'secondaryPosition'>): (keyof PlayerAttributes)[] {
   const W = CAPABILITY_WEIGHTS
-  const o = OFFENSE_ROLE[p.position]
-  const d = DEFENSE_ROLE[p.position]
+  const o = offenseRole(p)
+  const d = defenseRole(p)
   const keys = new Set<keyof PlayerAttributes>()
   for (const w of [W.offenseRun[o], W.offensePass[o], W.defenseRun[d], W.defensePass[d]]) for (const k of Object.keys(w)) keys.add(k as keyof PlayerAttributes)
   return [...keys]
