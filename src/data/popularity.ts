@@ -256,3 +256,29 @@ export const TRADITION = {
   casualAttrition: 0.3,
   dieHardAttrition: 0.1, // they dislike it, but rarely leave
 }
+
+/**
+ * PROVISIONAL (Into the Future §5, Option B): an established franchise's starting fans in a
+ * takeover league, as shares of the league fans at each level. Metro shares are split among the
+ * franchises in the metro, market shares among the market's franchises by metro population; the
+ * national share is per franchise (31 others ≈ 15.5% of any area's league fans).
+ */
+export const TAKEOVER_FAN_SHARES = {
+  metro: { casual: 0.35, dieHard: 0.2 },
+  market: { casual: 0.21, dieHard: 0.09 },
+  national: { casual: 0.0036, dieHard: 0.0014 },
+}
+
+/**
+ * PROVISIONAL (Into the Future §8): Fame of an established league's rostered players at New
+ * Game, so it starts with recognizable stars. Fame = top × percentile^curve × service × position
+ * visibility, plus noise; never below what creation already gave him.
+ */
+export const TAKEOVER_FAME = {
+  top: 85,
+  curve: 3,
+  /** Seasons in the league for full recognition. */
+  fullServiceSeasons: 5,
+  noiseSd: 5,
+  visibility: { QB: 1, RB: 0.8, WR: 0.8, TE: 0.6, EDGE: 0.6, LB: 0.5, DB: 0.5, DL: 0.45, OL: 0.35, K: 0.3, P: 0.25 } as Record<string, number>,
+}

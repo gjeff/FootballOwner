@@ -6,22 +6,32 @@ import { CITIES, getCity } from '@/data/cities'
 import { centroid, distanceMiles } from '@/engine/league/geo'
 import ComboBox from '@/components/ui/ComboBox.vue'
 import { cleanAbbreviation, isValidAbbreviation } from '@/engine/league/teamNames'
+import { franchiseCityOptions, takeoverCities } from '@/engine/league/franchiseCities'
 
 const router = useRouter()
 const draft = useNewGameStore()
 
-const poolCities = computed(() => draft.era.cityIds.map(getCity))
+// A takeover league's franchise cities for the chosen team count (Into the Future §2.1); otherwise the era's pool.
+const takeover = computed(() => !!draft.era.takeover)
+const poolIds = computed(() => franchiseCityOptions(draft.era, draft.teamCount))
+const poolCities = computed(() => poolIds.value.map(getCity))
+/** Franchises in each takeover city (New York and Los Angeles have two). */
+const teamsIn = computed(() => {
+  const counts = new Map<string, number>()
+  if (takeover.value) for (const id of takeoverCities(draft.era, draft.teamCount)) counts.set(id, (counts.get(id) ?? 0) + 1)
+  return counts
+})
 const center = computed(() => centroid(poolCities.value))
 
 // Everything not in the era's suggested pool, nearest first
 const otherCities = computed(() =>
-  CITIES.filter((c) => !draft.era.cityIds.includes(c.id))
+  CITIES.filter((c) => !poolIds.value.includes(c.id))
     .map((city) => ({ city, miles: Math.round(distanceMiles(center.value, city)) }))
     .sort((a, b) => a.miles - b.miles)
 )
 
 const pickedOutsidePool = computed(
-  () => draft.cityId !== null && !draft.era.cityIds.includes(draft.cityId)
+  () => draft.cityId !== null && !poolIds.value.includes(draft.cityId)
 )
 const otherValue = computed(() => (pickedOutsidePool.value ? draft.cityId! : ''))
 const canContinue = computed(() => draft.cityId !== null && draft.teamLocationName.trim().length > 0 && isValidAbbreviation(draft.abbreviation))
@@ -50,10 +60,11 @@ const otherCityOptions = computed(() =>
 
 <template>
   <main class="screen">
-    <h2>Choose your city</h2>
+    <h2>{{ takeover ? 'Choose your franchise' : 'Choose your city' }}</h2>
 
     <section class="panel">
-      <h2>Suggested for {{ draft.startYear }}</h2>
+      <h2>{{ takeover ? `The league's ${draft.teamCount} franchises` : `Suggested for ${draft.startYear}` }}</h2>
+      <p v-if="takeover" class="note">You take over an established franchise. Where a city has two teams, you take one of them.</p>
       <div class="city-list">
         <button
           v-for="city in poolCities"
@@ -62,7 +73,7 @@ const otherCityOptions = computed(() =>
           :class="{ primary: draft.cityId === city.id }"
           @click="draft.setCity(city.id)"
         >
-          {{ city.name }}, {{ city.state }}
+          {{ city.name }}, {{ city.state }}<span v-if="(teamsIn.get(city.id) ?? 0) > 1"> (2 teams)</span>
         </button>
       </div>
     </section>
@@ -81,7 +92,7 @@ const otherCityOptions = computed(() =>
     </section> -->
 
 
-    <section v-if="otherCities.length" class="panel">
+    <section v-if="!takeover && otherCities.length" class="panel">
     <h2>Somewhere else</h2>
 
     <ComboBox
@@ -114,6 +125,7 @@ const otherCityOptions = computed(() =>
         maxlength="30"
         placeholder="Mascot"
       />
+      <p v-if="takeover" class="note">Leave blank to keep the franchise's own mascot; you'll meet it when the league starts.</p>
       <h2 class="field-heading">Abbreviation</h2>
       <input
         :value="draft.abbreviation"

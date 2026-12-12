@@ -163,7 +163,7 @@ const reviewMedia = (d: PendingDecision) =>
           <li><span>General manager</span><span>{{ generalManager }}</span></li>
           <li><span>Roster</span><span>{{ rosterSize }} players</span></li>
           <li><span>Stadium</span><span>{{ g.finances[g.userFranchiseId]?.stadium.name }}</span></li>
-          <li><span>Founded</span><span>{{ store.userFranchise.foundedYear }}</span></li>
+          <li><span>Founded</span><span>{{ store.userFranchise.establishedYear ?? store.userFranchise.foundedYear }}</span></li>
         </ul>
       </section>
 

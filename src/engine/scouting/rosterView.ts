@@ -1,10 +1,10 @@
 import type { GameState } from '@/types/game'
 import type { Player, PlayerAttributes, Position } from '@/types/people'
 import type { Evaluator, OrganizationView, Perception } from '@/types/scouting'
-import { STARTERS } from '@/data/scouting'
-import { deciderOf, errorSd, evaluatorsOf, organizationalValue, perceptionOf, viewFor } from './perception'
+import { deciderOf, errorSd, evaluatorsOf, organizationalValue, perceptionOf, startersFor, viewFor } from './perception'
 import { ageThresholds } from '../talent/thresholds'
 import { POSITION_ORDER, positionPairLabel } from '../league/positions'
+import { latestStatsYear, seasonLine } from '../players/seasons'
 
 // What the owner sees of his roster (Player Attributes §8): perceived values, never actual
 // ratings. Value is the evaluator's Organizational Value with depth; the tail is that
@@ -121,13 +121,18 @@ function medicalText(v: OrganizationView, age: number, declineAge: number): stri
 }
 
 
-/** The player's latest season (current, or last season during the offseason): the few lines that matter for him. */
+/**
+ * The player's latest season, regular season only: this year's once a regular-season game has
+ * been played, otherwise last year's, so the Start of League Year still shows last season
+ * (Jeff, Dec 12). The few lines that matter for him.
+ */
 export function seasonStatsText(s: GameState, playerId: string): string {
-  const season = s.season
-  const line = season?.players[playerId]?.regular
-  if (!season || !line || !Object.keys(line).length) return 'No games played this season.'
+  const year = latestStatsYear(s)
+  if (year === null) return 'No games played yet.'
+  const line = seasonLine(s, playerId, year)?.regular
+  if (!line || !Object.keys(line).length) return `${year}: did not play.`
   const n = (k: keyof typeof line) => line[k] ?? 0
-  const parts: string[] = [`${season.year}: ${n('gp')} GP${n('gs') ? `, ${n('gs')} GS` : ''}`]
+  const parts: string[] = [`${year}: ${n('gp')} GP${n('gs') ? `, ${n('gs')} GS` : ''}`]
   if (n('passAtt')) parts.push(`${n('passComp')}/${n('passAtt')} passing, ${n('passYds')} yds, ${n('passTd')} TD, ${n('passInt')} INT`)
   if (n('rushAtt')) parts.push(`${n('rushAtt')} rushes, ${n('rushYds')} yds (${(n('rushYds') / n('rushAtt')).toFixed(1)}), ${n('rushTd')} TD`)
   if (n('rec')) parts.push(`${n('rec')} catches, ${n('recYds')} yds, ${n('recTd')} TD`)
@@ -163,7 +168,7 @@ export function rosterRows(s: GameState, teamId: string, who: Evaluator = 'coach
     const main = scored(primary)
     const others = available.filter((e) => e !== primary).map((e) => ({ e, values: new Map(scored(e).map((x) => [x.p.id, x.value])) }))
     for (const { p, value, depth } of main)
-      rows.push({ ...row(s, p, views[p.id]!, primary, value, others.map((o) => ({ evaluator: o.e, value: o.values.get(p.id)! })), declineAge, typical), starter: depth < STARTERS[position] })
+      rows.push({ ...row(s, p, views[p.id]!, primary, value, others.map((o) => ({ evaluator: o.e, value: o.values.get(p.id)! })), declineAge, typical), starter: depth < startersFor(s)[position] })
   }
   return rows
 }

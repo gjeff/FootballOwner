@@ -149,6 +149,8 @@ export interface Franchise {
   /** Two or three letters ("CLE"), unique in the league; set at New Game, defaulted from the city. */
   abbreviation: string
   foundedYear: number
+  /** Display only: when an established franchise of a takeover league was founded, before the game began. */
+  establishedYear?: number
   /** Set when the franchise folds and moves to GameState.foldedFranchises. */
   foldedYear: number | null
   // Named employees (GM, HC, OC, DC) are found from the people: each holds teamId and, for

@@ -9,7 +9,7 @@ import GameHighlights from '@/components/game/GameHighlights.vue'
 import { useGameStore } from '@/stores/game'
 import { getCity } from '@/data/cities'
 import { simRules } from '@/engine/sim/rules'
-import { frameAt, gameMs, revealedHighlights, revealedPlay, revealedStats } from '@/engine/sim/playback'
+import { frameAt, gameMs, revealedHighlights, revealedStats } from '@/engine/sim/playback'
 import { positionLabel } from '@/engine/league/positions'
 import { settingsStorage } from '@/services/settingsStorage'
 import { PHASE_TITLES } from '@/types/game'
@@ -84,7 +84,6 @@ const frame = computed(() => {
   if (!r) return null
   return frameAt(r, skipped.value ? Infinity : elapsed.value, skipped.value ? 0 : speed.value)
 })
-const lastPlayText = computed(() => (result.value && frame.value && !frame.value.done ? (revealedPlay(result.value, frame.value)?.text ?? '') : ''))
 
 function tick(now: number) {
   if (!playing.value) return
@@ -138,8 +137,6 @@ onMounted(async () => {
   open(route.query.autoplay === '1')
 })
 onUnmounted(() => cancelAnimationFrame(raf))
-
-const duration = computed(() => Math.round(gameMs(speed.value) / 1000))
 </script>
 
 <template>
@@ -155,7 +152,11 @@ const duration = computed(() => Math.round(gameMs(speed.value) / 1000))
   >
     <div v-if="result && frame" class="team-colors" :style="teamColors">
       <section class="panel controls">
-        <button class="btn small" @click="playing ? pause() : play()">{{ playing ? 'Pause' : frame.done ? 'Replay' : 'Play' }}</button>
+        <div class="actions">
+          <button class="btn small" @click="playing ? pause() : play()">{{ playing ? 'Pause' : frame.done ? 'Replay' : 'Play' }}</button>
+          <!-- Once the game has been watched (or opened finished), leave from the top too (Jeff, Dec 12). -->
+          <button v-if="frame.done" class="btn small" @click="router.push({ name: 'game' })">Done</button>
+        </div>
         <div class="speeds">
           <button v-for="s in SPEEDS" :key="s" class="btn small" :class="{ active: speed === s }" :title="`About ${Math.round(gameMs(s) / 1000)} seconds`" @click="setSpeed(s)">{{ s }}x</button>
           <button class="btn small" :disabled="frame.done" @click="skip">Skip</button>
@@ -164,10 +165,8 @@ const duration = computed(() => Math.round(gameMs(speed.value) / 1000))
 
       <GameScoreboard :result="result" :frame="frame" :names="names" :periods="rules.periods" :period-seconds="periodSeconds" />
 
-      <div class="chart">
-        <DriveChart :result="result" :frame="frame" :field-length="rules.fieldLength" :end-zone-depth="rules.endZoneDepth" />
-        <p class="last-play" :title="`A full game takes about ${duration} seconds at ${speed}x`">{{ lastPlayText || (frame.done ? `Final: ${names[1]} ${result.score[1]}, ${names[0]} ${result.score[0]}` : '') }}</p>
-      </div>
+      <!-- No running play text under the chart: even at 1x it changed too fast to read (Jeff, Dec 12). -->
+      <DriveChart :result="result" :frame="frame" :field-length="rules.fieldLength" :end-zone-depth="rules.endZoneDepth" />
 
       <GameHighlights :key="result.gameId" :items="revealedHighlights(result, frame)" :periods="rules.periods" />
 
@@ -184,8 +183,7 @@ const duration = computed(() => Math.round(gameMs(speed.value) / 1000))
 <style scoped>
 .team-colors { display: contents; }
 .controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; }
+.actions,
 .speeds { display: flex; gap: 4px; }
 .speeds .btn.active { background: var(--accent); color: var(--panel); }
-.chart { display: grid; gap: 4px; }
-.last-play { margin: 0; min-height: 1.4em; font-size: 12px; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>

@@ -82,6 +82,8 @@ export function leagueReference(s: GameState): LeagueReference {
 /** Temporary weather generator from the home city's climate and the date (Jeff, Dec 11). */
 export function gameWeather(s: GameState, homeId: string, date: string, seed: number): Weather {
   const f = s.franchises.find((t) => t.id === homeId)
+  // A roof (Into the Future stadiums) means no weather at all.
+  if (s.finances[homeId]?.stadium.enclosed) return { temperature: 72, precipitation: 'none', windMph: 0, humidity: 0.5, indoors: true }
   const climate = CLIMATE[(f && s.world.cities[f.cityId]?.climateType) || 'temperateContinental']
   const month = Math.max(0, Math.min(11, Number(date.slice(5, 7)) - 1))
   const rng = lookRng('weather', seed)
@@ -122,7 +124,7 @@ export function buildGameInput(s: GameState, o: MatchupOptions): GameInput {
     away: simTeam(s, o.awayId, date, miles, o.freshCondition),
     neutralSite: o.neutralSite ?? false,
     rules: simRules(s),
-    baselines: simBaselines(),
+    baselines: simBaselines(s.league.foundedYear),
     reference: leagueReference(s),
     weather: gameWeather(s, o.homeId, date, o.seed),
     attendance: tickets?.attendance ?? 0,

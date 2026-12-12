@@ -1,33 +1,75 @@
+import { getCity } from '@/data/cities'
 import { getEra } from '@/data/eras'
-import { BASE, INITIAL_CREDIT, MEDIA_CATEGORIES, OWNER_ARCHETYPES } from '@/data/finance'
+import { BASE, INITIAL_CREDIT, MEDIA_CATEGORIES, OWNER_ARCHETYPES, TAKEOVER_MEDIA, TAKEOVER_STADIUM } from '@/data/finance'
 import type { Franchise, GameState } from '@/types/game'
-import type { FranchiseFinances } from '@/types/finance'
+import type { FranchiseFinances, MediaAgreement, Stadium } from '@/types/finance'
 import { createRng, type Rng } from '../util/rng'
 import { borrowingRateFor } from './credit'
 import { baseRate } from './economy'
-import { agreementEnds, generateOpportunities, respond, scoreOffer } from './media'
+import { agreementEnds, generateOpportunities, respond, scoreOffer, typicalLocalAmount } from './media'
 import { aiPolicies, pickArchetype, policyNorms } from './policies'
 import { estimateYear, foundingCapacity } from './estimators'
 import { zeroExpenses, zeroRevenue } from './projection'
 import { assetValue, franchiseValueOf } from './valuation'
 import { stadiumName } from '../league/teamNames'
+import { groupsByLevel } from '../world/fans'
 import { projectLeague } from './league/projection'
 import { lockLeagueExpectations } from './league/yearStart'
 
-export function foundFranchise(s: GameState, team: Franchise, rng: Rng): FranchiseFinances {
-  const isUser = team.id === s.userFranchiseId
-  const owner = isUser ? null : pickArchetype(rng)
-  // AI owners start from the era's standard capital, give or take; the player's is the
-  // Initial Franchise Capital set at Create League (difficulty-scaled by default).
-  const eraCapital = getEra(s.league.foundedYear).initialCapital
-  const cash = isUser ? s.options.finances.initialCapital : Math.round((eraCapital * rng.bell(100, 25, 50, 160)) / 100)
+/** A founding franchise's grounds: sized to its expected crowd, no roof (the early eras). */
+function foundingStadium(s: GameState, team: Franchise, isUser: boolean, rng: Rng): Stadium {
   const enclosed = false // no roofs in the early eras; a stadium project decides this later
-  const stadium = {
+  return {
     name: stadiumName(team, enclosed, rng),
     enclosed,
     capacity: foundingCapacity(s, team),
     quality: isUser ? BASE.stadiumQuality : rng.bell(BASE.stadiumQuality, 8, 20, 70),
   }
+}
+
+/**
+ * An established franchise's stadium (Into the Future §7.4): capacity on a log scale of the league
+ * fans around the city, a roof more likely where the weather is harsh, quality for its age.
+ */
+export function takeoverStadium(s: GameState, team: Franchise, rng: Rng): Stadium {
+  const T = TAKEOVER_STADIUM
+  const levels = groupsByLevel(s.world, team.cityId)
+  const fans = (level: 'metro' | 'market') => levels[level].reduce((t, e) => t + e.group.population * e.group.leagueFanPct, 0)
+  const around = fans('metro') + T.marketWeight * fans('market')
+  const t = Math.min(1, Math.max(0, Math.log(Math.max(1, around) / T.fans.low) / Math.log(T.fans.high / T.fans.low)))
+  const raw = T.capacity.min + t * (T.capacity.max - T.capacity.min) + rng.normal(0, T.capacity.noise)
+  const capacity = Math.round(Math.min(T.capacity.max, Math.max(T.capacity.min, raw)) / 100) * 100
+  const climate = s.world.cities[team.cityId]?.climateType ?? 'temperateContinental'
+  const enclosed = rng.next() < (T.roofChance[climate] ?? 0.15)
+  return { name: stadiumName(team, enclosed, rng), enclosed, capacity, quality: rng.bell(T.quality.mean, T.quality.sd, T.quality.min, T.quality.max) }
+}
+
+/** The local radio deal an established franchise already has (Into the Future §7.3), at today's typical value. */
+function takeoverRadio(s: GameState, team: Franchise, rng: Rng): MediaAgreement[] {
+  const def = MEDIA_CATEGORIES.find((c) => c.id === 'radio')
+  if (!def) return []
+  const { remaining, elapsed } = TAKEOVER_MEDIA.localRadio
+  const left = rng.int(...remaining)
+  const run = rng.int(...elapsed)
+  const year = s.clock.leagueYear
+  return [{
+    id: `media-${team.id}-${year - run}-radio`, category: 'radio', organization: `${getCity(team.cityId).name} ${rng.pick(def.outlets)}`,
+    startYear: year - run, duration: run + left, annualAmount: Math.round(typicalLocalAmount(s, team.id, def) / 5) * 5,
+    reach: 'regional', popularity: 'high',
+  }]
+}
+
+export function foundFranchise(s: GameState, team: Franchise, rng: Rng): FranchiseFinances {
+  const isUser = team.id === s.userFranchiseId
+  const owner = isUser ? null : pickArchetype(rng)
+  // AI owners start from the era's standard capital, give or take; the player's is the
+  // Initial Franchise Capital set at Create League (difficulty-scaled by default). An established
+  // franchise starts the same way: no inherited debt, so nobody pays interest in year one.
+  const era = getEra(s.league.foundedYear)
+  const eraCapital = era.initialCapital
+  const cash = isUser ? s.options.finances.initialCapital : Math.round((eraCapital * rng.bell(100, 25, 50, 160)) / 100)
+  const takeover = !!era.takeover && s.clock.leagueYear === s.league.foundedYear
+  const stadium = takeover ? takeoverStadium(s, team, rng) : foundingStadium(s, team, isUser, rng)
   const creditRating = INITIAL_CREDIT[s.options.difficulty]
   return {
     year: s.clock.leagueYear,
@@ -43,7 +85,7 @@ export function foundFranchise(s: GameState, team: Franchise, rng: Rng): Franchi
     gamesProcessed: 0,
     capitalInvestments: 0,
     closed: false,
-    media: { agreements: [], opportunities: [] },
+    media: { agreements: takeover ? takeoverRadio(s, team, rng) : [], opportunities: [] },
     history: [],
     owner,
   }

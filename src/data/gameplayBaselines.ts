@@ -1,5 +1,5 @@
-// Gameplay Baselines (Detail - Gameplay Baselines; Master Gameplay Baselines Catalog Draft 9).
-// The catalog's 1890 column and modern reference, PROVISIONAL and uncalibrated. Passing
+// Gameplay Baselines (Detail - Gameplay Baselines; Master Gameplay Baselines Catalog Draft 10).
+// The catalog's 1890 and 2026 columns, PROVISIONAL and uncalibrated. Passing
 // baselines are inactive in 1890; the catalog's "early target" values apply once passing is
 // legal. Effective baselines will later move with innovations and rule effects (catalog Rule
 // Effects and Innovation Effects tabs); until that mapping exists the engine reads the 1890
@@ -100,3 +100,58 @@ export const BASELINES_1890: GameplayBaselines = {
   INJURY_RECOVERY_DURATION: 1.8,
   CAREER_ENDING_INJURY_RATE: 0.45,
 }
+
+/**
+ * Draft 10's 2026 column (Into the Future start), mostly the catalog's modern reference checked
+ * against 2025 league results. A 2026 start plays under it until rule and innovation effects can
+ * carry the 1890 column to modern football (Draft 10 Read Me: "2026 use").
+ */
+export const BASELINES_2026: GameplayBaselines = {
+  RUSH_AVG_GAIN: 4.4,
+  RUSH_GAIN_VARIABILITY: 1, // catalog "Higher": the modern distribution shape is still to calibrate
+  RUSH_SHORT_YARDAGE_EFFICIENCY: 1,
+  PASS_COMPLETION_RATE: 0.65,
+  PASS_INTERCEPTION_RATE: 0.022,
+  PASS_SACK_RATE: 0.066,
+  PASS_SACK_LOSS: 6.4,
+  PASS_DEPTH_TENDENCY: 7.7,
+  PASS_YAC: 5.5,
+  PASS_YAC_VARIABILITY: 1, // catalog TBD
+  FUMBLE_RATE: 0.015,
+  FUMBLE_RECOVERY_RATE: 0.5,
+  FIELD_GOAL_ACCURACY: 0.99,
+  FIELD_GOAL_DISTANCE_EFFECT: 60,
+  KICK_BLOCK_RATE: 0.015,
+  PUNT_DISTANCE: 46.8,
+  PUNT_BLOCK_RATE: 0.005,
+  PUNT_RETURN_EFFICIENCY: 9.2,
+  KICKOFF_DISTANCE: 64,
+  KICKOFF_RETURN_EFFICIENCY: 25.4,
+  POSSESSION_RECOVERY_RATE: 0.2,
+  POSSESSION_RECOVERY_RATE_PROTECTED: 0.07,
+  OFFENSIVE_INFRACTION_RATE: 0.055,
+  DEFENSIVE_INFRACTION_RATE: 0.04,
+  SPECIAL_TEAMS_INFRACTION_RATE: 0.055,
+  OFFICIATING_DETECTION_RATE: 0.9,
+  OFFICIATING_ERROR_RATE: 0.005,
+  PENALTY_ADMINISTRATION_DURATION: 20,
+  REPLAY_REVIEW_DURATION: 85,
+  REPLAY_REVIEW_RATE: 0.02, // catalog TBD: keep the 1890 placeholder until calibrated (~1-2 reviews a game)
+  REPLAY_CORRECTION_RATE: 0.85,
+  PLAY_DURATION: 5.6,
+  BETWEEN_PLAY_DURATION: 37,
+  PLAY_FATIGUE: 1,
+  IN_GAME_RECOVERY: 1,
+  POST_GAME_RECOVERY: 0.4,
+  GAME_INJURY_RATE: 0.5,
+  PRACTICE_INJURY_RATE: 6,
+  INJURY_SEVERITY: [0.5, 0.27, 0.13, 0.1],
+  INJURY_RECOVERY_DURATION: 1,
+  CAREER_ENDING_INJURY_RATE: 0.1,
+}
+
+/** Catalog columns by start year. A game uses the latest column at or before its start year. */
+export const BASELINE_COLUMNS: readonly (readonly [number, GameplayBaselines])[] = [
+  [1890, BASELINES_1890],
+  [2026, BASELINES_2026],
+]

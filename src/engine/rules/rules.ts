@@ -22,10 +22,20 @@ export function getRule(id: RuleId): RuleDefinition {
 }
 export const isRuleId = (id: string) => BY_ID.has(id)
 
-/** A new league's rulebook: every catalog rule at its 1890 value. Only 1890 is playable so far. */
-export function initialRules(): RulesState {
+/** A rule's enacted value for a game starting in `startYear`: the catalog's column for that year, else its 1890 value. */
+export function startValue(def: RuleDefinition, startYear?: number): RuleValue {
+  const key = startYear === undefined ? undefined : String(startYear)
+  return key !== undefined && def.startValues && key in def.startValues ? def.startValues[key]! : def.initial
+}
+
+/**
+ * A new league's rulebook: every catalog rule at its value for the start year (Draft 18: 1890 and
+ * 2026 columns). A later start counts every change as made before the game began (no history,
+ * no reversal windows, no cooldowns).
+ */
+export function initialRules(startYear?: number): RulesState {
   return {
-    enacted: Object.fromEntries(RULE_CATALOG.map((d) => [d.id, d.initial])),
+    enacted: Object.fromEntries(RULE_CATALOG.map((d) => [d.id, startValue(d, startYear)])),
     pending: [],
     proposals: [],
     history: [],
@@ -91,4 +101,23 @@ export function resolveBound(s: RulesView, bound: RuleBound, enacted = s.rules.e
   if ('perEvent' in bound) return Math.min(bound.cap, bound.base + bound.perEvent.filter((id) => s.events?.completed[id]).length)
   const v = enacted[bound.rule]
   return (typeof v === 'number' ? v : 0) * (bound.factor ?? 1) + (bound.offset ?? 0)
+}
+
+/**
+ * Gate events a later start's rulebook relies on (Into the Future §6): for every rule that starts
+ * away from its 1890 value, the discoveries that make the rule, and the option chosen, available.
+ * A takeover start marks them as already happened, so nothing enacted is inactive on day one.
+ */
+export function startingGateEvents(enacted: RulesState['enacted']): string[] {
+  const out = new Set<string>()
+  const events = (reqs: RuleRequirement[] | undefined) => {
+    for (const r of reqs ?? []) if ('event' in r) out.add(r.event)
+  }
+  for (const def of RULE_CATALOG) {
+    const v = enacted[def.id]
+    if (v === undefined || v === def.initial) continue
+    events(def.requires)
+    if (def.kind === 'options' && typeof v === 'string') events(def.optionRequires?.[v])
+  }
+  return [...out].sort()
 }

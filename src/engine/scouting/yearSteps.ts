@@ -3,7 +3,7 @@ import type { GameState } from '@/types/game'
 import type { Player, Position } from '@/types/people'
 import type { OrganizationView, ScoutingState } from '@/types/scouting'
 import { isAvailable, today } from '../league/availability'
-import { deciderOf, deepen, organizationalValue, passWeight, perceivedCapability, rosterValues, seasonEvidence, viewFor } from './perception'
+import { currentFirstLook, deciderOf, deepen, organizationalValue, passWeight, perceivedCapability, pruneViews, rosterValues, seasonEvidence, viewFor } from './perception'
 
 // The scouting year (Player Attributes & Perceptions §5, Detailed Screens Draft 13 §4). At the
 // Start of League Year every franchise's abstract scouting department gets capacity from the
@@ -60,39 +60,20 @@ function allocate(s: GameState, teamId: string, views: Record<string, Organizati
   return used
 }
 
-/**
- * Keep views sparse (storage grows with the league): drop people who left the game, and bare
- * preliminary reports on other franchises' players, which nothing relies on and which would come
- * out the same if looked at again. Deeper evaluations and staff opinions are kept.
- */
-function prune(s: GameState, scouting: ScoutingState): ScoutingState['views'] {
-  const team = new Map(s.players.map((p) => [p.id, p.teamId]))
-  const out: ScoutingState['views'] = {}
-  for (const f of s.franchises) {
-    const mine = scouting.views[f.id] ?? {}
-    out[f.id] = Object.fromEntries(
-      Object.entries(mine).filter(([id, v]) => {
-        if (!team.has(id)) return false
-        const t = team.get(id)
-        return t === f.id || t === null || !!v.gm || !!v.coach || (v.scout?.level ?? 0) > 0
-      }),
-    )
-  }
-  return out
-}
-
 export function startScoutingYear(s: GameState): GameState {
-  const scouting = s.scouting
-  const views = prune(s, scouting)
+  // Freeze the year's first-look inputs first, so every first look this year, made now or
+  // regenerated later, comes out the same.
   const capacity: ScoutingState['capacity'] = {}
+  for (const f of s.franchises) capacity[f.id] = { year: s.clock.leagueYear, total: capacityFor(s, f.id), used: 0, look: currentFirstLook(s, f.id) }
+  const frozen: GameState = { ...s, scouting: { views: pruneViews(s, s.scouting.views), capacity } }
+  const views = { ...frozen.scouting.views }
   for (const f of s.franchises) {
     const v = { ...views[f.id] }
-    for (const p of known(s, f.id)) v[p.id] = viewFor(s, v, f.id, p, p.teamId === f.id)
-    const total = capacityFor(s, f.id)
-    capacity[f.id] = { year: s.clock.leagueYear, total, used: allocate(s, f.id, v, total) }
+    for (const p of known(frozen, f.id)) v[p.id] = viewFor(frozen, v, f.id, p, p.teamId === f.id)
+    capacity[f.id] = { ...capacity[f.id]!, used: allocate(frozen, f.id, v, capacity[f.id]!.total) }
     views[f.id] = v
   }
-  return { ...s, scouting: { views, capacity } }
+  return { ...s, scouting: { views: pruneViews(s, views), capacity } }
 }
 
 /**
@@ -116,7 +97,7 @@ export function closeScoutingYear(s: GameState): GameState {
     }
     views[f.id] = out
   }
-  return { ...s, scouting: { ...s.scouting, views } }
+  return { ...s, scouting: { ...s.scouting, views: pruneViews(s, views) } }
 }
 
 /** The deciding evaluator's Organizational Value for a player at a franchise (without depth). */

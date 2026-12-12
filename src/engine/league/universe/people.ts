@@ -103,10 +103,12 @@ function body(position: Position, year: number, strengthAboveAbility: number, rn
 export function makePlayer(a: {
     id: string; year: number; position: Position; teamId: string | null
     age: number; ability: number; prospect: number; rng: Rng
+    /** One-way specialist (no other-side assignment): players developed under unlimited substitution. */
+    specialist?: boolean
     }): Player {
 
     const { id, year, position, teamId, age, rng } = a
-    const secondaryPosition = oppositeSide(position, rng)
+    const secondaryPosition = a.specialist ? null : oppositeSide(position, rng)
     const attributes = makeAttributes(position, secondaryPosition, a.ability, rng)
     const character = rng.bell(CHARACTER.mean, CHARACTER.sd, 1, 100)
     const fame = initialFame(Math.max(a.prospect, a.ability), character, rng)

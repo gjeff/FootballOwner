@@ -27,11 +27,46 @@ describe('perceptions (Player Attributes & Perceptions §4-§7)', () => {
     for (const f of s.franchises) {
       const views = s.scouting.views[f.id]!
       for (const p of s.players.filter((p) => !p.teamId || p.teamId === f.id)) {
-        const v = views[p.id]
-        expect(v?.scout).toBeDefined()
-        expect(v!.scout!.certainty).toBeGreaterThan(0)
+        // Bare first looks at unsigned players aren't saved; they regenerate on demand.
+        const v = viewFor(s, views, f.id, p)
+        expect(v.scout).toBeDefined()
+        expect(v.scout!.certainty).toBeGreaterThan(0)
       }
       for (const p of s.players.filter((p) => p.teamId === f.id)) expect(views[p.id]!.gm && views[p.id]!.coach).toBeTruthy()
+    }
+  })
+
+  it('an unsigned player\'s first look is the same every time it is looked at during the year (Jeff, Dec 12)', () => {
+    const s = start()
+    const f = s.userFranchiseId
+    // What startScoutingYear made before pruning, recreated from the year's frozen inputs.
+    const unsigned = s.players.filter((p) => !p.teamId)
+    const saved = s.scouting.views[f]!
+    const bare = unsigned.filter((p) => !saved[p.id])
+    expect(bare.length).toBeGreaterThan(0)
+    const look = (st: GameState, p: Player) => viewFor(st, st.scouting.views[f]!, f, p)
+    const first = bare.map((p) => look(s, p))
+    // Again, and after the owner changes the scouting budget and facilities and a scouting technology arrives.
+    expect(bare.map((p) => look(s, p))).toEqual(first)
+    const changed: GameState = {
+      ...withBudget(s, 100),
+      finances: { ...s.finances, [f]: { ...s.finances[f]!, policies: { ...s.finances[f]!.policies, stadiumFacilities: 100 } } },
+      events: { ...s.events, completed: { ...s.events.completed, SCOUT_STANDARD: { occurrenceCount: 1, firstOccurrenceYear: 1890, lastOccurrenceYear: 1890 } } },
+      clock: { ...s.clock, date: '1890-09-15' },
+    }
+    expect(bare.map((p) => look(changed, p))).toEqual(first)
+    // A new year freezes new inputs.
+    const nextYear = startScoutingYear({ ...changed, clock: { ...changed.clock, leagueYear: 1891, date: '1891-03-01' } })
+    expect(bare.map((p) => look(nextYear, p))).not.toEqual(first)
+  })
+
+  it('keeps only what can\'t be regenerated', () => {
+    const s = start()
+    for (const f of s.franchises) {
+      for (const [id, v] of Object.entries(s.scouting.views[f.id]!)) {
+        const p = s.players.find((x) => x.id === id)!
+        if (p.teamId === null) expect((v.scout?.level ?? 0) > 0 || !!v.gm || !!v.coach).toBe(true)
+      }
     }
   })
 
@@ -52,7 +87,7 @@ describe('perceptions (Player Attributes & Perceptions §4-§7)', () => {
     const errorAt = (budget: number) => {
       const s = startScoutingYear(withBudget(start(), budget))
       const errs: number[] = []
-      for (const f of s.franchises) for (const p of s.players.filter((x) => !x.teamId)) errs.push(Math.abs(s.scouting.views[f.id]![p.id]!.scout!.run - actualPassRun(p).run))
+      for (const f of s.franchises) for (const p of s.players.filter((x) => !x.teamId)) errs.push(Math.abs(viewFor(s, s.scouting.views[f.id]!, f.id, p).scout!.run - actualPassRun(p).run))
       return { error: mean(errs), capacity: s.scouting.capacity[s.franchises[0]!.id]!.total }
     }
     const low = errorAt(0)

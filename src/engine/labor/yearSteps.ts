@@ -1,4 +1,7 @@
 import { BARGAINING_POWER_AT_START, EXPECTED_SHARE_AT_START } from '@/data/labor'
+import { getEra } from '@/data/eras'
+import { estimateLeagueYear, franchiseEstimates } from '../finance/league/projection'
+import { projectConsolidated, shareOf } from './consolidated'
 import type { GameState } from '@/types/game'
 import type { LaborSnapshot, LaborState, LeagueFinances } from '@/types/league'
 import { interpolate } from '../util/interpolate'
@@ -56,6 +59,16 @@ export function startLaborYear(s: GameState): GameState {
   // (Later: background Bargaining Power changes, labor events, rule opportunities.)
 
   let next = withLabor(s, lf, labor)
+  // A takeover league starts with players expecting the share they already get (Into the Future
+  // §6, option a), so labor isn't under pressure in year one. It then evolves as usual.
+  if (founding && getEra(s.league.foundedYear).takeover) {
+    const estimates = franchiseEstimates(next)
+    const share = shareOf(projectConsolidated(next, estimates, estimateLeagueYear(next, lf, estimates)))
+    if (share !== null) {
+      labor = { ...labor, expectedShare: Math.round(share * 1000) / 1000 }
+      next = withLabor(next, lf, labor)
+    }
+  }
   labor = { ...labor, salaryReference: computeSalaryReference(next, labor.expectedShare) }
   next = withLabor(next, lf, labor)
   if (!founding) return next

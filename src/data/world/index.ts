@@ -1,6 +1,7 @@
 import { CITIES } from '../cities'
 import type { GeoDemographicsData, WorldData, WorldEventsData } from '@/types/world'
 import world1890 from './1890.json'
+import world2026 from './2026.json'
 import worldEvents from './events.json'
 
 // The one way the engine reads world data. Everything comes from the bundled JSON today.
@@ -10,7 +11,10 @@ import worldEvents from './events.json'
 
 export const WORLD_SCHEMA_VERSION = 1
 
-const worlds = new Map<number, WorldData>([[1890, world1890 as WorldData]])
+const worlds = new Map<number, WorldData>([
+  [1890, world1890 as WorldData],
+  [2026, world2026 as WorldData],
+])
 let events = worldEvents as WorldEventsData
 
 export const hasWorldData = (startYear: number) => worlds.has(startYear)

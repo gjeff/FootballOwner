@@ -22,9 +22,16 @@ export const TEAM_SETTINGS_DEFAULTS = {
  * didn't move franchise budgets.
  */
 export const BUDGET_ANCHORS: Record<'coachingSupportBudget' | 'scoutingBudget', Anchor[]> = {
-  scoutingBudget: [[1890, 14], [1920, 29], [1960, 55], [2000, 68]],
-  coachingSupportBudget: [[1890, 22], [1920, 39], [1960, 63], [2000, 74]],
+  // 2026 (Into the Future §7.3): the 1890→2000 trend continued.
+  scoutingBudget: [[1890, 14], [1920, 29], [1960, 55], [2000, 68], [2026, 70]],
+  coachingSupportBudget: [[1890, 22], [1920, 39], [1960, 63], [2000, 74], [2026, 76]],
 }
+
+/**
+ * PROVISIONAL: offensive and defensive philosophy defaults by start year until they are derived
+ * from the rules in force. A 2026 league passes on most downs (about 58% of plays).
+ */
+export const PHILOSOPHY_ANCHORS: Anchor[] = [[1890, 15], [2026, 55]]
 
 /** How far AI franchises vary around the defaults (standard deviations, 0-100 scale). */
 export const AI_SETTINGS_SPREAD = {

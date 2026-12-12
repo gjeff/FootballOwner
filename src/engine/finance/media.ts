@@ -15,6 +15,13 @@ export const activeAgreements = (fin: FranchiseFinances, year: number) =>
 
 export const getMediaCategory = (id: string) => MEDIA_CATEGORIES.find((c) => c.id === id)
 
+/** A typical local deal's annual value: more where there are more football fans, and more where they have money to spend. */
+export function typicalLocalAmount(s: GameState, teamId: string, def: MediaCategoryDef): number {
+  const team = s.franchises.find((t) => t.id === teamId)
+  const audience = team ? localAudience(s, team.cityId) : { thousands: 0, valueFactor: 0 }
+  return nominal(s, s.clock.leagueYear, def.typicalAmount * audience.thousands, audience.valueFactor)
+}
+
 function makeOffers(s: GameState, teamId: string, def: MediaCategoryDef, rng: Rng, idBase: string): MediaOffer[] {
   const team = s.franchises.find((t) => t.id === teamId)
   const city = team ? getCity(team.cityId).name : ''
@@ -24,9 +31,7 @@ function makeOffers(s: GameState, teamId: string, def: MediaCategoryDef, rng: Rn
     outlets.splice(outlets.indexOf(name), 1)
     return `${city} ${name}`
   }
-  // Worth more where there are more football fans, and more where they have money to spend.
-  const audience = team ? localAudience(s, team.cityId) : { thousands: 0, valueFactor: 0 }
-  const typical = nominal(s, s.clock.leagueYear, def.typicalAmount * audience.thousands, audience.valueFactor)
+  const typical = typicalLocalAmount(s, teamId, def)
   const vary = () => (0.8 + rng.next() * 0.4) * typical
   const round = (v: number) => Math.round(v / 5) * 5
 

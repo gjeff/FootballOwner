@@ -2,7 +2,11 @@ import { FOOTBALL_EDUCATION_DEFAULT } from '@/data/league'
 import type { GameState } from '@/types/game'
 import type { LeagueFinances } from '@/types/league'
 import { createRng } from '../../util/rng'
-import { leagueAgreementEnds, generateLeagueOpportunities } from './media'
+import { EXCLUSIVE_PREMIUM, OPEN_DISCOUNT, leagueAgreementEnds, generateLeagueOpportunities, typicalLeagueAmount } from './media'
+import { getEra } from '@/data/eras'
+import { MEDIA_CATEGORIES, TAKEOVER_MEDIA } from '@/data/finance'
+import type { LeagueMediaAgreement } from '@/types/league'
+import type { Rng } from '../../util/rng'
 import { franchiseEstimates, estimateLeagueYear, zeroLeagueExpenses, zeroLeagueRevenue } from './projection'
 import { computeShares } from './shares'
 import { foundLabor } from '../../labor/yearSteps'
@@ -27,7 +31,27 @@ function financialRules(s: GameState) {
   }
 }
 
-function foundLeague(s: GameState): LeagueFinances {
+/**
+ * The league-wide deals already running when a takeover league starts (Into the Future §7.2):
+ * typical values for today's audience, expiring in stages.
+ */
+function takeoverAgreements(s: GameState, rng: Rng): LeagueMediaAgreement[] {
+  const year = s.clock.leagueYear
+  return TAKEOVER_MEDIA.league.flatMap((d) => {
+    const def = MEDIA_CATEGORIES.find((c) => c.id === d.category)
+    if (!def?.league) return []
+    const startYear = d.endsAfter - d.duration + 1
+    const deal: LeagueMediaAgreement = {
+      id: `league-media-${startYear}-${d.category}`, category: d.category, organization: rng.pick(def.league.networks),
+      startYear, duration: d.duration, exclusive: d.exclusive, popularity: d.exclusive ? 'high' : 'moderate',
+      annualAmount: Math.round((typicalLeagueAmount(s, d.category) * (d.exclusive ? EXCLUSIVE_PREMIUM : OPEN_DISCOUNT)) / 10) * 10,
+    }
+    return leagueAgreementEnds(deal) >= year ? [deal] : []
+  })
+}
+
+function foundLeague(s: GameState, rng: Rng): LeagueFinances {
+  const takeover = !!getEra(s.league.foundedYear).takeover
   return {
     year: s.clock.leagueYear,
     cash: 0,
@@ -39,7 +63,7 @@ function foundLeague(s: GameState): LeagueFinances {
     footballEducation: FOOTBALL_EDUCATION_DEFAULT,
     ...financialRules(s),
     shares: computeShares(s, financialRules(s).distributionMethod),
-    media: { agreements: [], opportunities: [] },
+    media: { agreements: takeover ? takeoverAgreements(s, rng) : [], opportunities: [] },
     labor: foundLabor(s.clock.leagueYear, !!s.events.completed.UNIONIZATION),
     failures: [],
     history: [],
@@ -58,7 +82,7 @@ export function startLeagueYear(state: GameState): GameState {
 
   const rng = createRng(state.rngState)
   let lf: LeagueFinances
-  if (!existing) lf = foundLeague(state)
+  if (!existing) lf = foundLeague(state, rng)
   else {
     lf = {
       ...existing,

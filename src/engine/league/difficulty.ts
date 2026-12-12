@@ -31,9 +31,12 @@ export function buildOptions(
   personnelInvolvement: GameOptions['personnelInvolvement'] = DEFAULT_INVOLVEMENT,
 ): GameOptions {
   const { capitalMultiplier, ...p } = PRESETS[difficulty]
+  // Nothing real is dated after a present-day start, so Real Events would be None: default to Made-Up.
+  const events = p.events === 'real' && era.realEventsAvailable === false ? 'made-up' : p.events
   return {
     difficulty,
     ...p,
+    events,
     finances: { initialCapital: Math.round(era.initialCapital * capitalMultiplier) },
     personnelInvolvement: { ...personnelInvolvement },
   }

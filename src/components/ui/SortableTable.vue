@@ -25,6 +25,8 @@ const props = defineProps<{
   /** Rows to set apart (e.g. the player's franchise). */
   highlight?: (row: T) => boolean
   defaultSort?: string
+  /** A row kept at the bottom whatever the sort, e.g. career totals. */
+  footer?: T
 }>()
 
 const sortKey = ref(props.defaultSort ?? props.columns[0]?.key ?? '')
@@ -72,6 +74,13 @@ const ariaSort = (key: string) => (sortKey.value === key ? (dir.value === 'asc' 
           </td>
         </tr>
       </tbody>
+      <tfoot v-if="footer">
+        <tr>
+          <td v-for="col in columns" :key="col.key" :class="{ num: col.numeric }">
+            {{ col.format ? col.format(footer) : col.value(footer) }}
+          </td>
+        </tr>
+      </tfoot>
     </table>
   </div>
 </template>
@@ -91,6 +100,7 @@ th.on button { text-decoration: underline; }
 /* First column stays put while the rest scrolls on a narrow screen. */
 th:first-child, td:first-child { position: sticky; left: 0; background: var(--panel); z-index: 1; }
 tbody tr { border-top: 1px solid var(--shadow); }
+tfoot tr { border-top: 2px solid var(--accent); font-weight: bold; }
 tr.mine td { color: var(--accent); font-weight: bold; }
 tr.mine td:first-child::before { content: '★ '; }
 .bad { color: var(--bad); }

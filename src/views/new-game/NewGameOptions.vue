@@ -99,6 +99,9 @@ const involvementChoices = (Object.keys(INVOLVEMENT_LABELS) as PersonnelInvolvem
           :options="eventChoices"
           @update:model-value="draft.setOption('events', $event)"
         />
+        <p v-if="draft.era.realEventsAvailable === false" class="note">
+          No real-world events are known after {{ draft.startYear }}, so Real-world Events would play like No Major Events.
+        </p>
       </section>
 
       <section class="panel">

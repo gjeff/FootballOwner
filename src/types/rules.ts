@@ -50,6 +50,11 @@ interface RuleBase {
   implementation: string
   /** 1890 enacted value. null is the rule's off state (None, Disabled, Unrestricted). */
   initial: RuleValue
+  /**
+   * Enacted value for a game starting in a later era, keyed by start year (Draft 18 adds 2026).
+   * Missing years start at `initial`.
+   */
+  startValues?: Record<string, RuleValue>
   /** Value used when the rule is first switched on or becomes active. */
   defaultValue?: RuleValue
   requires: RuleRequirement[]
@@ -59,7 +64,7 @@ interface RuleBase {
   effects: string | null
   notes: string | null
   /** Catalog text the structured fields were read from. */
-  catalog: { availability: string; initial: string; step: string; limits: string; reversibility: string }
+  catalog: { availability: string; initial: string; step: string; limits: string; reversibility: string; startValues?: Record<string, string> }
 }
 
 export interface NumberRule extends RuleBase {

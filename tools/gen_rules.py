@@ -155,6 +155,58 @@ SPECS = {
     'HALFTIME_DURATION': dict(kind=N, unit='minutes', init=10, min=0, max=30, step=1, limit=5),
 }
 
+
+# ---- Later start years (Draft 18 adds 2026) ----------------------------------------------------
+# Structured reading of each "<year> initial value" column. Rules not listed start at `init`.
+# The generator checks every listed value against the rule's kind, options and bounds, and that
+# every accepted rule with a non-N/A catalog value is listed.
+START_VALUES = {
+    2026: {
+        'FIELD_LENGTH': 100, 'FIELD_WIDTH': 160 / 3, 'END_ZONE_DEPTH': 10, 'GAME_DURATION': 60, 'PERIOD_STRUCTURE': '4',
+        'OVERTIME_FORMAT': 'Equal Possession', 'OVERTIME_DURATION': 10,  # catalog: 10 regular season, 15 postseason (one value in the game)
+        'DOWNS_PER_SERIES': 4, 'FIRST_DOWN_DISTANCE': 10, 'FORWARD_PASS_ALLOWED': True, 'PASSING_FREEDOM': 8,
+        'PRE_SNAP_MOTION': 3, 'BLOCKING_FREEDOM': 6, 'RECEIVER_CONTACT': 8, 'FORMATION_RESTRICTIONS': 7,
+        'IN_GAME_COACHING_INFLUENCE': 9, 'HASH_MARK_WIDTH': 12, 'TOUCHDOWN_POINTS': 6, 'FIELD_GOAL_POINTS': 3,
+        'FIELD_GOAL_DISTANCE_BONUS': None, 'SAFETY_POINTS': 2, 'KICK_CONVERSION_POINTS': 1, 'PLAY_CONVERSION': 2,
+        'KICK_CONVERSION_DISTANCE': 15, 'PLAY_CONVERSION_DISTANCE': 2, 'GOALPOST_WIDTH': 18.5, 'GOALPOST_LOCATION': 'End Line',
+        'KICKOFF_LOCATION': 35, 'TOUCHBACK_LOCATION': 20, 'KICKOFF_FORMAT': 'Protected', 'PUNT_FORMAT': 'Traditional',
+        'RETURN_PROTECTION': 8, 'POSSESSION_RECOVERY_FORMAT': 'Onside Kick', 'KICKOFF_TOUCHBACK_LOCATION': 35,
+        'OFFICIAL_COUNT': 7, 'REPLAY_SYSTEM': 'Coach Challenges', 'PROTECTIVE_EQUIPMENT': 9, 'CONTACT_SAFETY': 85,
+        'QB_PROTECTION': 9, 'MAX_ROSTER_SIZE': 53, 'SUBSTITUTION_RULE': 'Unlimited', 'PLAYERS_ON_FIELD': 11,
+        'DRAFT_FORMAT': 'NFL-Style', 'DRAFT_ROUNDS': 7, 'FREE_AGENCY': 'Service-Based', 'SALARY_CAP': 42,
+        'SALARY_FLOOR': 37, 'MINIMUM_SALARY': 12, 'REVENUE_SHARING': 15, 'DISTRIBUTION_METHOD': 'Equal',
+        'REGULAR_SEASON_GAMES': 17, 'PRESEASON_GAMES': 3, 'DIVISION_STRUCTURE': 'Conferences & Divisions',
+        'CHAMPIONSHIP_FORMAT': 'Playoff Tournament', 'PLAYOFF_TEAMS': 14, 'HOME_BLACKOUT': 'No Blackouts',
+        'COMMERCIAL_BREAKS': 8, 'PENALTY_SEVERITY': 5, 'OFFICIATING_TECHNOLOGY': 8, 'CONTACT_PRACTICE_RESTRICTIONS': 'Limited',
+        'FREE_AGENCY_SERVICE_YEARS': 4, 'CONTRACT_GUARANTEES': 'Season Guaranteed', 'PLAYER_TRADING': 'Unrestricted',
+        'DRAFT_PICK_TRADING': True, 'MAXIMUM_PLAYER_SALARY': None, 'PLAYER_PENSION_CONTRIBUTION': 5,
+        'SCHEDULE_BALANCE': 'Group Focused',  # catalog: Conference or Division Focused
+        'BYE_WEEKS': 1, 'COMMERCIAL_ADVERTISING': 5, 'FOOTBALL_DESIGN': 9, 'CLOCK_STOPPAGE_RULES': 'Traditional',
+        'PLAY_CLOCK_DURATION': 40, 'TEAM_TIMEOUTS': 3, 'HALFTIME_DURATION': 13,
+    },
+}
+
+def check_start_value(rid, s, v):
+    if v is None:
+        assert s['kind'] == N and ('none' in s or s['init'] is None), (rid, 'null not allowed')
+        return
+    if s['kind'] == B:
+        assert isinstance(v, bool), (rid, v)
+    elif s['kind'] == O:
+        assert v in s['options'], (rid, v)
+    else:
+        assert isinstance(v, (int, float)) and not isinstance(v, bool), (rid, v)
+        lo, hi = s['min'], s['max']
+        if isinstance(lo, (int, float)):
+            assert v >= lo, (rid, v, lo)
+        if isinstance(hi, (int, float)):
+            assert v <= hi, (rid, v, hi)
+
+for year, values in START_VALUES.items():
+    for rid, v in values.items():
+        assert rid in SPECS, (year, rid)
+        check_start_value(rid, SPECS[rid], v)
+
 # ---- Discovery gates (Draft 14): Event Gates sheet of the Rules Catalog --------------------
 # A gate event unlocks a rule or one of its options once it has happened; discovery never
 # enacts anything. The placeholder `concept` / `innovation` requirements in SPECS mark what is
@@ -272,6 +324,9 @@ for r in rows[1:]:
         if 'optionRequires' in s:
             d['optionRequires'] = s['optionRequires']
     d['initial'] = s['init']
+    starts = {str(y): vals[rid] for y, vals in START_VALUES.items() if rid in vals}
+    if starts:
+        d['startValues'] = starts
     if 'default' in s:
         d['defaultValue'] = s['default']
     d['requires'] = s.get('requires', [])
@@ -286,6 +341,14 @@ for r in rows[1:]:
         'limits': r[H['Absolute Limits']],
         'reversibility': r[H['Reversibility']],
     }
+    for y in START_VALUES:
+        col = H.get(f'{y} initial value')
+        if col is not None:
+            text = r[col]
+            d['catalog'].setdefault('startValues', {})[str(y)] = str(text)
+            # Every catalog value that isn't N/A must have a structured reading.
+            if text not in (None, 'N/A') and rid not in START_VALUES[y]:
+                raise SystemExit(f'No structured {y} value for {rid}: {text!r}')
     defs.append(d)
 
 extra = set(SPECS) - seen
@@ -295,7 +358,7 @@ if extra:
 body = json.dumps(defs, indent=2, ensure_ascii=False)
 with open(out, 'w', encoding='utf-8') as f:
     f.write(
-        "// GENERATED from the Master Rules Catalog (Draft 17) by tools/gen_rules.py. Don't edit by hand:\n"
+        "// GENERATED from the Master Rules Catalog (Draft 18) by tools/gen_rules.py. Don't edit by hand:\n"
         "// change the catalog or the structured specs in the generator and regenerate.\n"
         "// Accepted rules only. Football Education is a League Finances investment, not a rule.\n"
         "// The structured fields (kind, bounds, requirements) interpret the catalog's text columns,\n"

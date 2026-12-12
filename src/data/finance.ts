@@ -24,6 +24,39 @@ export const MARKET = {
 /** A founding franchise's grounds hold this much more than its expected crowd. */
 export const FOUNDING_CAPACITY = { headroom: 1.2, min: 1000 }
 
+/**
+ * PROVISIONAL (Into the Future §7.3–7.4): an established franchise's stadium and books at a
+ * takeover start. Capacity runs from `capacity.min` to `capacity.max` on a log scale of the league
+ * fans around the city (metro plus `marketWeight` of the rest of the market), between the two
+ * `fans` anchors; roofs by climate; quality stands in for stadium age.
+ */
+export const TAKEOVER_STADIUM = {
+  capacity: { min: 61_000, max: 82_000, noise: 3_000 },
+  fans: { low: 500_000, high: 8_000_000 },
+  marketWeight: 0.3,
+  roofChance: {
+    northernContinental: 0.35, temperateContinental: 0.15, hotHumid: 0.5, hotDry: 0.5, southernTemperate: 0.25,
+    mountain: 0.1, pacificNorthwest: 0.1, mediterranean: 0.1, semiAridContinental: 0.25,
+  } as Record<string, number>,
+  quality: { mean: 65, sd: 12, min: 40, max: 90 },
+}
+
+/**
+ * PROVISIONAL (Into the Future §7.2–7.3): media deals already running when a takeover league
+ * starts, with staggered expiries so the first league decision comes in year 3 and the big one in
+ * year 4. Amounts come from the same formulas as later offers, so renewals start from the same scale.
+ */
+export const TAKEOVER_MEDIA = {
+  league: [
+    { category: 'radio', exclusive: false, endsAfter: 2028, duration: 6 },
+    { category: 'television', exclusive: true, endsAfter: 2029, duration: 7 },
+    { category: 'cable', exclusive: true, endsAfter: 2030, duration: 8 },
+    { category: 'streaming', exclusive: true, endsAfter: 2031, duration: 6 },
+  ] as { category: MediaCategory; exclusive: boolean; endsAfter: number; duration: number }[],
+  /** Each franchise's local radio deal: years left including this one, and years already run. */
+  localRadio: { remaining: [1, 5] as [number, number], elapsed: [0, 3] as [number, number] },
+}
+
 /** Franchise value = earnings / (base rate + this premium), within limits. */
 export const VALUATION = { riskPremium: 0.1, minMultiple: 4, maxMultiple: 25 }
 

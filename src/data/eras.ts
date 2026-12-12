@@ -14,10 +14,27 @@ export interface Era {
   initialCapital: number
   /** STAND-IN for roster rules: players per team by position, and the people pool's size. */
   universe: UniverseConfig
+  /**
+   * Taking over a franchise in an established league (Into the Future) instead of founding one.
+   * Franchises, fans, finances and people start as an existing league's, not a start-up's.
+   */
+  takeover?: TakeoverSetup
+  /** False when no real-world event is dated after the start: Real Events default to Made-Up. */
+  realEventsAvailable?: boolean
 }
 
-// Era-defined ceiling, but never more teams than there are cities to fill them.
-export const maxTeams = (era: Era) => Math.min(era.teams.max, era.cityIds.length)
+export interface TakeoverSetup {
+  /** The established league's franchise metros, one entry per franchise (a metro may appear twice). */
+  slots: string[]
+  /** Metros that can take extra franchises above the slots, or replace dropped ones later. */
+  candidates: string[]
+  /** Display-only founding years for the established franchises (no gameplay effect). */
+  establishedYears: [number, number]
+}
+
+// Era-defined ceiling, but never more teams than there are cities (or franchise slots) to fill them.
+export const maxTeams = (era: Era) =>
+  Math.min(era.teams.max, era.takeover ? era.takeover.slots.length + era.takeover.candidates.length : era.cityIds.length)
 
 // Eras that aren't built yet: an empty city pool keeps them disabled on the Year screen.
 const unbuilt: Pick<Era, 'leagueName' | 'teams' | 'cityIds' | 'initialCapital' | 'universe'> = {
@@ -55,8 +72,44 @@ export const ERAS: Era[] = [
     blurb: 'The 1983 QB Draft along with the rise of the West Coast Offense starts the NFL as we know it',
     ...unbuilt,
   },
-  { year: new Date().getFullYear(), title: 'Into the Future', blurb: '', ...unbuilt },
+  {
+    // Pinned to the year of the bundled data; it moves only when the data is refreshed (Jeff, Dec 12).
+    year: 2026,
+    title: 'Into the Future',
+    blurb: 'Pro football is the biggest show in the country. You take over one of the franchises in the established league. Where the game goes from here is up to you.',
+    leagueName: 'The League',
+    teams: { default: 32, min: 24, max: 36 },
+    // The pickable franchise metros (each once); TAKEOVER_2026.slots says how many teams each holds.
+    cityIds: [],
+    initialCapital: 60_000_000, // PROVISIONAL (Into the Future §7.3): ~10% of a franchise's annual expenses
+    universe: {
+      // 53 = MAX_ROSTER_SIZE in 2026. The buffer stands in for practice squads and street free agents.
+      roster: { QB: 3, RB: 4, WR: 6, TE: 3, OL: 9, DL: 6, EDGE: 5, LB: 5, DB: 10, K: 1, P: 1 },
+      hasGms: true,
+      buffer: { players: 0.4, coaches: 0.5, gms: 0.5 },
+    },
+    takeover: {
+      // The 30 franchise metros, New York and Los Angeles twice (32 slots).
+      slots: [
+        'new-york-ny', 'new-york-ny', 'los-angeles-ca', 'los-angeles-ca', 'chicago-il', 'dallas-tx', 'houston-tx',
+        'washington-dc', 'philadelphia-pa', 'miami-fl', 'atlanta-ga', 'boston-ma', 'phoenix-az', 'san-francisco-ca',
+        'detroit-mi', 'seattle-wa', 'minneapolis-mn', 'tampa-fl', 'denver-co', 'baltimore-md', 'charlotte-nc',
+        'kansas-city-mo', 'las-vegas-nv', 'cincinnati-oh', 'cleveland-oh', 'pittsburgh-pa', 'indianapolis-in',
+        'nashville-tn', 'jacksonville-fl', 'new-orleans-la', 'buffalo-ny', 'green-bay-wi',
+      ],
+      candidates: [
+        'san-antonio-tx', 'austin-tx', 'portland-or', 'sacramento-ca', 'salt-lake-city-ut', 'san-diego-ca', 'st-louis-mo',
+        'orlando-fl', 'columbus-oh', 'oklahoma-city-ok', 'raleigh-nc', 'louisville-ky', 'memphis-tn', 'birmingham-al',
+        'hartford-ct', 'san-jose-ca', 'riverside-ca', 'milwaukee-wi',
+      ],
+      establishedYears: [1920, 2002],
+    },
+    realEventsAvailable: false,
+  },
 ]
+
+// The takeover era's pickable cities: every slot metro once.
+for (const era of ERAS) if (era.takeover) era.cityIds = [...new Set(era.takeover.slots)]
 
 // An era needs a city pool and its per-start-year world file; otherwise it shows disabled.
 export const isEraPlayable = (era: Era) => era.cityIds.length > 0 && hasWorldData(era.year)

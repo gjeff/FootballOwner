@@ -1,8 +1,9 @@
 import { CAPABILITY_WEIGHTS, defenseRole, offenseRole } from '@/data/players'
-import { EVIDENCE, GAME_EVIDENCE, MEDICAL, ORG_VALUE, SCOUTING, SCOUTING_TECH, STAFF_VIEWS, STARTERS } from '@/data/scouting'
+import { optionRule } from '../rules/rules'
+import { EVIDENCE, GAME_EVIDENCE, MEDICAL, ORG_VALUE, SCOUTING, SCOUTING_TECH, STAFF_VIEWS, STARTERS, STARTERS_TWO_PLATOON } from '@/data/scouting'
 import type { GameState } from '@/types/game'
 import type { Player, PlayerAttributes } from '@/types/people'
-import type { Evaluator, OrganizationView, Perception, ScoutingState } from '@/types/scouting'
+import type { Evaluator, FirstLook, OrganizationView, Perception, ScoutingState } from '@/types/scouting'
 import { philosophyLocked } from '../league/teamSettings'
 import { capabilities } from '../league/universe/ratings'
 import { ageThresholds } from '../talent/thresholds'
@@ -63,9 +64,10 @@ export function skillOf(s: GameState, teamId: string, who: Evaluator): number {
 
 const accuracy = (s: GameState) => s.options.scoutingAccuracy || 1
 
+const baseError = (certainty: number) => SCOUTING.errorBase + SCOUTING.errorRange * (1 - certainty / 100) ** 2
+
 export function errorSd(s: GameState, certainty: number, preliminary = false): number {
-  const base = SCOUTING.errorBase + SCOUTING.errorRange * (1 - certainty / 100) ** 2
-  return (base * (preliminary ? techFactor(s, 'SCOUT_STANDARD', 'preliminaryError') : 1)) / accuracy(s)
+  return (baseError(certainty) * (preliminary ? techFactor(s, 'SCOUT_STANDARD', 'preliminaryError') : 1)) / accuracy(s)
 }
 
 const biasSd = (s: GameState, skill: number) =>
@@ -94,13 +96,31 @@ function certaintyFor(level: number, p: Player, s: GameState, rng: Rng): number 
   return Math.round(clamp(lo + rng.next() * (hi - lo) - young, 5, 95))
 }
 
+/** First-look inputs as they stand right now. */
+export function currentFirstLook(s: GameState, teamId: string): FirstLook {
+  const f = facilities(s, teamId) / 100
+  return {
+    date: today(s),
+    scoutBiasSd: biasSd(s, skillOf(s, teamId, 'scout')),
+    preliminaryErrorFactor: techFactor(s, 'SCOUT_STANDARD', 'preliminaryError') / accuracy(s),
+    medicalSd: lerp(MEDICAL.error, f) * medicalTech(s),
+    medicalCertainty: Math.round(clamp(lerp(MEDICAL.certainty, f) + MEDICAL.techCertainty * medicalTechCount(s), 5, 95)),
+  }
+}
+
+/** This year's first-look inputs: frozen at the scouting year's start, or current before then. */
+export function firstLook(s: GameState, teamId: string): FirstLook {
+  const c = s.scouting.capacity[teamId]
+  return c?.look && c.year === s.clock.leagueYear ? c.look : currentFirstLook(s, teamId)
+}
+
 /** The scouting department's first look: highly uncertain, never a default 50 (§4-§5). */
-export function preliminaryScout(s: GameState, teamId: string, p: Player): Perception {
+export function preliminaryScout(s: GameState, teamId: string, p: Player, look: FirstLook = firstLook(s, teamId)): Perception {
   const rng = lookRng(p.id, teamId, 'scout', 0)
-  const sdBias = biasSd(s, skillOf(s, teamId, 'scout'))
+  const sdBias = look.scoutBiasSd
   const bias = { pass: rng.normal(0, sdBias), run: rng.normal(0, sdBias), character: rng.normal(0, sdBias * SCOUTING.characterErrorScale) }
   const certainty = certaintyFor(0, p, s, rng)
-  const sd = errorSd(s, certainty, true)
+  const sd = baseError(certainty) * look.preliminaryErrorFactor
   const truth = actualPassRun(p)
   return {
     pass: Math.round(clamp(truth.pass + bias.pass + rng.normal(0, sd))),
@@ -109,7 +129,7 @@ export function preliminaryScout(s: GameState, teamId: string, p: Player): Perce
     certainty,
     level: 0,
     bias: roundBias(bias),
-    date: today(s),
+    date: look.date,
     ...readStrengths(p, sd, rng),
   }
 }
@@ -156,16 +176,26 @@ const facilities = (s: GameState, teamId: string) => s.finances[teamId]?.policie
 const medicalTech = (s: GameState) => Object.entries(MEDICAL.tech).reduce((t, [id, f]) => (hasTech(s, id) ? t * f : t), 1)
 const medicalTechCount = (s: GameState) => Object.keys(MEDICAL.tech).filter((id) => hasTech(s, id)).length
 
-/** The shared medical view of Durability (§7): facilities and medical technology improve it. */
+/**
+ * The shared medical view of Durability (§7): facilities and medical technology improve it. The
+ * first look (salt 0) uses the year's frozen inputs; later check-ups use today's.
+ */
 export function medicalLook(s: GameState, teamId: string, p: Player, salt: string | number = 0) {
   const rng = lookRng(p.id, teamId, 'medical', salt)
-  const f = facilities(s, teamId) / 100
-  const sd = lerp(MEDICAL.error, f) * medicalTech(s)
+  const look = salt === 0 ? firstLook(s, teamId) : currentFirstLook(s, teamId)
   return {
-    durability: Math.round(clamp(p.attributes.durability + rng.normal(0, sd))),
-    medicalCertainty: Math.round(clamp(lerp(MEDICAL.certainty, f) + MEDICAL.techCertainty * medicalTechCount(s), 5, 95)),
+    durability: Math.round(clamp(p.attributes.durability + rng.normal(0, look.medicalSd))),
+    medicalCertainty: look.medicalCertainty,
   }
 }
+
+/**
+ * A first look that can be regenerated exactly instead of saved: an unsigned player's bare
+ * preliminary report, with no deeper scouting and no staff opinion (Jeff, Dec 12: 13 of a 2026
+ * league's 17 MB). Deeper reports and staff views carry information a regeneration wouldn't.
+ */
+export const isRegenerable = (v: OrganizationView, p: Pick<Player, 'teamId'>) =>
+  p.teamId === null && !v.gm && !v.coach && (v.scout?.level ?? 0) === 0
 
 /** A franchise's view of a player, creating the preliminary scout report and staff views it needs. */
 export function viewFor(s: GameState, views: Record<string, OrganizationView>, teamId: string, p: Player, staff = false): OrganizationView {
@@ -193,6 +223,10 @@ export function passWeight(s: GameState, teamId: string): number {
 /** Perceived football capability under the franchise's pass/run priorities. */
 export const perceivedCapability = (perc: Perception, pw: number) => perc.run * (1 - pw) + perc.pass * pw
 
+/** Starters per position under the substitution rule in force: two platoons once substitution is unlimited. */
+export const startersFor = (s: GameState) =>
+  optionRule(s, 'SUBSTITUTION_RULE', 'No Re-entry') === 'Unlimited' ? STARTERS_TWO_PLATOON : STARTERS
+
 /**
  * Organizational Value (§3): marginal usefulness to this franchise, from the evaluator's
  * perceptions, priorities, positional importance, depth, age, durability, Character and Fame.
@@ -202,7 +236,8 @@ export function organizationalValue(s: GameState, teamId: string, p: Player, v: 
   const O = ORG_VALUE
   const perc = perceptionOf(v, who)
   let value = perceivedCapability(perc, passWeight(s, teamId)) * O.importance[p.position]
-  if (depth !== undefined) value += depth < STARTERS[p.position] ? 0 : depth < STARTERS[p.position] * 2 ? O.backup : O.deep
+  const starters = startersFor(s)[p.position]
+  if (depth !== undefined) value += depth < starters ? 0 : depth < starters * 2 ? O.backup : O.deep
   const age = s.clock.leagueYear - p.birthYear
   const th = ageThresholds(s, p.position)
   const future = ((s.franchises.find((f) => f.id === teamId)?.settings.winNowVsFuture ?? 50) - 50) / 50
@@ -292,3 +327,27 @@ export function reassessAfterInjury(s: GameState, teamId: string, p: Player, v: 
 }
 
 export const emptyScouting = (): ScoutingState => ({ views: {}, capacity: {} })
+
+/**
+ * Keep views sparse (storage grows with the league): drop people who left the game, bare
+ * preliminary reports on other franchises' players, which nothing relies on, and bare first looks
+ * at unsigned players, which regenerate exactly from the year's frozen inputs (`isRegenerable`).
+ * Deeper evaluations, staff opinions and the franchise's own players are kept.
+ */
+export function pruneViews(s: GameState, views: ScoutingState['views']): ScoutingState['views'] {
+  const team = new Map(s.players.map((p) => [p.id, p]))
+  const out: ScoutingState['views'] = {}
+  for (const f of s.franchises) {
+    const mine = views[f.id] ?? {}
+    out[f.id] = Object.fromEntries(
+      Object.entries(mine).filter(([id, v]) => {
+        const p = team.get(id)
+        if (!p) return false
+        if (p.teamId === f.id) return true
+        if (p.teamId === null) return !isRegenerable(v, p)
+        return !!v.gm || !!v.coach || (v.scout?.level ?? 0) > 0
+      }),
+    )
+  }
+  return out
+}

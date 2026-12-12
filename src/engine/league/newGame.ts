@@ -15,7 +15,12 @@ import type { TalentState } from '@/types/talent'
 import { createRng } from '../util/rng'
 import { aiTeamSettings, baselineTeamSettings } from './defaults'
 import { cityAbbreviation, cleanAbbreviation, isValidAbbreviation, pickMascots, uniqueAbbreviation } from './teamNames'
-import { initialRules } from '../rules/rules'
+import { initialRules, optionRule, startingGateEvents } from '../rules/rules'
+import { franchiseCities } from './franchiseCities'
+import { generateAlignment } from './alignment'
+import { takeoverFans } from '../world/takeover'
+import { demographicsRecord } from '../world/demographics'
+import { seedCareers, seedFame, seedVeteranScouting } from './universe/takeover'
 
 // Avoids crypto.randomUUID(), which older mobile WebViews may lack.
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
@@ -28,10 +33,11 @@ const singleLeague = (teamIds: string[]): Alignment => ({
 export function createNewGame(config: NewGameConfig, seed: number = Date.now()): GameState {
   const era = getEra(config.startYear)
   const rng = createRng(seed >>> 0)
+  const rules = initialRules(config.startYear)
 
-  // AI teams are the era's highest-priority cities the player didn't take.
-  const aiCityIds = era.cityIds.filter((id) => id !== config.cityId).slice(0, config.teamCount - 1)
-  const cityIds = [...aiCityIds, config.cityId]
+  // AI teams are the era's highest-priority cities the player didn't take; a takeover league
+  // starts from its established franchises (franchiseCities). The owner's franchise is last.
+  const { cityIds, userIndex } = franchiseCities(era, config.cityId, config.teamCount)
 
   const userMascot = config.mascotName?.trim() ?? ''
   const mascots = pickMascots(cityIds.length, userMascot ? [userMascot] : [], rng)
@@ -44,8 +50,8 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
   const taken: string[] = [isValidAbbreviation(userAbbr) ? userAbbr : cityAbbreviation(getCity(config.cityId))]
 
   let nextEntityId = 1
-  const franchises: Franchise[] = cityIds.map((cityId, i) => {
-    const isUser = cityId === config.cityId
+  let franchises: Franchise[] = cityIds.map((cityId, i) => {
+    const isUser = i === userIndex
     const name = isUser ? config.teamLocationName : getCity(cityId).name
     const mascot = isUser && userMascot ? userMascot : (mascots[i] ?? '')
     const abbreviation = isUser ? taken[0]! : uniqueAbbreviation(getCity(cityId), mascot, taken)
@@ -57,6 +63,8 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
       mascot,
       abbreviation,
       foundedYear: config.startYear,
+      // An established league's franchises are older than the game (display only).
+      ...(era.takeover ? { establishedYear: rng.int(...era.takeover.establishedYears) } : {}),
       foldedYear: null,
       // The player starts on the league baseline; AI owners vary around it.
       settings: isUser ? baselineTeamSettings(config.startYear) : aiTeamSettings(baseline, rng),
@@ -65,7 +73,17 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
     }
   })
 
-  const { economy, world, worldEvents } = foundWorld(config.startYear, config.options.events, franchises, rng)
+  const founded = foundWorld(config.startYear, config.options.events, franchises, rng)
+  const { economy, worldEvents } = founded
+  let world = founded.world
+  if (era.takeover) {
+    // An established league's fans (Into the Future §5), recorded as the founding year's demographics.
+    franchises = takeoverFans(world, franchises)
+    world = { ...world, history: [demographicsRecord(world, franchises)] }
+  }
+  // A league that starts with conferences or divisions gets a generated geographic alignment.
+  const structure = optionRule({ rules }, 'DIVISION_STRUCTURE', 'Single League')
+  const alignment = structure === 'Single League' ? singleLeague(franchises.map((f) => f.id)) : generateAlignment(franchises, structure)
 
   const state: GameState = {
     version: SAVE_VERSION,
@@ -81,13 +99,13 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
       id: newId(),
       name: config.leagueName,
       foundedYear: config.startYear,
-      alignment: singleLeague(franchises.map((f) => f.id)),
+      alignment,
       universe: era.universe,
     },
     franchises,
     foldedFranchises: [],
     userFranchiseId: franchises.at(-1)!.id,
-    rules: initialRules(),
+    rules,
     references: null,
     decisions: [],
     economy,
@@ -116,8 +134,30 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
 
   // Founding order: what already exists by the start year (events, then the technology they
   // imply), the talent pool, then the people who make up the league and its founding rosters.
-  const withEvents = foundEvents(state)
+  let withEvents = foundEvents(state)
+  if (era.takeover) withEvents = completeStartingGates(withEvents)
   const withTalent = foundTalent({ ...withEvents, technology: initTechnology(withEvents) })
-  const founded = assignFoundingTeams(replenishUniverse(withTalent, { founding: true }))
-  return startLeagueYear(founded, config.startYear)
+  let people = assignFoundingTeams(replenishUniverse(withTalent, { founding: true }))
+  // An established league's people already have careers (Into the Future §8).
+  if (era.takeover) people = seedFame(seedCareers(people))
+  const started = startLeagueYear(people, config.startYear)
+  return era.takeover ? seedVeteranScouting(started) : started
+}
+
+/**
+ * A takeover league's rulebook was reached before the game began, so the discoveries it relies on
+ * have already happened: no news, no history entries, nothing left scheduled or pending for them.
+ */
+function completeStartingGates(s: GameState): GameState {
+  const year = s.clock.leagueYear - 1
+  const ids = startingGateEvents(s.rules.enacted).filter((id) => !s.events.completed[id])
+  if (!ids.length) return s
+  const completed = { ...s.events.completed }
+  const scheduledYears = { ...s.events.scheduledYears }
+  for (const id of ids) {
+    completed[id] = { occurrenceCount: 1, firstOccurrenceYear: year, lastOccurrenceYear: year }
+    delete scheduledYears[id]
+  }
+  const done = new Set(ids)
+  return { ...s, events: { ...s.events, completed, scheduledYears, pending: s.events.pending.filter((p) => !done.has(p.definitionId)) } }
 }

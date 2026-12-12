@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useGameStore } from '@/stores/game'
+import { usePlayerCardStore } from '@/stores/playerCard'
 import ManagementFrame from '@/views/game/ManagementFrame.vue'
 import HorizontalStatBars from '@/components/ui/HorizontalStatBars.vue'
 import ValueDot from '@/components/players/ValueDot.vue'
@@ -15,6 +16,7 @@ import type { Position } from '@/types/people'
 // The owner's choices are remembered for this screen.
 
 const game = useGameStore()
+const card = usePlayerCardStore()
 
 type Detail = 'compact' | 'report' | 'stats' | 'medical' | 'body'
 const DETAILS: { id: Detail; label: string }[] = [
@@ -117,7 +119,7 @@ const reportLabel = computed(() => `${EVALUATOR_LABELS[effective.value]} report`
         <ul class="list">
           <template v-for="(r, i) in rows" :key="r.id">
           <li v-if="sort === 'depth' && !r.starter && (i === 0 || rows[i - 1]!.starter)" class="bench">Bench</li>
-          <li class="player">
+          <li class="player" role="button" tabindex="0" @click="card.open(r.id)" @keydown.enter="card.open(r.id)">
             <div class="main">
               <div class="who">
                 <span class="name">{{ r.name }}</span>
@@ -152,7 +154,8 @@ select.chip option { background: var(--panel); color: var(--ink); }
 .head { display: grid; grid-template-columns: 1fr 72px auto; gap: 8px; align-items: center; font-size: 11px; opacity: 0.8; margin-bottom: 6px; }
 .center { text-align: center; }
 .list { list-style: none; margin: 0; padding: 0; display: grid; }
-.player { border-bottom: 1px solid var(--panel-light); padding: 6px 0; }
+.player { border-bottom: 1px solid var(--panel-light); padding: 6px 0; cursor: pointer; }
+.player:hover .name, .player:focus-visible .name { color: var(--accent); }
 .bench { margin-top: 10px; padding: 2px 0; border-bottom: 2px solid var(--accent); color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
 .main { display: grid; grid-template-columns: 1fr 72px 84px; gap: 8px; align-items: center; }
 .who { display: grid; min-width: 0; }

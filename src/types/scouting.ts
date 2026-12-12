@@ -37,6 +37,24 @@ export interface ScoutingCapacity {
   year: number
   total: number
   used: number
+  /** The year's first-look inputs, frozen when the scouting year starts (see FirstLook). */
+  look?: FirstLook
+}
+
+/**
+ * What a franchise's first look at a player (preliminary report and medical view) depends on,
+ * fixed for the League Year at its start. Bare first looks at unsigned players aren't saved; they
+ * are regenerated from these and the player's own fixed draws, so the same report comes back
+ * every time it is looked at during the year (Jeff, Dec 12), however the budgets, facilities or
+ * technology change in the meantime.
+ */
+export interface FirstLook {
+  date: GameDate
+  scoutBiasSd: number
+  /** Preliminary error multiplier (technology and difficulty) on the certainty-based base error. */
+  preliminaryErrorFactor: number
+  medicalSd: number
+  medicalCertainty: number
 }
 
 export interface ScoutingState {

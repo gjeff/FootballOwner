@@ -103,7 +103,9 @@ export function performanceOf(seasons: SeasonResult[]): Performance {
 }
 
 /** 1 + the new-franchise attention boost, from how many seasons it has played before the last one. */
-export const novelty = (team: Pick<Franchise, 'seasons'>) => 1 + NOVELTY.boost * 0.5 ** (Math.max(0, (team.seasons?.length ?? 0) - 1) / NOVELTY.halfLife)
+export const novelty = (team: Pick<Franchise, 'seasons' | 'establishedYear'>) =>
+  // An established franchise of a takeover league isn't new to anyone.
+  team.establishedYear !== undefined ? 1 : 1 + NOVELTY.boost * 0.5 ** (Math.max(0, (team.seasons?.length ?? 0) - 1) / NOVELTY.halfLife)
 
 /** The franchise's three best-known players against the neutral level (§16.4). Roughly -0.2..1.6. */
 export function fameScore(s: Pick<GameState, 'players'>, teamId: string): number {

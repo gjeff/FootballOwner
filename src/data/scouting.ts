@@ -102,5 +102,11 @@ export const ORG_VALUE = {
   famePerPoint: 0.02,
 }
 
-/** Starters per primary position (1890 one-platoon: QB 1, RB 3, TE 2, OL 5). PLACEHOLDER until the engine lineup feeds depth; modern counts unused yet. */
+/** Starters per primary position (1890 one-platoon: QB 1, RB 3, TE 2, OL 5). PLACEHOLDER until the engine lineup feeds depth. */
 export const STARTERS: Record<Position, number> = { QB: 1, RB: 3, WR: 2, TE: 2, OL: 5, DL: 4, EDGE: 2, LB: 3, DB: 4, K: 1, P: 1 }
+
+/**
+ * Starters under unlimited substitution (two platoons, 11 a side): QB 1, RB 1, WR 3, TE 1, OL 5;
+ * DL 2, EDGE 2, LB 3, DB 4; K and P. Matches the engine's passing-era slots. PLACEHOLDER as above.
+ */
+export const STARTERS_TWO_PLATOON: Record<Position, number> = { QB: 1, RB: 1, WR: 3, TE: 1, OL: 5, DL: 2, EDGE: 2, LB: 3, DB: 4, K: 1, P: 1 }

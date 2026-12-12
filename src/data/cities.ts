@@ -69,6 +69,11 @@ export const CITIES: City[] = [
   { id: 'tulsa-ok',          name: 'Tulsa',          state: 'OK', lat: 36.1540, lon: -95.9928 },
   { id: 'tampa-fl',          name: 'Tampa',          state: 'FL', abbr: 'TB', lat: 27.9506, lon: -82.4572 },
   { id: 'aurora-co',         name: 'Aurora',         state: 'CO', lat: 39.7294, lon: -104.8319 },
+  { id: 'new-orleans-la',    name: 'New Orleans',    state: 'LA', abbr: 'NO', lat: 29.9511, lon: -90.0715 },
+  { id: 'st-louis-mo',       name: 'St. Louis',      state: 'MO', abbr: 'STL', lat: 38.6270, lon: -90.1994 },
+  { id: 'orlando-fl',        name: 'Orlando',        state: 'FL', lat: 28.5383, lon: -81.3792 },
+  { id: 'birmingham-al',     name: 'Birmingham',     state: 'AL', lat: 33.5186, lon: -86.8104 },
+  { id: 'riverside-ca',      name: 'Riverside',      state: 'CA', lat: 33.9806, lon: -117.3755 },
 
   // South Dakota
   { id: 'sioux-falls-sd',   name: 'Sioux Falls',   state: 'SD', lat: 43.5446, lon: -96.7311 },

@@ -24,6 +24,17 @@ export function exclusiveCategories(lf: LeagueFinances | null, year: number): Se
   return new Set(activeLeagueAgreements(lf, year).filter((a) => a.exclusive).map((a) => a.category))
 }
 
+/** A typical league deal's annual value for a media type: the nation's football fans, their spending power, the league's size and appeal. */
+export function typicalLeagueAmount(s: GameState, category: MediaCategory): number {
+  const def = MEDIA_CATEGORIES.find((c) => c.id === category)
+  if (!def?.league) return 0
+  return nominal(s, s.clock.leagueYear, def.league.typicalPerTeam * nationalAudience(s), spendingFactor(s, 100)) * s.franchises.length * leagueAppeal(s)
+}
+
+/** Proposal shapes: exclusive and richer, or open and smaller (keeps local deals available). */
+export const EXCLUSIVE_PREMIUM = 1.3
+export const OPEN_DISCOUNT = 0.8
+
 /**
  * STUB proposal values: scale with the nation's football fans and their spending power, the
  * league's appeal and the number of franchises. Two shapes, so there's a real choice: exclusive and richer, or open and smaller,
@@ -32,7 +43,7 @@ export function exclusiveCategories(lf: LeagueFinances | null, year: number): Se
 function makeProposals(s: GameState, lf: LeagueFinances, category: MediaCategory, rng: Rng, idBase: string): LeagueMediaProposal[] {
   const def = MEDIA_CATEGORIES.find((c) => c.id === category)
   if (!def?.league) return []
-  const typical = nominal(s, s.clock.leagueYear, def.league.typicalPerTeam * nationalAudience(s), spendingFactor(s, 100)) * s.franchises.length * leagueAppeal(s)
+  const typical = typicalLeagueAmount(s, category)
   const vary = () => (0.85 + rng.next() * 0.3) * typical
   const round = (v: number) => Math.round(v / 10) * 10
   const networks = [...def.league.networks]
@@ -43,10 +54,10 @@ function makeProposals(s: GameState, lf: LeagueFinances, category: MediaCategory
   }
 
   const proposals: LeagueMediaProposal[] = [
-    { id: `${idBase}-a`, organization: network(), exclusive: true, popularity: 'high', annualAmount: round(vary() * 1.3), duration: rng.int(4, 6) },
+    { id: `${idBase}-a`, organization: network(), exclusive: true, popularity: 'high', annualAmount: round(vary() * EXCLUSIVE_PREMIUM), duration: rng.int(4, 6) },
   ]
   if (networks.length) {
-    proposals.push({ id: `${idBase}-b`, organization: network(), exclusive: false, popularity: 'moderate', annualAmount: round(vary() * 0.8), duration: rng.int(2, 4) })
+    proposals.push({ id: `${idBase}-b`, organization: network(), exclusive: false, popularity: 'moderate', annualAmount: round(vary() * OPEN_DISCOUNT), duration: rng.int(2, 4) })
   }
   return proposals
 }

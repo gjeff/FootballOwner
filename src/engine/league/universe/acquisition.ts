@@ -8,7 +8,7 @@ import { createRng, type Rng } from '../../util/rng'
 import { isAvailable, today } from '../availability'
 import { abilityAtAge, drawProspect, makePlayer } from './people'
 import { footballCapability } from './ratings'
-import { viewFor } from '../../scouting/perception'
+import { pruneViews, viewFor } from '../../scouting/perception'
 import { appraisal } from '../../scouting/yearSteps'
 import { coachRolesFor } from './roles'
 
@@ -141,7 +141,8 @@ export function fillRosters(state: GameState, opts: { upgrade?: boolean } = {}):
   players = players.map((p) => (p.teamId && p.lastContractYear !== year ? { ...p, lastContractYear: year } : p))
   // Newly signed players get their coach's and GM's own views.
   for (const p of players) if (p.teamId && views[p.teamId]) views[p.teamId]![p.id] = viewFor(state, views[p.teamId]!, p.teamId, p, true)
-  const next = { ...state, players, rngState: rng.state(), nextEntityId: nextId, scouting: { ...state.scouting, views } }
+  // Looks cached while choosing are dropped again where they regenerate exactly (pruneViews).
+  const next = { ...state, players, rngState: rng.state(), nextEntityId: nextId, scouting: { ...state.scouting, views: pruneViews({ ...state, players }, views) } }
   return emergency ? updateTalentRecord(next, (r) => ({ emergencyPlayers: r.emergencyPlayers + emergency })) : next
 }
 

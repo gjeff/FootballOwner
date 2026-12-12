@@ -1,4 +1,4 @@
-import { AI_SETTINGS_SPREAD, BUDGET_ANCHORS, TEAM_SETTINGS_DEFAULTS } from '@/data/teamSettings'
+import { AI_SETTINGS_SPREAD, BUDGET_ANCHORS, PHILOSOPHY_ANCHORS, TEAM_SETTINGS_DEFAULTS } from '@/data/teamSettings'
 import type { TeamSettings } from '@/types/game'
 import { interpolate } from '../util/interpolate'
 import type { Rng } from '../util/rng'
@@ -10,8 +10,8 @@ export function baselineTeamSettings(year: number): TeamSettings {
   const d = TEAM_SETTINGS_DEFAULTS
   return {
     allocation: { ...d.allocation },
-    offensivePhilosophy: d.offensivePhilosophy,
-    defensivePhilosophy: d.defensivePhilosophy,
+    offensivePhilosophy: Math.round(interpolate(PHILOSOPHY_ANCHORS, year)),
+    defensivePhilosophy: Math.round(interpolate(PHILOSOPHY_ANCHORS, year)),
     winNowVsFuture: d.winNowVsFuture,
     depthVsStarPower: d.depthVsStarPower,
     coachingSupportBudget: Math.round(interpolate(BUDGET_ANCHORS.coachingSupportBudget, year)),

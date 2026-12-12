@@ -7,6 +7,7 @@ import { interpolate } from '../../util/interpolate'
 import { createRng } from '../../util/rng'
 import { abilityAtAge, drawProspect, makeCoach, makeGm, makePlayer, type Cohort } from './people'
 import { footballCapability } from './ratings'
+import { optionRule } from '../../rules/rules'
 import { coachRolesFor } from './roles'
 
 const withBuffer = (slots: number, buffer: number) => slots + Math.ceil(slots * buffer)
@@ -53,6 +54,9 @@ export function replenishUniverse(state: GameState, opts: { founding?: boolean }
     developmentEnvironment: m.developmentEnvironment,
   }
 
+  // Under unlimited substitution, football develops one-way specialists (Gameplay Baselines §9;
+  // the handoff's "specialist generation as substitution rules relax"). Earlier rules keep everyone two-way.
+  const specialist = optionRule(state, 'SUBSTITUTION_RULE', 'No Re-entry') === 'Unlimited'
   const players = [...state.players]
   const rookies: number[] = []
   for (const [position, n] of needs) {
@@ -62,7 +66,7 @@ export function replenishUniverse(state: GameState, opts: { founding?: boolean }
         ? rng.bell(25, 3.5, 18, 36)
         : rng.bell(interpolate(ENTRY_AGE.mean, year), interpolate(ENTRY_AGE.sd, year), ...ENTRY_AGE.range)
       const prospect = drawProspect(cohort, rng)
-      const p = makePlayer({ id: newId('p'), year, position, teamId: null, age, ability: abilityAtAge(prospect, age, th, rng), prospect, rng })
+      const p = makePlayer({ id: newId('p'), year, position, teamId: null, age, ability: abilityAtAge(prospect, age, th, rng), prospect, rng, specialist })
       players.push(p)
       rookies.push(footballCapability(p))
     }

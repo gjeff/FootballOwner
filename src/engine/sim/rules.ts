@@ -1,4 +1,4 @@
-import { BASELINES_1890, type GameplayBaselines } from '@/data/gameplayBaselines'
+import { BASELINE_COLUMNS, type GameplayBaselines } from '@/data/gameplayBaselines'
 import { hasRule, numberRule, optionRule, ruleValue, type RulesView } from '@/engine/rules/rules'
 import type { SimRules } from './types'
 
@@ -64,11 +64,13 @@ export function simRules(s: RulesView): SimRules {
 }
 
 /**
- * Effective Gameplay Baselines. STAND-IN: the catalog's 1890 column until the innovation and
- * rule-effect mappings (Master Gameplay Baselines Rule Effects / Innovation Effects tabs) are
- * implemented with the Gameplay Baselines port. Rule geometry (field, downs, kickoff format)
- * already reaches the engine directly through simRules.
+ * Effective Gameplay Baselines. STAND-IN: the catalog column for the league's start year (1890 or
+ * 2026) until the innovation and rule-effect mappings (Master Gameplay Baselines Rule Effects /
+ * Innovation Effects tabs) are implemented with the Gameplay Baselines port. Rule geometry
+ * (field, downs, kickoff format) already reaches the engine directly through simRules.
  */
-export function simBaselines(): GameplayBaselines {
-  return { ...BASELINES_1890, INJURY_SEVERITY: [...BASELINES_1890.INJURY_SEVERITY] }
+export function simBaselines(startYear = 1890): GameplayBaselines {
+  let column = BASELINE_COLUMNS[0]![1]
+  for (const [year, b] of BASELINE_COLUMNS) if (year <= startYear) column = b
+  return { ...column, INJURY_SEVERITY: [...column.INJURY_SEVERITY] }
 }

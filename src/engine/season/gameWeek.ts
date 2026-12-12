@@ -16,7 +16,7 @@ import { teamFullName } from '../league/teamNames'
 import { trimRosters } from '../labor/strikes'
 import { currentSalary } from '../labor/market'
 import { optionRule } from '../rules/rules'
-import { reassessAfterInjury, viewFor } from '../scouting/perception'
+import { pruneViews, reassessAfterInjury, viewFor } from '../scouting/perception'
 import { ageThresholds } from '../talent/thresholds'
 import { createRng, type Rng } from '../util/rng'
 import { buildGameInput } from '../sim/adapter'
@@ -51,7 +51,7 @@ function severityFrom(rng: Rng, shares: readonly number[]): Severity {
 }
 
 function injuryRecord(s: GameState, p: Player, severity: Severity, days: number, start: string, sourceId: string): PlayerUnavailability {
-  const b = simBaselines()
+  const b = simBaselines(s.league.foundedYear)
   const risk = injuryRetirementRisk({ age: s.clock.leagueYear - p.birthYear, declineAge: ageThresholds(s, p.position).decline, durability: p.attributes.durability }, severity, b, s.talent.measures.careerAttractiveness)
   return { type: 'INJURY', startDate: start, expirationDate: addDays(start, Math.max(1, days)), sourceId, severity, ...(risk > 0 ? { retirementRisk: Math.round(risk * 1000) / 1000 } : {}) }
 }
@@ -67,7 +67,7 @@ export function prepare(s: GameState, rng: Rng): GameState {
   const from = season.lastProcessed
   if (!from || from >= today) return { ...s, season: { ...season, lastProcessed: today } }
   const days = daysBetween(from, today)
-  const b = simBaselines()
+  const b = simBaselines(s.league.foundedYear)
   const keep = (1 - b.POST_GAME_RECOVERY) ** days
   const contact = CONTACT_PRACTICE[optionRule(s, 'CONTACT_PRACTICE_RESTRICTIONS', 'Unrestricted')] ?? 1
   const sessions = Math.round((PRACTICE_SESSIONS_PER_WEEK * days) / 7)
@@ -90,7 +90,7 @@ export function prepare(s: GameState, rng: Rng): GameState {
     }
     return { ...p, fatigue }
   })
-  return { ...s, players, scouting: { ...s.scouting, views }, season: { ...season, lastProcessed: today } }
+  return { ...s, players, scouting: { ...s.scouting, views: pruneViews({ ...s, players }, views) }, season: { ...season, lastProcessed: today } }
 }
 
 // ---- Player pay by weeks on the roster (Jeff, Dec 11) ----

@@ -12,3 +12,9 @@ export const LEAGUE_BASE = {
 /** PROVISIONAL (approved): the Football Education setting a new league starts with. */
 export const FOOTBALL_EDUCATION_DEFAULT = 0
 
+/**
+ * PROVISIONAL (Into the Future §2.1, Jeff Dec 12): choosing which metros get a team in a takeover
+ * league. Score = metro league fans × this ^ (franchises already in the metro's market). Lower
+ * spreads teams across more markets; 1 is pure population.
+ */
+export const MARKET_SHARING_FACTOR = 0.5
