@@ -30,6 +30,19 @@ function withStep<T>(list: Step[], step: Step, run: () => T): T {
   }
 }
 
+/**
+ * Advance, acknowledging optional decisions (a catastrophic injury stops auto-advance by design;
+ * whether one happens depends on the engine's draws), until the request stops for another reason.
+ */
+function advancePast(s: GameState, request: Parameters<typeof advance>[1]): GameState {
+  for (let i = 0; i < 20; i++) {
+    const { state, outcome } = advance(s, request)
+    if (outcome.stop.reason !== 'decision' || state.decisions.some((d) => d.mandatory)) return state
+    s = { ...state, decisions: [] }
+  }
+  return s
+}
+
 describe('new game', () => {
   it('starts on March 1 of the start year with a calendar', () => {
     const s = newGame()
@@ -74,7 +87,7 @@ describe('advance', () => {
     s = withStep(GAME_WEEK_STEPS, (x) => (seen.push(x.clock.date), x), () => advance(s, { kind: 'simWeek' }).state)
     expect(seen).toEqual(['1890-09-01'])
     expect(s.clock.gameWeek).toBe(2)
-    s = advance(s, { kind: 'weeks', count: 10 }).state
+    s = advancePast(s, { kind: 'weeks', count: 10 })
     // Six weeks in 1890, then it stops at End of League Year rather than rolling the year.
     expect(s.clock.phase).toBe('EndOfLeagueYear')
     expect(s.clock.leagueYear).toBe(1890)
@@ -82,7 +95,7 @@ describe('advance', () => {
 
   it('rolls into the next League Year from End of League Year', () => {
     let s = advance(newGame(), { kind: 'throughOffseason' }).state
-    s = advance(s, { kind: 'endOfPhase' }).state // plays the remaining weeks, then moves on
+    s = advancePast(s, { kind: 'endOfPhase' }) // plays the remaining weeks, then moves on
     expect(s.clock.phase).toBe('EndOfLeagueYear')
     s = advance(s, { kind: 'endOfPhase' }).state
     expect(s.clock).toMatchObject({ leagueYear: 1891, phase: 'StartOfLeagueYear', date: '1891-03-01' })

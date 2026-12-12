@@ -1,7 +1,8 @@
 import { CLIMATE, KICKING_VIEW_SD } from '@/data/sim'
 import { getCity } from '@/data/cities'
+import { TRAVEL_COST } from '@/data/technology'
 import type { GameState } from '@/types/game'
-import type { Player } from '@/types/people'
+import type { Player, PlayerAttributes, Position } from '@/types/people'
 import { isAvailable } from '../league/availability'
 import { distanceMiles } from '../league/geo'
 import { teamFullName } from '../league/teamNames'
@@ -16,8 +17,13 @@ import type { GameInput, LeagueReference, SimPlayer, SimTeam, Weather } from './
 // writes). Selection inputs are the head coach's perceptions; actual attributes go along for
 // execution only.
 
-/** PROVISIONAL travel burden until Game Week orchestration owns recovery and travel (§14): accumulated fatigue per 100 miles. */
+/**
+ * PROVISIONAL travel burden (§14, T&I: transport innovations reduce travel fatigue): accumulated
+ * fatigue per 100 miles before any transport innovation, scaled by the travel cost index
+ * (346 then, about 91 in 2026), so a 2026 trip costs about a quarter of an 1890 one.
+ */
 const TRAVEL_FATIGUE_PER_100_MILES = 3
+const travelFatigue = (s: GameState, miles: number) => (miles / 100) * TRAVEL_FATIGUE_PER_100_MILES * Math.min(1, (s.technology?.travelCostIndex ?? TRAVEL_COST.base) / TRAVEL_COST.base)
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
@@ -44,7 +50,7 @@ function simTeam(s: GameState, teamId: string, date: string, travelMiles: number
         id: p.id, name: `${p.firstName} ${p.lastName}`, position: p.position, secondaryPosition: p.secondaryPosition,
         age: s.clock.leagueYear - p.birthYear, attributes: p.attributes, character: p.character, fame: p.fame,
         perceived: { pass: perc.pass, run: perc.run }, perceivedKicking: kickingView(s, teamId, p, evaluation),
-        declineAge: ageThresholds(s, p.position).decline, medicalDurability: v.durability, fatigue: clamp((fresh ? 0 : (p.fatigue ?? 0)) + (travelMiles / 100) * TRAVEL_FATIGUE_PER_100_MILES, 0, 100), impairment: 0,
+        declineAge: ageThresholds(s, p.position).decline, medicalDurability: v.durability, fatigue: clamp((fresh ? 0 : (p.fatigue ?? 0)) + travelFatigue(s, travelMiles), 0, 100), impairment: 0,
       }
     })
   return {
@@ -56,13 +62,62 @@ function simTeam(s: GameState, teamId: string, date: string, travelMiles: number
   }
 }
 
+/**
+ * Two hypothetical medium teams for the test harness (Jeff, Dec 12): every depth-chart slot is the
+ * league average of the players in that slot (each team's starting QB averaged together, its
+ * backup QBs together, and so on, in the coach's order). Roster size per position is the league
+ * average, the coach and the passing priority are league averages too. Ids and names say which
+ * slot a player fills ("avg-home-QB1").
+ */
+export function averageTeams(s: GameState, date: string): [SimTeam, SimTeam] {
+  const real = s.franchises.map((f) => simTeam(s, f.id, date, 0, true))
+  const order = (p: SimPlayer) => (p.position === 'K' || p.position === 'P' ? p.perceivedKicking : (p.perceived.pass + p.perceived.run) / 2)
+  const avg = (xs: number[]) => (xs.length ? xs.reduce((t, x) => t + x, 0) / xs.length : 0)
+  const positions = [...new Set(real.flatMap((t) => t.players.map((p) => p.position)))] as Position[]
+  const slots: Omit<SimPlayer, 'id' | 'name'>[] = []
+  const labels: string[] = []
+  for (const pos of positions) {
+    const depth = real.map((t) => t.players.filter((p) => p.position === pos).sort((a, b) => order(b) - order(a)))
+    const count = Math.round(avg(depth.map((d) => d.length)))
+    for (let k = 0; k < count; k++) {
+      const group = depth.map((d) => d[k]).filter((p): p is SimPlayer => !!p)
+      if (!group.length) continue
+      const attributes = Object.fromEntries(Object.keys(group[0]!.attributes).map((key) => [key, avg(group.map((p) => p.attributes[key as keyof PlayerAttributes]))])) as unknown as PlayerAttributes
+      const secondaries = group.map((p) => p.secondaryPosition)
+      const secondary = secondaries.sort((a, b) => secondaries.filter((x) => x === b).length - secondaries.filter((x) => x === a).length)[0] ?? null
+      slots.push({
+        position: pos, secondaryPosition: secondary, age: Math.round(avg(group.map((p) => p.age))), attributes,
+        character: avg(group.map((p) => p.character)), fame: avg(group.map((p) => p.fame)),
+        perceived: { pass: avg(group.map((p) => p.perceived.pass)), run: avg(group.map((p) => p.perceived.run)) },
+        perceivedKicking: avg(group.map((p) => p.perceivedKicking)), medicalDurability: avg(group.map((p) => p.medicalDurability)),
+        declineAge: Math.round(avg(group.map((p) => p.declineAge))), fatigue: 0, impairment: 0,
+      })
+      labels.push(`${pos}${k + 1}`)
+    }
+  }
+  const coach = {
+    tactician: avg(real.map((t) => t.coach.tactician)), disciplinarian: avg(real.map((t) => t.coach.disciplinarian)),
+    motivator: avg(real.map((t) => t.coach.motivator)), evaluation: avg(real.map((t) => t.coach.evaluation)),
+  }
+  const passPriority = avg(real.map((t) => t.passPriority))
+  const team = (side: 'home' | 'away', abbreviation: string): SimTeam => ({
+    id: `avg-${side}`, name: `Average (${side})`, abbreviation, coach, passPriority,
+    players: slots.map((p, i) => ({ ...p, id: `avg-${side}-${labels[i]}`, name: `Average ${labels[i]}` })),
+  })
+  return [team('home', 'AVH'), team('away', 'AVA')]
+}
+
 /** League-wide reference levels, so "average" kicks, fumbles and returns match the baselines. */
 export function leagueReference(s: GameState): LeagueReference {
   const rostered = s.players.filter((p) => p.teamId)
   const avg = (xs: number[]) => (xs.length ? xs.reduce((t, x) => t + x, 0) / xs.length : 30)
   const caps = new Map(rostered.map((p) => [p.id, stageCapabilities(p.attributes)]))
+  // Each team's place kicker: its K when it has one (the punter doesn't place-kick), else its best
+  // kicking player, so "average" kicks are the ones league kickers actually attempt.
   const bestKickers = s.franchises.map((f) => {
-    const mine = rostered.filter((p) => p.teamId === f.id)
+    const all = rostered.filter((p) => p.teamId === f.id)
+    const specialists = all.filter((p) => p.position === 'K')
+    const mine = specialists.length ? specialists : all.filter((p) => p.position !== 'P')
     return mine.reduce((best, p) => {
       const c = caps.get(p.id)!
       return (c.kickPower + c.kickAccuracy) / 2 > (best ? (caps.get(best.id)!.kickPower + caps.get(best.id)!.kickAccuracy) / 2 : -1) ? p : best

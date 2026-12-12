@@ -1,4 +1,5 @@
-import { KICK_CURVE_WIDTH, KICK_POWER_YARDS_PER_POINT, WEATHER_EFFECTS } from '@/data/sim'
+import { KICK_CURVE_WIDTH, KICK_POWER_YARDS_PER_POINT, LONG_YARDAGE_SHARE, PASS_DEPTH_MIX, PASS_SHARE, PASS_DEPTHS, RETURN_OPPORTUNITY, TURNOVER_RETURN_MEAN, WEATHER_EFFECTS } from '@/data/sim'
+import { createRng } from '../util/rng'
 import type { GameplayBaselines } from '@/data/gameplayBaselines'
 import type { SimRules, Weather } from './types'
 
@@ -6,13 +7,132 @@ import type { SimRules, Weather } from './types'
 // eligibility. The same formulas serve the coach (with perceived inputs) and execution (with
 // actual inputs); only the inputs differ.
 
-const logistic = (z: number) => 1 / (1 + Math.exp(-z))
+export const logistic = (z: number) => 1 / (1 + Math.exp(-z))
+const logit = (p: number) => Math.log(p / (1 - p))
+
+/**
+ * Matchup links that keep the league average at the baseline (§7, §8): an evenly matched play
+ * happens at the baseline rate, and the spread of matchups moves individual plays up or down
+ * without raising the average. Completion uses a logistic link; rare events (interceptions,
+ * sacks) a lognormal multiplier corrected by its own mean, given the matchup's random spread.
+ */
+export function matchupLogistic(p: number, shift: number, shiftSd: number): number {
+  return logistic(logit(Math.min(0.97, Math.max(0.01, p))) + logisticOffset(p, shiftSd) + shift)
+}
+
+// Gauss-Hermite nodes and weights (7 points) for averages over a normal spread.
+const GH = [
+  [-2.651961356835233, 0.0009717812450995], [-1.673551628767471, 0.0545155828191270], [-0.816287882858965, 0.4256072526101278],
+  [0, 0.8102646175568073], [0.816287882858965, 0.4256072526101278], [1.673551628767471, 0.0545155828191270], [2.651961356835233, 0.0009717812450995],
+] as const
+const offsetMemo = new Map<string, number>()
+
+/** Logit offset that makes the average over a normal matchup spread equal p (memoized). */
+function logisticOffset(p: number, sd: number): number {
+  const pc = Math.min(0.97, Math.max(0.01, p))
+  const key = `${pc.toFixed(3)}:${sd.toFixed(2)}`
+  const hit = offsetMemo.get(key)
+  if (hit !== undefined) return hit
+  const base = logit(pc)
+  let c = 0
+  for (let i = 0; i < 30; i++) {
+    let mean = 0
+    let slope = 0
+    for (const [x, w] of GH) {
+      const q = logistic(base + c + Math.SQRT2 * sd * x)
+      mean += (w / Math.sqrt(Math.PI)) * q
+      slope += (w / Math.sqrt(Math.PI)) * q * (1 - q)
+    }
+    const step = (mean - pc) / Math.max(1e-6, slope)
+    c -= step
+    if (Math.abs(step) < 1e-6) break
+  }
+  if (offsetMemo.size > 2000) offsetMemo.clear()
+  offsetMemo.set(key, c)
+  return c
+}
+export const matchupMultiplier = (shift: number, shiftSd: number) => Math.exp(shift - (shiftSd * shiftSd) / 2)
 
 /**
  * Unblocked field goal / kick conversion success (§9): accuracy, power, distance curve, goalpost
  * geometry and weather; no hard maximum distance. `distance` is the kick's path length (yards),
  * `widthFeet` the goalposts' effective width seen from the kick angle.
  */
+/**
+ * The run/pass split before team and game-state adjustments (§4): the base share rises with
+ * passing freedom, more passes on long yardage, fewer on short. The play call adds the team's
+ * passing priority, adaptation and the scoreboard; the coach's value table uses this neutral split.
+ */
+export function basePassShare(r: SimRules, down: number, toGo: number): number {
+  if (!r.forwardPass) return 0
+  let share = PASS_SHARE.base + PASS_SHARE.perFreedom * (r.passingFreedom - 1)
+  if (isLongYardage(r, down, toGo)) share += PASS_SHARE.longYardage
+  if (toGo <= 2) share += PASS_SHARE.shortYardage
+  return Math.min(0.9, Math.max(0.02, share))
+}
+
+/**
+ * Long yardage: a later down with most of a first down still to gain, or more than a full first
+ * down to go (after a penalty or a loss). A fresh first-and-10 is not long yardage.
+ */
+export const isLongYardage = (r: SimRules, down: number, toGo: number) =>
+  toGo > r.firstDownDistance || (down > 1 && toGo >= LONG_YARDAGE_SHARE * r.firstDownDistance)
+
+export const passDepthMix = (longYardage: boolean) => (longYardage ? PASS_DEPTH_MIX.long : PASS_DEPTH_MIX.normal)
+
+/** A neutral pass, as the coach's value table sees it: yards gained when the offense keeps the ball, and interceptions. */
+export interface NeutralPass {
+  /** Probability by yards of plays where the offense keeps the ball: sacks (losses), incompletions (0), completions. */
+  gains: Map<number, number>
+  interception: number
+  /** Where an intercepted ball ends up, in yards past the line of scrimmage after the return. */
+  interceptionSpot: number
+}
+
+const passMemo = new Map<string, NeutralPass>()
+
+/**
+ * Neutral pass outcomes from the baselines (evenly matched units, calm weather), by sampling the
+ * same depth mix and rates the pass play uses. Memoized per baseline set.
+ */
+export function neutralPass(b: GameplayBaselines, longYardage: boolean): NeutralPass {
+  const key = JSON.stringify([b.PASS_COMPLETION_RATE, b.PASS_INTERCEPTION_RATE, b.PASS_SACK_RATE, b.PASS_SACK_LOSS, b.PASS_DEPTH_TENDENCY, b.PASS_YAC, b.PASS_YAC_VARIABILITY, longYardage, PASS_DEPTH_MIX, PASS_DEPTHS])
+  const hit = passMemo.get(key)
+  if (hit) return hit
+  const mix = passDepthMix(longYardage)
+  const rng = createRng(0x9a55)
+  const counts = new Map<number, number>()
+  const n = 8000
+  let ints = 0
+  let intAir = 0
+  for (let i = 0; i < n; i++) {
+    const u0 = rng.next()
+    const depth = u0 < mix.short ? PASS_DEPTHS.short : u0 < mix.short + mix.medium ? PASS_DEPTHS.medium : PASS_DEPTHS.deep
+    const add = (y: number) => counts.set(y, (counts.get(y) ?? 0) + 1)
+    if (rng.next() < Math.min(0.5, b.PASS_SACK_RATE * depth.sack)) {
+      add(-Math.max(1, Math.round(b.PASS_SACK_LOSS)))
+      continue
+    }
+    let pComp = b.PASS_COMPLETION_RATE * depth.completion
+    let pInt = b.PASS_INTERCEPTION_RATE * depth.interception
+    const sum = pComp + pInt
+    if (sum > 0.95) { pComp *= 0.95 / sum; pInt *= 0.95 / sum }
+    const air = Math.max(1, Math.round(b.PASS_DEPTH_TENDENCY * depth.air))
+    const u = rng.next()
+    if (u < pComp) add(air + Math.round(-Math.log(1 - rng.next()) * b.PASS_YAC * b.PASS_YAC_VARIABILITY))
+    else if (u < pComp + pInt) { ints++; intAir += air }
+    else add(0)
+  }
+  const result: NeutralPass = {
+    gains: new Map([...counts].map(([y, c]) => [y, c / n])),
+    interception: ints / n,
+    interceptionSpot: ints ? intAir / ints - RETURN_OPPORTUNITY.interception * TURNOVER_RETURN_MEAN.interception : 0,
+  }
+  if (passMemo.size > 50) passMemo.clear()
+  passMemo.set(key, result)
+  return result
+}
+
 export function kickSuccess(
   b: GameplayBaselines,
   distance: number,

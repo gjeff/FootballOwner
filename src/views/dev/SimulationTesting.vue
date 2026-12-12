@@ -7,7 +7,7 @@ import { useGameStore } from '@/stores/game'
 import { buildOptions } from '@/engine/league/difficulty'
 import { createNewGame } from '@/engine/league/newGame'
 import { teamFullName } from '@/engine/league/teamNames'
-import { METRIC_LABELS, runSeries, simulateOne, summarize, SUMMARY_METRICS, toCsv, type HarnessOptions, type HarnessSummary } from '@/engine/sim/harness'
+import { METRIC_LABELS, runSeries, simulateOne, summarize, SUMMARY_METRICS, toCsv, type HarnessOptions, type HarnessSummary, type HarnessTeams } from '@/engine/sim/harness'
 import type { GameResult, StatLine } from '@/engine/sim/types'
 import type { GameState } from '@/types/game'
 
@@ -56,7 +56,11 @@ const homeId = ref('')
 const awayId = ref('')
 const home = computed(() => homeId.value || teams.value[0]?.id || '')
 const away = computed(() => awayId.value || teams.value.find((t) => t.id !== home.value)?.id || '')
-const nameOf = (id: string) => teams.value.find((t) => t.id === id)?.name ?? id
+const SIDE_NAMES: Record<string, string> = { 'avg-home': 'Average home', 'avg-away': 'Average away', Home: 'Home teams', Away: 'Away teams' }
+const nameOf = (id: string) => teams.value.find((t) => t.id === id)?.name ?? SIDE_NAMES[id] ?? id
+// Who plays: the chosen pair, a random pair each game, or two hypothetical medium teams.
+const matchups = ref<HarnessTeams>('pair')
+const MATCHUP_LABELS: Record<HarnessTeams, string> = { pair: 'Chosen teams', random: 'Random teams each game', average: 'Two average teams' }
 
 const games = ref(100)
 const seed = ref(1)
@@ -71,8 +75,8 @@ let options: HarnessOptions | null = null
 
 async function run() {
   const s = league.value
-  if (!s || !home.value || !away.value || home.value === away.value) return
-  options = { homeId: home.value, awayId: away.value, games: Math.max(1, Math.min(5000, Math.round(games.value))), seed: Math.round(seed.value), alternateHome: alternate.value }
+  if (!s || (matchups.value === 'pair' && (!home.value || !away.value || home.value === away.value))) return
+  options = { homeId: home.value, awayId: away.value, teams: matchups.value, games: Math.max(1, Math.min(5000, Math.round(games.value))), seed: Math.round(seed.value), alternateHome: alternate.value }
   running.value = true
   done.value = 0
   results.value = []
@@ -87,7 +91,7 @@ async function run() {
   }
   elapsedMs.value = Math.round(performance.now() - started)
   results.value = all
-  summary.value = summarize(all, options.homeId, options.awayId)
+  summary.value = summarize(all, options.homeId, options.awayId, options.teams !== 'pair')
   running.value = false
 }
 
@@ -120,7 +124,7 @@ function boxFor(teamId: string) {
   if (!t) return []
   return Object.entries(t.playerStats)
     .filter(([id]) => teamOfPlayer.value.get(id) === teamId)
-    .map(([id, st]) => ({ id, name: playerNames.value.get(id) ?? id, st }))
+    .map(([id, st]) => ({ id, name: playerNames.value.get(id) ?? id.replace(/^avg-(home|away)-/, 'Avg '), st }))
     .sort((a, b) => (b.st.rushYds ?? 0) + (b.st.tackles ?? 0) * 3 - ((a.st.rushYds ?? 0) + (a.st.tackles ?? 0) * 3))
 }
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`
@@ -170,13 +174,18 @@ const fmt = (v: number | undefined) => (v === undefined ? '' : Math.abs(v) >= 10
       <label v-if="source === 'fresh'">League seed
         <span class="inline"><input v-model.number="freshSeed" type="number" class="num" /><button class="btn small" @click="regenerate">New</button></span>
       </label>
-      <label>Home
+      <label class="wide">Teams
+        <select v-model="matchups" class="chip">
+          <option v-for="(label, key) in MATCHUP_LABELS" :key="key" :value="key">{{ label }}</option>
+        </select>
+      </label>
+      <label v-if="matchups === 'pair'">Home
         <select v-model="homeId" class="chip">
           <option value="">{{ nameOf(home) }}</option>
           <option v-for="t in teams" :key="t.id" :value="t.id">{{ t.name }}</option>
         </select>
       </label>
-      <label>Away
+      <label v-if="matchups === 'pair'">Away
         <select v-model="awayId" class="chip">
           <option value="">{{ nameOf(away) }}</option>
           <option v-for="t in teams" :key="t.id" :value="t.id">{{ t.name }}</option>
@@ -184,10 +193,12 @@ const fmt = (v: number | undefined) => (v === undefined ? '' : Math.abs(v) >= 10
       </label>
       <label>Games <input v-model.number="games" type="number" min="1" max="5000" class="num" /></label>
       <label>Seed <input v-model.number="seed" type="number" class="num" /></label>
-      <label class="check"><input v-model="alternate" type="checkbox" /> Alternate home</label>
+      <label v-if="matchups === 'pair'" class="check"><input v-model="alternate" type="checkbox" /> Alternate home</label>
     </div>
+    <p v-if="matchups === 'random'" class="hint">Each game draws two different teams of the league, so the averages are league-wide. Columns are home and away.</p>
+    <p v-if="matchups === 'average'" class="hint">Two hypothetical medium teams under this league's rules: each depth-chart slot is the league average for that slot, with an average coach. Each game borrows a random franchise's city for weather and crowd.</p>
     <div class="actions">
-      <button class="btn primary" :disabled="running || !league || home === away" @click="run">{{ running ? `Running ${done}/${games}` : 'Run' }}</button>
+      <button class="btn primary" :disabled="running || !league || (matchups === 'pair' && home === away)" @click="run">{{ running ? `Running ${done}/${games}` : 'Run' }}</button>
       <button class="btn small" :disabled="running" @click="newSeeds">New seeds</button>
       <button class="btn small" :disabled="!results.length" @click="exportCsv">CSV</button>
       <button class="btn small" :disabled="!summary" @click="exportJson">JSON</button>
@@ -296,6 +307,7 @@ const fmt = (v: number | undefined) => (v === undefined ? '' : Math.abs(v) >= 10
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; font-size: 12px; }
 .grid label { display: grid; gap: 2px; }
 .grid label.check { display: flex; align-items: center; gap: 6px; }
+.grid label.wide { grid-column: 1 / -1; }
 .inline { display: flex; gap: 6px; }
 .num { width: 100%; background: var(--panel); color: var(--ink); border: 1px solid var(--panel-light); font: inherit; padding: 2px 6px; box-sizing: border-box; }
 .chip { background: var(--panel); color: var(--ink); border: 1px solid var(--panel-light); font: inherit; font-size: 12px; padding: 2px 6px; color-scheme: dark; }

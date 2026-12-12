@@ -7,7 +7,7 @@ import type { ClimateType } from '../types/world'
 // this one file so calibration has a single place to work.
 
 /** Bump whenever a change would make the same seed and inputs produce a different game. */
-export const ENGINE_VERSION = 1
+export const ENGINE_VERSION = 4
 
 type Weights = Partial<Record<keyof PlayerAttributes, number>>
 
@@ -73,18 +73,49 @@ export const MASS_MOMENTUM_INJURY = { reference: 8, perLevel: 0.12 }
 // ---- Passing (§3), only when legal ----
 
 export const PASS_DEPTHS = {
-  short: { air: 0.45, completion: 1.25, interception: 0.6, sack: 0.75 },
-  medium: { air: 1, completion: 1, interception: 1, sack: 1 },
-  deep: { air: 2.1, completion: 0.55, interception: 1.7, sack: 1.3 },
+  short: { air: 0.43, completion: 1.25, interception: 0.6, sack: 0.75 },
+  medium: { air: 0.96, completion: 1, interception: 1, sack: 1 },
+  deep: { air: 2.0, completion: 0.55, interception: 1.7, sack: 1.3 },
 }
+/**
+ * Neutral run/pass split (§4), before team priority, adaptation and the scoreboard: base share at
+ * passing freedom 1, plus per freedom step; long yardage adds, short yardage (2 or less) subtracts.
+ */
+export const PASS_SHARE = { base: 0.21, perFreedom: 0.035, longYardage: 0.2, shortYardage: -0.15 }
+/** Share of the first-down distance still to go that makes a later down "long yardage". */
+export const LONG_YARDAGE_SHARE = 0.8
+/**
+ * How often each depth is thrown: normally, and on long yardage (10+ to go) or when chasing the
+ * game late. Shared by the play and the coach's value table so they agree.
+ */
+// Passes split about evenly between normal and long-yardage situations, giving roughly a third
+// short, under half medium and a fifth deep; over that mix the air and completion factors average
+// 1, so the mean intended depth is PASS_DEPTH_TENDENCY (catalog: mean intended air yards, not
+// completed) and the league completion rate is PASS_COMPLETION_RATE.
+export const PASS_DEPTH_MIX = {
+  normal: { short: 0.5, medium: 0.38, deep: 0.12 },
+  long: { short: 0.15, medium: 0.55, deep: 0.3 },
+} as const
+/** Rating-point gap (receiver's carrying against the tacklers) that halves or doubles yards after the catch. */
+export const YAC_HALVING = 25
+/**
+ * Typical spread of the pass matchup score (z) from play to play: execution noise plus which
+ * receiver and defender are involved and the teams' differences. Measured on 2026 rosters (about
+ * 1.1); used so the league-average completion and interception rates stay at their baselines.
+ */
+export const PASS_MATCHUP_SD = 1.1
 /** Logit sensitivity of completion and interception to the QB+receiver versus coverage matchup. */
 export const PASS_MATCHUP_BETA = { completion: 0.8, interception: 0.7, sack: 0.9 }
 
 // ---- Ball security (§8; Gameplay Baselines §3) ----
 
 export const FUMBLE_CONTEXT = { rush: 1, catch: 0.8, kickoffReturn: 1.2, puntReturn: 1.5, interceptionReturn: 1.2, fumbleReturn: 1.2 }
-/** Fumbling team keeps the ball (Gameplay Baselines FUMBLE_RECOVERY_RATE notes). */
-export const FUMBLE_RETAIN = { rush: 0.475, catch: 0.35, sack: 0.5, return: 0.5 }
+/**
+ * Fumbling team keeps the ball (Gameplay Baselines FUMBLE_RECOVERY_RATE notes). Raised Dec 12
+ * (Jeff): modern football loses about 42% of fumbles (0.46 of 1.1 per team-game); was 0.475 /
+ * 0.35 / 0.5 / 0.5, which lost about 55%.
+ */
+export const FUMBLE_RETAIN = { rush: 0.6, catch: 0.45, sack: 0.63, return: 0.63 }
 /** Ball security rating-point gap that halves or doubles the fumble rate. */
 export const SECURITY_HALVING = 25
 /** Fatigue raises fumbles: multiplier 1 + this x (F - typical) / 100. */
@@ -97,8 +128,8 @@ export const TURNOVER_RETURN_MEAN = { fumble: 4, interception: 9 }
 
 /** Snap and hold or drop-kick setback behind the line (yards). */
 export const KICK_SETBACK = 7
-/** Width of the field goal curve: yards over which success falls, by D50. */
-export const KICK_CURVE_WIDTH = (d50: number) => 4 + 0.1 * d50
+/** Width of the field goal curve: yards over which success falls, by D50 (about 6.5 at the 1890 D50 of 25, 8.6 at the modern 60). */
+export const KICK_CURVE_WIDTH = (d50: number) => 5 + 0.06 * d50
 /** Kicking is less sensitive to fatigue than running and blocking (attribute sensitivity, §5). */
 export const KICK_FATIGUE_SENSITIVITY = 0.5
 /** Kicking rating points worth one yard of effective distance. */
@@ -148,6 +179,8 @@ export const INJURY_STOPPAGE_SECONDS = 120
 export const SCORE_STOPPAGE_SECONDS = 60
 /** Clock burn uses this share of the play clock (or of 2 x baseline when unrestricted). */
 export const TEMPO = { hurryUp: 0.45, hurryUpMinSeconds: 8, burn: 0.95, unrestrictedBurnFactor: 2 }
+/** With a play clock, an offense in normal tempo snaps this many seconds before it runs out (Dec 12: modern play counts ran ~10% low). */
+export const SNAP_MARGIN = 9
 /** Chance a play ends out of bounds (matters for clock stoppages). */
 export const OUT_OF_BOUNDS = { rush: 0.12, completion: 0.25, return: 0.2 }
 
@@ -189,6 +222,13 @@ export const MOTIVATOR = { max: 0.03, decayPerPlay: 0.85 }
  * rush, so a credible passing threat helps rushing only indirectly (Gameplay Baselines §1).
  */
 export const DEFENSIVE_EMPHASIS = 0.12
+/**
+ * PROVISIONAL (Jeff, Dec 12: punting too rare): coaches are loss-averse on the last down. A
+ * failed try counts this many times its shortfall against the best kick, and a missed field goal
+ * this many times its shortfall against punting, so short yardage stays attractive, long yardage
+ * in his own end becomes a punt and long field goals give way to punts. A candidate coach trait.
+ */
+export const LAST_DOWN_LOSS_AVERSION = 4
 /** Game adaptation: plays needed before a coach trusts what he sees, and largest mix shift. */
 export const ADAPTATION = { minSamples: 8, maxShift: 0.15 }
 /** Noise among comparable final-down choices (points). */

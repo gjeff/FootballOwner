@@ -10,13 +10,17 @@ import {
   SCORE_STOPPAGE_SECONDS, SCRIMMAGE_RECOVERY_DISTANCE, SECURITY_HALVING, SEVERITY_DAYS, SHORT_YARDAGE_SHAPE,
   STAGE_SCALE, STAMINA_LOAD_PER_POINT, SUPPORT_BLOCK_SHARE, TACTICIAN_EFFECT, TEMPO, TIMEOUT_SECONDS,
   TURNOVER_RETURN_MEAN, WEATHER_EFFECTS, WORKLOAD,
+  YAC_HALVING,
+  PASS_MATCHUP_SD,
+  LAST_DOWN_LOSS_AVERSION,
+  SNAP_MARGIN,
 } from '@/data/sim'
 import { defenseRole, offenseRole } from '@/data/players'
 import type { GameplayBaselines } from '@/data/gameplayBaselines'
 import type { Position } from '@/types/people'
 import { createRng, type Rng } from '../util/rng'
 import { combinedFatigue, fatigueFactor, fatigueInjuryFactor, stageCapabilities, type Stage } from './capability'
-import { earlyKickEligibility, kickGeometry, kickSuccess } from './strategy'
+import { basePassShare, earlyKickEligibility, isLongYardage, kickGeometry, kickSuccess, matchupLogistic, matchupMultiplier, neutralPass, passDepthMix } from './strategy'
 import { valueTable, type ValueTable } from './valueTable'
 import { selectHighlights } from './highlights'
 import { injuryRetirementRisk } from './injury'
@@ -218,7 +222,7 @@ class Game {
   readonly table: ValueTable
   sigma = { b: 0, r: 0 }
   /** Structural offsets between stage scales, averaged over both teams, so equal teams meet at neutral (§3). */
-  readonly center: { run: number; runner: number; pass: number; sack: number }
+  readonly center: { run: number; runner: number; pass: number; sack: number; yac: number }
   readonly heat: number
   readonly specialistsExist: [boolean, boolean]
 
@@ -279,6 +283,7 @@ class Game {
       rules: this.r, baselines: this.b, earlyKicks: this.earlyKicks,
       gains: neutralGains(this.sigma.b, this.sigma.r, this.rushScale, this.b, false),
       shortGains: neutralGains(this.sigma.b, this.sigma.r, this.rushScale, this.b, true),
+      pass: this.r.forwardPass ? { normal: neutralPass(this.b, false), long: neutralPass(this.b, true) } : null,
     })
     this.strength = [this.teamStrength(this.teams[0]), this.teamStrength(this.teams[1])]
     this.pregameWp = winProbability(this.r, { margin: 0, fractionLeft: 1, strengthEdge: this.strength[0] - this.strength[1], possessionValue: 0 })
@@ -332,6 +337,8 @@ class Game {
         cover: avg(t.defense.filter((l) => l.defSlot === 'DB' || l.defSlot === 'LB').map((l) => l.cap.coverage)),
         protect: avg(t.offense.filter((l) => l !== qb && (l.offSlot === 'OL' || l.offSlot === 'TE' || l.offSlot === 'RB')).map((l) => l.cap.passBlock)),
         rush: avg(t.defense.filter((l) => l.defSlot === 'DL' || l.defSlot === 'EDGE').map((l) => l.cap.passRush)),
+        catchCarry: avg(receivers.map((l) => l.cap.carry)),
+        openTackle: this.tackleWeights(t.defense, 10).reduce((x, b) => x + b.w * b.l.cap.tackle, 0),
       }
     }
     const [h, a] = [level(this.teams[0]), level(this.teams[1])]
@@ -340,6 +347,7 @@ class Game {
       runner: (h.carry - a.tackle + (a.carry - h.tackle)) / 2,
       pass: (h.throw - a.cover + (a.throw - h.cover)) / 2,
       sack: (h.rush - a.protect + (a.rush - h.protect)) / 2,
+      yac: (h.catchCarry - a.openTackle + (a.catchCarry - h.openTackle)) / 2,
     }
   }
 
@@ -1095,8 +1103,8 @@ class Game {
   }
 
   prepSeconds(call: Call): number {
-    let s = this.b.BETWEEN_PLAY_DURATION
     const cap = this.r.playClock ?? this.b.BETWEEN_PLAY_DURATION * TEMPO.unrestrictedBurnFactor
+    let s = this.r.playClock ? Math.min(this.b.BETWEEN_PLAY_DURATION, this.r.playClock - SNAP_MARGIN) : this.b.BETWEEN_PLAY_DURATION
     if (this.hurry) s = Math.max(TEMPO.hurryUpMinSeconds, s * TEMPO.hurryUp)
     else if (this.wantsBurn() || call === 'kneel') s = cap * TEMPO.burn
     return Math.min(s, cap)
@@ -1155,14 +1163,24 @@ class Game {
       const noise = () => this.rng.normal(0, DECISION_NOISE)
       // The table already prices the rest of the series; a small edge guards against model error on early downs.
       const early = lastDown ? 0 : this.r.points.touchdown * 0.1
+      // Loss aversion: the shortfall of a failed try against the safe choice weighs extra (not when chasing the game late).
+      const lossAversion = LAST_DOWN_LOSS_AVERSION - 1
+      const shortfall = (f: { p: number; value: number } | null) => (f ? f.p * Math.max(0, Math.max(punt, kick) - f.value) : 0)
+      const run = opt.run - (lastDown && urgency === 0 ? lossAversion * shortfall(opt.runFail) : 0)
+      const pass = opt.pass === null ? null : opt.pass - (lastDown && urgency === 0 ? lossAversion * shortfall(opt.passFail) : 0)
+      // A missed field goal is the same kind of loss against punting (not when points are needed late).
+      const kickFelt = fg && punt > -Infinity && urgency === 0 ? kick - lossAversion * (1 - fg.p) * Math.max(0, punt - fg.miss) : kick
+      const goFelt = lastDown ? Math.max(run, pass ?? -Infinity) : go
       const options: [Call | 'go', number][] = [
-        ['go', go + urgency + noise()],
+        ['go', goFelt + urgency + noise()],
         ['punt', punt - early - urgency + noise()],
-        ['fieldGoal', kick - early - (lead < -(fg?.points ?? 0) ? urgency : 0) + noise()],
+        ['fieldGoal', kickFelt - early - (lead < -(fg?.points ?? 0) ? urgency : 0) + noise()],
       ]
       options.sort((a, b) => b[1] - a[1])
       const best = options[0]![0]
       if (best !== 'go') return best
+      // Going for it on the last down: the play the table rates higher (passing when it's legal).
+      if (lastDown && pass !== null && !this.isFinalStretch()) return pass + noise() > run + noise() ? 'pass' : 'run'
     }
     return this.runOrPass()
   }
@@ -1170,9 +1188,7 @@ class Game {
   runOrPass(): Call {
     if (!this.r.forwardPass) return 'run'
     const o = this.offenseTeam
-    let share = 0.15 + 0.035 * (this.r.passingFreedom - 1) + (this.passWeights[o.idx] - 0.5) * 0.2 + o.adapt.passShift
-    if (this.toGo >= 8) share += 0.2
-    if (this.toGo <= 2) share -= 0.15
+    let share = basePassShare(this.r, this.down, this.toGo) + (this.passWeights[o.idx] - 0.5) * 0.2 + o.adapt.passShift
     const lead = this.leadOf(o.idx)
     if (this.isFinalStretch() && lead < 0) share += 0.2 * (1 - this.fractionLeft())
     if (this.isFinalStretch() && lead > 0) share -= 0.15
@@ -1189,7 +1205,7 @@ class Game {
     return clamp(1 - 0.5 * (1 + erf(z / Math.SQRT2)), 0.02, 0.98)
   }
 
-  fieldGoalValue(): { p: number; value: number; points: number } | null {
+  fieldGoalValue(): { p: number; value: number; points: number; miss: number } | null {
     const kicker = this.chooseKicker(this.offenseTeam, 'place')
     if (!kicker) return null
     const straight = this.L - this.ballOn + KICK_SETBACK + (this.r.goalpostAtEndLine ? this.r.endZoneDepth : 0)
@@ -1205,7 +1221,7 @@ class Game {
     p *= 1 - this.b.KICK_BLOCK_RATE
     const points = this.r.points.fieldGoal + (this.r.fieldGoalBonusDistance !== null && straight >= this.r.fieldGoalBonusDistance ? 1 : 0)
     const miss = -0.95 * this.table.possession(Math.max(this.r.touchbackLocation, this.L - this.ballOn + KICK_SETBACK))
-    return { p, points, value: p * (points + this.table.restart) + (1 - p) * miss }
+    return { p, points, miss, value: p * (points + this.table.restart) + (1 - p) * miss }
   }
 
   // ------------------------------------------------------------------ fouls (§7)
@@ -1404,9 +1420,13 @@ class Game {
 
   emphasis(play: 'run' | 'pass'): number {
     // Defense chooses independently without knowing the call (§4).
-    const passThreat = this.r.forwardPass ? clamp(0.25 + (this.toGo >= 8 ? 0.3 : 0) + (this.passWeights[this.poss] - 0.5) * 0.3, 0.05, 0.85) : 0
+    // The defense reads the offense's tendency: the neutral split for the down and distance, plus its passing priority.
+    const passThreat = this.r.forwardPass ? clamp(basePassShare(this.r, this.down, this.toGo) + (this.passWeights[this.poss] - 0.5) * 0.3, 0.05, 0.85) : 0
     const defendsPass = this.rng.next() < passThreat
-    return defendsPass === (play === 'pass') ? 0 : -DEFENSIVE_EMPHASIS
+    // Zero on average: a right guess strengthens the defense and a wrong one weakens it, in
+    // proportion to how often each happens (with no passing threat, runs are never a surprise).
+    const right = play === 'pass' ? passThreat : 1 - passThreat
+    return defendsPass === (play === 'pass') ? DEFENSIVE_EMPHASIS * (1 - right) : -DEFENSIVE_EMPHASIS * right
   }
 
   chooseCarrier(unit: Live[]): Live {
@@ -1477,6 +1497,37 @@ class Game {
     return { spot, lost, recoverer, forcer, returnYards }
   }
 
+  /** An accepted live-ball foul: the play's result and stats are wiped and the penalty enforced from the spot. */
+  nullifyPlay(rec: PlayRecord, foul: NonNullable<ReturnType<Game['liveFouls']>>, startBall: number) {
+    const o = this.offenseTeam
+    const offensive = foul.team === o
+    const pen = Math.min(foul.yards, offensive ? Math.floor(startBall / 2) : Math.floor((this.L - startBall) / 2))
+    this.discard()
+    this.chargePenalty(foul.team, foul.culprit, pen)
+    if (foul.eject && foul.culprit) foul.culprit.state = 'out'
+    this.stoppage(this.b.PENALTY_ADMINISTRATION_DURATION)
+    const label = foul.category === 'safety' ? (foul.eject ? 'Slugging (ejected)' : 'Unnecessary roughness') : offensive ? 'Holding' : 'Interference'
+    rec.type = 'penalty'
+    rec.yards = offensive ? -pen : pen
+    rec.turnover = undefined
+    rec.penalty = { team: foul.team.idx, yards: pen, accepted: true, category: foul.category, nullified: true, playerId: foul.culprit?.p.id }
+    rec.text = `${label}, ${foul.team.input.abbreviation}${foul.culprit ? ` (${this.name(foul.culprit)})` : ''}, ${pen} yards; play nullified`
+    this.ballOn = startBall
+    if (offensive && foul.forfeit) {
+      rec.text += '; ball forfeited'
+      rec.turnover = 'downs'
+      o.giveaways++
+      this.turnover('downs', this.L - Math.max(1, startBall - pen))
+    } else if (offensive) {
+      this.ballOn = Math.max(1, startBall - pen)
+    } else {
+      this.ballOn = Math.min(this.L - 1, startBall + pen)
+      if (this.ballOn >= this.target) this.firstDown(null, 'penalty')
+    }
+    if (this.r.clockStoppage !== 'continuous') this.clockRunning = false
+    return this.finalizePlay(rec)
+  }
+
   /** Shared resolution for rushes and completions: fouls, fumbles, scores, downs, clock. */
   resolveScrimmage(rec: PlayRecord, out: RushOutcome, kind: 'rush' | 'catch', conversion: boolean, passer?: Live) {
     const o = this.offenseTeam
@@ -1496,30 +1547,7 @@ class Game {
       const playGood = yards + (startBall + yards >= this.target ? 4 : 0) - (out.fumble?.lost ? 40 : 0) + (startBall + yards >= this.L ? 100 : 0)
       const penGood = offensive ? -pen : pen + (startBall + pen >= this.target ? 4 : 0) + 2
       const accept = offensive ? foul.forfeit || penGood < playGood : penGood > playGood || foul.forfeit
-      if (accept) {
-        this.discard()
-        this.chargePenalty(foul.team, foul.culprit, pen)
-        if (foul.eject && foul.culprit) foul.culprit.state = 'out'
-        this.stoppage(this.b.PENALTY_ADMINISTRATION_DURATION)
-        const label = foul.category === 'safety' ? (foul.eject ? 'Slugging (ejected)' : 'Unnecessary roughness') : offensive ? 'Holding' : 'Interference'
-        rec.type = 'penalty'
-        rec.yards = offensive ? -pen : pen
-        rec.penalty = { team: foul.team.idx, yards: pen, accepted: true, category: foul.category, nullified: true, playerId: foul.culprit?.p.id }
-        rec.text = `${label}, ${foul.team.input.abbreviation}${foul.culprit ? ` (${this.name(foul.culprit)})` : ''}, ${pen} yards; play nullified`
-        if (offensive && foul.forfeit) {
-          rec.text += '; ball forfeited'
-          rec.turnover = 'downs'
-          o.giveaways++
-          this.turnover('downs', this.L - Math.max(1, startBall - pen))
-        } else if (offensive) {
-          this.ballOn = Math.max(1, startBall - pen)
-        } else {
-          this.ballOn = Math.min(this.L - 1, startBall + pen)
-          if (this.ballOn >= this.target) this.firstDown(null, 'penalty')
-        }
-        if (this.r.clockStoppage !== 'continuous') this.clockRunning = false
-        return this.finalizePlay(rec)
-      }
+      if (accept) return this.nullifyPlay(rec, foul, startBall)
       rec.penalty = { team: foul.team.idx, yards: pen, accepted: false, category: foul.category, nullified: false, playerId: foul.culprit?.p.id }
     }
     const verb = kind === 'rush' ? 'runs' : 'gains'
@@ -1689,9 +1717,9 @@ class Game {
     rec.type = conversion ? 'conversionPlay' : 'pass'
     this.participate(off, 'off')
     this.participate(def, 'def')
-    const depthKey: keyof typeof PASS_DEPTHS = this.toGo >= 10 || (this.isFinalStretch() && this.leadOf(o.idx) < 0 && this.fractionLeft() < 0.1)
-      ? this.rng.next() < 0.45 ? 'deep' : 'medium'
-      : this.rng.next() < 0.45 ? 'short' : this.rng.next() < 0.7 ? 'medium' : 'deep'
+    const mix = passDepthMix(isLongYardage(this.r, this.down, this.toGo) || (this.isFinalStretch() && this.leadOf(o.idx) < 0 && this.fractionLeft() < 0.1))
+    const u0 = this.rng.next()
+    const depthKey: keyof typeof PASS_DEPTHS = u0 < mix.short ? 'short' : u0 < mix.short + mix.medium ? 'medium' : 'deep'
     const depth = PASS_DEPTHS[depthKey]
     const protectors = off.filter((l) => l !== qb && (l.offSlot === 'OL' || l.offSlot === 'TE' || l.offSlot === 'RB'))
     const rushers = def.filter((l) => l.defSlot === 'DL' || l.defSlot === 'EDGE')
@@ -1699,7 +1727,9 @@ class Game {
     const rDraws = rushers.map((l) => ({ l, v: this.draw(l, 'passRush'), e: this.expected(l, 'passRush') }))
     const avg = (xs: { v: number }[]) => (xs.length ? xs.reduce((t, x) => t + x.v, 0) / xs.length : 20)
     const zSack = (avg(rDraws) - avg(pDraws) - this.center.sack * this.groupPerf([...protectors, ...rushers])) / STAGE_SCALE
-    const pSack = clamp(this.b.PASS_SACK_RATE * depth.sack * Math.exp(PASS_MATCHUP_BETA.sack * zSack), 0.005, 0.5)
+    // Random spread of the sack matchup: execution noise of the average rusher against the average protector.
+    const sackSd = (PASS_MATCHUP_BETA.sack * EXECUTION_SD * Math.hypot(1 / Math.sqrt(Math.max(1, rDraws.length)), 1 / Math.sqrt(Math.max(1, pDraws.length)))) / STAGE_SCALE
+    const pSack = clamp(this.b.PASS_SACK_RATE * depth.sack * matchupMultiplier(PASS_MATCHUP_BETA.sack * zSack, sackSd), 0.005, 0.5)
     const injured = this.exposure([...off, ...def], 0.9, rec.index)
     if (injured.length) rec.injuries = injured
     if (this.rng.next() < pSack && !conversion) {
@@ -1732,18 +1762,23 @@ class Game {
     const target = this.pick(receivers, (l) => (l.offSlot === 'WR' ? 1.4 : l.offSlot === 'TE' ? 1 : 0.6) * l.p.perceived.pass * this.condition(l)) ?? receivers[0] ?? qb
     const coverers = def.filter((l) => l.defSlot === 'DB' || l.defSlot === 'LB')
     const cDraws = coverers.map((l) => ({ l, v: this.draw(l, 'coverage'), e: this.expected(l, 'coverage') }))
-    const cover = this.pick(cDraws, (x) => (x.l.defSlot === 'DB' ? 2 : 1) * x.v)
+    // Who covers the target depends on the defense's assignment, not on how well he happens to play.
+    const cover = this.pick(cDraws, (x) => (x.l.defSlot === 'DB' ? 2 : 1))
     const qbDraw = this.draw(qb, 'throwAccuracy') + (depthKey === 'deep' ? (this.draw(qb, 'throwPower') - qb.cap.throwPower) * 0.3 : 0)
     const recDraw = this.draw(target, 'receive')
     const covDraw = cover ? cover.v * (1 + this.emphasis('pass')) : 20
     const z = ((qbDraw + recDraw) / 2 - covDraw - this.center.pass * this.groupPerf([qb, target, ...coverers])) / STAGE_SCALE
     const wet = !this.input.weather.indoors && this.input.weather.precipitation !== 'none' ? WEATHER_EFFECTS.passWet : 1
-    let pComp = this.b.PASS_COMPLETION_RATE * depth.completion * Math.exp(PASS_MATCHUP_BETA.completion * z) * wet
-    let pInt = this.b.PASS_INTERCEPTION_RATE * depth.interception * Math.exp(-PASS_MATCHUP_BETA.interception * z)
+    const passSd = PASS_MATCHUP_SD
+    let pComp = matchupLogistic(this.b.PASS_COMPLETION_RATE * depth.completion * wet, PASS_MATCHUP_BETA.completion * z, PASS_MATCHUP_BETA.completion * passSd)
+    let pInt = this.b.PASS_INTERCEPTION_RATE * depth.interception * matchupMultiplier(-PASS_MATCHUP_BETA.interception * z, PASS_MATCHUP_BETA.interception * passSd)
     const sum = pComp + pInt
     if (sum > 0.95) { pComp *= 0.95 / sum; pInt *= 0.95 / sum }
-    this.st(qb, 'passAtt', 1)
-    this.st(target, 'targets', 1)
+    // Conversion tries stay out of passing stats, as with rushing (recordGain).
+    if (!conversion) {
+      this.st(qb, 'passAtt', 1)
+      this.st(target, 'targets', 1)
+    }
     this.perfEvidence(qb, qbDraw, this.expected(qb, 'throwAccuracy'), z, 1)
     this.perfEvidence(target, recDraw, this.expected(target, 'receive'), z, 1)
     if (cover) this.perfEvidence(cover.l, cover.v, cover.e, -z, 1)
@@ -1754,7 +1789,10 @@ class Game {
     if (u < pComp) {
       const tackle = this.tackleWeights(def, air)
       const tDraw = tackle.reduce((t, x) => t + this.draw(x.l, 'tackle') * x.w, 0)
-      const yacMean = this.b.PASS_YAC * 2 ** ((this.draw(target, 'carry') - tDraw) / 25) * this.b.PASS_YAC_VARIABILITY
+      // Receiver against tacklers, centered on the two teams' structural gap and corrected for the
+      // multiplier's own mean, so an average catch gets PASS_YAC.
+      const yacSd = (Math.LN2 * EXECUTION_SD * Math.SQRT2) / YAC_HALVING
+      const yacMean = this.b.PASS_YAC * matchupMultiplier((Math.LN2 * (this.draw(target, 'carry') - tDraw - this.center.yac * this.groupPerf([target]))) / YAC_HALVING, yacSd) * this.b.PASS_YAC_VARIABILITY
       const yac = Math.round(-Math.log(1 - this.rng.next()) * yacMean)
       const yards = Math.min(air + yac, this.L - this.ballOn)
       this.st(target, 'yac', Math.max(0, yards - air))
@@ -1766,7 +1804,14 @@ class Game {
       return
     }
     this.runPlay(this.b.PLAY_DURATION * PLAY_DURATION_BY_TYPE.pass, this.poss)
-    if (u < pComp + pInt && cover && !conversion) {
+    // Fouls on passes that aren't caught: an interception stands unless the defense fouled; on an
+    // incompletion the offense takes any defensive foul, and the defense takes an offensive one
+    // unless the incompletion already ends the series.
+    const intercepted = u < pComp + pInt && !!cover && !conversion
+    const foul = conversion ? null : this.liveFouls(off, def)
+    if (foul && (foul.team !== o ? true : !intercepted && this.down < this.r.downs)) return this.nullifyPlay(rec, foul, this.ballOn)
+    if (foul) rec.penalty = { team: foul.team.idx, yards: foul.yards, accepted: false, category: foul.category, nullified: false, playerId: foul.culprit?.p.id }
+    if (intercepted && cover) {
       const picker = cover.l
       const ret = this.rng.next() < RETURN_OPPORTUNITY.interception ? Math.round(-Math.log(1 - this.rng.next()) * TURNOVER_RETURN_MEAN.interception) : 0
       this.st(qb, 'passInt', 1)
@@ -2108,6 +2153,7 @@ class Game {
     let yards = Math.round(this.rng.normal(mean * factor, mean * RETURN_SD_SHARE))
     if (this.rng.next() < 0.04) yards += Math.round(-Math.log(1 - this.rng.next()) * 25)
     yards = clamp(yards, -3, this.L - start)
+    yards = this.returnFoul(team, coverage, start, yards)
     this.participate([returner], 'st')
     const exposed = this.exposure([returner], RETURN_INJURY_FACTOR, this.plays.length - 1)
     if (exposed.length) {
@@ -2131,6 +2177,48 @@ class Game {
       if (f.lost) return { yards: f.spot, fumbleLost: true }
     }
     return { yards, fumbleLost: false }
+  }
+
+  /**
+   * Live special-teams fouls on a return (SPECIAL_TEAMS_INFRACTION_RATE, per participating team,
+   * its live share; the pre-snap share is in preSnapFoul). A return-team foul (holding, block in
+   * the back) is enforced from about midway through the return and wipes out a touchdown; a
+   * coverage foul adds its yards to the end of the return. Both are always accepted (a coverage
+   * foul on a touchdown is declined). Returns the return's yards after enforcement.
+   */
+  returnFoul(team: Side, coverage: Live[], start: number, yards: number): number {
+    const liveShare = INFRACTION_SHARES.competitive + INFRACTION_SHARES.safety + INFRACTION_SHARES.procedural * (1 - PRE_SNAP_SHARE)
+    const returning = this.teams[team]
+    const covering = this.teams[(1 - team) as Side]
+    const call = (t: Team, unit: Live[]) => {
+      if (this.rng.next() >= this.foulChance(t, unit, this.b.SPECIAL_TEAMS_INFRACTION_RATE * liveShare, false)) return null
+      const category: 'competitive' | 'safety' = this.rng.next() < INFRACTION_SHARES.safety / liveShare ? 'safety' : 'competitive'
+      return { culprit: this.culprit(unit), ...this.penaltyYards(category) }
+    }
+    const byReturn = call(returning, returning.defense)
+    const byCoverage = call(covering, coverage)
+    if (byReturn && byCoverage) return yards // offsetting
+    const rec = this.plays[this.plays.length - 1]
+    const note = (t: Team, f: { culprit: Live | null; yards: number }, pen: number, what: string) => {
+      this.chargePenalty(t, f.culprit, pen)
+      this.stoppage(this.b.PENALTY_ADMINISTRATION_DURATION)
+      if (rec) {
+        rec.text += `; ${what}, ${t.input.abbreviation}${f.culprit ? ` (${this.name(f.culprit)})` : ''}, ${pen} yards`
+        rec.penalty ??= { team: t.idx, yards: pen, accepted: true, category: 'competitive', nullified: false, playerId: f.culprit?.p.id }
+      }
+    }
+    if (byReturn) {
+      const spot = Math.max(0, Math.round(yards / 2))
+      const pen = Math.min(byReturn.yards, Math.floor((start + spot) / 2))
+      note(returning, byReturn, pen, 'holding on the return')
+      return spot - pen
+    }
+    if (byCoverage && start + yards < this.L) {
+      const pen = Math.min(byCoverage.yards, Math.floor((this.L - start - yards) / 2))
+      note(covering, byCoverage, pen, 'personal foul on the coverage')
+      return yards + pen
+    }
+    return yards
   }
 
   // ------------------------------------------------------------------ finish

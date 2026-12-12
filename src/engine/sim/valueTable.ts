@@ -1,18 +1,25 @@
 import type { GameplayBaselines } from '@/data/gameplayBaselines'
 import { FUMBLE_RETAIN, KICK_SETBACK, PUNT_OUTCOMES } from '@/data/sim'
-import { kickGeometry, kickSuccess } from './strategy'
+import { basePassShare, isLongYardage, kickGeometry, kickSuccess, type NeutralPass } from './strategy'
 import type { SimRules, Weather } from './types'
 
 // The coach's sense of field position (§4: final-down choice compares conversion probability and
 // failure consequences, field goal chance and value, and punt field position). Instead of a fixed
 // curve, the value of every state (field position, down, distance) is worked out from the active
-// rules and baselines: the neutral gain distribution, fumbles, punts, field goals and the kickoff
-// format. Built once per rule environment and cached, so it costs nothing per game.
+// rules and baselines: the neutral rushing and passing outcomes, fumbles, interceptions, punts,
+// field goals and the kickoff format. Plays mix runs and passes in the neutral split
+// (basePassShare); on the last down the coach picks whichever of the two is worth more. Built once per rule environment and cached, so it costs nothing per game.
 //
 // Values are expected point differential (own minus opponent) from the state onward, with each
 // change of possession discounted slightly so the calculation converges. Neutral teams, an
 // average kicker and calm weather: the coach applies his own kicker and the day's conditions on
 // top when he decides.
+
+/** A failed last-down try: probability and the average value left afterwards. */
+export interface Failure {
+  p: number
+  value: number
+}
 
 export interface ValueEnvironment {
   rules: SimRules
@@ -20,6 +27,8 @@ export interface ValueEnvironment {
   /** Probability mass of a neutral rushing gain by yards, normal and short-yardage (to go <= 2). */
   gains: Map<number, number>
   shortGains: Map<number, number>
+  /** Neutral pass outcomes (normal and long yardage); null while the forward pass is illegal. */
+  pass: { normal: NeutralPass; long: NeutralPass } | null
   earlyKicks: boolean
 }
 
@@ -27,7 +36,7 @@ export interface ValueTable {
   /** Value of having the ball here (first down) for the team in possession. */
   possession(ballOn: number): number
   /** Value of each option at a state; null where the option doesn't exist. */
-  options(ballOn: number, down: number, toGo: number): { go: number; punt: number | null; fieldGoal: number | null }
+  options(ballOn: number, down: number, toGo: number): { go: number; run: number; pass: number | null; punt: number | null; fieldGoal: number | null; runFail: Failure; passFail: Failure | null }
   /** Value right after scoring, before the restart (points excluded). */
   restart: number
 }
@@ -41,7 +50,7 @@ const CALM: Weather = { temperature: 60, precipitation: 'none', windMph: 0, humi
 const cache = new Map<string, ValueTable>()
 
 export function valueTable(env: ValueEnvironment): ValueTable {
-  const key = JSON.stringify([env.rules, env.baselines, env.earlyKicks, [...env.gains], [...env.shortGains]])
+  const key = JSON.stringify([env.rules, env.baselines, env.earlyKicks, [...env.gains], [...env.shortGains], env.pass && [env.pass.normal.interception, [...env.pass.normal.gains], [...env.pass.long.gains]]])
   const hit = cache.get(key)
   if (hit) return hit
   const table = build(env)
@@ -99,20 +108,56 @@ function build(env: ValueEnvironment): ValueTable {
   const gainList = [...env.gains.entries()]
   const shortList = [...env.shortGains.entries()]
 
-  const goValue = (x: number, dn: number, tg: number) => {
-    const list = tg <= 2 ? shortList : gainList
+  // Value after a play that gains g yards and keeps the ball (no turnover).
+  const after = (x: number, dn: number, tg: number, g: number) => {
+    const y = x + g
+    if (y >= L) return touchdown()
+    if (y <= 0) return safety()
+    if (g >= tg) return V[idx(y, 1, firstToGo(y))]!
+    if (dn < D) return V[idx(y, dn + 1, Math.min(maxToGo, tg - g))]!
+    return give(L - y)
+  }
+  const runValue = (x: number, dn: number, tg: number) => {
     let v = 0
-    for (const [g, p] of list) {
-      const y = x + g
-      let out: number
-      if (y >= L) out = touchdown()
-      else if (y <= 0) out = safety()
-      else if (g >= tg) out = V[idx(y, 1, firstToGo(y))]!
-      else if (dn < D) out = V[idx(y, dn + 1, Math.min(maxToGo, tg - g))]!
-      else out = give(L - y)
-      v += p * out
-    }
+    for (const [g, p] of tg <= 2 ? shortList : gainList) v += p * after(x, dn, tg, g)
     return (1 - fumbleLost) * v + fumbleLost * give(L - x)
+  }
+  const catchLost = b.FUMBLE_RATE * (1 - FUMBLE_RETAIN.catch)
+  const passValue = (x: number, dn: number, tg: number) => {
+    if (!env.pass) return null
+    const np = isLongYardage(r, dn, tg) ? env.pass.long : env.pass.normal
+    let v = 0
+    for (const [g, p] of np.gains) v += p * (g > 0 ? (1 - catchLost) * after(x, dn, tg, g) + catchLost * give(L - Math.min(L - 1, x + g)) : after(x, dn, tg, g))
+    return v + np.interception * give(L - Math.min(L - 1, Math.max(1, x + np.interceptionSpot)))
+  }
+  // Failed tries on the last down (no first down or score, or a turnover): how likely, and what's
+  // left afterwards on average. Loss-averse coaches weigh this part more (game.ts decide()).
+  const failure = (x: number, tg: number, outcomes: [number, number][], lost: number, lostValue: number): Failure => {
+    let p = lost
+    let v = lost * lostValue
+    for (const [g, q] of outcomes) {
+      const y = x + g
+      if (g >= tg || y >= L) continue
+      p += q
+      v += q * after(x, D, tg, g)
+    }
+    return { p, value: p > 0 ? v / p : 0 }
+  }
+  const runFail = (x: number, tg: number) =>
+    failure(x, tg, (tg <= 2 ? shortList : gainList).map(([g, p]) => [g, p * (1 - fumbleLost)]), fumbleLost, give(L - x))
+  const passFail = (x: number, tg: number): Failure | null => {
+    if (!env.pass) return null
+    const np = isLongYardage(r, D, tg) ? env.pass.long : env.pass.normal
+    return failure(x, tg, [...np.gains].map(([g, p]) => [g, g > 0 ? p * (1 - catchLost) : p]), np.interception, give(L - Math.min(L - 1, Math.max(1, x + np.interceptionSpot))))
+  }
+  // Early downs follow the neutral run/pass split; on the last down the better play is chosen.
+  const goValue = (x: number, dn: number, tg: number) => {
+    const run = runValue(x, dn, tg)
+    const pass = passValue(x, dn, tg)
+    if (pass === null) return run
+    if (dn >= D) return Math.max(run, pass)
+    const s = basePassShare(r, dn, tg)
+    return (1 - s) * run + s * pass
   }
 
   const puntValue = (x: number) => {
@@ -169,7 +214,7 @@ function build(env: ValueEnvironment): ValueTable {
     possession: (ballOn) => W(ballOn),
     options: (ballOn, down, toGo) => {
       const { x, dn, tg } = clampState(ballOn, down, toGo)
-      return { go: goValue(x, dn, tg), punt: puntValue(x), fieldGoal: fgValue(x) }
+      return { go: goValue(x, dn, tg), run: runValue(x, dn, tg), pass: passValue(x, dn, tg), punt: puntValue(x), fieldGoal: fgValue(x), runFail: runFail(x, tg), passFail: passFail(x, tg) }
     },
     restart: restart(),
   }
