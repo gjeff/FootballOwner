@@ -11,7 +11,10 @@ import { lookRng, perceptionOf, viewFor } from '../scouting/perception'
 import { ageThresholds } from '../talent/thresholds'
 import { stageCapabilities } from './capability'
 import { simBaselines, simRules } from './rules'
-import type { GameInput, LeagueReference, SimPlayer, SimTeam, Weather } from './types'
+import type { GameInput, LeagueReference, SimCoach, SimPlayer, SimTeam, Weather } from './types'
+import { STAND_IN_COACH } from '@/data/staff'
+import { effective, tendencies, unitSkill } from '../staff/effects'
+import { headCoachOf } from '../staff/staff'
 
 // Builds engine inputs from a saved league without changing it (§1, §16: isolated copy, no
 // writes). Selection inputs are the head coach's perceptions; actual attributes go along for
@@ -35,11 +38,31 @@ function kickingView(s: GameState, teamId: string, p: Player, evaluation: number
   return actual + lookRng(p.id, teamId, 'kicking', s.clock.leagueYear).normal(0, sd)
 }
 
+/**
+ * The staff's contribution for one game (General Management & Coaching §5-§6): each unit's
+ * Tactician and Disciplinarian from the HC and that unit's coordinator, the HC's own game
+ * management, the combined Motivator, and play-selection tendencies that come from the coaches,
+ * not the owner (Jeff, Dec 13: the owner hires a coach who matches his philosophy).
+ */
+export function simCoach(s: GameState, teamId: string): SimCoach {
+  const hc = headCoachOf(s, teamId)
+  const t = tendencies(s, teamId)
+  return {
+    tactician: { offense: unitSkill(s, teamId, 'tactician', 'offense'), defense: unitSkill(s, teamId, 'tactician', 'defense') },
+    gameManagement: hc ? effective(hc, 'tactician', 'offense') : STAND_IN_COACH,
+    disciplinarian: { offense: unitSkill(s, teamId, 'disciplinarian', 'offense'), defense: unitSkill(s, teamId, 'disciplinarian', 'defense') },
+    motivator: unitSkill(s, teamId, 'motivator', null),
+    evaluation: unitSkill(s, teamId, 'evaluation', null),
+    passTendency: t.pass,
+    defendPassTendency: t.defendPass,
+  }
+}
+
 function simTeam(s: GameState, teamId: string, date: string, travelMiles: number, fresh = false): SimTeam {
   const f = s.franchises.find((t) => t.id === teamId)
   if (!f) throw new Error(`Unknown franchise ${teamId}`)
-  const coach = s.coaches.find((c) => c.teamId === teamId && c.role === 'HC')
-  const evaluation = coach ? (coach.ratings.development + coach.ratings.tactics) / 2 : 40
+  const coach = simCoach(s, teamId)
+  const evaluation = coach.evaluation
   const views = { ...s.scouting.views[teamId] }
   const players: SimPlayer[] = s.players
     .filter((p) => p.teamId === teamId && isAvailable(p, date))
@@ -55,10 +78,7 @@ function simTeam(s: GameState, teamId: string, date: string, travelMiles: number
     })
   return {
     id: f.id, name: teamFullName(f), abbreviation: f.abbreviation, players,
-    coach: coach
-      ? { tactician: coach.ratings.tactics, disciplinarian: coach.ratings.discipline, motivator: coach.ratings.motivation, evaluation }
-      : { tactician: 40, disciplinarian: 40, motivator: 40, evaluation },
-    passPriority: f.settings.offensivePhilosophy,
+    coach,
   }
 }
 
@@ -95,13 +115,16 @@ export function averageTeams(s: GameState, date: string): [SimTeam, SimTeam] {
       labels.push(`${pos}${k + 1}`)
     }
   }
-  const coach = {
-    tactician: avg(real.map((t) => t.coach.tactician)), disciplinarian: avg(real.map((t) => t.coach.disciplinarian)),
-    motivator: avg(real.map((t) => t.coach.motivator)), evaluation: avg(real.map((t) => t.coach.evaluation)),
+  const mean = (f: (c: SimCoach) => number) => avg(real.map((t) => f(t.coach)))
+  const coach: SimCoach = {
+    tactician: { offense: mean((c) => c.tactician.offense), defense: mean((c) => c.tactician.defense) },
+    gameManagement: mean((c) => c.gameManagement),
+    disciplinarian: { offense: mean((c) => c.disciplinarian.offense), defense: mean((c) => c.disciplinarian.defense) },
+    motivator: mean((c) => c.motivator), evaluation: mean((c) => c.evaluation),
+    passTendency: mean((c) => c.passTendency), defendPassTendency: mean((c) => c.defendPassTendency),
   }
-  const passPriority = avg(real.map((t) => t.passPriority))
   const team = (side: 'home' | 'away', abbreviation: string): SimTeam => ({
-    id: `avg-${side}`, name: `Average (${side})`, abbreviation, coach, passPriority,
+    id: `avg-${side}`, name: `Average (${side})`, abbreviation, coach,
     players: slots.map((p, i) => ({ ...p, id: `avg-${side}-${labels[i]}`, name: `Average ${labels[i]}` })),
   })
   return [team('home', 'AVH'), team('away', 'AVA')]

@@ -71,9 +71,6 @@ export const BASE = {
   stadiumQuality: 45,
   otherRevenuePerFan: 4.2,    // concessions, programs; times local spending power
   playerSalary: 32_000,       // season pay for an average (overall 50) player; times wages
-  headCoachSalary: 96_000,
-  coordinatorSalary: 48_000,
-  gmSalary: 64_000,
   scoutingAtMax: 96_000,      // scouting spend at budget 100; spending curve; times wages
   coachingSupportMax: 2_000_000, // PROVISIONAL (approved): assistants, analysts, conditioning at budget 100; spending curve; times wages
   facilitiesPerSeat: 7.7,     // standard upkeep per seat per year; inflation only

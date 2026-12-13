@@ -12,7 +12,8 @@ import { endPhaseEvents, startYearEvents } from '../events/engine'
 import { startTechnologyYear } from '../technology/yearStart'
 import { startTalentYear } from '../talent/background'
 import { replenishUniverse } from '../league/universe/replenish'
-import { fillRosters, hireStaff } from '../league/universe/acquisition'
+import { fillRosters } from '../league/universe/acquisition'
+import { aiDismissals, closeStaffSeason, startStaffYear } from '../staff/yearSteps'
 import { closePeopleYear } from '../league/universe/lifecycle'
 import { closeScoutingYear, startScoutingYear } from '../scouting/yearSteps'
 import { startLeagueYear as startLeagueFinances } from '../finance/league/yearStart'
@@ -52,8 +53,8 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
   // (Draft 11) references freeze, pending rules apply and the calendar is built; then the year's
   // events (innovations and league events count from here) and technology, which reads them;
   // then the talent pool, rookies drawn at its quality, and every franchise staffed and filled.
-  // STAND-IN: hiring and roster filling are the first draft's automatic stubs until the
-  // personnel decisions (three firm alternatives, coaching shortlists) are built.
+  // STAND-IN: roster filling is the first draft's automatic stub until the personnel decisions
+  // (three firm alternatives) are built. Named staff come from shortlists.
   StartOfLeagueYear: {
     enter: [
       startWorldYear,
@@ -65,7 +66,8 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
       startTechnologyYear,
       startTalentYear,
       (s) => replenishUniverse(s),
-      hireStaff,
+      // Interims step back, pay moves, the owner's vacancies get shortlists, AI franchises hire (GM & Coaching §11-§13).
+      startStaffYear,
       startScoutingYear, // preliminary reports and the year's scouting, before anyone signs
       (s) => fillRosters(s, { upgrade: true }),
       // The league before the franchises, so their media offers respect its exclusive deals;
@@ -95,6 +97,8 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
     enter: [],
     exit: [
       closeSeason, // standings, champion and the season's statistics into history
+      closeStaffSeason, // the season onto each named employee's career; Industry Consensus revised (GM & Coaching §7)
+      aiDismissals, // AI owners judge their staff; severance lands in this year's books
       discoverAtYearEnd, // a tie at the top can make a championship game thinkable
       closeFinancialYear, // before retirements, so the year is paid against the roster that played it
       closeLaborYear, // players react to the season they were paid for; needs the closed books

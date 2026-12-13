@@ -30,14 +30,14 @@ const PHILOSOPHY: { key: SliderKey; label: string; description: string; low: str
   {
     key: 'offensivePhilosophy',
     label: 'Offensive Roster Philosophy',
-    description: 'The kind of offensive players the GM and scouts look for. Coaches still call plays to suit the players they have.',
+    description: 'The kind of offensive players the GM and scouts look for. Coaches call plays by their own tendencies, so hire coaches who share your philosophy.',
     low: 'Running game',
     high: 'Passing game',
   },
   {
     key: 'defensivePhilosophy',
     label: 'Defensive Roster Philosophy',
-    description: 'The kind of defensive players the GM and scouts look for.',
+    description: 'The kind of defensive players the GM and scouts look for. How the defense plays is up to your coaches.',
     low: 'Stop the run',
     high: 'Stop the pass',
   },

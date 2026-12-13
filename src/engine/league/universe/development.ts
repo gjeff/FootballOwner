@@ -1,5 +1,7 @@
 import { ATTRIBUTE_KEYS, DEVELOPMENT_INTERIM as I, DURABILITY, PHYSICAL } from '@/data/players'
 import { DEVELOPMENT, STAFF } from '@/data/talent'
+import { STAFF_DEVELOPMENT } from '@/data/staff'
+import { clampSpecialty } from '../../staff/staff'
 import type { Coach, CoachRatings, Gm, GmRatings, Player, PlayerAttributes } from '@/types/people'
 import type { Rng } from '../../util/rng'
 import { footballCapability } from './ratings'
@@ -51,45 +53,73 @@ const gain = (rng: Rng, [mean, sd]: [number, number]) => rng.normal(mean, sd)
 const declineLoss = (rng: Rng, age: number, decline: number) =>
   -Math.max(0, rng.normal(STAFF.decline.base + STAFF.decline.perYear * (age - decline), STAFF.decline.sd))
 
-/**
- * A coach's year (§23): broad growth while young, mostly in his natural specialty (offense or
- * defense, whichever is stronger); then growth shaped by the named job he held; little after
- * 50; fading past the era's Decline Age. An occasional breakout keeps the future uncertain.
- */
-export function developCoach(c: Coach, age: number, decline: number, rng: Rng): Coach {
-  const S = STAFF
-  let delta: (k: keyof CoachRatings) => number
-  if (age >= decline) {
-    delta = () => declineLoss(rng, age, decline)
-  } else if (age < S.broadUntil) {
-    const specialty: keyof CoachRatings = c.ratings.defense > c.ratings.offense ? 'defense' : 'offense'
-    const leap = rng.next() < S.breakout.chance ? S.breakout.gain : 0
-    delta = (k) => gain(rng, k === specialty ? S.specialty : S.broad) + leap
-  } else if (age < S.roleUntil) {
-    const leap = rng.next() < S.breakout.chance / 2 ? S.breakout.gain : 0
-    const focus: Record<string, (keyof CoachRatings)[]> = {
-      HC: ['discipline', 'motivation', 'tactics', 'development'],
-      OC: ['offense', 'tactics'],
-      DC: ['defense', 'tactics'],
-    }
-    const main = c.role ? focus[c.role]! : []
-    delta = (k) => gain(rng, !c.role ? S.idle : main.includes(k) ? S.role : S.roleOther) + leap
-  } else {
-    delta = () => gain(rng, S.late)
-  }
-  return { ...c, ratings: shift(c.ratings, delta) }
+/** Specialty moves slowly toward the side he gains experience on (§9); an HC's toward balance. */
+function driftSpecialty(specialty: number, toward: number, rate = 1): number {
+    const step = STAFF_DEVELOPMENT.specialtyDrift * rate
+    const next = specialty + Math.max(-step, Math.min(step, toward - specialty))
+    return Math.round(clampSpecialty(next) * 10) / 10
 }
 
-/** A General Manager's year (§24): the same lifecycle, with management skills. */
+/**
+ * Where his experience pulls his specialty: OC/DC toward their unit, an HC toward balance, and
+ * anyone else (abstract jobs, a GM) a little further toward the side he already leans to.
+ */
+const experienceTarget = (specialty: number, role: 'HC' | 'OC' | 'DC' | null) =>
+    role === 'OC' ? 100 : role === 'DC' ? 0 : role === 'HC' ? 50 : Math.abs(specialty - 50) < 5 ? specialty : specialty > 50 ? 100 : 0
+/** Abstract experience moves it at half the rate of a named job. */
+const driftRate = (role: string | null) => (role ? 1 : 0.5)
+
+const wander = (v: number, rng: Rng) => Math.round(Math.min(95, Math.max(5, v + rng.normal(0, STAFF_DEVELOPMENT.tendencyDriftSd))))
+
+/**
+ * A coach's year (§9; Talent Pool §23): broad growth while young (abstract jobs count), then
+ * growth that depends increasingly on a named job; little after 50; fading past the era's
+ * Decline Age. Evaluation, development and tactics grow with experience; motivation and
+ * discipline are steadier. Better effective ability on his experienced side comes from the
+ * specialty drifting that way, not from separate offense and defense copies of each rating.
+ */
+export function developCoach(c: Coach, age: number, decline: number, rng: Rng): Coach {
+    const S = STAFF
+    const steady = (k: keyof CoachRatings) => (k === 'motivator' || k === 'disciplinarian' ? STAFF_DEVELOPMENT.stableShare : 1)
+    let delta: (k: keyof CoachRatings) => number
+    if (age >= decline) {
+        delta = () => declineLoss(rng, age, decline)
+    } else if (age < S.broadUntil) {
+        const leap = rng.next() < S.breakout.chance ? S.breakout.gain : 0
+        delta = (k) => (gain(rng, S.broad) + leap) * steady(k)
+    } else if (age < S.roleUntil) {
+        const leap = rng.next() < S.breakout.chance / 2 ? S.breakout.gain : 0
+        // Named jobs develop the skills they use most: an HC everything, a coordinator his unit's teaching and tactics.
+        const focus: Record<string, (keyof CoachRatings)[]> = {
+            HC: ['evaluation', 'development', 'tactician', 'motivator', 'disciplinarian'],
+            OC: ['development', 'tactician', 'evaluation'],
+            DC: ['development', 'tactician', 'evaluation'],
+        }
+        const main = c.role ? focus[c.role]! : []
+        delta = (k) => (gain(rng, !c.role ? S.idle : main.includes(k) ? S.role : S.roleOther) + leap) * steady(k)
+    } else {
+        delta = () => gain(rng, S.late)
+    }
+    return {
+        ...c,
+        ratings: shift(c.ratings, delta),
+        specialty: driftSpecialty(c.specialty, experienceTarget(c.specialty, c.role), driftRate(c.role)),
+        passTendency: wander(c.passTendency, rng),
+        defenseTendency: wander(c.defenseTendency, rng),
+    }
+}
+
+/** A General Manager's year (§9; Talent Pool §24): the same lifecycle, with management skills. */
 export function developGm(g: Gm, age: number, decline: number, rng: Rng): Gm {
-  const S = STAFF
-  const employed = !!g.teamId
-  let delta: (k: keyof GmRatings) => number
-  if (age >= decline) delta = () => declineLoss(rng, age, decline)
-  else if (age < S.broadUntil) {
-    const leap = rng.next() < S.breakout.chance ? S.breakout.gain : 0
-    delta = () => gain(rng, S.broad) + leap
-  } else if (age < S.roleUntil) delta = () => gain(rng, employed ? S.role : S.idle)
-  else delta = () => gain(rng, S.late)
-  return { ...g, ratings: shift(g.ratings, delta) }
+    const S = STAFF
+    const employed = !!g.teamId
+    let delta: (k: keyof GmRatings) => number
+    if (age >= decline) delta = () => declineLoss(rng, age, decline)
+    else if (age < S.broadUntil) {
+        const leap = rng.next() < S.breakout.chance ? S.breakout.gain : 0
+        delta = () => gain(rng, S.broad) + leap
+    } else if (age < S.roleUntil) delta = () => gain(rng, employed ? S.role : S.idle)
+    else delta = () => gain(rng, S.late)
+    // A GM's evaluation leans further toward the side he has always known better.
+    return { ...g, ratings: shift(g.ratings, delta), specialty: driftSpecialty(g.specialty, experienceTarget(g.specialty, null), 0.5) }
 }

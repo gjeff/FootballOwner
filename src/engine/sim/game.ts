@@ -1,6 +1,6 @@
 import {
   ACCUMULATED_PER_SNAP, ADAPTATION, CATASTROPHIC_DEATH_SHARE, CATASTROPHIC_PER_PLAYER_SNAP, COACHING_INFLUENCE, CROWD,
-  DECISION_NOISE, DEFENSIVE_EMPHASIS, DISCIPLINARIAN_RANGE, DISCIPLINE_HALVING, DURABILITY_DOUBLING, ENGINE_VERSION,
+  DECISION_NOISE, DEFENSIVE_EMPHASIS, DEFENSIVE_LEAN, DISCIPLINARIAN_RANGE, DISCIPLINE_HALVING, DURABILITY_DOUBLING, ENGINE_VERSION,
   EXECUTION_SD, FATIGUE_FAST_SECONDS, FATIGUE_FAST_SHARE, FATIGUE_PER_PLAY, FATIGUE_SLOW_SECONDS, FUMBLE_CONTEXT,
   FUMBLE_FATIGUE, FUMBLE_RETAIN, HEAT, INJURY_EXPOSURE_NORMALIZER, PENALTY_FATIGUE, IMPAIRMENT, INFRACTION_SHARES, INJURY_DAMAGE, INJURY_ROLE_FACTOR, INJURY_STOPPAGE_SECONDS,
   KICKOFF_OUT_OF_BOUNDS, KICKOFF_SD, KICK_FATIGUE_SENSITIVITY, KICK_SETBACK, MASS_MOMENTUM_INJURY, MINOR_LEAVES, MOTIVATOR, OTHER_DUTY_FACTOR,
@@ -14,6 +14,7 @@ import {
   PASS_MATCHUP_SD,
   LAST_DOWN_LOSS_AVERSION,
   SNAP_MARGIN,
+  PLAY_CLOCK_START,
 } from '@/data/sim'
 import { defenseRole, offenseRole } from '@/data/players'
 import type { GameplayBaselines } from '@/data/gameplayBaselines'
@@ -25,6 +26,10 @@ import { valueTable, type ValueTable } from './valueTable'
 import { selectHighlights } from './highlights'
 import { injuryRetirementRisk } from './injury'
 import { winProbability } from './winProbability'
+import { COACHING_EFFECTS } from '@/data/staff'
+
+/** Final-down decision noise for a head coach's game management: wider for a weak tactician, narrower for a strong one. */
+const decisionNoiseFactor = (skill: number) => COACHING_EFFECTS.decisionNoise[0] + (COACHING_EFFECTS.decisionNoise[1] - COACHING_EFFECTS.decisionNoise[0]) * Math.min(1, Math.max(0, skill / 100))
 import type {
   CandidateEvent, DriveRecord, DriveResult, GameInput, GameResult, InjuryOutcome, LeagueReference, PlayRecord, PlayType,
   Severity, SimPlayer, SimRules, StatKey, StatLine, TeamTotals,
@@ -270,7 +275,7 @@ class Game {
     this.clock = this.periodSeconds
     this.earlyKicks = input.earlyKicks ?? earlyKickEligibility(this.r, this.b)
     this.teams = [this.makeTeam(input.home, 0), this.makeTeam(input.away, 1)]
-    this.passWeights = [0, 1].map((i) => (this.r.forwardPass ? this.teams[i as Side].input.passPriority / 100 : 0)) as [number, number]
+    this.passWeights = [0, 1].map((i) => (this.r.forwardPass ? this.teams[i as Side].input.coach.passTendency / 100 : 0)) as [number, number]
     this.specialistsExist = [0, 1].map((i) => this.teams[i as Side].players.some((l) => l.p.position === 'K' || l.p.position === 'P')) as [boolean, boolean]
     const w = input.weather
     this.heat = w.indoors ? 1 : 1 + Math.max(0, w.temperature - HEAT.above) * HEAT.perDegree * (0.5 + w.humidity)
@@ -385,7 +390,9 @@ class Game {
   /** Effective capability multiplier: condition, coaching tactics and motivation. */
   perf(l: Live): number {
     const t = this.teams[l.t]
-    const tactics = TACTICIAN_EFFECT * COACHING_INFLUENCE(this.r.inGameCoaching) * ((t.input.coach.tactician - 50) / 50)
+    // The unit he is playing in: offense while his team has the ball (GM & Coaching §5.3, §6).
+    const unit = l.t === this.poss ? t.input.coach.tactician.offense : t.input.coach.tactician.defense
+    const tactics = TACTICIAN_EFFECT * COACHING_INFLUENCE(this.r.inGameCoaching) * ((unit - 50) / 50)
     return this.condition(l) * (1 + tactics + t.motivator)
   }
 
@@ -1102,9 +1109,19 @@ class Game {
     }
   }
 
+  /**
+   * Seconds from the end of the last play until the play clock expires (null without one). A
+   * ready-for-play clock (short, old style) starts only after the ball is spotted.
+   */
+  playClockWindow(): number | null {
+    if (this.r.playClock === null) return null
+    return this.r.playClock + (this.r.playClock < PLAY_CLOCK_START.endOfPlayMin ? PLAY_CLOCK_START.readySeconds : 0)
+  }
+
   prepSeconds(call: Call): number {
-    const cap = this.r.playClock ?? this.b.BETWEEN_PLAY_DURATION * TEMPO.unrestrictedBurnFactor
-    let s = this.r.playClock ? Math.min(this.b.BETWEEN_PLAY_DURATION, this.r.playClock - SNAP_MARGIN) : this.b.BETWEEN_PLAY_DURATION
+    const window = this.playClockWindow()
+    const cap = window ?? this.b.BETWEEN_PLAY_DURATION * TEMPO.unrestrictedBurnFactor
+    let s = window !== null ? Math.min(this.b.BETWEEN_PLAY_DURATION, window - SNAP_MARGIN) : this.b.BETWEEN_PLAY_DURATION
     if (this.hurry) s = Math.max(TEMPO.hurryUpMinSeconds, s * TEMPO.hurryUp)
     else if (this.wantsBurn() || call === 'kneel') s = cap * TEMPO.burn
     return Math.min(s, cap)
@@ -1146,7 +1163,7 @@ class Game {
     // Kneel when safe and the clock can be run out.
     const downsLeft = this.r.downs - this.down + 1
     if (lead > 0 && this.isFinalStretch() && this.clockRunning && this.ballOn > 5) {
-      const cap = this.r.playClock ?? this.b.BETWEEN_PLAY_DURATION * TEMPO.unrestrictedBurnFactor
+      const cap = this.playClockWindow() ?? this.b.BETWEEN_PLAY_DURATION * TEMPO.unrestrictedBurnFactor
       if (this.gameSecondsLeft() <= downsLeft * (cap * TEMPO.burn + this.b.PLAY_DURATION * PLAY_DURATION_BY_TYPE.kneel)) return 'kneel'
     }
     const fg = this.fieldGoalValue()
@@ -1160,7 +1177,8 @@ class Game {
       const punt = opt.punt ?? -Infinity
       const kick = fg ? fg.value : -Infinity
       const urgency = this.isFinalStretch() && lead < 0 ? clamp((300 - this.gameSecondsLeft()) / 300, 0, 1) * this.r.points.touchdown : 0
-      const noise = () => this.rng.normal(0, DECISION_NOISE)
+      // The head coach's own call: a better tactician strays less from the rule-derived values (GM & Coaching §5.3).
+      const noise = () => this.rng.normal(0, DECISION_NOISE * decisionNoiseFactor(o.input.coach.gameManagement))
       // The table already prices the rest of the series; a small edge guards against model error on early downs.
       const early = lastDown ? 0 : this.r.points.touchdown * 0.1
       // Loss aversion: the shortfall of a failed try against the safe choice weighs extra (not when chasing the game late).
@@ -1237,7 +1255,7 @@ class Game {
   }
 
   foulChance(team: Team, unit: Live[], base: number, procedural: boolean): number {
-    const coach = team.input.coach.disciplinarian / 100
+    const coach = (team.idx === this.poss ? team.input.coach.disciplinarian.offense : team.input.coach.disciplinarian.defense) / 100
     const coachMult = DISCIPLINARIAN_RANGE[0] + (DISCIPLINARIAN_RANGE[1] - DISCIPLINARIAN_RANGE[0]) * coach
     const disc = 2 ** ((this.ref.discipline - this.teamDiscipline(unit)) / DISCIPLINE_HALVING)
     const tired = Math.max(0.5, 1 + (PENALTY_FATIGUE.slope * (unit.reduce((t, l) => t + this.fatigueOf(l), 0) / Math.max(1, unit.length) - PENALTY_FATIGUE.typical)) / 100)
@@ -1422,7 +1440,9 @@ class Game {
     // Defense chooses independently without knowing the call (§4).
     // The defense reads the offense's tendency: the neutral split for the down and distance, plus its passing priority.
     const passThreat = this.r.forwardPass ? clamp(basePassShare(this.r, this.down, this.toGo) + (this.passWeights[this.poss] - 0.5) * 0.3, 0.05, 0.85) : 0
-    const defendsPass = this.rng.next() < passThreat
+    // The defensive coaches' own lean colors the read (Jeff, Dec 13): right against the offenses that match it, wrong against the rest.
+    const lean = this.r.forwardPass ? ((this.defenseTeam.input.coach.defendPassTendency - 50) / 50) * DEFENSIVE_LEAN : 0
+    const defendsPass = this.rng.next() < clamp(passThreat + lean, 0, 1)
     // Zero on average: a right guess strengthens the defense and a wrong one weakens it, in
     // proportion to how often each happens (with no passing threat, runs are never a surprise).
     const right = play === 'pass' ? passThreat : 1 - passThreat
@@ -1589,6 +1609,9 @@ class Game {
       }
       rec.text = `${who} ${verb} ${f.spot}, fumbles but ${o.input.abbreviation} recovers`
       if (at <= 0 && !conversion) {
+        // The carry still counts in the statistics (it was missing them: rushing attempts fell one short).
+        this.recordGain(carrier, kind, f.spot, startBall, conversion, passer)
+        rec.yards = f.spot
         this.commit()
         rec.score = { team: d.idx, points: this.r.points.safety, kind: 'safety' }
         rec.text += ' in the end zone; safety'
@@ -1675,7 +1698,7 @@ class Game {
     const [rn, rs] = t.adapt.run
     const [pn, ps] = t.adapt.pass
     if (rn + pn < ADAPTATION.minSamples || rn < 3 || pn < 3) return
-    const skill = (t.input.coach.tactician / 100) * COACHING_INFLUENCE(this.r.inGameCoaching)
+    const skill = (t.input.coach.tactician.offense / 100) * COACHING_INFLUENCE(this.r.inGameCoaching)
     t.adapt.passShift = clamp((ps / pn - rs / rn) * skill, -ADAPTATION.maxShift, ADAPTATION.maxShift)
   }
 

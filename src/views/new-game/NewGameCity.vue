@@ -151,6 +151,8 @@ const otherCityOptions = computed(() =>
 
 <style scoped>
 .city-list { display: grid; gap: 8px; }
+/* Scrolls inside the panel, showing about four and a half cities so the longer list below is obvious. */
+.city-list { max-height: calc(4.5 * 46px + 4 * 8px); overflow-y: auto; padding: 4px 6px 4px 4px; overscroll-behavior: contain; }
 .city-select,
 .note { margin: 8px 0 0; opacity: 0.8; font-size: 12px; }
 .abbr { max-width: 6em; text-transform: uppercase; }

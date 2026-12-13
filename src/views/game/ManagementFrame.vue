@@ -10,12 +10,14 @@ import { formatDate } from '@/utils/format'
 // The frame for the in-game screens: phase title over the date, then a nav row naming the
 // screen, whose arrows cycle through the screens in order (and wrap around).
 
-export type ScreenId = 'game' | 'team-settings' | 'roster' | 'franchise-finances' | 'league-finances' | 'league-rules' | 'league-standings'
+export type ScreenId = 'game' | 'team-settings' | 'staff' | 'roster' | 'franchise-finances' | 'league-finances' | 'league-rules' | 'league-standings'
 
 const ALL_SCREENS: { id: ScreenId; title: string }[] = [
   { id: 'game', title: 'Overview' },
   { id: 'league-finances', title: 'League Finances' },
   { id: 'team-settings', title: 'Team Settings' },
+  // The GM and coaches, and the shortlist for any open job (General Management & Coaching §14).
+  { id: 'staff', title: 'Staff' },
   // Every phase, whenever the owner's roster has anyone on it (Jeff, Dec 9).
   { id: 'roster', title: 'Roster' },
   { id: 'franchise-finances', title: 'Franchise Finances' },

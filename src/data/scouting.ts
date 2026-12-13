@@ -41,15 +41,6 @@ export const SCOUTING_TECH = {
   FILM: { evidence: 0.8 },
 }
 
-/** GM and Coach start from the scout's report and add their own judgment (§6). */
-export const STAFF_VIEWS = {
-  /** Their own extra bias, by skill: base + range × (1 − skill/100). */
-  ownBiasBase: 1,
-  ownBiasRange: 5,
-  /** They're a little less sure than the report they read. */
-  certaintyShare: 0.9,
-}
-
 /** Season evidence on the franchise's own players (STAND-IN until games are simulated). */
 export const EVIDENCE = {
   /** Noise in what a season shows. */

@@ -26,6 +26,7 @@ import { validatePending } from '@/engine/rules/validate'
 import { acceptProposal as acceptRuleProposal, rejectProposal as rejectRuleProposal } from '@/engine/rules/proposals'
 import { offerPackage } from '@/engine/labor/strikes'
 import type { PendingRuleChange } from '@/types/game'
+import { dismissForUser, hireFromShortlist } from '@/engine/staff/hiring'
 
 // The one place game state lives in the UI. The engine is pure (state in, state out), so the
 // state is held in a shallowRef and replaced whole: no deep reactive proxies reach the engine,
@@ -151,6 +152,12 @@ export const useGameStore = defineStore('game', () => {
     return accepted
   }
 
+  // ---- Staff (General Management & Coaching §12-§14) ----
+  /** Hire one of a vacancy's shortlisted candidates at his firm demand. Closes the decision. */
+  const hireStaff = (decisionId: string, candidateId: string) => apply((s) => hireFromShortlist(s, decisionId, candidateId))
+  /** Dismiss one of the owner's employees, paying severance. */
+  const dismissStaff = (personId: string) => apply((s) => dismissForUser(s, personId))
+
   // ---- News (Events & News §24) ----
   const news = computed(() => state.value?.events.news ?? [])
   const innovationHistory = computed(() => state.value?.events.innovationHistory ?? [])
@@ -193,6 +200,7 @@ export const useGameStore = defineStore('game', () => {
     userFinances, leagueProjection, userProjection, franchiseProjections, leaguePolicies,
     setFinancePolicy, resetFinancePolicies, respondToMedia,
     leagueFinances, setLeagueMarketingBudget, setFootballEducation, respondToLeagueMediaOffer, resolveFailure,
+    hireStaff, dismissStaff,
     ruleIssues, setPendingRule, cancelPendingRule, clearPendingRules, acceptProposal, rejectProposal, offerStrikePackage,
   }
 })

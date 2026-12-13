@@ -6,6 +6,8 @@ import { ageThresholds, staffDeclineAge, talentEffects } from '@/engine/talent/t
 import { createRng, type Rng } from '../../util/rng'
 import { activeUnavailability, isActive, today } from '../availability'
 import { developCoach, developGm, developPlayer } from './development'
+import { developmentCoaching, disciplineGrowth } from '../../staff/effects'
+import { fireEvent } from '../../events/engine'
 import { footballCapability } from './ratings'
 
 // End of League Year people processing (Talent Pool §26.1, §27), still in the year just
@@ -42,7 +44,7 @@ const retiredRecord = (p: Player | Staff, kind: RetiredPerson['kind'], year: num
 function closePlayerYear(s: GameState, rng: Rng) {
   const year = s.clock.leagueYear
   const effects = talentEffects(s)
-  const developmentRating = new Map(s.coaches.filter((c) => c.teamId && c.role === 'HC').map((c) => [c.teamId!, c.ratings.development]))
+  const leagueSupport = s.franchises.length ? s.franchises.reduce((t, f) => t + f.settings.coachingSupportBudget, 0) / s.franchises.length : 50
   const contracted = s.players.filter((p) => p.teamId)
   const averageActive = contracted.length ? contracted.reduce((t, p) => t + footballCapability(p), 0) / contracted.length : 0
 
@@ -60,9 +62,15 @@ function closePlayerYear(s: GameState, rng: Rng) {
     }
     const age = year + 1 - p.birthYear
     const th = ageThresholds(s, p.position, effects)
-    // Professional coaching helps development; without a franchise there's none (§16.5).
-    const coaching = p.teamId ? 0.8 + (0.4 * (developmentRating.get(p.teamId) ?? 50)) / 100 : 0.8
-    const developed = { ...developPlayer(p, age, th, coaching, rng), unavailability: p.unavailability.filter((u) => u.type !== 'INJURY' || isActive(u, at)) }
+    // Professional coaching helps development; without a franchise there's none (§16.5). The
+    // staff's Development and the Coaching Support Budget, and a little Discipline from the
+    // staff's Disciplinarian (General Management & Coaching §5.2, §5.5).
+    const coaching = developmentCoaching(s, p.teamId, p.position, leagueSupport)
+    const grown = developPlayer(p, age, th, coaching, rng)
+    const extra = disciplineGrowth(s, p.teamId, p.position)
+    const step = rng.next() < Math.abs(extra) % 1 ? Math.sign(extra) : 0
+    const discipline = Math.min(100, Math.max(1, grown.attributes.discipline + Math.trunc(extra) + step))
+    const developed = { ...grown, attributes: { ...grown.attributes, discipline }, unavailability: p.unavailability.filter((u) => u.type !== 'INJURY' || isActive(u, at)) }
     // Serious and major injuries this year: the chance he retires rather than come back (Simulation Engine §6; forced-retirement trial).
     const injuryRisk = Math.max(0, ...p.unavailability.filter((u) => u.type === 'INJURY' && u.startDate.startsWith(String(year))).map((u) => u.retirementRisk ?? 0))
     if (injuryRisk > 0 && rng.next() < injuryRisk) {
@@ -100,7 +108,9 @@ function closeStaffYear<T extends Coach | Gm>(s: GameState, people: T[], kind: '
   const retired: RetiredPerson[] = []
   for (const original of people) {
     const employed = !!original.teamId
-    const p = employed ? { ...original, seasons: original.seasons + 1, lastNamedYear: year } : original
+    // The named season is counted when the season closes (closeStaffSeason); anyone it missed is counted here.
+    const counted = original.career.some((c) => c.year === year)
+    const p = employed && !counted ? { ...original, seasons: original.seasons + 1, lastNamedYear: year } : original
     const age = year + 1 - p.birthYear
     const developed = develop(p, age, decline)
     // Never hired: his entry year counts as the start of the idle stretch (§25.7).
@@ -108,7 +118,8 @@ function closeStaffYear<T extends Coach | Gm>(s: GameState, people: T[], kind: '
     const auto = !employed && age > decline - STAFF.autoRetireBeforeDecline && idle >= STAFF.idleYears
     const drift = !employed && idle >= STAFF.idleDrift.afterYears ? STAFF.idleDrift.chance : 0
     if (auto || rng.next() < Math.max(drift, staffRetirementChance(age, decline, employed))) {
-      retired.push(retiredRecord(developed, kind, year, { reason: auto ? 'involuntary' : 'voluntary' }))
+      const wins = 'role' in developed ? developed.career.filter((c) => c.role === 'HC').reduce((n, c) => n + c.wins, 0) : 0
+      retired.push(retiredRecord(developed, kind, year, { reason: auto ? 'involuntary' : 'voluntary', ...(wins ? { careerWins: wins } : {}) }))
     } else {
       active.push(developed)
     }
@@ -130,5 +141,15 @@ export function closePeopleYear(state: GameState): GameState {
     retired: [...state.retired, ...players.retired, ...coaches.retired, ...gms.retired],
     rngState: rng.state(),
   }
-  return updateTalentRecord(next, () => ({ ...players.stats, coaches: coaches.active.length, gms: gms.active.length }))
+  // A long career ending is news (General Management & Coaching §15).
+  let withNews = next
+  for (const r of [...coaches.retired, ...gms.retired]) {
+    if ((r.seasons ?? 0) < STAFF_NEWS_SEASONS || r.reason !== 'voluntary') continue
+    const wins = r.careerWins ? ` with ${r.careerWins} wins as a head coach` : ''
+    withNews = fireEvent(withNews, 'STAFF_RETIRED', { personName: `${r.firstName} ${r.lastName}`, seasons: r.seasons, role: r.kind === 'gm' ? 'general manager' : 'coach', wins })
+  }
+  return updateTalentRecord(withNews, () => ({ ...players.stats, coaches: coaches.active.length, gms: gms.active.length }))
 }
+
+/** Named seasons that make a retirement news. */
+const STAFF_NEWS_SEASONS = 10

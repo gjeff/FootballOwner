@@ -1,0 +1,279 @@
+import type { GameState, PendingDecision } from '@/types/game'
+import type { ConsensusValue, StaffRole } from '@/types/people'
+import { teamFullName } from '../league/teamNames'
+import { philosophyLocked } from '../league/teamSettings'
+import { canFill, demandDollars, hiringOpen, prerequisiteOf, rolesFor, severanceFor } from './hiring'
+import { band, findEmployee, fullName, holderOf, isGm, keyedRng, ROLE_TITLES, staffSalary, tenureYears, type Employee } from './staff'
+
+// What the owner sees of his employees and candidates (General Management & Coaching §7, §14):
+// Industry Consensus bands, known specialties and tendencies, salary, tenure and career results.
+// Never actual ratings, hidden positional valuations or future potential.
+
+export const ATTRIBUTE_LABELS: Record<string, string> = {
+  evaluation: 'Player Evaluation',
+  development: 'Player Development',
+  tactician: 'Tactician',
+  motivator: 'Motivator',
+  disciplinarian: 'Disciplinarian',
+  scoutingOperations: 'Scouting Operations',
+  negotiation: 'Negotiation',
+  rosterManagement: 'Roster Management',
+}
+
+export interface BandRow {
+  key: string
+  label: string
+  value: number
+  low: number
+  high: number
+  /** The band when he was hired into his current job, if he has one. */
+  atHire?: { value: number; low: number; high: number }
+}
+
+export interface Spectrum {
+  label: string
+  /** 0-100 position of the marker. */
+  value: number
+  left: string
+  right: string
+  /** A plain reading: "Balanced", "Leans offense", ... */
+  reading: string
+}
+
+export interface EmployeeSummary {
+  id: string
+  name: string
+  age: number
+  /** "Head Coach, Akron Riverbats", "Available". */
+  status: string
+  role: StaffRole | null
+  bands: BandRow[]
+  spectra: Spectrum[]
+  /** This year's dollars. */
+  salary: number | null
+  tenure: number
+  seasons: number
+  record: string | null
+}
+
+const bandOf = (c: ConsensusValue) => ({ value: c.value, ...band(c) })
+
+function bandRows(p: Employee): BandRow[] {
+  const consensus = p.consensus as Record<string, ConsensusValue>
+  const atHire = p.consensusAtHire as Record<string, ConsensusValue> | null
+  return Object.keys(consensus).map((k) => ({
+    key: k,
+    label: ATTRIBUTE_LABELS[k] ?? k,
+    ...bandOf(consensus[k]!),
+    ...(atHire?.[k] ? { atHire: bandOf(atHire[k]!) } : {}),
+  }))
+}
+
+const lean = (v: number, left: string, right: string) =>
+  v >= 70 ? `${right} specialist` : v >= 56 ? `Leans ${right.toLowerCase()}` : v <= 30 ? `${left} specialist` : v <= 44 ? `Leans ${left.toLowerCase()}` : 'Balanced'
+
+/** Known characteristics (§4.5, §5.6, §5.7). Tendencies only once passing is legal. */
+function spectra(s: GameState, p: Employee): Spectrum[] {
+  const out: Spectrum[] = [{ label: isGm(p) ? 'Evaluates best' : 'Specialty', value: p.specialty, left: 'Defense', right: 'Offense', reading: lean(p.specialty, 'Defense', 'Offense') }]
+  if (!isGm(p) && !philosophyLocked(s)) {
+    const t = (v: number, l: string, r: string) => (v >= 62 ? r : v <= 38 ? l : 'Balanced')
+    out.push({ label: 'Play calling', value: p.passTendency, left: 'Run', right: 'Pass', reading: t(p.passTendency, 'Run-first', 'Pass-first') })
+    out.push({ label: 'Defense', value: p.defenseTendency, left: 'Stop the run', right: 'Stop the pass', reading: t(p.defenseTendency, 'Run-stopping', 'Pass-stopping') })
+  }
+  return out
+}
+
+const recordOf = (p: Employee, filter: (c: Employee['career'][number]) => boolean = () => true) => {
+  const rows = p.career.filter(filter)
+  if (!rows.length) return null
+  const t = rows.reduce((a, c) => ({ w: a.w + c.wins, l: a.l + c.losses, t: a.t + c.ties }), { w: 0, l: 0, t: 0 })
+  return `${t.w}-${t.l}${t.t ? `-${t.t}` : ''}`
+}
+
+export function employeeSummary(s: GameState, p: Employee): EmployeeSummary {
+  const role = isGm(p) ? (p.teamId ? 'GM' : null) : p.role
+  const team = p.teamId ? s.franchises.find((f) => f.id === p.teamId) : undefined
+  const title = role ? (!isGm(p) && p.interimFrom ? 'Interim Head Coach' : ROLE_TITLES[role]) : null
+  return {
+    id: p.id,
+    name: fullName(p),
+    age: s.clock.leagueYear - p.birthYear,
+    status: title && team ? `${title}, ${teamFullName(team)}` : 'Available',
+    role,
+    bands: bandRows(p),
+    spectra: spectra(s, p),
+    salary: role ? staffSalary(s, p) : null,
+    tenure: tenureYears(s, p),
+    seasons: p.seasons,
+    record: recordOf(p),
+  }
+}
+
+// ---- The owner's staff screen ----
+
+export interface StaffSlot {
+  role: StaffRole
+  title: string
+  person: EmployeeSummary | null
+  /** Severance if he is dismissed now. */
+  severance: number
+  /** A coordinator stepped up for the rest of the season. */
+  interim: boolean
+  /** The vacancy's open shortlist, if any. */
+  decisionId: string | null
+  /** Why a vacancy isn't being filled right now. */
+  note: string | null
+}
+
+export function staffSlots(s: GameState, teamId = s.userFranchiseId): StaffSlot[] {
+  return rolesFor(s).map((role) => {
+    const p = holderOf(s, teamId, role)
+    const d = s.decisions.find((x) => x.kind === 'staffVacancy' && x.refs.franchiseId === teamId && x.refs.role === role)
+    const pre = prerequisiteOf(s, role)
+    const note = p ? null : d ? (canFill(s, d) ? null : `Hire your ${ROLE_TITLES[pre!].toLowerCase()} first.`) : hiringOpen(s) ? 'No candidates are available.' : 'Filled in the offseason, at the Start of League Year.'
+    return {
+      role,
+      title: ROLE_TITLES[role],
+      person: p ? employeeSummary(s, p) : null,
+      severance: p ? severanceFor(s, p) : 0,
+      interim: !!p && !isGm(p) && !!p.interimFrom,
+      decisionId: d?.id ?? null,
+      note,
+    }
+  })
+}
+
+export interface Candidate extends EmployeeSummary {
+  /** Firm demand for this job, this year's dollars. */
+  demand: number
+  suggested: boolean
+  /** "Your offensive coordinator", "Offensive Coordinator, Akron Riverbats". */
+  currentJob: string | null
+  /** He works for the owner already (internal promotion). */
+  internal: boolean
+  /** Why the owner might consider him, in a sentence or two. */
+  pitch: string
+}
+
+/** A vacancy's shortlist, in its stable order, with the recommendation marked (§13-§14). */
+export function shortlistView(s: GameState, d: PendingDecision): { role: StaffRole; title: string; recommender: string | null; candidates: Candidate[] } {
+  const role = d.refs.role as StaffRole
+  const teamId = String(d.refs.franchiseId)
+  const ids = Array.isArray(d.refs.candidateIds) ? d.refs.candidateIds : []
+  const candidates: Candidate[] = []
+  for (const id of ids) {
+    const p = findEmployee(s, id)
+    if (!p) continue
+    const base = employeeSummary(s, p)
+    const internal = p.teamId === teamId
+    const currentJob = p.teamId ? (internal ? `Your ${base.status.split(',')[0]!.toLowerCase()}` : base.status) : null
+    candidates.push({ ...base, demand: demandDollars(s, p, role), suggested: d.refs.suggestedId === id, currentJob, internal, pitch: '' })
+  }
+  const others = candidates.map((c) => c.demand)
+  const widths = candidates.map((c) => widthOf(findEmployee(s, c.id)!))
+  const typical = widths.reduce((a, b) => a + b, 0) / Math.max(1, widths.length)
+  for (const [i, c] of candidates.entries()) c.pitch = candidatePitch(s, teamId, role, findEmployee(s, c.id)!, c, i, others, typical)
+  const recommender = role === 'HC' ? "GM's Suggestion" : role === 'OC' || role === 'DC' ? "Head Coach's Suggestion" : null
+  return { role, title: ROLE_TITLES[role], recommender, candidates }
+}
+
+/** Career seasons for the Employee Card, newest first. */
+export function careerRows(s: GameState, p: Employee) {
+  return [...p.career].reverse().map((c) => {
+    const f = s.franchises.find((x) => x.id === c.teamId) ?? s.foldedFranchises.find((x) => x.id === c.teamId)
+    return {
+      key: `${c.year}-${c.teamId}`,
+      year: c.year,
+      team: f ? teamFullName(f) : '—',
+      role: c.interim ? 'HC (interim)' : c.role,
+      record: `${c.wins}-${c.losses}${c.ties ? `-${c.ties}` : ''}`,
+      champion: c.champion,
+    }
+  })
+}
+
+export { findEmployee }
+
+// ---- Why consider him (Jeff, Dec 13) ----
+
+/** The widest band in his consensus: how little the industry knows about him. */
+const widthOf = (p: Employee) => Math.max(...Object.values(p.consensus as Record<string, ConsensusValue>).map((x) => x.uncertainty))
+// A sentence on why he made the shortlist, from the profile that picked him (the list's fixed
+// order: Best Overall, Alternative Strengths, Best Value, Young Candidate, then any added
+// suggestion; the profile labels stay hidden), and one fact that bears on the owner's choice.
+// Only Industry Consensus and known traits, never actual ratings. The wording is fixed per
+// candidate (a hash, not the game RNG), so reopening the shortlist never changes it.
+
+/** Skills as they read in a sentence ("his eye for talent"). */
+const SKILL_PROSE: Record<string, string> = {
+  evaluation: 'eye for talent', development: 'player development', tactician: 'game-day tactics', motivator: 'ability to motivate',
+  disciplinarian: 'discipline', scoutingOperations: 'scouting operations', negotiation: 'negotiating', rosterManagement: 'roster management',
+}
+
+const pick = <T>(id: string, salt: string, options: T[]): T => options[keyedRng(id, 'pitch', salt).int(0, options.length - 1)]!
+
+function candidatePitch(s: GameState, teamId: string, role: StaffRole, p: Employee, c: Candidate, index: number, demands: number[], typicalWidth: number): string {
+  const job = ROLE_TITLES[role].toLowerCase()
+  const consensus = p.consensus as Record<string, ConsensusValue>
+  const ranked = Object.entries(consensus).sort((a, b) => b[1].value - a[1].value)
+  const top = SKILL_PROSE[ranked[0]![0]] ?? ranked[0]![0]
+  const second = SKILL_PROSE[ranked[1]![0]] ?? ranked[1]![0]
+  const avgDemand = demands.reduce((a, b) => a + b, 0) / Math.max(1, demands.length)
+  const cheaper = Math.round((1 - c.demand / avgDemand) * 100)
+
+  const reasons: string[][] = [
+    [
+      `Around the league he is regarded as the most complete ${job} available.`,
+      `The industry's view is that no one on the market is a better all-round ${job}.`,
+      `On reputation alone, he is the strongest candidate for the job.`,
+    ],
+    [
+      `He stands out for his ${top}, more than for any all-round reputation.`,
+      `A different kind of ${job}: his reputation rests on ${top} and ${second}.`,
+      `If ${top} matters most to you, he is the one people point to.`,
+    ],
+    [
+      cheaper > 5 ? `He asks about ${cheaper}% less than the others on this list for a solid reputation.` : `His demand is modest for what the industry thinks he brings.`,
+      `A sensible price: not the biggest name, but respected for his ${top}.`,
+      `Good value: the industry rates his ${top} well, and his asking price is reasonable.`,
+    ],
+    [
+      `At ${c.age}, he is young enough to grow into the job and stay for years.`,
+      `One of the younger candidates, he is still learning, and could become very good.`,
+      `Young for a ${job}, with room to improve; early on, the industry may be underrating him.`,
+    ],
+  ]
+  const lead = c.suggested
+    ? pick(p.id, 'suggest', [
+        `Your ${role === 'HC' ? 'general manager' : 'head coach'} thinks he is the right man for the job.`,
+        role === 'HC' ? `He is your general manager's choice for the job.` : `Your head coach wants him; he fits the way your head coach runs things.`,
+      ])
+    : pick(p.id, 'reason', reasons[Math.min(index, 3)]!)
+
+  // One supporting fact, most telling first.
+  const facts: string[] = []
+  if (c.internal) facts.push(pick(p.id, 'internal', ['He already knows your players and your organization.', 'Promoting him keeps continuity on your staff.']))
+  else if (c.currentJob) facts.push(`He has earned a chance to run his own team.`)
+  const hc = p.career.filter((x) => x.role === 'HC')
+  if (hc.length >= 2 && role === 'HC') {
+    const w = hc.reduce((a, x) => a + x.wins, 0)
+    const l = hc.reduce((a, x) => a + x.losses, 0)
+    const titles = hc.filter((x) => x.champion).length
+    facts.push(titles ? `He has won ${titles === 1 ? 'a championship' : `${titles} championships`} as a head coach.` : `He has a ${w}-${l} record over ${hc.length} seasons as a head coach.`)
+  }
+  const settings = s.franchises.find((f) => f.id === teamId)?.settings
+  if (settings && !isGm(p) && role !== 'GM') {
+    const yourSide = settings.allocation.offense - settings.allocation.defense
+    if (Math.abs(yourSide) >= 10 && Math.abs(p.specialty - 50) >= 10 && Math.sign(yourSide) === Math.sign(p.specialty - 50) && role === 'HC') {
+      facts.push(`His ${p.specialty > 50 ? 'offensive' : 'defensive'} background fits where you are putting your resources.`)
+    }
+    if (!philosophyLocked(s) && role !== 'DC' && Math.abs(settings.offensivePhilosophy - 50) >= 12 && Math.abs(p.passTendency - 50) >= 12 && Math.sign(settings.offensivePhilosophy - 50) === Math.sign(p.passTendency - 50)) {
+      facts.push(`His ${p.passTendency > 50 ? 'pass-first' : 'run-first'} play calling suits the roster you are building.`)
+    }
+  }
+  // How well known he is, only when it sets him apart from the rest of the list.
+  const widest = widthOf(p)
+  if (widest >= 15 && widest >= typicalWidth + 3) facts.push(pick(p.id, 'unknown', ['Little is known about him yet, which cuts both ways.', 'He is largely unproven, so the estimates could be well off in either direction.']))
+  else if (widest <= 8 && widest <= typicalWidth - 3) facts.push(pick(p.id, 'known', ['After years in the league, what you see is what you get.', 'His long record means the industry knows him well.']))
+  return facts.length ? `${lead} ${facts[0]}` : lead
+}

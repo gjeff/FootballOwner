@@ -14,7 +14,7 @@ import { distanceMiles } from '../league/geo'
 import { eraOverhead, nominal, spendingFactor, wageFactor } from './economy'
 import { exclusivePopulations, footballAudience, groupEntries, levelFor } from '../world/fans'
 import { leagueReferenceCapability } from '../league/universe/ratings'
-import { coachRolesFor } from '../league/universe/roles'
+import { staffSalary } from '../staff/staff'
 import { attendancePropensity, travelCostIndexFor } from '../technology/transport'
 import { CHAMPIONSHIP_GATE_SHARE } from '@/data/season'
 import { activeAgreements } from './media'
@@ -183,20 +183,14 @@ export function estimatePayroll(s: GameState, teamId: string, compensation: numb
 }
 
 /**
- * Staff cost (Draft 13 §2). Named HC, OC, DC and GM salaries are individually contracted:
- * STAND-IN at the standard salary until the employee salary design. Coaching Support and
- * Scouting come from the Team Settings budgets (0-100).
+ * Staff cost (Draft 13 §2; General Management & Coaching §11): the named GM, HC, OC and DC at
+ * their own salaries, plus Coaching Support and Scouting from the Team Settings budgets (0-100).
+ * Severance is booked when it is paid, not estimated.
  */
 export function estimateStaff(s: GameState, teamId: string): number {
   const settings = s.franchises.find((f) => f.id === teamId)?.settings
-  const pay = (real: number) => nominal(s, s.clock.leagueYear, real, wageFactor(s))
-  const roles = coachRolesFor(s)
   let total = 0
-  const overhead = eraOverhead(s.clock.leagueYear)
-  if (roles.includes('HC')) total += pay(BASE.headCoachSalary) * overhead
-  if (roles.includes('OC')) total += pay(BASE.coordinatorSalary) * overhead
-  if (roles.includes('DC')) total += pay(BASE.coordinatorSalary) * overhead
-  if (s.league.universe.hasGms) total += pay(BASE.gmSalary) * overhead
+  for (const p of [...s.gms, ...s.coaches]) if (p.teamId === teamId) total += staffSalary(s, p)
   // The shared spending curve, priced like the other staff pay (inflation and prosperity).
   const budgets = budgetCosts(s, settings?.coachingSupportBudget ?? 0, settings?.scoutingBudget ?? 0)
   total += budgets.coachingSupport + budgets.scouting

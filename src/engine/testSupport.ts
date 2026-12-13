@@ -6,6 +6,8 @@ import { scoreOffer } from './finance/media'
 import { closeFinancialYear } from './finance/yearEnd'
 import { closeSeason } from './season/close'
 import { advance, closeDecision } from './phases/advance'
+import { canFill, hireFromShortlist } from './staff/hiring'
+import { createNewGame } from './league/newGame'
 
 // Test helpers only. Long simulations stop for decisions like a player would; these act as a
 // hands-off owner so a test can play years unattended.
@@ -41,8 +43,25 @@ export function supportFinances(s: GameState): GameState {
   return { ...s, finances: { ...s.finances, [id]: { ...fin, cash: fin.cash + shortfall } } }
 }
 
+/** Fill the owner's staff vacancies in order, taking each recommendation (else the first candidate). */
+export function hireStaffAsSuggested(s: GameState): GameState {
+  for (let guard = 0; guard < 12; guard++) {
+    const d = s.decisions.find((x) => x.kind === 'staffVacancy' && canFill(s, x))
+    if (!d) break
+    const ids = Array.isArray(d.refs.candidateIds) ? d.refs.candidateIds : []
+    const pick = String(d.refs.suggestedId || ids[0] || '')
+    const next = pick ? hireFromShortlist(s, d.id, pick) : s
+    s = next.decisions.some((x) => x.id === d.id) ? closeDecision(next, d.id) : next
+  }
+  return s
+}
+
+/** A new game whose owner has already hired from his shortlists, as a hands-off owner would. */
+export const createStaffedGame = (...args: Parameters<typeof createNewGame>): GameState => hireStaffAsSuggested(createNewGame(...args))
+
 /** Resolve every open decision the way a hands-off owner would. */
 export function resolveDecisions(s: GameState): GameState {
+  s = hireStaffAsSuggested(s)
   for (const d of s.decisions) {
     const teamId = d.refs.franchiseId
     s = d.kind === 'franchiseFailure' && typeof teamId === 'string' ? replaceFranchise(s, teamId) : s

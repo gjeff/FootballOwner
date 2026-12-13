@@ -1,19 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { getEra } from '@/data/eras'
 import { buildOptions } from './league/difficulty'
-import { createNewGame } from './league/newGame'
 import { advance } from './phases/advance'
 import { leagueAverageSettings, resetTeamSettings, setTeamAllocation, setTeamSetting } from './league/teamSettings'
 import { baselineTeamSettings } from './league/defaults'
 import { budgetCosts, estimateStaff } from './finance/estimators'
 import { dropSettledMediaDecisions, mediaDecisionId, raiseMediaDecisions } from './finance/decisions'
 import { respondToMediaOpportunity } from './finance/edit'
-import { finishYear, SUPPORTED } from './testSupport'
+import { finishYear, SUPPORTED, createStaffedGame } from './testSupport'
 
 // Step 6b: what the management screens call — Team Settings edits and expiring media offers.
 
 const start = (seed = 42) =>
-  createNewGame(
+  createStaffedGame(
     { startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'The League', teamCount: 6, options: buildOptions('normal', getEra(1890)) },
     seed,
   )

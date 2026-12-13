@@ -3,14 +3,15 @@ import { getEra } from '@/data/eras'
 import { ENGINE_VERSION } from '@/data/sim'
 import type { GameState } from '@/types/game'
 import { buildOptions } from '../league/difficulty'
-import { createNewGame } from '../league/newGame'
-import { buildGameInput } from './adapter'
+import { simCoach, buildGameInput } from './adapter'
 import { simulateGame } from './game'
 import { runAll, simulateOne, summarize } from './harness'
 import type { GameInput, GameResult, SimRules } from './types'
+import { footballCapability } from '../league/universe/ratings'
+import { createStaffedGame } from '../testSupport'
 
 const league = (seed = 7): GameState =>
-  createNewGame({ startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'The League', teamCount: 6, options: buildOptions('normal', getEra(1890)) }, seed)
+  createStaffedGame({ startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'The League', teamCount: 6, options: buildOptions('normal', getEra(1890)) }, seed)
 
 const s = league()
 const [A, B] = s.franchises.map((f) => f.id) as [string, string]
@@ -137,8 +138,17 @@ describe('Football Simulation Engine', () => {
   })
 
   it('lands near the 1890 baselines with roughly equal teams (provisional calibration)', () => {
-    const res = runAll(s, { homeId: A, awayId: B, games: 120, seed: 9, alternateHome: true })
-    const sum = summarize(res, A, B)
+    // The two most evenly matched clubs, on roster and coaching (staff now come from shortlists, so they differ).
+    const strength = (id: string) => {
+      const ps = s.players.filter((p) => p.teamId === id).map((p) => footballCapability(p))
+      const c = simCoach(s, id)
+      return ps.reduce((a, b) => a + b, 0) / ps.length + (c.tactician.offense + c.tactician.defense - 100) * 0.04
+    }
+    const ids = s.franchises.map((f) => f.id)
+    const pairs = ids.flatMap((x, i) => ids.slice(i + 1).map((y) => [x, y] as const))
+    const [X, Y] = pairs.sort((p, q) => Math.abs(strength(p[0]) - strength(p[1])) - Math.abs(strength(q[0]) - strength(q[1])))[0]!
+    const res = runAll(s, { homeId: X, awayId: Y, games: 120, seed: 9, alternateHome: true })
+    const sum = summarize(res, X, Y)
     expect(sum.league.ypc).toBeGreaterThan(2)
     expect(sum.league.ypc).toBeLessThan(3)
     expect(sum.league.rushExplosivePct).toBeLessThan(7)

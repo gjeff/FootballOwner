@@ -24,7 +24,7 @@ interface Candidate {
 }
 
 const headCoachDiscipline = (s: GameState, teamId: string | null) =>
-  s.coaches.find((c) => c.teamId === teamId && c.role === 'HC')?.ratings.discipline ?? 50
+  s.coaches.find((c) => c.teamId === teamId && c.role === 'HC')?.ratings.disciplinarian ?? 50
 
 function negativeWeight(character: number, discipline: number): number {
   const w = TARGET_WEIGHTS.negative
@@ -49,7 +49,7 @@ function candidates(s: GameState, type: TargetType, direction: NewsGenerationPro
   if (type === 'Coach') {
     return s.coaches
       .filter((c) => c.teamId)
-      .map((c) => ({ id: c.id, weight: direction === 'Negative' ? negativeWeight(50, c.ratings.discipline) : 1, fame: 0, teamId: c.teamId }))
+      .map((c) => ({ id: c.id, weight: direction === 'Negative' ? negativeWeight(50, c.ratings.disciplinarian) : 1, fame: 0, teamId: c.teamId }))
   }
   if (type === 'Franchise') return s.franchises.map((t) => ({ id: t.id, weight: 1, fame: 0, teamId: t.id }))
   return []
@@ -100,11 +100,11 @@ function applyDefaultEffects(ctx: EventContext, story: NewsStoryDefinition, seve
     const c = s.coaches.find((x) => x.id === t.id)
     if (!c) return
     if (sign > 0) {
-      c.ratings.motivation = Math.round(clamp(c.ratings.motivation + DEFAULT_EFFECTS.coachPositive.motivationPerSeverity * severity, 1, 100))
+      c.ratings.motivator = Math.round(clamp(c.ratings.motivator + DEFAULT_EFFECTS.coachPositive.motivationPerSeverity * severity, 1, 100))
     } else {
       const n = DEFAULT_EFFECTS.coachNegative
-      c.ratings.motivation = Math.round(clamp(c.ratings.motivation - n.motivationPerSeverity * severity, 1, 100))
-      c.ratings.discipline = Math.round(clamp(c.ratings.discipline - n.disciplinePerSeverity * severity, 1, 100))
+      c.ratings.motivator = Math.round(clamp(c.ratings.motivator - n.motivationPerSeverity * severity, 1, 100))
+      c.ratings.disciplinarian = Math.round(clamp(c.ratings.disciplinarian - n.disciplinePerSeverity * severity, 1, 100))
       if (severity >= 50) ctx.consequences.push("Players' respect for him has been badly damaged.")
     }
   } else if (t.type === 'Franchise') {

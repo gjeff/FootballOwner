@@ -33,7 +33,7 @@ export function happinessFactors(s: GameState, p: Player, ctx: MarketContext): R
     salary: ratio === null ? neutral : salaryScore(ratio),
     playingTime: neutral, // STUB: depth charts
     franchisePerformance: season && games ? (100 * (season.wins + season.ties / 2)) / games : neutral,
-    coaching: coach?.ratings.motivation ?? neutral,
+    coaching: coach?.ratings.motivator ?? neutral,
     facilities: team ? (s.finances[team.id]?.stadium.quality ?? neutral) : neutral,
     contractSecurity: neutral, // STUB: Player Contracts
     safety: neutral, // STUB: Rules & Innovations

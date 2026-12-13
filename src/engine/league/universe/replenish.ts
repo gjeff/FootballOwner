@@ -12,6 +12,12 @@ import { coachRolesFor } from './roles'
 
 const withBuffer = (slots: number, buffer: number) => slots + Math.ceil(slots * buffer)
 
+/**
+ * Staff candidates beyond the buffer, per named role, so the owner's shortlists (held back while
+ * he decides) never leave an AI franchise without anyone to hire (General Management & Coaching §8, §13).
+ */
+const SHORTLIST_MARGIN = 5
+
 /** New people needed for one group: the shortfall against its buffered target, never less than the intake floor. */
 const intake = (slots: number, buffer: number, have: number, floor: number, founding: boolean) => {
   const shortfall = Math.max(0, withBuffer(slots, buffer) - have)
@@ -74,13 +80,13 @@ export function replenishUniverse(state: GameState, opts: { founding?: boolean }
 
   const roles = coachRolesFor(state).length
   const coaches = [...state.coaches]
-  for (let i = intake(teams * roles, cfg.buffer.coaches, coaches.length, STAFF.minIntake, founding); i > 0; i--) {
+  for (let i = intake(teams * roles, cfg.buffer.coaches, coaches.length - SHORTLIST_MARGIN * roles, STAFF.minIntake, founding); i > 0; i--) {
     coaches.push(makeCoach({ id: newId('c'), year, teamId: null, founding, rng }))
   }
 
   const gms = [...state.gms]
   if (cfg.hasGms) {
-    for (let i = intake(teams, cfg.buffer.gms, gms.length, STAFF.minIntake, founding); i > 0; i--) {
+    for (let i = intake(teams, cfg.buffer.gms, gms.length - SHORTLIST_MARGIN, STAFF.minIntake, founding); i > 0; i--) {
       gms.push(makeGm({ id: newId('g'), year, teamId: null, founding, rng }))
     }
   }

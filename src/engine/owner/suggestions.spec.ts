@@ -2,12 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { getEra } from '@/data/eras'
 import type { GameState } from '@/types/game'
 import { buildOptions } from '../league/difficulty'
-import { createNewGame } from '../league/newGame'
-import { finishYear, SUPPORTED } from '../testSupport'
+import { finishYear, SUPPORTED, createStaffedGame } from '../testSupport'
 import { applicableSuggestions, offerSuggestions } from './suggestions'
 
 const start = (seed = 42) =>
-  createNewGame(
+  createStaffedGame(
     { startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'The League', teamCount: 6, options: buildOptions('normal', getEra(1890)) },
     seed,
   )

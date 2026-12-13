@@ -23,7 +23,7 @@ import type { SeasonState, StatsHistory, TeamSeasonTotals } from './season'
 import type { FranchiseFinances } from './finance'
 import type { LeagueFinances } from './league'
 
-export const SAVE_VERSION = 16
+export const SAVE_VERSION = 17
 
 // ---------------------------------------------------------------------------------------
 // Calendar and phases
@@ -121,6 +121,8 @@ export interface League {
   alignment: Alignment
   /** STAND-IN for roster rules (first-draft Talent Pool): roster template and pool size. */
   universe: UniverseConfig
+  /** Who last became football's highest-paid coach, so the news runs once per new holder (GM & Coaching §15). */
+  highestPaidCoachId?: string
 }
 
 export interface UniverseConfig {
@@ -177,9 +179,9 @@ export interface Franchise {
 export interface TeamSettings {
   /** Strong soft priority, not a payroll split. Three values summing to 100; 0-100 extremes allowed. */
   allocation: { offense: number; defense: number; specialTeams: number }
-  /** 0 = rushing, 100 = passing. Guides GM and scouts, not play calls. Era/rule dependent. */
+  /** 0 = rushing, 100 = passing. Guides GM and scouts, not play calls (the coaches' tendencies call plays). Era/rule dependent. */
   offensivePhilosophy: number
-  /** 0 = defend the run, 100 = defend the pass. */
+  /** 0 = defend the run, 100 = defend the pass. Roster investment only; the coaches decide how the defense plays. */
   defensivePhilosophy: number
   /** 0 = win now, 100 = build for the future. Also drives risk preference and practice allocation. */
   winNowVsFuture: number

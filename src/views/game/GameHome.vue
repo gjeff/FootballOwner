@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ManagementFrame from './ManagementFrame.vue'
+import HireDialog from '@/components/staff/HireDialog.vue'
 import { useGameStore } from '@/stores/game'
 import { getCity } from '@/data/cities'
 import { nextPhase, weeksIn } from '@/engine/calendar/plan'
@@ -10,6 +11,9 @@ import { canShrink } from '@/engine/finance/league/edit'
 import { standingsOrder } from '@/engine/season/schedule'
 import { PHASE_TITLES, type PendingDecision, type Phase } from '@/types/game'
 import type { AdvanceRequest } from '@/types/calendar'
+import type { StaffRole } from '@/types/people'
+import { ROLE_TITLES } from '@/engine/staff/staff'
+import { canFill } from '@/engine/staff/hiring'
 import { formatDate, formatPercent } from '@/utils/format'
 
 // The in-game home. At the Start of League Year it is the Draft 13 overview (previous
@@ -59,7 +63,11 @@ const rosterSize = computed(() => g.value.players.filter((p) => p.teamId === min
 const economy = computed(() => g.value.economy)
 const pct = (v: number) => formatPercent(v, 1)
 
-const decisions = computed(() => g.value.decisions)
+// Staff vacancies show one step at a time: GM, then head coach, then both coordinators together.
+// A vacancy whose prerequisite job is still open waits (it still blocks advancement).
+// The hiring popup, one job at a time (General Management & Coaching §14).
+const hiringFor = ref<string | null>(null)
+const decisions = computed(() => g.value.decisions.filter((d) => d.kind !== 'staffVacancy' || canFill(g.value, d)))
 
 // The current season: the latest Game Week's scores and the standings.
 const currentSeason = computed(() => (g.value.season?.year === clock.value.leagueYear ? g.value.season : null))
@@ -101,6 +109,10 @@ const teamName = (id: unknown) => {
   return f ? teamFullName(f) : 'A franchise'
 }
 function describe(d: PendingDecision) {
+  if (d.kind === 'staffVacancy') {
+    const title = ROLE_TITLES[d.refs.role as StaffRole]
+    return `You need a ${title.toLowerCase()}. Choose one from the shortlist.`
+  }
   if (d.kind === 'franchiseFailure') return `${teamName(d.refs.franchiseId)} has failed: it ended the year at D with debt.`
   if (d.kind === 'strikeOnset') {
     const strike = g.value.leagueFinances?.labor.strike
@@ -136,7 +148,10 @@ const reviewMedia = (d: PendingDecision) =>
           {{ describe(d) }}
           <span class="tag">{{ d.mandatory ? 'Required' : 'Optional' }}<template v-if="stoppedFor.includes(d.id)"> · new</template></span>
         </p>
-        <div v-if="d.kind === 'franchiseFailure'" class="actions">
+        <div v-if="d.kind === 'staffVacancy'" class="actions">
+          <button class="btn" @click="hiringFor = d.id">Choose</button>
+        </div>
+        <div v-else-if="d.kind === 'franchiseFailure'" class="actions">
           <button class="btn" :disabled="store.busy" @click="store.resolveFailure(String(d.refs.franchiseId), 'replace')">Find New Ownership</button>
           <button class="btn" :disabled="store.busy || !shrinkAllowed" @click="store.resolveFailure(String(d.refs.franchiseId), 'shrink')">
             Shrink the League
@@ -242,6 +257,7 @@ const reviewMedia = (d: PendingDecision) =>
       </button>
       <button class="btn" :disabled="store.busy" @click="go({ kind: 'endOfPhase' })">{{ nextLabel }}</button>
     </section>
+    <HireDialog :decision-id="hiringFor" @close="hiringFor = null" />
   </ManagementFrame>
 </template>
 

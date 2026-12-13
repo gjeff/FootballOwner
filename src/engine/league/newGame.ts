@@ -11,6 +11,7 @@ import { foundTalent } from '../talent/background'
 import { replenishUniverse } from './universe/replenish'
 import { emptyScouting } from '../scouting/perception'
 import { assignFoundingTeams } from './universe/founding'
+import { aiHire } from '../staff/hiring'
 import type { TalentState } from '@/types/talent'
 import { createRng } from '../util/rng'
 import { aiTeamSettings, baselineTeamSettings } from './defaults'
@@ -139,8 +140,11 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
   withEvents = completeStartingGates(withEvents)
   const withTalent = foundTalent({ ...withEvents, technology: initTechnology(withEvents) })
   let people = assignFoundingTeams(replenishUniverse(withTalent, { founding: true }))
-  // An established league's people already have careers (Into the Future §8).
-  if (era.takeover) people = seedFame(seedCareers(people))
+  // An established league's people already have careers (Into the Future §8), and its
+  // franchises their staff: the owner inherits his (General Management & Coaching, Jeff Dec 13).
+  // A founding start leaves the jobs open: AI franchises hire at the first Start of League Year,
+  // the owner from his own shortlists.
+  if (era.takeover) people = seedFame(seedCareers(aiHire(people, { includeUser: true })))
   const started = startLeagueYear(people, config.startYear)
   return era.takeover ? seedVeteranScouting(started) : started
 }

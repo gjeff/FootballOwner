@@ -5,7 +5,8 @@ import { buildOptions } from '../difficulty'
 import { createNewGame } from '../newGame'
 import { replenishUniverse } from './replenish'
 import { closePeopleYear } from './lifecycle'
-import { fillRosters, hireStaff } from './acquisition'
+import { fillRosters } from './acquisition'
+import { aiHire } from '../../staff/hiring'
 import { footballCapability } from './ratings'
 import { classAbility } from '@/engine/talent/background'
 import { staffDeclineAge } from '@/engine/talent/thresholds'
@@ -32,14 +33,18 @@ describe('universe', () => {
     const s = createNewGame(config, 42)
     for (const team of s.franchises) {
       expect(s.players.filter((p) => p.teamId === team.id)).toHaveLength(16)
-      expect(s.coaches.filter((c) => c.teamId === team.id && c.role === 'HC')).toHaveLength(1)
-      expect(s.gms.filter((g) => g.teamId === team.id)).toHaveLength(1)
+      // AI franchises hire at once; the owner's jobs wait for his shortlists (GM & Coaching §12).
+      const staffed = team.id === s.userFranchiseId ? 0 : 1
+      expect(s.coaches.filter((c) => c.teamId === team.id && c.role === 'HC')).toHaveLength(staffed)
+      expect(s.gms.filter((g) => g.teamId === team.id)).toHaveLength(staffed)
     }
+    expect(s.decisions.filter((d) => d.kind === 'staffVacancy').map((d) => d.refs.role)).toEqual(['GM', 'HC'])
     // 6 teams x 16 slots + buffer (25% per position, rounded up)
     expect(s.players).toHaveLength(121)
     expect(s.players.filter((p) => p.teamId === null)).toHaveLength(25)
-    expect(s.coaches).toHaveLength(9)
-    expect(s.gms).toHaveLength(9)
+    // 6 jobs each + 50% buffer + a shortlist's margin of 5
+    expect(s.coaches).toHaveLength(14)
+    expect(s.gms).toHaveLength(14)
     expect(rostered(s).every((p) => p.lastContractYear === 1890)).toBe(true)
   })
 
@@ -179,7 +184,7 @@ describe('staff', () => {
     const s = createNewGame(config, 42)
     const withCoordinators = { ...s, events: { ...s.events, completed: { ...s.events.completed, COACHING_COORDINATORS: { firstOccurrenceYear: 1890 } as never } } }
     const pool = replenishUniverse({ ...withCoordinators, clock: { ...s.clock, leagueYear: 1891 }, talent: { ...s.talent, history: [] } })
-    const hired = hireStaff(pool)
+    const hired = aiHire(pool, { includeUser: true })
     for (const t of s.franchises) {
       for (const role of ['HC', 'OC', 'DC']) expect(hired.coaches.filter((c) => c.teamId === t.id && c.role === role)).toHaveLength(1)
     }

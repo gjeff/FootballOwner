@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getEra } from '@/data/eras'
-import { answerMediaOffers, finishYear, playTo, resolveDecisions, SUPPORTED } from '../testSupport'
+import { answerMediaOffers, finishYear, playTo, resolveDecisions, SUPPORTED, createStaffedGame } from '../testSupport'
 import { buildOptions } from '../league/difficulty'
 import { createNewGame } from '../league/newGame'
 import { advance } from '../phases/advance'
@@ -12,7 +12,7 @@ import { closeFinancialYear } from './yearEnd'
 import { startFinancialYear } from './yearStart'
 
 const start = (seed = 42) =>
-  createNewGame(
+  createStaffedGame(
     {
       startYear: 1890,
       cityId: 'canton-oh',

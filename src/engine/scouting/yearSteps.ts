@@ -1,9 +1,10 @@
 import { SCOUTING, SCOUTING_TECH } from '@/data/scouting'
+import { GM_EFFECTS } from '@/data/staff'
 import type { GameState } from '@/types/game'
 import type { Player, Position } from '@/types/people'
 import type { OrganizationView, ScoutingState } from '@/types/scouting'
 import { isAvailable, today } from '../league/availability'
-import { currentFirstLook, deciderOf, deepen, organizationalValue, passWeight, perceivedCapability, pruneViews, rosterValues, seasonEvidence, viewFor } from './perception'
+import { currentFirstLook, deciderOf, deepen, refreshExternalGm, organizationalValue, passWeight, perceivedCapability, pruneViews, rosterValues, seasonEvidence, viewFor } from './perception'
 
 // The scouting year (Player Attributes & Perceptions §5, Detailed Screens Draft 13 §4). At the
 // Start of League Year every franchise's abstract scouting department gets capacity from the
@@ -14,7 +15,10 @@ const budget = (s: GameState, teamId: string) => s.franchises.find((f) => f.id =
 
 export function capacityFor(s: GameState, teamId: string): number {
   const tech = s.events.completed.SCOUT_DATABASE ? SCOUTING_TECH.SCOUT_DATABASE.capacity : 1
-  return Math.round((SCOUTING.capacity.base + SCOUTING.capacity.range * Math.sqrt(budget(s, teamId) / 100)) * tech)
+  // The GM's Scouting Operations stretch the same budget further (General Management & Coaching §4.2).
+  const gm = s.gms.find((g) => g.teamId === teamId)
+  const operations = gm ? 1 + (GM_EFFECTS.scoutingOperations * gm.ratings.scoutingOperations) / 100 : 1
+  return Math.round((SCOUTING.capacity.base + SCOUTING.capacity.range * Math.sqrt(budget(s, teamId) / 100)) * tech * operations)
 }
 
 /** Players a franchise has reason to know about now: its own roster and everyone available to sign. */
@@ -54,7 +58,8 @@ function allocate(s: GameState, teamId: string, views: Record<string, Organizati
     }
     if (!best) break
     const v = views[best.id]!
-    views[best.id] = { ...v, scout: deepen(s, teamId, best, v.scout!) }
+    // The GM reads the deeper report (General Management & Coaching §4.1).
+    views[best.id] = refreshExternalGm(s, teamId, best, { ...v, scout: deepen(s, teamId, best, v.scout!) })
     used += bestCost
   }
   return used

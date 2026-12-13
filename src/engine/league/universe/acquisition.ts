@@ -1,7 +1,7 @@
 import { EMERGENCY, ROSTER_STUB } from '@/data/talent'
 import type { OrganizationView } from '@/types/scouting'
 import type { GameState } from '@/types/game'
-import type { Coach, CoachRatings, CoachRole, Player, Position } from '@/types/people'
+import type { Player, Position } from '@/types/people'
 import { updateTalentRecord } from '@/engine/talent/background'
 import { ageThresholds } from '@/engine/talent/thresholds'
 import { createRng, type Rng } from '../../util/rng'
@@ -10,10 +10,9 @@ import { abilityAtAge, drawProspect, makePlayer } from './people'
 import { footballCapability } from './ratings'
 import { pruneViews, viewFor } from '../../scouting/perception'
 import { appraisal } from '../../scouting/yearSteps'
-import { coachRolesFor } from './roles'
 
-// STUB until Free Agency, Player Acquisition and the Coaching/GM hiring designs: every
-// franchise, the user's included, fills open roster spots and named jobs with the person it
+// STUB until Free Agency and Player Acquisition: every franchise, the user's included, fills
+// open roster spots with the player it
 // thinks best: players by its own imperfect Organizational Value (Player Attributes §9), never
 // by true ability. Emergency players (Talent Pool §19) come only from real shortages.
 
@@ -144,53 +143,4 @@ export function fillRosters(state: GameState, opts: { upgrade?: boolean } = {}):
   // Looks cached while choosing are dropped again where they regenerate exactly (pruneViews).
   const next = { ...state, players, rngState: rng.state(), nextEntityId: nextId, scouting: { ...state.scouting, views: pruneViews({ ...state, players }, views) } }
   return emergency ? updateTalentRecord(next, (r) => ({ emergencyPlayers: r.emergencyPlayers + emergency })) : next
-}
-
-const avg = (r: object) => {
-  const v = Object.values(r) as number[]
-  return v.reduce((a, b) => a + b, 0) / v.length
-}
-
-/** What a franchise looks for in each job. A stand-in until the Coaching design and franchise AI. */
-const COACH_FIT: Record<CoachRole, (r: CoachRatings) => number> = {
-  HC: (r) => avg(r),
-  OC: (r) => 0.6 * r.offense + 0.2 * r.tactics + 0.2 * r.development,
-  DC: (r) => 0.6 * r.defense + 0.2 * r.tactics + 0.2 * r.development,
-}
-
-/** Fill open Head Coach, coordinator and General Manager jobs; stamp everyone employed this year. */
-export function hireStaff(state: GameState): GameState {
-  const rng = createRng(state.rngState)
-  const year = state.clock.leagueYear
-  const roles = coachRolesFor(state)
-  const coaches: Coach[] = [...state.coaches]
-  const gms = [...state.gms]
-
-  for (const t of pickOrder(state.franchises, year)) {
-    for (const role of roles) {
-      if (coaches.some((c) => c.teamId === t.id && c.role === role)) continue
-      let best = -1
-      let bestScore = -Infinity
-      coaches.forEach((c, i) => {
-        if (c.teamId) return
-        const score = COACH_FIT[role](c.ratings) + rng.normal(0, 2)
-        if (score > bestScore) [best, bestScore] = [i, score]
-      })
-      if (best >= 0) coaches[best] = { ...coaches[best]!, teamId: t.id, role }
-    }
-    if (state.league.universe.hasGms && !gms.some((g) => g.teamId === t.id)) {
-      let best = -1
-      let bestScore = -Infinity
-      gms.forEach((g, i) => {
-        if (g.teamId) return
-        const score = avg(g.ratings) + rng.normal(0, 2)
-        if (score > bestScore) [best, bestScore] = [i, score]
-      })
-      if (best >= 0) gms[best] = { ...gms[best]!, teamId: t.id }
-    }
-  }
-
-  const stamp = <T extends { teamId: string | null; lastNamedYear: number | null }>(p: T): T =>
-    p.teamId && p.lastNamedYear !== year ? { ...p, lastNamedYear: year } : p
-  return { ...state, coaches: coaches.map(stamp), gms: gms.map(stamp), rngState: rng.state() }
 }

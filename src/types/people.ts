@@ -31,6 +31,8 @@ export interface RetiredPerson {
   seasons?: number
   /** Voluntary, or involuntary: a former professional who couldn't find work (Talent Pool §17.2). */
   reason?: 'voluntary' | 'involuntary' | 'injury' | 'disability' | 'deceased'
+  /** Coaches: career wins as a head coach, for records (General Management & Coaching §15). */
+  careerWins?: number
 }
 
 // Ratings below are ACTUAL values on a 1-100 scale. The owner never sees them; decisions use
@@ -63,21 +65,39 @@ export interface PlayerAttributes {
   kickingAccuracy: number
 }
 
-export interface CoachRatings {
-  offense: number
-  defense: number
-  discipline: number
-  motivation: number
-  tactics: number
-  development: number
+/**
+ * Named coaching skills (General Management & Coaching §5). ACTUAL values, hidden; the owner and
+ * every franchise see only Industry Consensus. Offense/Defense Specialty and the tendencies are
+ * known characteristics, kept separately on the coach.
+ */
+export const COACH_ATTRIBUTES = ['evaluation', 'development', 'tactician', 'motivator', 'disciplinarian'] as const
+export type CoachAttribute = (typeof COACH_ATTRIBUTES)[number]
+export type CoachRatings = Record<CoachAttribute, number>
+
+/** General Manager skills (§4). Hidden like the coaches'. */
+export const GM_ATTRIBUTES = ['evaluation', 'scoutingOperations', 'negotiation', 'rosterManagement'] as const
+export type GmAttribute = (typeof GM_ATTRIBUTES)[number]
+export type GmRatings = Record<GmAttribute, number>
+
+/** Industry Consensus on one ability (§3, §7): the visible estimate and how sure the industry is (± points). */
+export interface ConsensusValue {
+  value: number
+  uncertainty: number
 }
 
-export interface GmRatings {
-  playerEvaluation: number
-  talentIdentification: number
-  tradeNegotiation: number
-  rosterManagement: number
-  contractManagement: number
+export type StaffRole = 'GM' | CoachRole
+
+/** One League Year in a named job (§7 career results). */
+export interface StaffSeason {
+  year: number
+  teamId: string
+  role: StaffRole
+  wins: number
+  losses: number
+  ties: number
+  champion: boolean
+  /** Finished the season as interim head coach. */
+  interim?: boolean
 }
 
 /** A simulation calendar date, ISO YYYY-MM-DD (Events & News §4). Never the system clock. */
@@ -127,7 +147,7 @@ export interface Player extends Person {
   fatigue: number
 }
 
-/** Named staff: coaches and General Managers (Talent Pool §20-25). */
+/** Named staff: coaches and General Managers (Talent Pool §20-25; General Management & Coaching). */
 export interface Staff extends Person {
   teamId: string | null // null = available to hire
   /** League Year he entered the candidate pool. Stands in for named employment until he has some. */
@@ -136,14 +156,36 @@ export interface Staff extends Person {
   lastNamedYear: number | null
   /** League Years in a named job. */
   seasons: number
+  /** Known Offense/Defense Specialty (§4.5, §5.6): 0 = all defense, 100 = all offense; zero-sum focus, never absolute. */
+  specialty: number
+  /**
+   * Annual salary in real terms: 2000 dollars before era overhead, so General Salary Inflation is
+   * automatic (staffSalary gives the year's dollars). 0 while unattached (§11).
+   */
+  salary: number
+  /** League Year his consecutive tenure in this franchise and role began (Tenure Premium); null while unattached. */
+  roleSince: number | null
+  /** Named seasons, oldest first. */
+  career: StaffSeason[]
 }
 
 export interface Coach extends Staff {
   /** The named job he holds now; null while unattached. */
   role: CoachRole | null
+  /** Interim head coach after a mid-season dismissal (Jeff, Dec 13): the coordinator job he steps back into. */
+  interimFrom?: 'OC' | 'DC'
   ratings: CoachRatings
+  consensus: Record<CoachAttribute, ConsensusValue>
+  /** Consensus when he was hired into his current job (§7); null while unattached. */
+  consensusAtHire: Record<CoachAttribute, ConsensusValue> | null
+  /** Known Pass/Run Tendency (§5.7): 0 run … 100 pass, 50 = the era's convention under current rules. */
+  passTendency: number
+  /** Known defensive lean: 0 defend the run … 100 defend the pass (Jeff, Dec 13). */
+  defenseTendency: number
 }
 
 export interface Gm extends Staff {
   ratings: GmRatings
+  consensus: Record<GmAttribute, ConsensusValue>
+  consensusAtHire: Record<GmAttribute, ConsensusValue> | null
 }

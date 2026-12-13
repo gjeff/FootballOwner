@@ -1,6 +1,9 @@
 import { CAPABILITY_WEIGHTS, defenseRole, offenseRole } from '@/data/players'
 import { optionRule } from '../rules/rules'
-import { EVIDENCE, GAME_EVIDENCE, MEDICAL, ORG_VALUE, SCOUTING, SCOUTING_TECH, STAFF_VIEWS, STARTERS, STARTERS_TWO_PLATOON } from '@/data/scouting'
+import { EVIDENCE, GAME_EVIDENCE, MEDICAL, ORG_VALUE, SCOUTING, SCOUTING_TECH, STARTERS, STARTERS_TWO_PLATOON } from '@/data/scouting'
+import { GM_EFFECTS, STAFF_LOOK } from '@/data/staff'
+import { keyedRng, sideFactor, sideOfPosition } from '../staff/staff'
+import { unitSkill } from '../staff/effects'
 import type { GameState } from '@/types/game'
 import type { Player, PlayerAttributes } from '@/types/people'
 import type { Evaluator, FirstLook, OrganizationView, Perception, ScoutingState } from '@/types/scouting'
@@ -11,8 +14,10 @@ import { createRng, type Rng } from '../util/rng'
 
 // Perceptions (Player Attributes & Perceptions §4-§7). Actual attributes drive gameplay; these
 // opinions drive personnel decisions, for AI franchises and the owner alike. Every look is the
-// truth plus the evaluator's persistent bias plus limited-information noise; GM and Coach start
-// from the scout's report (correlated errors on purpose) and add their own judgment.
+// truth plus the evaluator's persistent bias plus limited-information noise. The coaches form
+// their own view of their players in practice; the GM combines his own look with the scouting
+// and coaching reports he reads (General Management & Coaching §4.1, §5.1): each keeps his own
+// bias, so combining them never converges on the truth.
 
 const clamp = (v: number, lo = 1, hi = 100) => Math.min(hi, Math.max(lo, v))
 const tenth = (v: number) => Math.round(v * 10) / 10
@@ -51,15 +56,19 @@ export const deciderOf = (s: GameState, teamId: string): Evaluator =>
 
 const scoutingBudget = (s: GameState, teamId: string) => s.franchises.find((f) => f.id === teamId)?.settings.scoutingBudget ?? 0
 
-/** 0-100 judgment of each evaluator. Coach from Development and Tactics (Jeff, Dec 9; until Coaching & GM). */
-export function skillOf(s: GameState, teamId: string, who: Evaluator): number {
+/**
+ * 0-100 judgment of each evaluator: the scouting department from its budget; the GM's Player
+ * Evaluation and the coaching staff's combined Player Evaluation (§4.1, §5.1, §6), each tilted by
+ * specialty toward the player's side of the ball when a player is given.
+ */
+export function skillOf(s: GameState, teamId: string, who: Evaluator, p?: Pick<Player, 'position'>): number {
   if (who === 'scout') return SCOUTING.skill.low + SCOUTING.skill.range * Math.sqrt(scoutingBudget(s, teamId) / 100)
+  const side = p ? sideOfPosition(p.position) : null
   if (who === 'gm') {
     const g = generalManager(s, teamId)
-    return g ? (g.ratings.playerEvaluation + g.ratings.talentIdentification) / 2 : 40
+    return g ? Math.min(100, g.ratings.evaluation * sideFactor(g.specialty, side)) : 40
   }
-  const c = headCoach(s, teamId)
-  return c ? (c.ratings.development + c.ratings.tactics) / 2 : 40
+  return headCoach(s, teamId) ? Math.min(100, unitSkill(s, teamId, 'evaluation', side)) : 40
 }
 
 const accuracy = (s: GameState) => s.options.scoutingAccuracy || 1
@@ -157,20 +166,92 @@ export function deepen(s: GameState, teamId: string, p: Player, v: Perception): 
   }
 }
 
-/** GM or Coach: the scouting report plus their own imperfect judgment, a little less sure (§6). */
-export function staffView(s: GameState, teamId: string, p: Player, scout: Perception, who: 'gm' | 'coach'): Perception {
-  const rng = lookRng(p.id, teamId, who)
-  const sd = STAFF_VIEWS.ownBiasBase + STAFF_VIEWS.ownBiasRange * (1 - skillOf(s, teamId, who) / 100)
-  const own = { pass: rng.normal(0, sd), run: rng.normal(0, sd), character: rng.normal(0, sd * SCOUTING.characterErrorScale) }
+/** Persistent bias of a GM's or coaching staff's own look, by skill. Large enough to matter over a season (Jeff, Dec 13). */
+const staffBiasSd = (s: GameState, skill: number) =>
+  ((STAFF_LOOK.biasBase + STAFF_LOOK.biasRange * (1 - skill / 100)) * techFactor(s, 'ANALYTICS', 'bias')) / accuracy(s)
+
+/** One evaluator's own look: the truth, his persistent bias for this player, and limited-information noise. */
+function ownLook(s: GameState, teamId: string, p: Player, who: 'gm' | 'coach', evaluatorId: string, band: [number, number]): Perception {
+  const rng = lookRng(p.id, teamId, who, evaluatorId)
+  const sdBias = staffBiasSd(s, skillOf(s, teamId, who, p))
+  const bias = { pass: rng.normal(0, sdBias), run: rng.normal(0, sdBias), character: rng.normal(0, sdBias * SCOUTING.characterErrorScale) }
+  const certainty = Math.round(lerp(band, rng.next()))
+  const sd = errorSd(s, certainty)
+  const truth = actualPassRun(p)
   return {
-    ...scout,
-    pass: Math.round(clamp(scout.pass + own.pass)),
-    run: Math.round(clamp(scout.run + own.run)),
-    character: Math.round(clamp(scout.character + own.character)),
-    certainty: Math.round(scout.certainty * STAFF_VIEWS.certaintyShare),
-    bias: roundBias({ pass: scout.bias.pass + own.pass, run: scout.bias.run + own.run, character: scout.bias.character + own.character }),
+    pass: Math.round(clamp(truth.pass + bias.pass + rng.normal(0, sd))),
+    run: Math.round(clamp(truth.run + bias.run + rng.normal(0, sd))),
+    character: Math.round(clamp(p.character + bias.character + rng.normal(0, sd * SCOUTING.characterErrorScale))),
+    certainty,
+    level: 0,
+    bias: roundBias(bias),
+    date: today(s),
+    ...readStrengths(p, sd, rng),
   }
 }
+
+/**
+ * The coaching staff's view of one of their own players (§5.1): from practice and games, not the
+ * scouting report, so it doesn't depend on the scouting budget. A new head coach sees with fresh eyes.
+ */
+export function coachLook(s: GameState, teamId: string, p: Player): Perception {
+  return ownLook(s, teamId, p, 'coach', headCoach(s, teamId)?.id ?? '', STAFF_LOOK.coachCertainty)
+}
+
+/**
+ * The GM's view (§4.1): his own look combined with the scouting report and, for his own players,
+ * the coaches' view, without simply adopting either. Every bias carries into the result.
+ */
+export function gmLook(s: GameState, teamId: string, p: Player, scout: Perception, coach?: Perception): Perception {
+  const own = ownLook(s, teamId, p, 'gm', generalManager(s, teamId)?.id ?? '', STAFF_LOOK.gmCertainty)
+  const W = STAFF_LOOK.gmOwn
+  const parts: [Perception, number][] = coach
+    ? [[own, W.withCoach], [coach, W.coach], [scout, W.scout]]
+    : [[own, W.external], [scout, 1 - W.external]]
+  const mix = (f: (x: Perception) => number) => parts.reduce((t, [x, w]) => t + w * f(x), 0)
+  return {
+    ...own,
+    pass: Math.round(clamp(mix((x) => x.pass))),
+    run: Math.round(clamp(mix((x) => x.run))),
+    character: Math.round(clamp(mix((x) => x.character))),
+    certainty: Math.round(mix((x) => x.certainty)),
+    level: scout.level,
+    bias: roundBias({ pass: mix((x) => x.bias.pass), run: mix((x) => x.bias.run), character: mix((x) => x.bias.character) }),
+  }
+}
+
+/** The GM or coaching staff's view for a player, as it would be formed now. */
+export function staffView(s: GameState, teamId: string, p: Player, scout: Perception, who: 'gm' | 'coach', coach?: Perception): Perception {
+  return who === 'coach' ? coachLook(s, teamId, p) : gmLook(s, teamId, p, scout, coach)
+}
+
+/**
+ * A new GM or head coach has his own opinions (§3): the franchise's views from that evaluator
+ * are dropped and formed again, for its own players and (the GM) anyone scouted past a first look.
+ */
+export function rebuildStaffViews(s: GameState, teamId: string, who: 'gm' | 'coach'): GameState {
+  const mine = s.scouting.views[teamId]
+  if (!mine) return s
+  const out: Record<string, OrganizationView> = {}
+  const byId = new Map(s.players.map((p) => [p.id, p]))
+  for (const [id, v] of Object.entries(mine)) {
+    const rest = { ...v }
+    delete rest[who]
+    if (who === 'coach') delete rest.gm // the GM's view read the old coaches' reports
+    const p = byId.get(id)
+    out[id] = !p ? rest : p.teamId === teamId ? viewFor(s, { [id]: rest }, teamId, p, true) : withExternalGm(s, teamId, p, rest)
+  }
+  return { ...s, scouting: { ...s.scouting, views: { ...s.scouting.views, [teamId]: out } } }
+}
+
+/** The GM's view of another club's or an unsigned player once the scouts have looked past the first report (Jeff, Dec 13). */
+function withExternalGm(s: GameState, teamId: string, p: Player, v: OrganizationView): OrganizationView {
+  if (!v.scout || v.scout.level < 1 || !generalManager(s, teamId)) return v
+  return { ...v, gm: gmLook(s, teamId, p, v.scout) }
+}
+
+/** After the scouts look deeper, the GM reads the new report (his own look and bias stay). */
+export const refreshExternalGm = (s: GameState, teamId: string, p: Player, v: OrganizationView) => withExternalGm(s, teamId, p, v)
 
 const facilities = (s: GameState, teamId: string) => s.finances[teamId]?.policies.stadiumFacilities ?? 50
 const medicalTech = (s: GameState) => Object.entries(MEDICAL.tech).reduce((t, [id, f]) => (hasTech(s, id) ? t * f : t), 1)
@@ -203,8 +284,10 @@ export function viewFor(s: GameState, views: Record<string, OrganizationView>, t
   if (!v) v = { scout: preliminaryScout(s, teamId, p), ...medicalLook(s, teamId, p) }
   if (!v.scout) v = { ...v, scout: preliminaryScout(s, teamId, p) }
   if (staff) {
-    if (!v.gm && generalManager(s, teamId)) v = { ...v, gm: staffView(s, teamId, p, v.scout!, 'gm') }
-    if (!v.coach && headCoach(s, teamId)) v = { ...v, coach: staffView(s, teamId, p, v.scout!, 'coach') }
+    if (!v.coach && headCoach(s, teamId)) v = { ...v, coach: coachLook(s, teamId, p) }
+    if (!v.gm && generalManager(s, teamId)) v = { ...v, gm: gmLook(s, teamId, p, v.scout!, v.coach) }
+  } else if (!v.gm) {
+    v = withExternalGm(s, teamId, p, v)
   }
   return v
 }
@@ -228,6 +311,18 @@ export const startersFor = (s: GameState) =>
   optionRule(s, 'SUBSTITUTION_RULE', 'No Re-entry') === 'Unlimited' ? STARTERS_TWO_PLATOON : STARTERS
 
 /**
+ * STAND-IN for Roster Management (General Management & Coaching §4.4) until Player Acquisition:
+ * each GM's hidden positional valuations err from the league's positional importance, less with
+ * better Roster Management. Fixed per GM for now; rule-change adaptation comes with that design.
+ */
+export function gmPositionalView(s: GameState, teamId: string, position: Player['position']): number {
+  const g = generalManager(s, teamId)
+  if (!g) return 1
+  const sd = GM_EFFECTS.positionalErrorSd * (1 - g.ratings.rosterManagement / 100)
+  return 1 + keyedRng(g.id, 'positional', position).normal(0, sd)
+}
+
+/**
  * Organizational Value (§3): marginal usefulness to this franchise, from the evaluator's
  * perceptions, priorities, positional importance, depth, age, durability, Character and Fame.
  * Not ability, not salary. `depth` is his rank at the position (0 = best) when known.
@@ -235,7 +330,7 @@ export const startersFor = (s: GameState) =>
 export function organizationalValue(s: GameState, teamId: string, p: Player, v: OrganizationView, who: Evaluator, depth?: number): number {
   const O = ORG_VALUE
   const perc = perceptionOf(v, who)
-  let value = perceivedCapability(perc, passWeight(s, teamId)) * O.importance[p.position]
+  let value = perceivedCapability(perc, passWeight(s, teamId)) * O.importance[p.position] * (who === 'gm' ? gmPositionalView(s, teamId, p.position) : 1)
   const starters = startersFor(s)[p.position]
   if (depth !== undefined) value += depth < starters ? 0 : depth < starters * 2 ? O.backup : O.deep
   const age = s.clock.leagueYear - p.birthYear

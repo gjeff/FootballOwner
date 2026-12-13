@@ -2,6 +2,8 @@ import { firstNamesFor, SURNAMES } from '@/data/names'
 import { CHARACTER, FAME } from '@/data/popularity'
 import { ATTRIBUTE_KEYS, ATTRIBUTE_SD, BODY, BODY_SPREAD, biasFor, DURABILITY, offenseRole, OPPOSITE_SIDE } from '@/data/players'
 import { ABILITY, DEVELOPMENT, ENTRY_GAP_PER_YEAR, STAFF } from '@/data/talent'
+import { SPECIALTY } from '@/data/staff'
+import { clampSpecialty, formConsensus, initialUncertainty } from '../../staff/staff'
 import type { Coach, CoachRatings, Gm, GmRatings, Player, PlayerAttributes, Position } from '@/types/people'
 import { interpolate } from '../../util/interpolate'
 import { inverseNormal } from '../../util/normal'
@@ -128,12 +130,25 @@ const staffAge = (rng: Rng, founding: boolean, mean: number, sd: number, min: nu
 const staffRating = (rng: Rng, founding: boolean) =>
     founding ? rng.bell(50, 14) : rng.bell(STAFF.entryRating.mean, STAFF.entryRating.sd)
 
+/** Known characteristics and a consensus formed from what the industry has seen of him (General Management & Coaching §3, §8). */
+function staffBasics(rng: Rng, age: number) {
+    return {
+        specialty: Math.round(clampSpecialty(rng.normal(50, SPECIALTY.initialSd))),
+        uncertainty: initialUncertainty(age, 0),
+    }
+}
+
 export function makeCoach(a: { id: string; year: number; teamId: string | null; founding: boolean; rng: Rng }): Coach {
     const { id, year, teamId, founding, rng } = a
     const rate = () => staffRating(rng, founding)
-    const ratings: CoachRatings = { offense: rate(), defense: rate(), discipline: rate(), motivation: rate(), tactics: rate(), development: rate() }
+    const ratings: CoachRatings = { evaluation: rate(), development: rate(), tactician: rate(), motivator: rate(), disciplinarian: rate() }
+    const age = staffAge(rng, founding, 42, 7, 28, 65)
+    const { specialty, uncertainty } = staffBasics(rng, age)
     return {
-        id, ...nameOf(rng, year), birthYear: year - staffAge(rng, founding, 42, 7, 28, 65), teamId, role: null, ratings,
+        id, ...nameOf(rng, year), birthYear: year - age, teamId, role: null, ratings,
+        consensus: formConsensus(ratings, uncertainty, rng), consensusAtHire: null,
+        specialty, passTendency: rng.bell(50, 14, 5, 95), defenseTendency: rng.bell(50, 14, 5, 95),
+        salary: 0, roleSince: null, career: [],
         entryYear: year, lastNamedYear: null, seasons: 0,
     }
 }
@@ -141,12 +156,13 @@ export function makeCoach(a: { id: string; year: number; teamId: string | null; 
 export function makeGm(a: { id: string; year: number; teamId: string | null; founding: boolean; rng: Rng }): Gm {
     const { id, year, teamId, founding, rng } = a
     const rate = () => staffRating(rng, founding)
-    const ratings: GmRatings = {
-        playerEvaluation: rate(), talentIdentification: rate(), tradeNegotiation: rate(),
-        rosterManagement: rate(), contractManagement: rate(),
-    }
+    const ratings: GmRatings = { evaluation: rate(), scoutingOperations: rate(), negotiation: rate(), rosterManagement: rate() }
+    const age = staffAge(rng, founding, 45, 7, 30, 68)
+    const { specialty, uncertainty } = staffBasics(rng, age)
     return {
-        id, ...nameOf(rng, year), birthYear: year - staffAge(rng, founding, 45, 7, 30, 68), teamId, ratings,
+        id, ...nameOf(rng, year), birthYear: year - age, teamId, ratings,
+        consensus: formConsensus(ratings, uncertainty, rng), consensusAtHire: null,
+        specialty, salary: 0, roleSince: null, career: [],
         entryYear: year, lastNamedYear: null, seasons: 0,
     }
 }

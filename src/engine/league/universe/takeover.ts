@@ -1,7 +1,9 @@
 import { TAKEOVER_FAME } from '@/data/popularity'
 import type { GameState } from '@/types/game'
-import type { Player } from '@/types/people'
-import { createRng } from '../../util/rng'
+import { SALARY } from '@/data/staff'
+import type { Coach, Gm, Player } from '@/types/people'
+import { createRng, type Rng } from '../../util/rng'
+import { formConsensus, initialUncertainty, salaryDemand } from '../../staff/staff'
 import { deepen, staffView } from '../../scouting/perception'
 import { footballCapability } from './ratings'
 
@@ -23,10 +25,29 @@ export function seedCareers(s: GameState): GameState {
   return {
     ...s,
     players: s.players.map((p) => ({ ...p, seasons: seasonsFrom(p.birthYear, ENTRY_AGE) })),
-    coaches: s.coaches.map((c) => ({ ...c, seasons: seasonsFrom(c.birthYear, STAFF_ENTRY_AGE) })),
-    gms: s.gms.map((g) => ({ ...g, seasons: seasonsFrom(g.birthYear, STAFF_ENTRY_AGE) })),
+    coaches: s.coaches.map((c) => staffCareer(s, { ...c, seasons: seasonsFrom(c.birthYear, STAFF_ENTRY_AGE) }, rng)),
+    gms: s.gms.map((g) => staffCareer(s, { ...g, seasons: seasonsFrom(g.birthYear, STAFF_ENTRY_AGE) }, rng)),
     rngState: rng.state(),
   }
+}
+
+/**
+ * The career an established league's staff already have (General Management & Coaching §7,
+ * §11): the industry knows them as well as their seasons allow; the employed have been in their
+ * jobs a while, hired at what the industry thought of them then, and paid with the raises since.
+ */
+function staffCareer<T extends Coach | Gm>(s: GameState, p: T, rng: Rng): T {
+  const year = s.clock.leagueYear
+  const age = year - p.birthYear
+  const consensus = formConsensus(p.ratings as Record<string, number>, initialUncertainty(age, p.seasons), rng)
+  const role = 'role' in p ? p.role : p.teamId ? 'GM' : null
+  if (!p.teamId || !role) return { ...p, consensus }
+  const tenure = Math.min(p.seasons, Math.floor(rng.next() * 9))
+  const atHire = formConsensus(p.ratings as Record<string, number>, initialUncertainty(age - tenure, p.seasons - tenure), rng)
+  const hired = { ...p, consensus: atHire } as T
+  let salary = salaryDemand(hired, role)
+  for (let y = 1; y < tenure; y++) salary *= 1 + Math.min(SALARY.tenureCap, SALARY.tenurePerYear * y)
+  return { ...p, consensus, consensusAtHire: atHire, roleSince: year - tenure, salary: Math.round(Math.max(salary, salaryDemand({ ...p, consensus } as T, role) * 0.9)) }
 }
 
 /** Fame for rostered players from where they rank, how long they've played and how visible their position is. */
@@ -68,8 +89,8 @@ export function seedVeteranScouting(s: GameState): GameState {
       mine[p.id] = {
         ...v,
         scout,
-        ...(v.gm ? { gm: staffView(s, f.id, p, scout, 'gm') } : {}),
-        ...(v.coach ? { coach: staffView(s, f.id, p, scout, 'coach') } : {}),
+        // The coaches' own view doesn't read the scouts; the GM's does.
+        ...(v.gm ? { gm: staffView(s, f.id, p, scout, 'gm', v.coach) } : {}),
       }
     }
     views[f.id] = mine

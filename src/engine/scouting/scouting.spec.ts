@@ -3,15 +3,14 @@ import { getEra } from '@/data/eras'
 import type { GameState } from '@/types/game'
 import type { Player } from '@/types/people'
 import { buildOptions } from '../league/difficulty'
-import { createNewGame } from '../league/newGame'
 import { fillRosters } from '../league/universe/acquisition'
 import { trimRosters } from '../labor/strikes'
-import { finishYear, SUPPORTED } from '../testSupport'
+import { finishYear, SUPPORTED, createStaffedGame } from '../testSupport'
 import { actualPassRun, organizationalValue, passWeight, preliminaryScout, reassessAfterInjury, viewFor } from './perception'
 import { closeScoutingYear, startScoutingYear } from './yearSteps'
 
 const start = (seed = 42) =>
-  createNewGame(
+  createStaffedGame(
     { startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'L', teamCount: 6, options: buildOptions('normal', getEra(1890)) },
     seed,
   )
@@ -112,13 +111,18 @@ describe('perceptions (Player Attributes & Perceptions §4-§7)', () => {
 
   it('opinions firm up over seasons on the franchise’s own players', () => {
     let s = start()
-    const err = (s: GameState) =>
-      mean(s.players.filter((p) => p.teamId === s.userFranchiseId).map((p) => Math.abs(s.scouting.views[s.userFranchiseId]![p.id]!.coach!.run - actualPassRun(p).run)))
-    const cert = (s: GameState) => mean(s.players.filter((p) => p.teamId === s.userFranchiseId).map((p) => s.scouting.views[s.userFranchiseId]![p.id]!.coach!.certainty))
-    const [e0, c0] = [err(s), cert(s)]
-    for (let i = 0; i < 4; i++) s = finishYear(s, SUPPORTED)
-    expect(cert(s)).toBeGreaterThan(c0)
-    expect(err(s)).toBeLessThan(e0)
+    const view = (s: GameState, id: string) => s.scouting.views[s.userFranchiseId]![id]?.coach
+    // The same players, seen by the coaching staff throughout (a new head coach would start over).
+    const ids = s.players.filter((p) => p.teamId === s.userFranchiseId).map((p) => p.id)
+    const kept = (s: GameState) => ids.filter((id) => s.players.find((p) => p.id === id)?.teamId === s.userFranchiseId && view(s, id))
+    const err = (s: GameState, use: string[]) => mean(use.map((id) => Math.abs(view(s, id)!.run - actualPassRun(s.players.find((p) => p.id === id)!).run)))
+    const cert = (s: GameState, use: string[]) => mean(use.map((id) => view(s, id)!.certainty))
+    const first = s
+    for (let i = 0; i < 3; i++) s = finishYear(s, SUPPORTED)
+    const use = kept(s)
+    expect(use.length).toBeGreaterThan(3)
+    expect(cert(s, use)).toBeGreaterThan(cert(first, use))
+    expect(err(s, use)).toBeLessThan(err(first, use))
   })
 
   it('an injury lowers football certainty without rerolling the opinion', () => {

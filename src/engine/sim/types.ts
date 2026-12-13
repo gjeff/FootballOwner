@@ -77,12 +77,22 @@ export interface SimPlayer {
   impairment: number
 }
 
+/** The coaching staff as the engine sees it (General Management & Coaching §5-§6): HC and coordinators already combined. */
 export interface SimCoach {
-  /** Functional requirements, not approved employee fields (§4): interim from CoachRatings. */
-  tactician: number
-  disciplinarian: number
+  /** Each unit's Tactician (play selection, adjustments, a very small execution edge), specialty applied. */
+  tactician: { offense: number; defense: number }
+  /** The head coach's own game management (final-down decisions, clock): role-specific, not blended. */
+  gameManagement: number
+  /** Each unit's Disciplinarian: penalties and mental mistakes. */
+  disciplinarian: { offense: number; defense: number }
+  /** Start-of-game and after-break lift. */
   motivator: number
+  /** Staff Player Evaluation (the kicking read). */
   evaluation: number
+  /** Pass/Run Tendency, 0 run … 100 pass; 50 = the era's convention under the rules in force (§5.7). */
+  passTendency: number
+  /** Defensive lean, 0 defend the run … 100 defend the pass. */
+  defendPassTendency: number
 }
 
 export interface SimTeam {
@@ -92,8 +102,6 @@ export interface SimTeam {
   /** Medically available players only (§6: medical availability is absolute). */
   players: SimPlayer[]
   coach: SimCoach
-  /** Team Settings philosophies guide personnel weighting (0 run, 100 pass). */
-  passPriority: number
 }
 
 export interface Weather {

@@ -7,7 +7,7 @@ import type { ClimateType } from '../types/world'
 // this one file so calibration has a single place to work.
 
 /** Bump whenever a change would make the same seed and inputs produce a different game. */
-export const ENGINE_VERSION = 4
+export const ENGINE_VERSION = 5
 
 type Weights = Partial<Record<keyof PlayerAttributes, number>>
 
@@ -181,6 +181,15 @@ export const SCORE_STOPPAGE_SECONDS = 60
 export const TEMPO = { hurryUp: 0.45, hurryUpMinSeconds: 8, burn: 0.95, unrestrictedBurnFactor: 2 }
 /** With a play clock, an offense in normal tempo snaps this many seconds before it runs out (Dec 12: modern play counts ran ~10% low). */
 export const SNAP_MARGIN = 9
+/**
+ * When the play clock starts (the rules model one number; the catalog calls the distinction
+ * abstract). Clocks shorter than `endOfPlayMin` are read as starting when the ball is ready for
+ * play, as the old 25- and 30-second clocks did, so the offense also has the spotting time
+ * (`readySeconds`) before the count begins. The modern 40-second clock runs from the end of the
+ * previous play. PROVISIONAL (Dec 12: 1920 ran ~89 plays per team-game with the margin taken
+ * straight off a 25-second clock).
+ */
+export const PLAY_CLOCK_START = { endOfPlayMin: 35, readySeconds: 10 }
 /** Chance a play ends out of bounds (matters for clock stoppages). */
 export const OUT_OF_BOUNDS = { rush: 0.12, completion: 0.25, return: 0.2 }
 
@@ -233,6 +242,9 @@ export const LAST_DOWN_LOSS_AVERSION = 4
 export const ADAPTATION = { minSamples: 8, maxShift: 0.15 }
 /** Noise among comparable final-down choices (points). */
 export const DECISION_NOISE = 0.12
+
+/** PROVISIONAL (GM & Coaching, Jeff Dec 13): how far a fully run- or pass-minded defensive staff shifts its read of the offense. */
+export const DEFENSIVE_LEAN = 0.1
 /** Coach's practice view of kicking skill: error sd at evaluation 0 and 100. */
 export const KICKING_VIEW_SD: [number, number] = [14, 4]
 
