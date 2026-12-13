@@ -63,7 +63,30 @@ export const ERAS: Era[] = [
     },
   },
   { year: 1906, title: 'Formation of the NCAA', blurb: '', ...unbuilt },
-  { year: 1920, title: 'Start of the NFL', blurb: '', ...unbuilt },
+  {
+    // A founding start like 1890 (Jeff, Dec 12: 1890, 1906 and 1920 found a new league), under the
+    // 1920 rulebook (Rules Catalog Draft 19) and baselines (Gameplay Baselines Draft 11).
+    year: 1920,
+    title: 'Start of the NFL',
+    blurb: 'Pro football is a scramble of town teams and barnstormers. You are one of the clubs founding a real league.',
+    leagueName: 'The League',
+    // 14 clubs founded the APFA in 1920; 21 played in 1921.
+    teams: { default: 14, min: 8, max: 18 },
+    // The 1920 APFA clubs' cities first (Chicago once), then early joiners.
+    cityIds: [
+      'canton-oh', 'akron-oh', 'dayton-oh', 'cleveland-oh', 'chicago-il', 'decatur-il', 'rock-island-il', 'buffalo-ny',
+      'rochester-ny', 'columbus-oh', 'detroit-mi', 'hammond-in', 'muncie-in',
+      'green-bay-wi', 'minneapolis-mn', 'milwaukee-wi', 'louisville-ky', 'evansville-in', 'toledo-oh', 'cincinnati-oh',
+    ],
+    // PROVISIONAL: 1890's $20,000 scaled by national earnings ($480 → $1,400).
+    initialCapital: 60_000,
+    universe: {
+      // 18 = MAX_ROSTER_SIZE in 1920: 11 one-platoon starters and 7 backups (Limited Re-entry).
+      roster: { QB: 2, RB: 6, OL: 7, TE: 3 },
+      hasGms: true,
+      buffer: { players: 0.25, coaches: 0.5, gms: 0.5 },
+    },
+  },
   { year: 1936, title: 'First NFL Draft', blurb: '', ...unbuilt },
   { year: 1966, title: 'Super Bowl Era', blurb: '', ...unbuilt },
   {

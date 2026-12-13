@@ -156,7 +156,7 @@ SPECS = {
 }
 
 
-# ---- Later start years (Draft 18 adds 2026) ----------------------------------------------------
+# ---- Later start years (Draft 18 adds 2026, Draft 19 adds 1920) ----------------------------------------------------
 # Structured reading of each "<year> initial value" column. Rules not listed start at `init`.
 # The generator checks every listed value against the rule's kind, options and bounds, and that
 # every accepted rule with a non-N/A catalog value is listed.
@@ -183,6 +183,29 @@ START_VALUES = {
         'SCHEDULE_BALANCE': 'Group Focused',  # catalog: Conference or Division Focused
         'BYE_WEEKS': 1, 'COMMERCIAL_ADVERTISING': 5, 'FOOTBALL_DESIGN': 9, 'CLOCK_STOPPAGE_RULES': 'Traditional',
         'PLAY_CLOCK_DURATION': 40, 'TEAM_TIMEOUTS': 3, 'HALFTIME_DURATION': 13,
+    },
+    # Draft 19 (Dec 12): Start of the NFL. A founding start like 1890, with the 1920 rulebook.
+    # Inactive rules (their prerequisite rule is off) keep their 1890 value.
+    1920: {
+        'FIELD_LENGTH': 100, 'FIELD_WIDTH': 160 / 3, 'END_ZONE_DEPTH': 10, 'GAME_DURATION': 60, 'PERIOD_STRUCTURE': '4',
+        'OVERTIME_FORMAT': 'None', 'DOWNS_PER_SERIES': 4, 'FIRST_DOWN_DISTANCE': 10, 'FORWARD_PASS_ALLOWED': True,
+        'PASSING_FREEDOM': 2, 'PRE_SNAP_MOTION': 5, 'BLOCKING_FREEDOM': 5, 'RECEIVER_CONTACT': 1, 'FORMATION_RESTRICTIONS': 5,
+        'IN_GAME_COACHING_INFLUENCE': 1, 'HASH_MARK_WIDTH': 100, 'TOUCHDOWN_POINTS': 6, 'FIELD_GOAL_POINTS': 3,
+        'FIELD_GOAL_DISTANCE_BONUS': None, 'SAFETY_POINTS': 2, 'KICK_CONVERSION_POINTS': 1, 'PLAY_CONVERSION': 0,
+        'KICK_CONVERSION_DISTANCE': None, 'PLAY_CONVERSION_DISTANCE': 2, 'GOALPOST_WIDTH': 18.5, 'GOALPOST_LOCATION': 'Goal Line',
+        'KICKOFF_LOCATION': 40, 'TOUCHBACK_LOCATION': 20, 'KICKOFF_FORMAT': 'Traditional', 'PUNT_FORMAT': 'Traditional',
+        'RETURN_PROTECTION': 5, 'POSSESSION_RECOVERY_FORMAT': 'Onside Kick', 'KICKOFF_TOUCHBACK_LOCATION': None,
+        'OFFICIAL_COUNT': 3, 'REPLAY_SYSTEM': 'None', 'PROTECTIVE_EQUIPMENT': 1, 'CONTACT_SAFETY': 34, 'QB_PROTECTION': 1,
+        'MAX_ROSTER_SIZE': 18, 'SUBSTITUTION_RULE': 'Limited Re-entry', 'PLAYERS_ON_FIELD': 11, 'DRAFT_FORMAT': 'None',
+        'DRAFT_ROUNDS': 9, 'FREE_AGENCY': 'Unrestricted', 'SALARY_CAP': None, 'SALARY_FLOOR': None, 'MINIMUM_SALARY': None,
+        'REVENUE_SHARING': 0, 'DISTRIBUTION_METHOD': 'Equal', 'REGULAR_SEASON_GAMES': 10, 'PRESEASON_GAMES': 0,
+        'DIVISION_STRUCTURE': 'Single League', 'CHAMPIONSHIP_FORMAT': 'No Championship Game', 'PLAYOFF_TEAMS': 4,
+        'HOME_BLACKOUT': 'No Blackouts', 'COMMERCIAL_BREAKS': 1, 'PENALTY_SEVERITY': 8, 'OFFICIATING_TECHNOLOGY': 1,
+        'CONTACT_PRACTICE_RESTRICTIONS': 'Unrestricted', 'FREE_AGENCY_SERVICE_YEARS': 4, 'CONTRACT_GUARANTEES': 'Game-by-Game',
+        'PLAYER_TRADING': 'Prohibited', 'DRAFT_PICK_TRADING': False, 'MAXIMUM_PLAYER_SALARY': None,
+        'PLAYER_PENSION_CONTRIBUTION': 0, 'SCHEDULE_BALANCE': 'Regional', 'BYE_WEEKS': 0, 'COMMERCIAL_ADVERTISING': 3,
+        'FOOTBALL_DESIGN': 2, 'CLOCK_STOPPAGE_RULES': 'Limited Stoppages', 'PLAY_CLOCK_DURATION': 25, 'TEAM_TIMEOUTS': 3,
+        'HALFTIME_DURATION': 15,
     },
 }
 
@@ -358,7 +381,7 @@ if extra:
 body = json.dumps(defs, indent=2, ensure_ascii=False)
 with open(out, 'w', encoding='utf-8') as f:
     f.write(
-        "// GENERATED from the Master Rules Catalog (Draft 18) by tools/gen_rules.py. Don't edit by hand:\n"
+        "// GENERATED from the Master Rules Catalog (Draft 19) by tools/gen_rules.py. Don't edit by hand:\n"
         "// change the catalog or the structured specs in the generator and regenerate.\n"
         "// Accepted rules only. Football Education is a League Finances investment, not a rule.\n"
         "// The structured fields (kind, bounds, requirements) interpret the catalog's text columns,\n"

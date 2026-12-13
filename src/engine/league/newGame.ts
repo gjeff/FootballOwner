@@ -135,7 +135,8 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
   // Founding order: what already exists by the start year (events, then the technology they
   // imply), the talent pool, then the people who make up the league and its founding rosters.
   let withEvents = foundEvents(state)
-  if (era.takeover) withEvents = completeStartingGates(withEvents)
+  // Any start after 1890 begins with its rulebook's discoveries already made (1920 or 2026).
+  withEvents = completeStartingGates(withEvents)
   const withTalent = foundTalent({ ...withEvents, technology: initTechnology(withEvents) })
   let people = assignFoundingTeams(replenishUniverse(withTalent, { founding: true }))
   // An established league's people already have careers (Into the Future §8).
@@ -145,8 +146,9 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
 }
 
 /**
- * A takeover league's rulebook was reached before the game began, so the discoveries it relies on
+ * A later start's rulebook was reached before the game began, so the discoveries it relies on
  * have already happened: no news, no history entries, nothing left scheduled or pending for them.
+ * Nothing to do for an 1890 start, whose rulebook is the catalog's initial one.
  */
 function completeStartingGates(s: GameState): GameState {
   const year = s.clock.leagueYear - 1

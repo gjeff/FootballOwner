@@ -18,6 +18,13 @@ export const CITIES: City[] = [
   { id: 'columbus-oh',   name: 'Columbus',   state: 'OH', lat: 39.9612, lon: -82.9988 },
   { id: 'toledo-oh',     name: 'Toledo',     state: 'OH', lat: 41.6528, lon: -83.5379 },
   { id: 'dayton-oh',     name: 'Dayton',     state: 'OH', lat: 39.7589, lon: -84.1916 },
+  // 1920 Start of the NFL cities (APFA clubs and early joiners) not listed elsewhere.
+  { id: 'rochester-ny',   name: 'Rochester',   state: 'NY', lat: 43.1566, lon: -77.6088 },
+  { id: 'hammond-in',     name: 'Hammond',     state: 'IN', lat: 41.5834, lon: -87.5000 },
+  { id: 'decatur-il',     name: 'Decatur',     state: 'IL', lat: 39.8403, lon: -88.9548 },
+  { id: 'rock-island-il', name: 'Rock Island', state: 'IL', lat: 41.5095, lon: -90.5787 },
+  { id: 'muncie-in',      name: 'Muncie',      state: 'IN', lat: 40.1934, lon: -85.3864 },
+  { id: 'evansville-in',  name: 'Evansville',  state: 'IN', lat: 37.9716, lon: -87.5711 },
 
 
   { id: 'new-york-ny',       name: 'New York',       state: 'NY', lat: 40.7128, lon: -74.0060 },

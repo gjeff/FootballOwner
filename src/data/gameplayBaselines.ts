@@ -1,5 +1,5 @@
-// Gameplay Baselines (Detail - Gameplay Baselines; Master Gameplay Baselines Catalog Draft 10).
-// The catalog's 1890 and 2026 columns, PROVISIONAL and uncalibrated. Passing
+// Gameplay Baselines (Detail - Gameplay Baselines; Master Gameplay Baselines Catalog Draft 11).
+// The catalog's 1890, 1920 and 2026 columns, PROVISIONAL and uncalibrated. Passing
 // baselines are inactive in 1890; the catalog's "early target" values apply once passing is
 // legal. Effective baselines will later move with innovations and rule effects (catalog Rule
 // Effects and Innovation Effects tabs); until that mapping exists the engine reads the 1890
@@ -152,8 +152,59 @@ export const BASELINES_2026: GameplayBaselines = {
   CAREER_ENDING_INJURY_RATE: 0.1,
 }
 
+/**
+ * Draft 11's 1920 column (Start of the NFL), from the 1920s rows of the catalog's research
+ * sheets. A 1920 start plays under it until rule and innovation effects can carry the 1890
+ * column forward (Draft 11 Read Me: "1920 use"). Targets: the catalog's 1920 Targets sheet.
+ */
+export const BASELINES_1920: GameplayBaselines = {
+  RUSH_AVG_GAIN: 3.2,
+  RUSH_GAIN_VARIABILITY: 1, // catalog "Moderate": the distribution shape is still to calibrate
+  RUSH_SHORT_YARDAGE_EFFICIENCY: 1,
+  PASS_COMPLETION_RATE: 0.35,
+  PASS_INTERCEPTION_RATE: 0.145,
+  PASS_SACK_RATE: 0.105,
+  PASS_SACK_LOSS: 9.2,
+  PASS_DEPTH_TENDENCY: 12.3,
+  PASS_YAC: 4,
+  PASS_YAC_VARIABILITY: 1, // catalog TBD
+  FUMBLE_RATE: 0.045,
+  FUMBLE_RECOVERY_RATE: 0.5,
+  FIELD_GOAL_ACCURACY: 0.8,
+  FIELD_GOAL_DISTANCE_EFFECT: 32,
+  KICK_BLOCK_RATE: 0.065,
+  PUNT_DISTANCE: 38.5,
+  PUNT_BLOCK_RATE: 0.025,
+  PUNT_RETURN_EFFICIENCY: 9,
+  KICKOFF_DISTANCE: 50,
+  KICKOFF_RETURN_EFFICIENCY: 18,
+  POSSESSION_RECOVERY_RATE: 0.25,
+  POSSESSION_RECOVERY_RATE_PROTECTED: 0.075, // inactive in 1920 (no protected kickoff); 1890 value
+  OFFENSIVE_INFRACTION_RATE: 0.035,
+  DEFENSIVE_INFRACTION_RATE: 0.028,
+  SPECIAL_TEAMS_INFRACTION_RATE: 0.02,
+  OFFICIATING_DETECTION_RATE: 0.7,
+  OFFICIATING_ERROR_RATE: 0.025,
+  PENALTY_ADMINISTRATION_DURATION: 25,
+  // Replay is inactive in 1920; the 1890 placeholders stand.
+  REPLAY_REVIEW_DURATION: 195,
+  REPLAY_REVIEW_RATE: 0.02,
+  REPLAY_CORRECTION_RATE: 0.3,
+  PLAY_DURATION: 4.4,
+  BETWEEN_PLAY_DURATION: 26,
+  PLAY_FATIGUE: 1,
+  IN_GAME_RECOVERY: 0.8,
+  POST_GAME_RECOVERY: 0.3,
+  GAME_INJURY_RATE: 0.55,
+  PRACTICE_INJURY_RATE: 10,
+  INJURY_SEVERITY: [0.4, 0.3, 0.18, 0.12],
+  INJURY_RECOVERY_DURATION: 1.6,
+  CAREER_ENDING_INJURY_RATE: 0.35,
+}
+
 /** Catalog columns by start year. A game uses the latest column at or before its start year. */
 export const BASELINE_COLUMNS: readonly (readonly [number, GameplayBaselines])[] = [
   [1890, BASELINES_1890],
+  [1920, BASELINES_1920],
   [2026, BASELINES_2026],
 ]

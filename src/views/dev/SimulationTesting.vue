@@ -12,13 +12,27 @@ import type { GameResult, StatLine } from '@/engine/sim/types'
 import type { GameState } from '@/types/game'
 
 // DEV ONLY: Simulation Testing - Gameplay (Football Simulation Engine §16). Runs the real engine
-// on an isolated copy of the loaded league (or a fresh 1890 league): independent games, each
+// on an isolated copy of the loaded league (or a fresh 1890 or 1920 league): independent games, each
 // with its own reproducible seed. Nothing is written to the save. Unlike the game screens,
 // sections here open independently (no provideAccordion) so results can be compared side by side.
 
 const game = useGameStore()
 
 const source = ref<'save' | 'fresh'>(game.state ? 'save' : 'fresh')
+// A fresh league founds a default league of that start year, from the Canton-area city its era lists first.
+const FRESH_YEARS = [1890, 1920] as const
+const freshYear = ref<(typeof FRESH_YEARS)[number]>(1890)
+const sourceKey = computed({
+  get: () => (source.value === 'save' ? 'save' : `fresh-${freshYear.value}`),
+  set: (v: string) => {
+    if (v === 'save') return void (source.value = 'save')
+    const year = Number(v.slice(6)) as (typeof FRESH_YEARS)[number]
+    if (year !== freshYear.value) fresh.value = null
+    freshYear.value = year
+    source.value = 'fresh'
+    if (!fresh.value) regenerate()
+  },
+})
 const freshSeed = ref(7)
 const fresh = shallowRef<GameState | null>(null)
 const league = computed<GameState | null>(() => (source.value === 'save' ? game.state : fresh.value))
@@ -43,7 +57,8 @@ watch(source, (v) => {
 }, { immediate: true })
 
 function makeFresh(seed: number): GameState {
-  return createNewGame({ startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'Test League', teamCount: 6, options: buildOptions('normal', getEra(1890)) }, seed)
+  const era = getEra(freshYear.value)
+  return createNewGame({ startYear: era.year, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'Test League', teamCount: era.teams.default, options: buildOptions('normal', era) }, seed)
 }
 function regenerate() {
   fresh.value = makeFresh(freshSeed.value)
@@ -163,9 +178,9 @@ const fmt = (v: number | undefined) => (v === undefined ? '' : Math.abs(v) >= 10
     <p class="hint">Engine v{{ ENGINE_VERSION }} · independent games on a copy of the league · nothing is saved</p>
     <div class="grid">
       <label>League
-        <select v-model="source" class="chip">
+        <select v-model="sourceKey" class="chip">
           <option value="save" :disabled="!game.state">Saved league{{ game.state ? ` (${game.state.clock.leagueYear})` : '' }}</option>
-          <option value="fresh">Fresh 1890 league</option>
+          <option v-for="y in FRESH_YEARS" :key="y" :value="`fresh-${y}`">Fresh {{ y }} league</option>
         </select>
       </label>
       <label v-if="!game.state && game.hasSave">Saved league

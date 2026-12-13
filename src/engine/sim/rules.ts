@@ -64,8 +64,8 @@ export function simRules(s: RulesView): SimRules {
 }
 
 /**
- * Effective Gameplay Baselines. STAND-IN: the catalog column for the league's start year (1890 or
- * 2026) until the innovation and rule-effect mappings (Master Gameplay Baselines Rule Effects /
+ * Effective Gameplay Baselines. STAND-IN: the latest catalog column at or before the league's start
+ * year (1890, 1920 or 2026) until the innovation and rule-effect mappings (Master Gameplay Baselines Rule Effects /
  * Innovation Effects tabs) are implemented with the Gameplay Baselines port. Rule geometry
  * (field, downs, kickoff format) already reaches the engine directly through simRules.
  */
