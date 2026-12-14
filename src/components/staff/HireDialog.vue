@@ -30,6 +30,9 @@ const intro = computed(() => {
   return view.value?.recommender ? `${base} The ${view.value.recommender.replace(' Suggestion', '')} pick is marked.` : base
 })
 
+/** Whose reading the second overall is: your GM (head coach job) or your head coach (coordinators). */
+const recommenderShort = computed(() => (view.value?.role === 'HC' ? 'your GM' : 'your head coach'))
+
 const confirming = ref<Candidate | null>(null)
 async function hire() {
   const c = confirming.value
@@ -68,11 +71,15 @@ function close() {
             </div>
             <p class="pitch">{{ c.pitch }}</p>
             <p class="meta">Age {{ c.age }} · asks {{ formatMoney(c.demand) }}/yr</p>
+            <p class="overall">
+              Overall as {{ view.role === 'GM' ? 'GM' : view.title.toLowerCase() }}: <strong>{{ c.overall }}</strong> industry
+              <template v-if="c.recommenderOverall !== null"> · <strong>{{ c.recommenderOverall }}</strong> {{ recommenderShort }}</template>
+            </p>
             <div v-if="c.suggested || c.currentJob" class="badges">
               <span v-if="c.suggested" class="badge suggest">{{ view.recommender }}</span>
               <span v-if="c.currentJob" class="badge" :class="{ internal: c.internal }">{{ c.currentJob }}</span>
             </div>
-            <StaffDetails :person-id="c.id" />
+            <StaffDetails :person-id="c.id" :for-role="view.role" />
           </article>
           <p v-if="!view.candidates.length" class="note">No one is available for this job right now.</p>
         </div>
@@ -110,6 +117,8 @@ function close() {
 .name { font-size: 15px; color: var(--accent); }
 .pitch { margin: 0; font-size: 13px; line-height: 1.4; font-style: italic; }
 .meta { margin: 0; font-size: 12px; opacity: 0.8; }
+.overall { margin: 0; font-size: 12px; }
+.overall strong { color: var(--accent); }
 .badges { display: flex; flex-wrap: wrap; gap: 6px; }
 .badge { font-size: 11px; padding: 1px 6px; border: 1px solid var(--panel-light); opacity: 0.9; }
 .badge.suggest { border-color: var(--accent); color: var(--accent); }

@@ -59,6 +59,7 @@ async function onCreate() {
         </li>
         <li><span>City</span><span>{{ city?.name }}, {{ city?.state }}</span></li>
         <li><span>League</span><span>{{ draft.existing ? 'Continuing an existing league' : 'A new league' }}</span></li>
+        <li v-if="draft.standardCities"><span>City populations</span><span>Standardized</span></li>
         <li><span>Stadium</span><span>{{ stadiumLine }}</span></li>
         <li><span>Starting year</span><span>{{ draft.startYear }}</span></li>
       </ul>

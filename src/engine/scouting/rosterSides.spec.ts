@@ -38,9 +38,14 @@ describe('roster sides', () => {
     const duties = st.map((r) => r.duty).filter(Boolean)
     expect(duties.join(' ')).toMatch(/Kicks/)
     expect(duties.join(' ')).toMatch(/[Pp]unts/)
+    // Only the men who do the jobs (Jeff, Dec 14): no specialists in 1890, so each is shown as the job with his position.
+    expect(st.every((r) => r.duty)).toBe(true)
+    expect(st.every((r) => /^(K|P|K\/P) \(.+\)$/.test(r.positionLabel))).toBe(true)
     const modern = game(2026, 'chicago-il')
     const mst = rosterRows(modern, modern.userFranchiseId, 'coach', 'st')
     expect(mst.find((r) => r.duty === 'Kicks')?.position).toBe('K')
     expect(mst.find((r) => r.duty === 'Punts')?.position).toBe('P')
+    // Specialists only: no stand-ins when both jobs have one.
+    expect(mst.every((r) => r.position === 'K' || r.position === 'P')).toBe(true)
   })
 })

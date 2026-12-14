@@ -4,18 +4,25 @@ import ConsensusBand from './ConsensusBand.vue'
 import SpectrumBar from './SpectrumBar.vue'
 import { useGameStore } from '@/stores/game'
 import { careerRows, employeeSummary, findEmployee } from '@/engine/staff/view'
+import type { StaffRole } from '@/types/people'
 
 // Everything the owner may know about an employee or candidate (General Management & Coaching
 // §7, §14): Industry Consensus bands (with the hiring-time estimate behind them once he's been
 // hired), known traits, and career results when he has any. Never actual ratings or potential.
 
-const props = defineProps<{ personId: string }>()
+const props = defineProps<{ personId: string; /** The job he's being considered for, if any. */ forRole?: StaffRole }>()
 const game = useGameStore()
 
 const person = computed(() => findEmployee(game.game, props.personId) ?? null)
 const summary = computed(() => (person.value ? employeeSummary(game.game, person.value) : null))
 const career = computed(() => (person.value ? careerRows(game.game, person.value) : []))
 const hasHire = computed(() => !!summary.value?.bands.some((b) => b.atHire))
+// A coordinator works one side of the ball, so which side he leans to says nothing more (Jeff,
+// Dec 14): it is already in his overall for the job.
+const spectra = computed(() => {
+  const role = props.forRole ?? summary.value?.role
+  return (summary.value?.spectra ?? []).filter((x) => !(x.label === 'Specialty' && (role === 'OC' || role === 'DC')))
+})
 </script>
 
 <template>
@@ -24,7 +31,7 @@ const hasHire = computed(() => !!summary.value?.bands.some((b) => b.atHire))
       <ConsensusBand v-for="b in summary.bands" :key="b.key" :row="b" show-hire />
       <p v-if="hasHire" class="note">Dashed outline: the industry's estimate when you hired him.</p>
     </div>
-    <SpectrumBar v-for="x in summary.spectra" :key="x.label" :item="x" />
+    <SpectrumBar v-for="x in spectra" :key="x.label" :item="x" />
     <div v-if="career.length" class="career">
       <h4>Career <span class="total">{{ summary.record }}</span></h4>
       <table>

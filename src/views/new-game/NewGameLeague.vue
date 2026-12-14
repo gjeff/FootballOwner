@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useNewGameStore } from '@/stores/newGame'
 import { maxTeams } from '@/data/eras'
 import { NEW_LEAGUE_POPULARITY } from '@/data/league'
+import ToggleRow from '@/components/ui/ToggleRow.vue'
 
 const router = useRouter()
 const draft = useNewGameStore()
@@ -51,6 +52,11 @@ const next = () => router.push({ name: draft.existing ? 'new-game-options' : 'ne
         Suggested for {{ draft.startYear }}: {{ draft.era.teams.default }}
         (range {{ draft.era.teams.min }}–{{ max }})
       </p>
+      <ToggleRow v-model="draft.standardCities" class="standard" label="Standardize city populations" />
+      <p class="note left">
+        Every city gets the same population and every market the same size, and every trip counts as the league's
+        average distance. Where you put your club then gives it no built-in edge: fans and money come from how it's run.
+      </p>
     </section>
 
     <div class="row">
@@ -67,4 +73,5 @@ const next = () => router.push({ name: draft.existing ? 'new-game-options' : 'ne
 .note { margin: 12px 0 0; opacity: 0.8; font-size: 12px; text-align: center; }
 .note.left { text-align: left; line-height: 1.4; }
 .types { display: grid; gap: 8px; }
+.standard { margin-top: 12px; }
 </style>

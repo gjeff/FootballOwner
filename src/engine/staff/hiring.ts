@@ -113,9 +113,13 @@ export function recommenderOf(s: GameState, teamId: string, role: StaffRole): Em
   return undefined
 }
 
+/** Profile points a recommender gives up per doubling of salary demand: a steady owner's weighing. */
+const SUGGESTION_COST_PER_DOUBLING = AI_HIRING.costPerDoubling.steady ?? 8
+
 /**
- * The recommender's first choice (§13.1): his own reading of Industry Consensus; for
- * coordinators also compatibility with the head coach, especially Pass/Run Tendency. Not a requirement.
+ * The recommender's first choice (§13.1): his own reading of Industry Consensus, less what the
+ * candidate would cost; for coordinators also compatibility with the head coach, especially
+ * Pass/Run Tendency. Not a requirement.
  */
 export function recommendation(s: GameState, teamId: string, role: StaffRole, exclude: Set<string> = new Set()): string | null {
   const by = recommenderOf(s, teamId, role)
@@ -124,7 +128,9 @@ export function recommendation(s: GameState, teamId: string, role: StaffRole, ex
   let best: Employee | null = null
   let top = -Infinity
   for (const p of eligible(s, teamId, role, exclude)) {
-    let v = profileScore(p, role, 'best', by.id)
+    // The best this club should pay for (Jeff, Dec 14): salary weighed as a typical (steady) AI
+    // owner weighs it. The best candidate regardless of cost stays first on the shortlist.
+    let v = profileScore(p, role, 'best', by.id) - SUGGESTION_COST_PER_DOUBLING * doublings(salaryDemand(p, role), role)
     if (hc && !isGm(p)) v -= role === 'OC' ? 0.15 * Math.abs(hc.passTendency - p.passTendency) : 0.08 * Math.abs(hc.defenseTendency - p.defenseTendency)
     if (v > top) [best, top] = [p, v]
   }

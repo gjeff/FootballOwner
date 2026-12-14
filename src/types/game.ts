@@ -98,6 +98,12 @@ export interface GameOptions {
   injuryFrequency: number
   /** 1 = baseline, higher = more accurate. Set by difficulty, not directly. */
   scoutingAccuracy: number
+  /**
+   * Standardized City Populations (Jeff, Dec 14): every city the same population and every
+   * market the same size, and every trip the league's average distance, so where a club plays
+   * gives it no built-in edge. Off by default.
+   */
+  standardCities?: boolean
   allowTeamsToFold: boolean
   /** Shown as "Allow strikes"; the internal name stays in case lockouts ever arrive. */
   allowLaborStoppages: boolean

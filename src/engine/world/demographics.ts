@@ -159,8 +159,89 @@ export function demographicsRecord(w: WorldState, teams: Franchise[]): Demograph
   return { year: w.year, groups, franchises }
 }
 
+// ---- Standardized City Populations (Jeff, Dec 14) ----
+// A New Game option that takes away the big-market / small-market advantage the owner can't
+// control: every city has the same population, and every market the same size, so a club can be
+// placed anywhere and have a chance. At the start the cities also share the same interest in
+// sports, football and the league and the same regional economy; from then on fans are earned
+// (a winning club's city still grows its fan base), but populations and the regional economy are
+// evened out again every year. Each nation's total population is kept: the difference goes to,
+// or comes from, the part of the nation outside its markets.
+
+type Equal = 'start' | 'year'
+
+/**
+ * `league`: at the start, the league's own cities set the standard (their average size, their
+ * average market around them, their interest), so the game keeps the scale of its era. Every
+ * other city is made the same too: relocation and expansion have no edge either. Each year
+ * after that, populations are simply evened out at their average.
+ */
+function equalize(w: WorldState, when: Equal, league: string[] = []): WorldState {
+  const before = nationTotals(w)
+  const all = Object.values(w.cities).map((c) => c.group)
+  const mine = league.map((id) => w.cities[id]?.group).filter((g): g is GeoGroup => !!g)
+  const cities = when === 'start' && mine.length ? mine : all
+  const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
+  const weighted = (gs: GeoGroup[], f: (g: GeoGroup) => number) => {
+    const pop = gs.reduce((t, g) => t + g.population, 0)
+    return pop > 0 ? gs.reduce((t, g) => t + g.population * f(g), 0) / pop : mean(gs.map(f))
+  }
+  const evenOut = (gs: GeoGroup[]) => {
+    const shared: Partial<GeoGroup> = {
+      economicStrength: weighted(gs, (g) => g.economicStrength),
+      baselineGrowth: mean(gs.map((g) => g.baselineGrowth)),
+      growth: mean(gs.map((g) => g.growth)),
+      momentum: when === 'start' ? 0 : mean(gs.map((g) => g.momentum)),
+    }
+    if (when === 'start') {
+      shared.sportsFanPct = weighted(gs, (g) => g.sportsFanPct)
+      shared.footballFanPct = weighted(gs, (g) => g.footballFanPct)
+      shared.leagueFanPct = weighted(gs, (g) => g.leagueFanPct)
+    }
+    return shared
+  }
+
+  const cityPop = mean(cities.map((g) => g.population))
+  const cityShared = evenOut(cities)
+  const nextCities: Record<string, CityGeo> = {}
+  for (const [id, c] of Object.entries(w.cities)) nextCities[id] = { ...c, group: orderPcts({ ...c.group, ...cityShared, population: cityPop }) }
+
+  // Markets: the same total size, cities included, so a market with two cities has less around them.
+  const inMarket = (marketId: string) => Object.values(nextCities).filter((c) => c.marketId === marketId).length * cityPop
+  const marketIds = Object.keys(w.markets)
+  // At least big enough for the market with the most cities, so no market's rest goes negative
+  // and every club's market (its market outside its own city) is exactly the same size.
+  const mostCities = Math.max(0, ...marketIds.map((id) => inMarket(id) / (cityPop || 1)))
+  const marketOf = (id: string) => w.markets[id]!.rest.population + Object.values(w.cities).filter((c) => c.marketId === id).reduce((t, c) => t + c.group.population, 0)
+  // The market around a club's city: its market less its own city, averaged over the league's clubs.
+  const around = when === 'start' && mine.length
+    ? mean(league.filter((id) => w.cities[id]).map((id) => marketOf(w.cities[id]!.marketId) - w.cities[id]!.group.population))
+    : mean(marketIds.map(marketOf)) - cityPop
+  const marketSize = Math.max(mostCities * cityPop, cityPop + Math.max(0, around))
+  const marketShared = evenOut(marketIds.map((id) => w.markets[id]!.rest))
+  const nextMarkets: Record<string, MarketGeo> = {}
+  for (const id of marketIds) {
+    const m = w.markets[id]!
+    nextMarkets[id] = { ...m, rest: orderPcts({ ...m.rest, ...marketShared, population: Math.max(0, marketSize - inMarket(id)) }) }
+  }
+
+  const mid: WorldState = { ...w, cities: nextCities, markets: nextMarkets }
+  const after = nationTotals(mid)
+  const nations: Record<string, NationGeo> = {}
+  for (const [id, n] of Object.entries(w.nations)) {
+    nations[id] = { ...n, rest: { ...n.rest, population: Math.max(0, n.rest.population + (before.get(id) ?? 0) - (after.get(id) ?? 0)) } }
+  }
+  return { ...mid, nations }
+}
+
+function nationTotals(w: WorldState): Map<string, number> {
+  const out = new Map<string, number>()
+  for (const { nationId, group } of groupEntries(w)) out.set(nationId, (out.get(nationId) ?? 0) + group.population)
+  return out
+}
+
 /** A new game's world, from the start year's data file. History is added by the caller. */
-export function initWorld(startYear: number): WorldState {
+export function initWorld(startYear: number, standard = false, leagueCities: string[] = []): WorldState {
   const d = getWorldData(startYear)
   const cities: Record<string, CityGeo> = {}
   const markets: Record<string, MarketGeo> = {}
@@ -170,7 +251,8 @@ export function initWorld(startYear: number): WorldState {
     markets[m.id] = { name: m.name, nationId: m.nationId, rest: restOf(m, d.cities.filter((c) => c.marketId === m.id), startYear) }
   }
   for (const n of d.nations) nations[n.id] = { name: n.name, rest: restOf(n, d.markets.filter((m) => m.nationId === n.id), startYear) }
-  return setBiases(normalizeStrength({ year: startYear, cities, markets, nations, history: [] }))
+  const w: WorldState = { year: startYear, cities, markets, nations, history: [], ...(standard ? { standard: true } : {}) }
+  return setBiases(normalizeStrength(standard ? equalize(w, 'start', leagueCities) : w))
 }
 
 /** Starting fan percentages for a founding franchise. */
@@ -193,7 +275,8 @@ function grow(g: GeoGroup, year: number, rng: Rng): GeoGroup {
  */
 export function growWorld(w: WorldState, year: number, rng: Rng): WorldState {
   if (w.year >= year) return w
-  const next = mapGroups({ ...w, year }, (g) => grow(g, year, rng))
+  const grown = mapGroups({ ...w, year }, (g) => grow(g, year, rng))
+  const next = w.standard ? equalize(grown, 'year') : grown
   return mapGroups(normalizeStrength(next), roundGroup)
 }
 

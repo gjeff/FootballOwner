@@ -20,6 +20,8 @@ watch(() => card.personId, () => (tab.value = 'summary'))
 
 const person = computed(() => (game.state && card.personId ? (findEmployee(game.state, card.personId) ?? null) : null))
 const summary = computed(() => (game.state && person.value ? employeeSummary(game.state, person.value) : null))
+// A coordinator's side-of-the-ball lean says nothing new about him (Jeff, Dec 14).
+const traits = computed(() => (summary.value?.spectra ?? []).filter((x) => !(x.label === 'Specialty' && (summary.value?.role === 'OC' || summary.value?.role === 'DC'))))
 const career = computed(() => (game.state && person.value ? careerRows(game.state, person.value) : []))
 const hasHire = computed(() => !!summary.value?.bands.some((b) => b.atHire))
 
@@ -60,9 +62,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
               <ConsensusBand v-for="b in summary.bands" :key="b.key" :row="b" show-hire />
               <p class="note small">Bands are the industry's estimate; wider means less is known.<template v-if="hasHire"> The dashed outline is the estimate when you hired him.</template></p>
             </section>
-            <section>
+            <section v-if="traits.length">
               <h3>Known traits</h3>
-              <SpectrumBar v-for="x in summary.spectra" :key="x.label" :item="x" />
+              <SpectrumBar v-for="x in traits" :key="x.label" :item="x" />
             </section>
           </template>
           <section v-else>

@@ -2,8 +2,8 @@ import type { GameState, PendingDecision } from '@/types/game'
 import type { ConsensusValue, StaffRole } from '@/types/people'
 import { teamFullName } from '../league/teamNames'
 import { philosophyLocked } from '../league/teamSettings'
-import { canFill, demandDollars, hiringOpen, prerequisiteOf, rolesFor, severanceFor } from './hiring'
-import { band, findEmployee, fullName, holderOf, isGm, keyedRng, ROLE_TITLES, staffSalary, tenureYears, type Employee } from './staff'
+import { canFill, demandDollars, hiringOpen, prerequisiteOf, recommenderOf, rolesFor, severanceFor } from './hiring'
+import { band, findEmployee, profileScore, fullName, holderOf, isGm, keyedRng, ROLE_TITLES, staffSalary, tenureYears, type Employee } from './staff'
 
 // What the owner sees of his employees and candidates (General Management & Coaching §7, §14):
 // Industry Consensus bands, known specialties and tendencies, salary, tenure and career results.
@@ -153,6 +153,12 @@ export interface Candidate extends EmployeeSummary {
   internal: boolean
   /** Why the owner might consider him, in a sentence or two. */
   pitch: string
+  /**
+   * Overall for this job, 0-100 (Jeff, Dec 14): the industry's view, and the recommender's own
+   * reading where there is one. A coordinator's offense/defense specialty is already in it.
+   */
+  overall: number
+  recommenderOverall: number | null
 }
 
 /** A vacancy's shortlist, in its stable order, with the recommendation marked (§13-§14). */
@@ -167,7 +173,17 @@ export function shortlistView(s: GameState, d: PendingDecision): { role: StaffRo
     const base = employeeSummary(s, p)
     const internal = p.teamId === teamId
     const currentJob = p.teamId ? (internal ? `Your ${base.status.split(',')[0]!.toLowerCase()}` : base.status) : null
-    candidates.push({ ...base, demand: demandDollars(s, p, role), suggested: d.refs.suggestedId === id, currentJob, internal, pitch: '' })
+    const by = recommenderOf(s, teamId, role)
+    candidates.push({
+      ...base,
+      demand: demandDollars(s, p, role),
+      suggested: d.refs.suggestedId === id,
+      currentJob,
+      internal,
+      pitch: '',
+      overall: Math.round(profileScore(p, role, 'best')),
+      recommenderOverall: by ? Math.round(profileScore(p, role, 'best', by.id)) : null,
+    })
   }
   const others = candidates.map((c) => c.demand)
   const widths = candidates.map((c) => widthOf(findEmployee(s, c.id)!))

@@ -47,6 +47,8 @@ export const useNewGameStore = defineStore('newGame', () => {
   /** The franchise he takes over in an existing league. */
   const teamId = ref<string | null>(null)
   const working = ref(false)
+  /** Standardized City Populations (Jeff, Dec 14): off by default; kept through difficulty changes. */
+  const standardCities = ref(false)
   /** A new league's own starting rules, where they differ from the era's (Jeff, Dec 14). */
   const startingRules = ref<Record<RuleId, RuleValue>>({})
 
@@ -66,7 +68,7 @@ export const useNewGameStore = defineStore('newGame', () => {
   }
 
   /** What generating the league depends on: changing any of it means generating again. */
-  const leagueKey = () => JSON.stringify([startYear.value, teamCount.value, leagueName.value, options.value, seed.value])
+  const leagueKey = () => JSON.stringify([startYear.value, teamCount.value, leagueName.value, options.value, standardCities.value, seed.value])
 
   const paint = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
 
@@ -78,7 +80,7 @@ export const useNewGameStore = defineStore('newGame', () => {
     try {
       await paint()
       prepared.value = prepareExistingLeague(
-        { startYear: startYear.value, teamLocationName: '', leagueName: leagueName.value.trim(), teamCount: teamCount.value, options: options.value, leagueType: 'existing' },
+        { startYear: startYear.value, teamLocationName: '', leagueName: leagueName.value.trim(), teamCount: teamCount.value, options: { ...options.value, standardCities: standardCities.value }, leagueType: 'existing' },
         seed.value,
       )
       preparedKey = key
@@ -184,6 +186,7 @@ export const useNewGameStore = defineStore('newGame', () => {
     leagueType.value = getEra(DEFAULT_YEAR).takeover ? 'existing' : 'new'
     seed.value = Date.now() >>> 0
     stadiumOption.value = 'local'
+    standardCities.value = false
     startingRules.value = {}
     prepared.value = null
     preparedKey = ''
@@ -208,7 +211,7 @@ export const useNewGameStore = defineStore('newGame', () => {
       colors: { ...colors.value },
       leagueName: leagueName.value.trim(),
       teamCount: teamCount.value,
-      options: { ...options.value, stadiumOption: stadiumOption.value },
+      options: { ...options.value, stadiumOption: stadiumOption.value, standardCities: standardCities.value },
       ...(leagueType.value === 'new' && Object.keys(startingRules.value).length ? { startingRules: { ...startingRules.value } } : {}),
     }
   }
@@ -217,6 +220,6 @@ export const useNewGameStore = defineStore('newGame', () => {
     startYear, cityId, teamLocationName, leagueName, teamCount, mascotName, abbreviation, colors, difficulty, options, era,
     leagueType, existing, seed, stadiumOption, prepared, teamId, working, venueOptions, pickedState,
     setYear, setCity, setDifficulty, setTeamCount, setOption, setFinance, setInvolvement, reset, toConfig,
-    setLeagueType, prepare, pickTeam, loadVenueOptions, startingRules, setStartingRule, resetStartingRule,
+    setLeagueType, prepare, pickTeam, loadVenueOptions, standardCities, startingRules, setStartingRule, resetStartingRule,
   }
 })

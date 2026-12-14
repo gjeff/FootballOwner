@@ -18,6 +18,7 @@ import type { StaffRole } from '@/types/people'
 import { ROLE_TITLES } from '@/engine/staff/staff'
 import { canFill } from '@/engine/staff/hiring'
 import { formatDate, formatPercent } from '@/utils/format'
+import { weekName, weeksWord } from '@/utils/weekLabel'
 
 // The in-game home. At the Start of League Year it is the Draft 13 overview (previous
 // results, finances, fans, vacancies, opportunities, links to management screens); those
@@ -37,6 +38,7 @@ const phaseWeeks = computed(() => weeksIn(plan.value, clock.value.phase))
 const weeksLeft = computed(() => (clock.value.gameWeek === null ? 0 : phaseWeeks.value.length - clock.value.gameWeek + 1))
 
 const next = computed(() => nextPhase(plan.value, clock.value.phase))
+const thisWeek = computed(() => weekName(clock.value.phase, clock.value.gameWeek))
 const nextLabel = computed(() =>
   next.value ? `Advance to ${PHASE_TITLES[next.value]}` : `Start the ${clock.value.leagueYear + 1} League Year`,
 )
@@ -126,6 +128,7 @@ async function go(request: AdvanceRequest) {
   if (g.value.decisions.some((d) => d.mandatory)) return attention.request()
   attention.clear()
   const before = g.value.season?.lastWeek?.key
+  const phase = clock.value.phase
   const outcome = await store.advance(request)
   if (outcome?.stop.reason === 'gameOver') return router.push({ name: 'entry' })
   // Stopped by something new: show it.
@@ -133,7 +136,11 @@ async function go(request: AdvanceRequest) {
   // Play Week opens the owner's game (Simulate Week and multiweek advances skip the presentation).
   const week = g.value.season?.lastWeek
   const own = week && week.key !== before ? week.results.find((r) => r.homeId === g.value.userFranchiseId || r.awayId === g.value.userFranchiseId) : undefined
-  if (request.kind === 'playWeek' && own) router.push({ name: 'game-day', params: { gameId: own.gameId }, query: { autoplay: '1' } })
+  if (request.kind !== 'playWeek' || !week || week.key === before) return
+  // A playoff round or the championship game opens even without the owner's club in it, so it
+  // can be watched (Jeff, Dec 14).
+  const watch = own ?? (phase === 'Playoffs' || phase === 'Championship' ? week.results[0] : undefined)
+  if (watch) router.push({ name: 'game-day', params: { gameId: watch.gameId }, query: { autoplay: '1' } })
 }
 
 // What each decision asks, and where it is answered.
@@ -273,7 +280,7 @@ const reviewMedia = (d: PendingDecision) =>
       </ul>
     </section>
     <section v-if="weekGames.length" class="panel">
-      <h2>Week {{ clock.gameWeek }}</h2>
+      <h2>{{ thisWeek }}</h2>
       <ul class="details">
         <li v-for="x in weekGames" :key="x.id" :class="{ mine: x.mine }">
           <span>{{ x.away }} at {{ x.home }}{{ x.neutral ? ' (neutral)' : '' }}</span>
@@ -285,10 +292,10 @@ const reviewMedia = (d: PendingDecision) =>
     <!-- Advance controls. They live with the content rather than in a confirm bar, so all of them fit. -->
     <section class="panel controls">
       <template v-if="weeksLeft > 0">
-        <button class="btn primary" :disabled="store.busy" @click="go({ kind: 'playWeek' })">Play Week {{ clock.gameWeek }}</button>
-        <button class="btn" :disabled="store.busy" @click="go({ kind: 'simWeek' })">Simulate Week</button>
+        <button class="btn primary" :disabled="store.busy" @click="go({ kind: 'playWeek' })">Play {{ thisWeek }}</button>
+        <button class="btn" :disabled="store.busy" @click="go({ kind: 'simWeek' })">Simulate {{ thisWeek }}</button>
         <button v-if="weeksLeft > 1" class="btn" :disabled="store.busy" @click="go({ kind: 'weeks', count: weeksLeft })">
-          Simulate {{ weeksLeft }} Weeks
+          Simulate {{ weeksLeft }} {{ weeksWord(clock.phase, weeksLeft) }}
         </button>
       </template>
       <button v-if="inOffseason" class="btn primary" :disabled="store.busy" @click="go({ kind: 'throughOffseason' })">

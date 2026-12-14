@@ -99,7 +99,7 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now(), 
     }
   })
 
-  const founded = foundWorld(config.startYear, config.options.events, franchises, rng)
+  const founded = foundWorld(config.startYear, config.options.events, franchises, rng, !!config.options.standardCities)
   const { economy, worldEvents } = founded
   let world = founded.world
   if (era.takeover) {

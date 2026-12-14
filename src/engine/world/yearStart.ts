@@ -17,9 +17,10 @@ export function foundWorld(
   source: EventSource,
   franchises: Franchise[],
   rng: Rng,
+  standard = false,
 ): { economy: EconomyState; world: WorldState; worldEvents: WorldEventsState } {
   const { events: schedule, scheduledThrough } = initialSchedule(source, getWorldEvents(), year, rng)
-  const world = initWorld(year)
+  const world = initWorld(year, standard, franchises.map((f) => f.cityId))
   for (const f of franchises) {
     if (!world.cities[f.cityId]) throw new Error(`No world data for ${f.cityId} in ${year}`)
   }

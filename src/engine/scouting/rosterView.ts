@@ -230,11 +230,16 @@ function kickingRows(s: GameState, teamId: string, team: Player[], views: Record
   // Who does what: a K place-kicks and a P punts when there are specialists; otherwise the best kicker does both.
   const placeKicker = (specialists.find((x) => x.p.position === 'K') ?? ranked.find((x) => x.p.position !== 'P'))?.p.id
   const punter = (specialists.find((x) => x.p.position === 'P') ?? ranked.find((x) => x.p.position !== 'K'))?.p.id
-  const shown = [...new Set([...specialists, ...ranked.slice(0, 4)])].sort((a, b) => b.kick - a.kick)
+  // The specialists, and only when a job has none, whoever would do it (Jeff, Dec 14), shown as
+  // the job with his own position: "K (LB)", "P (DB)", or "K/P (LB)" when one man does both.
+  const standIns = ranked.filter((x) => x.p.position !== 'K' && x.p.position !== 'P' && (x.p.id === placeKicker || x.p.id === punter))
+  const shown = [...specialists, ...standIns].sort((a, b) => b.kick - a.kick)
   return shown.map(({ p, kick }) => {
     const duty = p.id === placeKicker && p.id === punter ? 'Kicks & punts' : p.id === placeKicker ? 'Kicks' : p.id === punter ? 'Punts' : undefined
     const r = row(s, p, views[p.id]!, who, kick, [], ageThresholds(s, p.position).decline, typical)
-    return { ...r, value: Math.round(kick), duty, starter: !!duty }
+    const job = p.id === placeKicker && p.id === punter ? 'K/P' : p.id === placeKicker ? 'K' : 'P'
+    const label = p.position === 'K' || p.position === 'P' ? r.positionLabel : `${job} (${r.positionLabel})`
+    return { ...r, positionLabel: label, value: Math.round(kick), duty, starter: !!duty }
   })
 }
 

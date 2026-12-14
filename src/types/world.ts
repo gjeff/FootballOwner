@@ -265,6 +265,8 @@ export interface WorldState {
   markets: Record<string, MarketGeo>
   nations: Record<string, NationGeo>
   history: DemographicsRecord[]
+  /** Standardized City Populations (New Game option, Jeff, Dec 14): kept even every year. */
+  standard?: boolean
   /** What fans are used to in a game (Popularity §7.7); set by the first season's Game Weeks. */
   enjoyment?: { expected: number; weeks: number }
 }

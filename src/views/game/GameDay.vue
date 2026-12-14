@@ -16,6 +16,7 @@ import { settingsStorage } from '@/services/settingsStorage'
 import { PHASE_TITLES } from '@/types/game'
 import type { Position } from '@/types/people'
 import { formatDate } from '@/utils/format'
+import { weekName } from '@/utils/weekLabel'
 
 // Game presentation (Engine §15; Owner Interaction §6). The Game Week is already simulated and
 // committed; this screen only reveals the stored result, so watching, pausing, changing speed,
@@ -45,7 +46,7 @@ const names = computed<[string, string]>(() => (result.value ? [cityName(result.
 const scheduled = computed(() => g.value.season?.games.find((x) => x.id === result.value?.gameId) ?? null)
 const navTitle = computed(() => {
   const s = scheduled.value
-  const label = s ? (s.phase === 'RegularSeason' || s.phase === 'Preseason' ? `Week ${s.week}` : PHASE_TITLES[s.phase]) : 'Game'
+  const label = s ? weekName(s.phase, s.week) : 'Game'
   return `${label}: ${names.value[1]} at ${names.value[0]}${s?.neutral ? ' (neutral)' : ''}`
 })
 

@@ -4,7 +4,7 @@ import { TRAVEL_COST } from '@/data/technology'
 import type { GameState } from '@/types/game'
 import type { Player, PlayerAttributes, Position } from '@/types/people'
 import { isAvailable } from '../league/availability'
-import { distanceMiles } from '../league/geo'
+import { tripMiles } from '../league/travel'
 import { teamFullName } from '../league/teamNames'
 import { estimateTickets } from '../finance/estimators'
 import { lookRng, perceptionOf, viewFor } from '../scouting/perception'
@@ -207,7 +207,7 @@ export function buildGameInput(s: GameState, o: MatchupOptions): GameInput {
   const homeF = s.franchises.find((t) => t.id === o.homeId)
   const awayF = s.franchises.find((t) => t.id === o.awayId)
   if (!homeF || !awayF) throw new Error('Unknown franchise')
-  const miles = o.neutralSite ? 0 : distanceMiles(getCity(homeF.cityId), getCity(awayF.cityId))
+  const miles = o.neutralSite ? 0 : tripMiles(s, homeF.cityId, awayF.cityId)
   const fin = s.finances[o.homeId]
   const tickets = fin ? estimateTickets(s, o.homeId, fin, fin.policies.ticketPricing) : null
   return {

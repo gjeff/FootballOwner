@@ -13,7 +13,7 @@ import type {
   MarketingEstimate,
   TicketEstimate,
 } from '@/types/finance'
-import { distanceMiles } from '../league/geo'
+import { tripMiles } from '../league/travel'
 import { eraOverhead, nominal, spendingFactor, wageFactor } from './economy'
 import { exclusivePopulations, footballAudience, groupEntries, levelFor } from '../world/fans'
 import { staffSalary } from '../staff/staff'
@@ -287,12 +287,11 @@ export function estimateTravel(s: GameState, teamId: string): number {
   const team = s.franchises.find((t) => t.id === teamId)
   const others = s.franchises.filter((t) => t.id !== teamId)
   if (!team || !others.length) return 0
-  const home = getCity(team.cityId)
-  const city = (id: string) => getCity(s.franchises.find((f) => f.id === id)?.cityId ?? team.cityId)
+  const city = (id: string) => s.franchises.find((f) => f.id === id)?.cityId ?? team.cityId
   const season = s.season?.year === s.clock.leagueYear ? s.season : null
   const miles = season
-    ? season.games.filter((g) => g.awayId === teamId && !g.neutral).reduce((sum, g) => sum + distanceMiles(home, city(g.homeId)), 0)
-    : awayGames(s) * (others.reduce((sum, t) => sum + distanceMiles(home, getCity(t.cityId)), 0) / others.length)
+    ? season.games.filter((g) => g.awayId === teamId && !g.neutral).reduce((sum, g) => sum + tripMiles(s, team.cityId, city(g.homeId)), 0)
+    : awayGames(s) * (others.reduce((sum, t) => sum + tripMiles(s, team.cityId, t.cityId), 0) / others.length)
   const index = travelCostIndexFor(s.technology, s.clock.leagueYear) / 100
   return Math.round(miles * 2 * nominal(s, s.clock.leagueYear, BASE.travelPerMile, index))
 }

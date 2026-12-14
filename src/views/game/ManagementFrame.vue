@@ -47,8 +47,12 @@ const go = (step: number) => {
 // Continue to the next phase from any screen (Jeff, Dec 13). With required decisions open, it
 // goes to the Overview's Needs Your Attention section instead.
 const attention = useAttentionStore()
+// In the regular season the menu moves on one Game Week at a time (Jeff, Dec 14); otherwise it
+// goes to the next phase.
+const weekly = computed(() => clock.value.phase === 'RegularSeason' && clock.value.gameWeek !== null)
 const continueLabel = computed(() => {
   const s = store.game
+  if (weekly.value) return `Simulate Week ${clock.value.gameWeek}`
   const next = s.yearPlan ? nextPhase(s.yearPlan, clock.value.phase) : null
   return next ? `Continue to ${PHASE_TITLES[next]}` : `Start the ${clock.value.leagueYear + 1} League Year`
 })
@@ -64,7 +68,7 @@ async function continueOn() {
     if (props.screen !== 'game') router.push({ name: 'game' })
     return
   }
-  const outcome = await store.advance({ kind: 'endOfPhase' })
+  const outcome = await store.advance(weekly.value ? { kind: 'simWeek' } : { kind: 'endOfPhase' })
   if (outcome?.stop.reason === 'gameOver') return router.push({ name: 'entry' })
   if (outcome?.stop.reason === 'decision') attention.request('New things need your attention.')
   if (props.screen !== 'game') router.push({ name: 'game' })

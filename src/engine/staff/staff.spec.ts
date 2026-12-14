@@ -63,6 +63,17 @@ describe('hiring (§12-§14)', () => {
     expect(ids(hc2).length).toBeLessThanOrEqual(5)
   })
 
+  it('suggests the best the club should pay for, and keeps the best regardless of cost first on the list (Jeff, Dec 14)', () => {
+    for (const seed of [3, 7, 11, 42]) {
+      const s = createNewGame(config(), seed)
+      const [gm] = vacancies(s)
+      const after = hireFromShortlist(s, gm!.id, ids(gm!)[0]!)
+      const hc = vacancies(after).find((d) => d.refs.role === 'HC')!
+      expect(ids(hc)[0]).toBe(shortlist(after, after.userFranchiseId, 'HC')[0])
+      expect(ids(hc)).toContain(hc.refs.suggestedId)
+    }
+  })
+
   it('shortlists offer different credible strategies, from real candidates, without duplicates', () => {
     const s = createNewGame(config(), 42)
     const list = shortlist(s, s.userFranchiseId, 'HC')
