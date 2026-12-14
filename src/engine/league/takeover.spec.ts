@@ -63,7 +63,7 @@ describe('starting rulebook', () => {
   it('plays under the 2026 baselines', () => {
     expect(simBaselines(2026).RUSH_AVG_GAIN).toBe(4.4)
     expect(simBaselines(1890).RUSH_AVG_GAIN).toBe(2.5)
-    expect(simBaselines(1950).RUSH_AVG_GAIN).toBe(3.2) // latest column at or before: 1920's
+    expect(simBaselines(1930).RUSH_AVG_GAIN).toBe(3.2) // latest column at or before: 1920's
   })
 })
 

@@ -33,6 +33,8 @@ export interface TakeoverSetup {
   establishedYears: [number, number]
   /** Established stadiums' capacity range (Into the Future §7.4), on a log scale of nearby league fans. */
   stadiumCapacity: { min: number; max: number }
+  /** Nearby league fans at the bottom and top of that range. Default `TAKEOVER_STADIUM.fans` (500,000–8,000,000). */
+  stadiumFans?: { low: number; high: number }
   /** Scales the 2026 roof chances by climate (`TAKEOVER_STADIUM.roofChance`) for an era with fewer domes. Default 1. */
   roofScale?: number
   /**
@@ -53,15 +55,6 @@ export interface TakeoverSetup {
 export const maxTeams = (era: Era) =>
   Math.min(era.teams.max, era.takeover ? era.takeover.slots.length + era.takeover.candidates.length : era.cityIds.length)
 
-// Eras that aren't built yet: an empty city pool keeps them disabled on the Year screen.
-const unbuilt: Pick<Era, 'leagueName' | 'teams' | 'cityIds' | 'initialCapital' | 'universe'> = {
-  leagueName: 'The League',
-  teams: { default: 0, min: 0, max: 0 },
-  cityIds: [],
-  initialCapital: 10_000,
-  universe: { roster: {}, hasGms: false, buffer: { players: 0, coaches: 0, gms: 0 } },
-}
-
 export const ERAS: Era[] = [
   {
     year: 1890,
@@ -79,9 +72,8 @@ export const ERAS: Era[] = [
       buffer: { players: 0.25, coaches: 0.5, gms: 0.5 },
     },
   },
-  { year: 1906, title: 'Formation of the NCAA', blurb: '', ...unbuilt },
   {
-    // A founding start like 1890 (Jeff, Dec 12: 1890, 1906 and 1920 found a new league), under the
+    // A founding start like 1890 (Jeff, Dec 12: 1890 and 1920 found a new league), under the
     // 1920 rulebook (Rules Catalog Draft 19) and baselines (Gameplay Baselines Draft 11).
     year: 1920,
     title: 'Start of the NFL',
@@ -104,7 +96,48 @@ export const ERAS: Era[] = [
       buffer: { players: 0.25, coaches: 0.5, gms: 0.5 },
     },
   },
-  { year: 1936, title: 'First NFL Draft', blurb: '', ...unbuilt },
+  {
+    // Replaces the 1906 and 1936 starts (Jeff, Dec 14). An existing league like 1966, 1983 and 2026, under
+    // the NFL's first rulebook of its own (Rules Catalog Draft 24) and the 1933 baselines (Gameplay
+    // Baselines Draft 17). Setup: claude/1933 Start - Proposed Catalog Columns.md.
+    year: 1933,
+    title: 'Forward Pass is Legal',
+    blurb: 'Most modern passing rules were established, and the first Championship game was played',
+    leagueName: 'The League',
+    teams: { default: 10, min: 8, max: 14 },
+    cityIds: [],
+    initialCapital: 850_000, // PROVISIONAL: 2026's $60M scaled by national earnings ($72,800 → ≈ $1,050)
+    universe: {
+      // 22 = MAX_ROSTER_SIZE in 1933 (25 for the first two games): 11 one-platoon starters and 11 backups.
+      roster: { QB: 3, RB: 7, OL: 8, TE: 4 },
+      hasGms: true,
+      buffer: { players: 0.3, coaches: 0.5, gms: 0.5 },
+    },
+    takeover: {
+      // The 1933 NFL: Giants and Brooklyn (New York), Bears and Cardinals (Chicago), Boston, Philadelphia,
+      // Pittsburgh, Portsmouth, Green Bay and Cincinnati.
+      slots: [
+        'new-york-ny', 'new-york-ny', 'chicago-il', 'chicago-il', 'boston-ma', 'philadelphia-pa', 'pittsburgh-pa',
+        'portsmouth-oh', 'green-bay-wi', 'cincinnati-oh',
+      ],
+      // Soon-to-be NFL cities (Detroit 1934, Cleveland 1937, Washington 1937, Los Angeles 1946, Baltimore 1950)
+      // and other 1920s-1930s NFL towns.
+      candidates: [
+        'detroit-mi', 'cleveland-oh', 'st-louis-mo', 'washington-dc', 'providence-ri', 'los-angeles-ca', 'baltimore-md',
+        'milwaukee-wi', 'buffalo-ny', 'minneapolis-mn', 'kansas-city-mo', 'columbus-oh',
+      ],
+      establishedYears: [1920, 1933],
+      // Rented ballparks: about 8,000 (Portsmouth's Universal Stadium) to 55,000 (the Polo Grounds).
+      stadiumCapacity: { min: 8_000, max: 55_000 },
+      // League fans were few (9%), so the scale is lower: New York reaches the Polo Grounds, Chicago Wrigley Field.
+      stadiumFans: { low: 50_000, high: 1_000_000 },
+      roofScale: 0,
+      // PROVISIONAL: 1933 point differentials ran from −12.8 (Pittsburgh) to +10.2 (Giants) a game.
+      rosterSpread: 1,
+      // No league-wide media deal yet: local radio only (the first league radio rights came later).
+      media: [],
+    },
+  },
   {
     // An existing league like 1983 and 2026 (Jeff, Dec 12), under the 1966 rulebook (Rules Catalog
     // Draft 21) and baselines (Gameplay Baselines Draft 14). The NFL (15 teams) and the AFL (9)

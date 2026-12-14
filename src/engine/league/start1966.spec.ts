@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { getEra, isEraPlayable } from '@/data/eras'
 import { getWorldData, validateWorldData } from '@/data/world'
 import { RULE_CATALOG } from '@/data/rules/catalog'
-import { BASELINES_1920, BASELINES_1966, BASELINES_1983 } from '@/data/gameplayBaselines'
+import { BASELINES_1933, BASELINES_1966, BASELINES_1983 } from '@/data/gameplayBaselines'
 import type { GameState } from '@/types/game'
 import { buildOptions } from './difficulty'
 import { createNewGame } from './newGame'
@@ -52,7 +52,7 @@ describe('1966 rulebook and baselines', () => {
 
   it('picks the 1966 baselines for a 1966 start, the latest earlier column otherwise', () => {
     expect(simBaselines(1966)).toEqual(BASELINES_1966)
-    expect(simBaselines(1936)).toEqual(BASELINES_1920)
+    expect(simBaselines(1950)).toEqual(BASELINES_1933)
     expect(simBaselines(1980)).toEqual(BASELINES_1966)
     expect(simBaselines(1983)).toEqual(BASELINES_1983)
   })

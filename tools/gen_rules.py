@@ -158,7 +158,7 @@ SPECS = {
 }
 
 
-# ---- Later start years (Draft 18 adds 2026, Draft 19 adds 1920, Draft 20 adds 1983, Draft 21 adds 1966; Draft 22 accepts MISSED_FG_POSSESSION) ----------------------------------------------------
+# ---- Later start years (Draft 18 adds 2026, Draft 19 adds 1920, Draft 20 adds 1983, Draft 21 adds 1966; Draft 22 accepts MISSED_FG_POSSESSION, Draft 24 adds 1933) ----------------------------------------------------
 # Structured reading of each "<year> initial value" column. Rules not listed start at `init`.
 # The generator checks every listed value against the rule's kind, options and bounds, and that
 # every accepted rule with a non-N/A catalog value is listed.
@@ -252,6 +252,30 @@ START_VALUES = {
         'PLAYER_TRADING': 'Unrestricted', 'DRAFT_PICK_TRADING': True, 'MAXIMUM_PLAYER_SALARY': None,
         'PLAYER_PENSION_CONTRIBUTION': 2, 'SCHEDULE_BALANCE': 'Group Exclusive', 'BYE_WEEKS': 0, 'COMMERCIAL_ADVERTISING': 4,
         'FOOTBALL_DESIGN': 5, 'CLOCK_STOPPAGE_RULES': 'Traditional', 'PLAY_CLOCK_DURATION': 30, 'TEAM_TIMEOUTS': 3,
+        'HALFTIME_DURATION': 15,
+    },
+    # Draft 24 (Dec 14): the 1933 start (replaces 1906 and 1936). A takeover of the 10-team NFL, with
+    # the NFL's first rulebook of its own: passes from anywhere behind the line, hash marks, posts on
+    # the goal line, two divisions and the first Championship Game.
+    1933: {
+        'FIELD_LENGTH': 100, 'FIELD_WIDTH': 160 / 3, 'END_ZONE_DEPTH': 10, 'GAME_DURATION': 60, 'PERIOD_STRUCTURE': '4',
+        'OVERTIME_FORMAT': 'None', 'DOWNS_PER_SERIES': 4, 'FIRST_DOWN_DISTANCE': 10, 'FORWARD_PASS_ALLOWED': True,
+        'PASSING_FREEDOM': 5, 'PRE_SNAP_MOTION': 3, 'BLOCKING_FREEDOM': 5, 'RECEIVER_CONTACT': 1, 'FORMATION_RESTRICTIONS': 6,
+        'IN_GAME_COACHING_INFLUENCE': 1, 'HASH_MARK_WIDTH': 63, 'TOUCHDOWN_POINTS': 6, 'FIELD_GOAL_POINTS': 3,
+        'FIELD_GOAL_DISTANCE_BONUS': None, 'SAFETY_POINTS': 2, 'KICK_CONVERSION_POINTS': 1, 'PLAY_CONVERSION': 0,
+        'KICK_CONVERSION_DISTANCE': 2, 'PLAY_CONVERSION_DISTANCE': 2, 'GOALPOST_WIDTH': 18.5, 'GOALPOST_LOCATION': 'Goal Line',
+        'KICKOFF_LOCATION': 40, 'TOUCHBACK_LOCATION': 20, 'KICKOFF_FORMAT': 'Traditional', 'PUNT_FORMAT': 'Traditional', 'MISSED_FG_POSSESSION': 'Touchback',
+        'RETURN_PROTECTION': 5, 'POSSESSION_RECOVERY_FORMAT': 'Onside Kick', 'KICKOFF_TOUCHBACK_LOCATION': None,
+        'OFFICIAL_COUNT': 4, 'REPLAY_SYSTEM': 'None', 'PROTECTIVE_EQUIPMENT': 1, 'CONTACT_SAFETY': 34, 'QB_PROTECTION': 1,
+        'MAX_ROSTER_SIZE': 22, 'SUBSTITUTION_RULE': 'Limited Re-entry', 'PLAYERS_ON_FIELD': 11, 'DRAFT_FORMAT': 'None',
+        'DRAFT_ROUNDS': 9, 'FREE_AGENCY': 'Unrestricted', 'SALARY_CAP': None, 'SALARY_FLOOR': None, 'MINIMUM_SALARY': None,
+        'REVENUE_SHARING': 15, 'DISTRIBUTION_METHOD': 'Equal', 'REGULAR_SEASON_GAMES': 12, 'PRESEASON_GAMES': 0,
+        'DIVISION_STRUCTURE': 'Divisions', 'CHAMPIONSHIP_FORMAT': 'Championship Game', 'PLAYOFF_TEAMS': 4,
+        'HOME_BLACKOUT': 'No Blackouts', 'COMMERCIAL_BREAKS': 1, 'PENALTY_SEVERITY': 7, 'OFFICIATING_TECHNOLOGY': 1,
+        'CONTACT_PRACTICE_RESTRICTIONS': 'Unrestricted', 'FREE_AGENCY_SERVICE_YEARS': 4, 'CONTRACT_GUARANTEES': 'Game-by-Game',
+        'PLAYER_TRADING': 'Unrestricted', 'DRAFT_PICK_TRADING': False, 'MAXIMUM_PLAYER_SALARY': None,
+        'PLAYER_PENSION_CONTRIBUTION': 0, 'SCHEDULE_BALANCE': 'Group Focused', 'BYE_WEEKS': 0, 'COMMERCIAL_ADVERTISING': 3,
+        'FOOTBALL_DESIGN': 3, 'CLOCK_STOPPAGE_RULES': 'Limited Stoppages', 'PLAY_CLOCK_DURATION': 30, 'TEAM_TIMEOUTS': 3,
         'HALFTIME_DURATION': 15,
     },
 }

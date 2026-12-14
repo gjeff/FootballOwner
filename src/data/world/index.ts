@@ -2,6 +2,7 @@ import { CITIES } from '../cities'
 import type { GeoDemographicsData, WorldData, WorldEventsData } from '@/types/world'
 import world1890 from './1890.json'
 import world1920 from './1920.json'
+import world1933 from './1933.json'
 import world1966 from './1966.json'
 import world1983 from './1983.json'
 import world2026 from './2026.json'
@@ -17,6 +18,7 @@ export const WORLD_SCHEMA_VERSION = 1
 const worlds = new Map<number, WorldData>([
   [1890, world1890 as WorldData],
   [1920, world1920 as WorldData],
+  [1933, world1933 as WorldData],
   [1966, world1966 as WorldData],
   [1983, world1983 as WorldData],
   [2026, world2026 as WorldData],

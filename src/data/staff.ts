@@ -172,3 +172,11 @@ export const STAFF_LOOK = {
   /** GM's blend of his own look with the reports he reads (own players / others). */
   gmOwn: { withCoach: 0.4, coach: 0.35, scout: 0.25, external: 0.5 },
 }
+
+/**
+ * PROVISIONAL (Dec 14, Jeff): the average run/pass play-calling tendency of coaches entering the
+ * game, by year (bell sd 14, 5–95, as before). Early coaches were run-first: the pass was new and the
+ * ball still fat. Existing coaches keep their own tendency (it only wanders), so the league's
+ * play calling drifts toward passing as new coaches arrive. Neutral (50) from the 1960s.
+ */
+export const COACH_PASS_TENDENCY_ANCHORS: [number, number][] = [[1920, 33], [1933, 33], [1966, 50]]

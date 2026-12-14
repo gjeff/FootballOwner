@@ -33,6 +33,7 @@ export const FOUNDING_CAPACITY = { headroom: 1.2, min: 1000 }
 export const TAKEOVER_STADIUM = {
   /** Capacity noise; the era's `TakeoverSetup.stadiumCapacity` sets the range (2026: 61,000–82,000). */
   capacity: { noise: 3_000 },
+  /** Default scale of nearby league fans for the capacity range; an era can set its own (`TakeoverSetup.stadiumFans`). */
   fans: { low: 500_000, high: 8_000_000 },
   marketWeight: 0.3,
   roofChance: {

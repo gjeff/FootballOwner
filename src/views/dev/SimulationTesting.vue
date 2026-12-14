@@ -22,7 +22,7 @@ const game = useGameStore()
 
 const source = ref<'save' | 'fresh'>(game.state ? 'save' : 'fresh')
 // A fresh league founds a default league of that start year, from the Canton-area city its era lists first.
-const FRESH_YEARS = [1890, 1920, 1966, 1983] as const
+const FRESH_YEARS = [1890, 1920, 1933, 1966, 1983] as const
 const freshYear = ref<(typeof FRESH_YEARS)[number]>(1890)
 const sourceKey = computed({
   get: () => (source.value === 'save' ? 'save' : `fresh-${freshYear.value}`),

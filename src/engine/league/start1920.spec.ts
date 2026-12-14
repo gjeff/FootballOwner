@@ -51,7 +51,7 @@ describe('1920 rulebook and baselines', () => {
   it('picks the 1920 baselines for a 1920 start, and still 1890 and 2026 for theirs', () => {
     expect(simBaselines(1890)).toEqual(BASELINES_1890)
     expect(simBaselines(1920)).toEqual(BASELINES_1920)
-    expect(simBaselines(1950)).toEqual(BASELINES_1920)
+    expect(simBaselines(1932)).toEqual(BASELINES_1920)
     expect(simBaselines(2026)).toEqual(BASELINES_2026)
   })
 })

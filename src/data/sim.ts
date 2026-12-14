@@ -7,7 +7,7 @@ import type { ClimateType } from '../types/world'
 // this one file so calibration has a single place to work.
 
 /** Bump whenever a change would make the same seed and inputs produce a different game. */
-export const ENGINE_VERSION = 6
+export const ENGINE_VERSION = 7
 
 type Weights = Partial<Record<keyof PlayerAttributes, number>>
 
@@ -82,6 +82,13 @@ export const PASS_DEPTHS = {
  * passing freedom 1, plus per freedom step; long yardage adds, short yardage (2 or less) subtracts.
  */
 export const PASS_SHARE = { base: 0.21, perFreedom: 0.035, longYardage: 0.2, shortYardage: -0.15 }
+/**
+ * How far the play-caller's run/pass tendency (0–100, 50 neutral) moves the pass share: the call
+ * shifts by (tendency/100 − 0.5) × call; the defense reads the tendency at × read. Was 0.2 / 0.3
+ * (Dec 14: raised to 0.4 / 0.6 so era-shaped coaching, COACH_PASS_TENDENCY_ANCHORS, can carry early
+ * run-first play; engine version 7).
+ */
+export const COACH_PASS_EFFECT = { call: 0.4, read: 0.6 }
 /** Share of the first-down distance still to go that makes a later down "long yardage". */
 export const LONG_YARDAGE_SHARE = 0.8
 /**

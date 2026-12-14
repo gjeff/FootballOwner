@@ -15,6 +15,7 @@ import {
   LAST_DOWN_LOSS_AVERSION,
   SNAP_MARGIN,
   PLAY_CLOCK_START,
+  COACH_PASS_EFFECT,
 } from '@/data/sim'
 import { defenseRole, offenseRole } from '@/data/players'
 import type { GameplayBaselines } from '@/data/gameplayBaselines'
@@ -1217,7 +1218,7 @@ class Game {
   runOrPass(): Call {
     if (!this.r.forwardPass) return 'run'
     const o = this.offenseTeam
-    let share = basePassShare(this.r, this.down, this.toGo) + (this.passWeights[o.idx] - 0.5) * 0.2 + o.adapt.passShift
+    let share = basePassShare(this.r, this.down, this.toGo) + (this.passWeights[o.idx] - 0.5) * COACH_PASS_EFFECT.call + o.adapt.passShift
     const lead = this.leadOf(o.idx)
     if (this.isFinalStretch() && lead < 0) share += 0.2 * (1 - this.fractionLeft())
     if (this.isFinalStretch() && lead > 0) share -= 0.15
@@ -1461,7 +1462,7 @@ class Game {
   emphasis(play: 'run' | 'pass'): number {
     // Defense chooses independently without knowing the call (§4).
     // The defense reads the offense's tendency: the neutral split for the down and distance, plus its passing priority.
-    const passThreat = this.r.forwardPass ? clamp(basePassShare(this.r, this.down, this.toGo) + (this.passWeights[this.poss] - 0.5) * 0.3, 0.05, 0.85) : 0
+    const passThreat = this.r.forwardPass ? clamp(basePassShare(this.r, this.down, this.toGo) + (this.passWeights[this.poss] - 0.5) * COACH_PASS_EFFECT.read, 0.05, 0.85) : 0
     // The defensive coaches' own lean colors the read (Jeff, Dec 13): right against the offenses that match it, wrong against the rest.
     const lean = this.r.forwardPass ? ((this.defenseTeam.input.coach.defendPassTendency - 50) / 50) * DEFENSIVE_LEAN : 0
     const defendsPass = this.rng.next() < clamp(passThreat + lean, 0, 1)

@@ -2,7 +2,7 @@ import { firstNamesFor, SURNAMES } from '@/data/names'
 import { CHARACTER, FAME } from '@/data/popularity'
 import { ATTRIBUTE_KEYS, ATTRIBUTE_SD, BODY, BODY_SPREAD, biasFor, DURABILITY, offenseRole, OPPOSITE_SIDE } from '@/data/players'
 import { ABILITY, DEVELOPMENT, ENTRY_GAP_PER_YEAR, STAFF } from '@/data/talent'
-import { SPECIALTY } from '@/data/staff'
+import { COACH_PASS_TENDENCY_ANCHORS, SPECIALTY } from '@/data/staff'
 import { clampSpecialty, formConsensus, initialUncertainty } from '../../staff/staff'
 import type { Coach, CoachRatings, Gm, GmRatings, Player, PlayerAttributes, Position } from '@/types/people'
 import { interpolate } from '../../util/interpolate'
@@ -147,7 +147,7 @@ export function makeCoach(a: { id: string; year: number; teamId: string | null; 
     return {
         id, ...nameOf(rng, year), birthYear: year - age, teamId, role: null, ratings,
         consensus: formConsensus(ratings, uncertainty, rng), consensusAtHire: null,
-        specialty, passTendency: rng.bell(50, 14, 5, 95), defenseTendency: rng.bell(50, 14, 5, 95),
+        specialty, passTendency: rng.bell(interpolate(COACH_PASS_TENDENCY_ANCHORS, year), 14, 5, 95), defenseTendency: rng.bell(50, 14, 5, 95),
         salary: 0, roleSince: null, career: [],
         entryYear: year, lastNamedYear: null, seasons: 0,
     }

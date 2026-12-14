@@ -36,12 +36,14 @@ export function takeoverStadium(s: GameState, team: Franchise, rng: Rng): Stadiu
   const levels = groupsByLevel(s.world, team.cityId)
   const fans = (level: 'metro' | 'market') => levels[level].reduce((t, e) => t + e.group.population * e.group.leagueFanPct, 0)
   const around = fans('metro') + T.marketWeight * fans('market')
-  const t = Math.min(1, Math.max(0, Math.log(Math.max(1, around) / T.fans.low) / Math.log(T.fans.high / T.fans.low)))
-  const { min, max } = getEra(s.league.foundedYear).takeover!.stadiumCapacity
+  const setup = getEra(s.league.foundedYear).takeover!
+  const { low, high } = setup.stadiumFans ?? T.fans
+  const t = Math.min(1, Math.max(0, Math.log(Math.max(1, around) / low) / Math.log(high / low)))
+  const { min, max } = setup.stadiumCapacity
   const raw = min + t * (max - min) + rng.normal(0, T.capacity.noise)
   const capacity = Math.round(Math.min(max, Math.max(min, raw)) / 100) * 100
   const climate = s.world.cities[team.cityId]?.climateType ?? 'temperateContinental'
-  const enclosed = rng.next() < (T.roofChance[climate] ?? 0.15) * (getEra(s.league.foundedYear).takeover!.roofScale ?? 1)
+  const enclosed = rng.next() < (T.roofChance[climate] ?? 0.15) * (setup.roofScale ?? 1)
   return { name: stadiumName(team, enclosed, rng), enclosed, capacity, quality: rng.bell(T.quality.mean, T.quality.sd, T.quality.min, T.quality.max) }
 }
 

@@ -102,6 +102,56 @@ export const BASELINES_1890: GameplayBaselines = {
 }
 
 /**
+ * Draft 17's 1933 column: 1933 NFL league totals (Pro Football Reference) and the 1930s rows of the
+ * catalog's research sheets. A 1933 start plays under it until rule and innovation effects can
+ * carry the 1890 column forward. Targets: the catalog's 1933 Targets sheet.
+ */
+export const BASELINES_1933: GameplayBaselines = {
+  RUSH_AVG_GAIN: 3.3,
+  RUSH_GAIN_VARIABILITY: 1, // catalog "Moderate"
+  RUSH_SHORT_YARDAGE_EFFICIENCY: 1,
+  PASS_COMPLETION_RATE: 0.355,
+  PASS_INTERCEPTION_RATE: 0.151,
+  PASS_SACK_RATE: 0.095,
+  PASS_SACK_LOSS: 8.5,
+  PASS_DEPTH_TENDENCY: 11.5,
+  PASS_YAC: 4,
+  PASS_YAC_VARIABILITY: 1, // catalog TBD
+  FUMBLE_RATE: 0.04,
+  FUMBLE_RECOVERY_RATE: 0.5,
+  FIELD_GOAL_ACCURACY: 0.85,
+  FIELD_GOAL_DISTANCE_EFFECT: 34,
+  KICK_BLOCK_RATE: 0.055,
+  PUNT_DISTANCE: 39.8,
+  PUNT_BLOCK_RATE: 0.018,
+  PUNT_RETURN_EFFICIENCY: 9.5,
+  KICKOFF_DISTANCE: 52,
+  KICKOFF_RETURN_EFFICIENCY: 19.5,
+  POSSESSION_RECOVERY_RATE: 0.22,
+  POSSESSION_RECOVERY_RATE_PROTECTED: 0.075, // inactive in 1933 (no protected kickoff); 1890 value
+  OFFENSIVE_INFRACTION_RATE: 0.04,
+  DEFENSIVE_INFRACTION_RATE: 0.03,
+  SPECIAL_TEAMS_INFRACTION_RATE: 0.023,
+  OFFICIATING_DETECTION_RATE: 0.75,
+  OFFICIATING_ERROR_RATE: 0.022,
+  PENALTY_ADMINISTRATION_DURATION: 25,
+  // Replay is inactive in 1933; the 1890 placeholders stand.
+  REPLAY_REVIEW_DURATION: 195,
+  REPLAY_REVIEW_RATE: 0.02,
+  REPLAY_CORRECTION_RATE: 0.3,
+  PLAY_DURATION: 4.5,
+  BETWEEN_PLAY_DURATION: 28,
+  PLAY_FATIGUE: 1,
+  IN_GAME_RECOVERY: 0.8,
+  POST_GAME_RECOVERY: 0.3,
+  GAME_INJURY_RATE: 0.54,
+  PRACTICE_INJURY_RATE: 10,
+  INJURY_SEVERITY: [0.42, 0.3, 0.17, 0.11],
+  INJURY_RECOVERY_DURATION: 1.5,
+  CAREER_ENDING_INJURY_RATE: 0.3,
+}
+
+/**
  * Draft 14's 1966 column (Super Bowl Era): 1966 NFL + AFL league totals (Pro Football Reference)
  * and the 1960s rows of the catalog's research sheets. A 1966 start plays under it until rule and
  * innovation effects can carry the 1890 column forward. Targets: the catalog's 1966 Targets sheet.
@@ -307,6 +357,7 @@ export const BASELINES_1920: GameplayBaselines = {
 export const BASELINE_COLUMNS: readonly (readonly [number, GameplayBaselines])[] = [
   [1890, BASELINES_1890],
   [1920, BASELINES_1920],
+  [1933, BASELINES_1933],
   [1966, BASELINES_1966],
   [1983, BASELINES_1983],
   [2026, BASELINES_2026],

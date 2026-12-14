@@ -11,6 +11,7 @@ export interface City {
 // Sample entries; this is where the real cities DB grows.
 export const CITIES: City[] = [
   { id: 'canton-oh',     name: 'Canton',     state: 'OH', lat: 40.7989, lon: -81.3784 },
+  { id: 'portsmouth-oh', name: 'Portsmouth', state: 'OH', lat: 38.7317, lon: -82.9977 },
   { id: 'massillon-oh',  name: 'Massillon',  state: 'OH', lat: 40.7967, lon: -81.5215 },
   { id: 'akron-oh',      name: 'Akron',      state: 'OH', lat: 41.0814, lon: -81.5190 },
   { id: 'cleveland-oh',  name: 'Cleveland',  state: 'OH', lat: 41.4993, lon: -81.6944 },
