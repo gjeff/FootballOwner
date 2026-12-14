@@ -7,7 +7,7 @@ import type { ClimateType } from '../types/world'
 // this one file so calibration has a single place to work.
 
 /** Bump whenever a change would make the same seed and inputs produce a different game. */
-export const ENGINE_VERSION = 5
+export const ENGINE_VERSION = 6
 
 type Weights = Partial<Record<keyof PlayerAttributes, number>>
 
@@ -179,8 +179,8 @@ export const INJURY_STOPPAGE_SECONDS = 120
 export const SCORE_STOPPAGE_SECONDS = 60
 /** Clock burn uses this share of the play clock (or of 2 x baseline when unrestricted). */
 export const TEMPO = { hurryUp: 0.45, hurryUpMinSeconds: 8, burn: 0.95, unrestrictedBurnFactor: 2 }
-/** With a play clock, an offense in normal tempo snaps this many seconds before it runs out (Dec 12: modern play counts ran ~10% low). */
-export const SNAP_MARGIN = 9
+/** With a play clock, an offense in normal tempo snaps at least this many seconds before it runs out. Was 9 (Dec 12), which capped every 30- and 40-s clock at 31 s between plays whatever BETWEEN_PLAY_DURATION said; 2 since step 16c (Dec 13), with the 1983 and 2026 baselines set to the 31 s they played. */
+export const SNAP_MARGIN = 2
 /**
  * When the play clock starts (the rules model one number; the catalog calls the distinction
  * abstract). Clocks shorter than `endOfPlayMin` are read as starting when the ball is ready for

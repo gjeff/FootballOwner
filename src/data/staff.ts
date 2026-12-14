@@ -11,11 +11,12 @@ export const SPECIALTY = {
   max: 90,
   /**
    * Strength of the tilt: an ability counts (1 ± k·(specialty − 50)/50) on each side, so a
-   * balanced coach and a specialist have the same average. 90 → ×1.16 offense, ×0.84 defense.
+   * balanced coach and a specialist have the same average. 70 → ×1.2 offense, ×0.8 defense;
+   * 90 → ×1.4, ×0.6. (Jeff, Dec 13: 0.2 left offensive coaches good enough to top DC lists.)
    */
-  k: 0.2,
-  /** New candidates: spread around balanced. */
-  initialSd: 16,
+  k: 0.5,
+  /** New candidates: spread around balanced (Jeff, Dec 13: most coaches specialize early). */
+  initialSd: 20,
 }
 
 /** Combining HC and coordinator contributions once coordinators exist (§6). */

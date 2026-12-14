@@ -231,6 +231,11 @@ export interface NewsItem {
   tone?: 'development' | 'info'
   /** A story from real football or world history: full stories say "News from Real Life". */
   fromRealLife?: boolean
+  /**
+   * A game story (upset, comeback) belongs to the Game Week it happened in: the ticker shows it
+   * only until the next week is played (Jeff, Dec 13). The season's lastWeek key.
+   */
+  week?: string
   /** A management screen the story points to (route name), e.g. a suggestion's screen. */
   link?: { route: string; label: string }
   year: number

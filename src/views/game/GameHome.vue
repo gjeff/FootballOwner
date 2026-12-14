@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useAttentionStore } from '@/stores/attention'
 import { useRouter } from 'vue-router'
 import ManagementFrame from './ManagementFrame.vue'
 import HireDialog from '@/components/staff/HireDialog.vue'
+import PersonnelDialog from '@/components/players/PersonnelDialog.vue'
+import { describeDecision } from '@/engine/acquisition/view'
+import { useDealsStore } from '@/stores/deals'
 import { useGameStore } from '@/stores/game'
 import { getCity } from '@/data/cities'
 import { nextPhase, weeksIn } from '@/engine/calendar/plan'
 import { teamFullName } from '@/engine/league/teamNames'
 import { canShrink } from '@/engine/finance/league/edit'
-import { standingsOrder } from '@/engine/season/schedule'
 import { PHASE_TITLES, type PendingDecision, type Phase } from '@/types/game'
 import type { AdvanceRequest } from '@/types/calendar'
 import type { StaffRole } from '@/types/people'
@@ -67,9 +70,14 @@ const pct = (v: number) => formatPercent(v, 1)
 // A vacancy whose prerequisite job is still open waits (it still blocks advancement).
 // The hiring popup, one job at a time (General Management & Coaching §14).
 const hiringFor = ref<string | null>(null)
+// Personnel decisions (Player Acquisition §4): signings, renewals, foundation players, cuts.
+const choosingFor = ref<string | null>(null)
+// Trade offers and the GM's trade ideas open the deals dialog (§7).
+const deals = useDealsStore()
+const PERSONNEL = ['personnelAcquisition', 'importantRelease']
 const decisions = computed(() => g.value.decisions.filter((d) => d.kind !== 'staffVacancy' || canFill(g.value, d)))
 
-// The current season: the latest Game Week's scores and the standings.
+// The current season: the latest Game Week's scores and this week's schedule.
 const currentSeason = computed(() => (g.value.season?.year === clock.value.leagueYear ? g.value.season : null))
 const shortName = (id: string) => {
   const f = g.value.franchises.find((x) => x.id === id)
@@ -86,17 +94,42 @@ const lastWeek = computed(() => {
     }
   })
 })
-const standings = computed(() => {
+// This Game Week's schedule (Jeff, Dec 13: instead of the standings, which have their own screen),
+// with final scores for games already played.
+const weekGames = computed(() => {
   const season = currentSeason.value
-  if (!season || !season.games.some((x) => x.played)) return []
-  return standingsOrder(season, g.value.franchises.map((f) => f.id)).map((id) => ({ id, name: shortName(id), ...season.standings[id]! }))
+  const week = clock.value.gameWeek
+  if (!season || week === null) return []
+  return season.games
+    .filter((x) => x.phase === clock.value.phase && x.week === week)
+    .map((x) => {
+      const box = season.box[x.id]
+      return {
+        id: x.id, home: shortName(x.homeId), away: shortName(x.awayId), neutral: x.neutral, played: x.played && !!box,
+        score: box ? `${box.score[1]}-${box.score[0]}` : '', mine: x.homeId === g.value.userFranchiseId || x.awayId === g.value.userFranchiseId,
+      }
+    })
 })
 const stoppedFor = computed(() => (store.lastOutcome?.stop.reason === 'decision' ? store.lastOutcome.stop.decisionIds : []))
 
+// Required decisions first: the notice, and the Needs Your Attention section in view (Jeff, Dec 13).
+const attention = useAttentionStore()
+const attentionPanel = ref<HTMLElement | null>(null)
+const showAttention = () => nextTick(() => attentionPanel.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+watch(() => attention.pulse, showAttention)
+onMounted(() => {
+  if (attention.notice) showAttention()
+})
+onBeforeUnmount(() => attention.clear())
+
 async function go(request: AdvanceRequest) {
+  if (g.value.decisions.some((d) => d.mandatory)) return attention.request()
+  attention.clear()
   const before = g.value.season?.lastWeek?.key
   const outcome = await store.advance(request)
   if (outcome?.stop.reason === 'gameOver') return router.push({ name: 'entry' })
+  // Stopped by something new: show it.
+  if (outcome?.stop.reason === 'decision') showAttention()
   // Play Week opens the owner's game (Simulate Week and multiweek advances skip the presentation).
   const week = g.value.season?.lastWeek
   const own = week && week.key !== before ? week.results.find((r) => r.homeId === g.value.userFranchiseId || r.awayId === g.value.userFranchiseId) : undefined
@@ -113,6 +146,7 @@ function describe(d: PendingDecision) {
     const title = ROLE_TITLES[d.refs.role as StaffRole]
     return `You need a ${title.toLowerCase()}. Choose one from the shortlist.`
   }
+  if (PERSONNEL.includes(d.kind) || d.kind === 'tradeOffer') return describeDecision(g.value, d)
   if (d.kind === 'franchiseFailure') return `${teamName(d.refs.franchiseId)} has failed: it ended the year at D with debt.`
   if (d.kind === 'strikeOnset') {
     const strike = g.value.leagueFinances?.labor.strike
@@ -141,15 +175,22 @@ const reviewMedia = (d: PendingDecision) =>
 <template>
   <ManagementFrame screen="game">
     <!-- Decisions first: they're why advancement stopped. -->
-    <section v-if="decisions.length" class="panel">
+    <section v-if="decisions.length" ref="attentionPanel" class="panel attention">
       <h2>Needs your attention</h2>
+      <p v-if="attention.notice" class="notice">{{ attention.notice }}</p>
       <div v-for="d in decisions" :key="d.id" class="decision">
         <p>
           {{ describe(d) }}
-          <span class="tag">{{ d.mandatory ? 'Required' : 'Optional' }}<template v-if="stoppedFor.includes(d.id)"> · new</template></span>
+          <span class="tag"><span :class="d.mandatory ? 'required' : 'muted'">{{ d.mandatory ? 'Required' : 'Optional' }}</span><span v-if="stoppedFor.includes(d.id)" class="muted"> · new</span></span>
         </p>
         <div v-if="d.kind === 'staffVacancy'" class="actions">
           <button class="btn" @click="hiringFor = d.id">Choose</button>
+        </div>
+        <div v-else-if="d.kind === 'tradeOffer'" class="actions">
+          <button class="btn" @click="deals.openDecision(d.id)">Review</button>
+        </div>
+        <div v-else-if="PERSONNEL.includes(d.kind)" class="actions">
+          <button class="btn" @click="choosingFor = d.id">Choose</button>
         </div>
         <div v-else-if="d.kind === 'franchiseFailure'" class="actions">
           <button class="btn" :disabled="store.busy" @click="store.resolveFailure(String(d.refs.franchiseId), 'replace')">Find New Ownership</button>
@@ -220,7 +261,7 @@ const reviewMedia = (d: PendingDecision) =>
       </ul>
     </section>
 
-    <!-- The season so far: latest results and standings (a full sortable Standings screen comes later). -->
+    <!-- The season so far: the latest results, then this week's schedule (standings have their own screen). -->
     <section v-if="lastWeek.length" class="panel">
       <h2>Latest results</h2>
       <p class="hint">Tap a game to see it.</p>
@@ -231,16 +272,14 @@ const reviewMedia = (d: PendingDecision) =>
         </li>
       </ul>
     </section>
-    <section v-if="standings.length" class="panel">
-      <h2>Standings</h2>
-      <table class="standings">
-        <thead><tr><th></th><th>W</th><th>L</th><th>T</th><th>PF</th><th>PA</th></tr></thead>
-        <tbody>
-          <tr v-for="t in standings" :key="t.id" :class="{ mine: t.id === g.userFranchiseId }">
-            <td>{{ t.name }}</td><td>{{ t.wins }}</td><td>{{ t.losses }}</td><td>{{ t.ties }}</td><td>{{ t.pointsFor }}</td><td>{{ t.pointsAgainst }}</td>
-          </tr>
-        </tbody>
-      </table>
+    <section v-if="weekGames.length" class="panel">
+      <h2>Week {{ clock.gameWeek }}</h2>
+      <ul class="details">
+        <li v-for="x in weekGames" :key="x.id" :class="{ mine: x.mine }">
+          <span>{{ x.away }} at {{ x.home }}{{ x.neutral ? ' (neutral)' : '' }}</span>
+          <span>{{ x.played ? x.score : '' }}</span>
+        </li>
+      </ul>
     </section>
 
     <!-- Advance controls. They live with the content rather than in a confirm bar, so all of them fit. -->
@@ -258,19 +297,21 @@ const reviewMedia = (d: PendingDecision) =>
       <button class="btn" :disabled="store.busy" @click="go({ kind: 'endOfPhase' })">{{ nextLabel }}</button>
     </section>
     <HireDialog :decision-id="hiringFor" @close="hiringFor = null" />
+    <PersonnelDialog :decision-id="choosingFor" @close="choosingFor = null" />
   </ManagementFrame>
 </template>
 
 <style scoped>
 .controls { display: grid; gap: 8px; }
+.attention { scroll-margin-top: 96px; } /* clear of the pinned banner */
+.notice { margin: 0 0 10px; padding: 6px 8px; border: 1px solid var(--accent); color: var(--accent); font-size: 13px; }
 .mine { color: var(--accent); }
 .result { cursor: pointer; }
 .decision + .decision { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line, rgba(255, 255, 255, 0.15)); }
 .decision p { margin: 0 0 8px; line-height: 1.4; }
-.tag { margin-left: 6px; font-size: 12px; opacity: 0.7; }
+.tag { margin-left: 6px; font-size: 12px; }
+.tag .muted { opacity: 0.7; }
+.tag .required { color: var(--bad); font-weight: bold; }
 .actions { display: grid; gap: 8px; }
 .hint { font-size: 12px; opacity: 0.8; }
-.standings { width: 100%; border-collapse: collapse; font-size: 13px; }
-.standings th, .standings td { padding: 2px 4px; text-align: right; }
-.standings th:first-child, .standings td:first-child { text-align: left; }
 </style>

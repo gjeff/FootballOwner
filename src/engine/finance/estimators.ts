@@ -13,10 +13,10 @@ import type {
 import { distanceMiles } from '../league/geo'
 import { eraOverhead, nominal, spendingFactor, wageFactor } from './economy'
 import { exclusivePopulations, footballAudience, groupEntries, levelFor } from '../world/fans'
-import { leagueReferenceCapability } from '../league/universe/ratings'
 import { staffSalary } from '../staff/staff'
 import { attendancePropensity, travelCostIndexFor } from '../technology/transport'
 import { CHAMPIONSHIP_GATE_SHARE } from '@/data/season'
+import { PRESEASON_ATTENDANCE } from '@/data/schedule'
 import { activeAgreements } from './media'
 
 // Full-year estimates for one franchise. Several of these are STUBS standing in for
@@ -121,7 +121,9 @@ export function estimateTickets(s: GameState, teamId: string, fin: FranchiseFina
   const games = Math.max(1, actual.scheduled)
   return {
     marketPrice, price, attendance: Math.round(crowd / games), capacity: fin.stadium.capacity, homeGames: actual.scheduled,
-    revenue: Math.round(actual.revenue + remaining * attendance * price + actual.championshipShare),
+    revenue: Math.round(
+      actual.revenue + remaining * attendance * price + actual.championshipShare + actual.preseasonRevenue + actual.preseasonLeft * Math.round(attendance * PRESEASON_ATTENDANCE) * price,
+    ),
   }
 }
 
@@ -134,13 +136,21 @@ function seasonGate(s: GameState, teamId: string) {
   let attendance = 0
   let revenue = 0
   let championshipShare = 0
+  let preseasonRevenue = 0
+  let preseasonLeft = 0
   for (const g of season.games) {
     const box = season.box[g.id]
     if (g.neutral) {
       if (box && (g.homeId === teamId || g.awayId === teamId)) championshipShare += box.attendance * box.price * CHAMPIONSHIP_GATE_SHARE
       continue
     }
-    if (g.homeId !== teamId || g.phase === 'Preseason') continue
+    if (g.homeId !== teamId) continue
+    // Home preseason games bring in a gate too, with thin crowds (review §13); kept apart from the regular season's averages.
+    if (g.phase === 'Preseason') {
+      if (box) preseasonRevenue += box.attendance * box.price
+      else preseasonLeft++
+      continue
+    }
     scheduled++
     if (box) {
       played++
@@ -148,38 +158,42 @@ function seasonGate(s: GameState, teamId: string) {
       revenue += box.attendance * box.price
     }
   }
-  return { scheduled, played, attendance, revenue, championshipShare }
+  return { scheduled, played, attendance, revenue, championshipShare, preseasonRevenue, preseasonLeft }
 }
 
 // Player pay lives in ./salaries (one definition); re-exported here for existing callers.
 export { averagePlayerSalary, payPhilosophy, playerSalary, relativePlayerValue } from './salaries'
-import { basePlayerSalary, payPhilosophy, relativePlayerValue } from './salaries'
+import { averagePlayerSalary, payPhilosophy } from './salaries'
+import { coversYear, obligationsFor, salaryFloor } from '../acquisition/contracts'
 
 /**
- * STUB for Player Contracts. Until contracts exist, this is what the franchise would pay its
- * current roster at the given compensation philosophy, so the slider has a visible effect.
+ * Player salaries for the year (Player Acquisition §3): every contract covering the year, plus
+ * guaranteed money owed to released players. Required roster spots not yet signed are priced at
+ * the year's average salary times the Player Compensation philosophy, so the slider shows what
+ * filling them is likely to cost. A salary floor shortfall is charged here at year end.
  */
 export function estimatePayroll(s: GameState, teamId: string, compensation: number) {
+  const year = s.clock.leagueYear
   const players = s.players.filter((p) => p.teamId === teamId)
-  const base = basePlayerSalary(s)
-  const philosophy = payPhilosophy(compensation)
-  const reference = leagueReferenceCapability(s)
-  const signed = players.reduce((sum, p) => sum + base * relativePlayerValue(p, reference) * philosophy, 0)
-  // Nobody fills a vacancy until Free Agency exists, so price empty roster spots as an
-  // average player. Otherwise payroll would shrink every year as players retire.
+  const signed = players.filter((p) => coversYear(p.contract, year))
+  const salaries = signed.reduce((sum, p) => sum + p.contract!.salary, 0)
   const slots = Object.values(s.league.universe.roster).reduce((t, n) => t + (n ?? 0), 0)
-  const vacancies = Math.max(0, slots - players.length)
-  const fullSeason = signed + vacancies * base * philosophy
+  const vacancies = Math.max(0, slots - signed.length)
+  const average = s.leagueFinances?.labor.salaryReference?.averageSalary || averagePlayerSalary(s)
+  const fullSeason = salaries + vacancies * average * payPhilosophy(compensation)
+  const owed = obligationsFor(s, teamId, year)
+  const floor = salaryFloor(s)
   // Once the season is under way, pay is what each player earned for the weeks he was on the
   // roster (Jeff, Dec 11), plus the current roster for the weeks still to come.
   const season = s.season
-  if (season && season.year === s.clock.leagueYear && s.yearPlan) {
+  let total = fullSeason
+  if (season && season.year === year && s.yearPlan) {
     const weeks = Math.max(1, s.yearPlan.weeks.filter((w) => w.phase === 'RegularSeason').length)
     const left = Math.max(0, weeks - season.paidWeeks)
-    const total = (season.payroll[teamId] ?? 0) + (fullSeason * left) / weeks
-    return { total: Math.round(total), rosterSize: Math.max(slots, players.length) }
+    total = (season.payroll[teamId] ?? 0) + (fullSeason * left) / weeks
   }
-  return { total: Math.round(fullSeason), rosterSize: Math.max(slots, players.length) }
+  total = Math.max(total + owed, floor)
+  return { total: Math.round(total), rosterSize: Math.max(slots, players.length) }
 }
 
 /**
@@ -233,18 +247,22 @@ function metroFollowing(s: GameState, team: Franchise): number {
 }
 
 /**
- * Travel to away games: average distance to the other franchises, there and back, at this
- * year's Travel Cost Index (T&I §4.3–4.4). Precomputing this once the schedule exists is a
- * later refinement.
+ * Travel to away games, there and back, at this year's Travel Cost Index (T&I §4.3–4.4). Once
+ * the year's schedule exists, its actual away games (Schedule Generation §11); before that, the
+ * season's away games at the average distance to the other franchises.
  */
 export function estimateTravel(s: GameState, teamId: string): number {
   const team = s.franchises.find((t) => t.id === teamId)
   const others = s.franchises.filter((t) => t.id !== teamId)
   if (!team || !others.length) return 0
   const home = getCity(team.cityId)
-  const avgMiles = others.reduce((sum, t) => sum + distanceMiles(home, getCity(t.cityId)), 0) / others.length
+  const city = (id: string) => getCity(s.franchises.find((f) => f.id === id)?.cityId ?? team.cityId)
+  const season = s.season?.year === s.clock.leagueYear ? s.season : null
+  const miles = season
+    ? season.games.filter((g) => g.awayId === teamId && !g.neutral).reduce((sum, g) => sum + distanceMiles(home, city(g.homeId)), 0)
+    : awayGames(s) * (others.reduce((sum, t) => sum + distanceMiles(home, getCity(t.cityId)), 0) / others.length)
   const index = travelCostIndexFor(s.technology, s.clock.leagueYear) / 100
-  return Math.round(awayGames(s) * avgMiles * 2 * nominal(s, s.clock.leagueYear, BASE.travelPerMile, index))
+  return Math.round(miles * 2 * nominal(s, s.clock.leagueYear, BASE.travelPerMile, index))
 }
 
 /**

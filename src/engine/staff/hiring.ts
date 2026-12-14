@@ -314,17 +314,20 @@ export function raiseStaffVacancies(s: GameState): GameState {
     const ids = shortlist(s, teamId, role, listed())
     decisions.push({ id, kind: 'staffVacancy', mandatory: ids.length > 0, createdOn: s.clock.date, refs: { franchiseId: teamId, role, candidateIds: ids, suggestedId: '' } })
   }
-  // Recommendations, once the recommender is hired; fixed from then on.
-  decisions = decisions.map((d) => {
-    if (d.kind !== 'staffVacancy' || d.refs.suggestedId || d.refs.franchiseId !== teamId) return d
+  // Recommendations, once the recommender is hired; fixed from then on. One at a time, so a
+  // suggestion added to one list is never suggested (or listed) for another job too: both
+  // coordinator jobs can be open at once (Jeff, Dec 13: his new OC showed up as the DC suggestion).
+  for (let i = 0; i < decisions.length; i++) {
+    const d = decisions[i]!
+    if (d.kind !== 'staffVacancy' || d.refs.suggestedId || d.refs.franchiseId !== teamId) continue
     const role = d.refs.role as StaffRole
-    if (prerequisiteOf(s, role) && holderOf(s, teamId, prerequisiteOf(s, role)!) === undefined) return d
+    if (prerequisiteOf(s, role) && holderOf(s, teamId, prerequisiteOf(s, role)!) === undefined) continue
     const others = new Set([...listed()].filter((x) => !listOf(d).includes(x)))
     const pick = recommendation(s, teamId, role, others)
-    if (!pick) return d
+    if (!pick) continue
     const ids = listOf(d).includes(pick) ? listOf(d) : [...listOf(d), pick]
-    return { ...d, refs: { ...d.refs, candidateIds: ids, suggestedId: pick } }
-  })
+    decisions[i] = { ...d, refs: { ...d.refs, candidateIds: ids, suggestedId: pick } }
+  }
   return { ...s, decisions }
 }
 
@@ -344,8 +347,22 @@ export function hireFromShortlist(s: GameState, decisionId: string, candidateId:
   if (!candidate || !eligible(s, teamId, role).some((p) => p.id === candidateId)) return s
   const poachedFrom = !isGm(candidate) && candidate.teamId && candidate.teamId !== teamId ? candidate.teamId : null
   let next = closeDecision(hire(s, teamId, role, candidateId), decisionId)
+  next = dropFromShortlists(next, candidateId)
   if (poachedFrom) next = aiHire(next)
   return raiseStaffVacancies(next)
+}
+
+/**
+ * Someone hired is off every other open shortlist. If he was a list's suggestion, the
+ * recommender picks again (the list itself stays otherwise as it was).
+ */
+function dropFromShortlists(s: GameState, personId: string): GameState {
+  const decisions = s.decisions.map((d) => {
+    if (d.kind !== 'staffVacancy' || !listOf(d).includes(personId)) return d
+    const ids = listOf(d).filter((x) => x !== personId)
+    return { ...d, mandatory: ids.length > 0 || d.mandatory, refs: { ...d.refs, candidateIds: ids, suggestedId: d.refs.suggestedId === personId ? '' : String(d.refs.suggestedId ?? '') } }
+  })
+  return { ...s, decisions }
 }
 
 /** The owner dismisses one of his employees; in the offseason the vacancy is raised at once. */

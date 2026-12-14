@@ -1,5 +1,7 @@
 import { teamFullName } from '@/engine/league/teamNames'
-import { PHASES, type Alignment, type Franchise, type GameState } from '@/types/game'
+import { PHASES, type Alignment, type Franchise, type GameState, type StandingsMark } from '@/types/game'
+import { statusMarks } from './playoffs'
+import { finalRanks, rankContext } from './standings'
 
 type Division = Alignment['conferences'][number]['divisions'][number]
 
@@ -7,9 +9,11 @@ type Division = Alignment['conferences'][number]['divisions'][number]
 // it is past the Preseason, otherwise the last completed season; any earlier season on request.
 // Grouped by division (default), conference or the whole league, like nfl.com's standings.
 //
-// Alignment history isn't saved: every year is grouped by the current alignment. Teams with a
-// record that year but no place in it (folded since) go in their own "Other" group. Revisit when
-// the Schedule Generation design adds realignment.
+// Rows come in competitive order (Schedule Generation §12): each group is ordered by its own
+// ranking (a division by the division's, a conference by the conference's), live for the season
+// being played and as stored for completed ones. Past seasons are grouped by the alignment they
+// were played under (review §4). Status markers (§17) come with each row. Teams with a record
+// that year but no place in its alignment go in their own "Other" group.
 
 export type StandingsView = 'division' | 'conference' | 'league'
 
@@ -19,12 +23,16 @@ export interface StandingsRow {
   wins: number
   losses: number
   ties: number
-  /** Win percentage, ties counting half (the standings order's rule). */
-  pct: number
+  /** Win percentage, ties counting half; null before the team has played (shown as a dash). */
+  pct: number | null
   pointsFor: number
   pointsAgainst: number
   net: number
   champion: boolean
+  /** Competitive rank (1 = first) in the league, conference and division. */
+  rank: { league: number; conference: number; division: number }
+  /** Status markers, most significant first (§17). */
+  marks: StandingsMark[]
 }
 
 export interface StandingsGroup {
@@ -51,36 +59,51 @@ export function standingsYears(s: GameState): number[] {
 /** The year the screen opens on; the current year (no games yet) when no season has been completed. */
 export const defaultStandingsYear = (s: GameState): number => standingsYears(s)[0] ?? s.clock.leagueYear
 
-const pctOf = (w: number, l: number, t: number) => (w + l + t ? (w + t / 2) / (w + l + t) : 0)
+const pctOf = (w: number, l: number, t: number) => (w + l + t ? (w + t / 2) / (w + l + t) : null)
 
-function row(f: Franchise, w: number, l: number, t: number, pf: number, pa: number, champion: boolean): StandingsRow {
-  return { id: f.id, name: teamFullName(f), wins: w, losses: l, ties: t, pct: pctOf(w, l, t), pointsFor: pf, pointsAgainst: pa, net: pf - pa, champion }
+function row(f: Franchise, w: number, l: number, t: number, pf: number, pa: number, champion: boolean, rank: StandingsRow['rank'], marks: StandingsMark[]): StandingsRow {
+  return { id: f.id, name: teamFullName(f), wins: w, losses: l, ties: t, pct: pctOf(w, l, t), pointsFor: pf, pointsAgainst: pa, net: pf - pa, champion, rank, marks }
 }
 
-/** Standings order: win percentage, then point difference, then points scored (as `standingsOrder`). */
-const byStandings = (a: StandingsRow, b: StandingsRow) =>
-  b.pct - a.pct || b.net - a.net || b.pointsFor - a.pointsFor || a.name.localeCompare(b.name)
+/** Before final ranks were kept: win percentage, then point difference per game, then points scored per game. */
+const byRecord = (a: StandingsRow, b: StandingsRow) => {
+  const g = (r: StandingsRow) => Math.max(1, r.wins + r.losses + r.ties)
+  return (b.pct ?? 0.5) - (a.pct ?? 0.5) || b.net / g(b) - a.net / g(a) || b.pointsFor / g(b) - a.pointsFor / g(a) || a.name.localeCompare(b.name)
+}
 
-/** Every team's line for a year, in standings order. A year still being played reads the live standings. */
+/** The alignment a season was played under: kept with completed seasons, the current one otherwise. */
+export const alignmentFor = (s: GameState, year: number): Alignment => s.league.alignmentHistory?.[year] ?? s.league.alignment
+
+/** Every team's line for a year, in league standings order. A year still being played reads the live standings. */
 export function standingsRows(s: GameState, year: number): StandingsRow[] {
   const completed = allFranchises(s).flatMap((f) => {
     const r = f.seasons.find((x) => x.year === year)
-    return r ? [row(f, r.wins, r.losses, r.ties, r.pointsFor, r.pointsAgainst, r.champion)] : []
+    const rank = r?.rank ?? { league: 0, conference: 0, division: 0 }
+    return r ? [row(f, r.wins, r.losses, r.ties, r.pointsFor, r.pointsAgainst, r.champion, rank, r.status ?? [])] : []
   })
-  if (completed.length) return completed.sort(byStandings)
+  if (completed.length) {
+    const ordered = completed.some((r) => !r.rank.league) ? completed.sort(byRecord) : completed.sort((a, b) => a.rank.league - b.rank.league)
+    // Seasons from before ranks were kept: their order stands in for every level.
+    ordered.forEach((r, i) => { if (!r.rank.league) r.rank = { league: i + 1, conference: i + 1, division: i + 1 } })
+    return ordered
+  }
   if (year !== s.clock.leagueYear) return []
   const season = s.season?.year === year ? s.season : null
+  const ids = s.franchises.map((f) => f.id)
+  const ranks = season ? finalRanks(rankContext(s, season), s.league.alignment, ids) : null
+  const marks = season && season.games.some((g) => g.phase === 'RegularSeason' && g.played) ? statusMarks(s, season) : null
   return s.franchises
-    .map((f) => {
+    .map((f, i) => {
       const t = season?.standings[f.id]
-      return row(f, t?.wins ?? 0, t?.losses ?? 0, t?.ties ?? 0, t?.pointsFor ?? 0, t?.pointsAgainst ?? 0, season?.champion === f.id)
+      const rank = ranks?.get(f.id) ?? { league: i + 1, conference: i + 1, division: i + 1 }
+      return row(f, t?.wins ?? 0, t?.losses ?? 0, t?.ties ?? 0, t?.pointsFor ?? 0, t?.pointsAgainst ?? 0, season?.champion === f.id, rank, marks?.get(f.id) ?? [])
     })
-    .sort(byStandings)
+    .sort((a, b) => a.rank.league - b.rank.league)
 }
 
-/** The views the current alignment supports: a level whose groups have no names isn't shown. */
-export function standingsViews(s: GameState): StandingsView[] {
-  const confs = s.league.alignment.conferences
+/** The views a season's alignment supports: a level whose groups have no names isn't shown. */
+export function standingsViews(s: GameState, year = s.clock.leagueYear): StandingsView[] {
+  const confs = alignmentFor(s, year).conferences
   const views: StandingsView[] = []
   if (confs.some((c) => c.divisions.some((d) => d.name))) views.push('division')
   if (confs.length > 1 || confs.some((c) => c.name)) views.push('conference')
@@ -93,10 +116,10 @@ export function standingsViews(s: GameState): StandingsView[] {
  * within it, the rest of its divisions alphabetically; other conferences list divisions with the
  * same names in that same order (West, East, North, South in both), any others after.
  */
-export function ownerOrderedAlignment(s: GameState): Alignment['conferences'] {
+export function ownerOrderedAlignment(s: GameState, alignment: Alignment = s.league.alignment): Alignment['conferences'] {
   const mine = s.userFranchiseId
   const has = (d: Division) => d.teamIds.includes(mine)
-  const confs = [...s.league.alignment.conferences].sort((a, b) => Number(b.divisions.some(has)) - Number(a.divisions.some(has)))
+  const confs = [...alignment.conferences].sort((a, b) => Number(b.divisions.some(has)) - Number(a.divisions.some(has)))
   const own = confs[0]?.divisions ?? []
   const order = [...own].sort((a, b) => Number(has(b)) - Number(has(a)) || a.name.localeCompare(b.name)).map((d) => d.name)
   const rank = (d: Division) => {
@@ -106,17 +129,18 @@ export function ownerOrderedAlignment(s: GameState): Alignment['conferences'] {
   return confs.map((c) => ({ ...c, divisions: [...c.divisions].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)) }))
 }
 
-/** The rows grouped for a view; each group keeps standings order. Teams outside the alignment come last, as Other. */
-export function standingsGroups(s: GameState, rows: StandingsRow[], view: StandingsView): StandingsGroup[] {
+/** The rows grouped for a view, each group in its own standings order. Teams outside the alignment come last, as Other. */
+export function standingsGroups(s: GameState, rows: StandingsRow[], view: StandingsView, year = s.clock.leagueYear): StandingsGroup[] {
   if (view === 'league') return [{ id: 'league', name: s.league.name, rows }]
   const placed = new Set<string>()
   const pick = (ids: string[]) => {
     const want = new Set(ids)
-    const out = rows.filter((r) => want.has(r.id))
+    const level = view === 'conference' ? 'conference' : 'division'
+    const out = rows.filter((r) => want.has(r.id)).sort((a, b) => a.rank[level] - b.rank[level])
     for (const r of out) placed.add(r.id)
     return out
   }
-  const conferences = ownerOrderedAlignment(s)
+  const conferences = ownerOrderedAlignment(s, alignmentFor(s, year))
   const groups: StandingsGroup[] =
     view === 'conference'
       ? conferences.map((c) => ({ id: c.id, name: c.name || s.league.name, rows: pick(c.divisions.flatMap((d) => d.teamIds)) }))

@@ -9,6 +9,7 @@ import { budgetCosts } from '@/engine/finance/estimators'
 import { PHILOSOPHY_KEYS, philosophyLocked, type AllocationKey, type SliderKey } from '@/engine/league/teamSettings'
 import type { TeamSettings } from '@/types/game'
 import { formatMoney } from '@/utils/format'
+import { band } from '@/views/finances/labels'
 
 // Team Settings (Draft 13 §2): seven groups, nine displayed values. They persist with no
 // annual confirmation and guide the GM, scouts and coaches whenever they act. The dotted
@@ -72,6 +73,23 @@ const proj = computed(() => game.userProjection)
 const leagueCosts = computed(() =>
   game.state && league.value ? budgetCosts(game.state, league.value.coachingSupportBudget, league.value.scoutingBudget) : null,
 )
+
+// Player compensation is a finance policy, changed at the Start of League Year like the others.
+const leaguePolicies = computed(() => game.leaguePolicies)
+const compensationEditable = computed(() => game.phase === 'StartOfLeagueYear')
+const compensationText = computed(() =>
+  band(fin.value?.policies.playerCompensation ?? 50, [
+    'Minimize pay. Prioritize inexpensive players.',
+    'Lean toward value over star talent.',
+    'Balance player quality, competitive success and cost.',
+    'Pay up to attract and keep good players.',
+    'Spend whatever it takes to get and keep the best.',
+  ]),
+)
+async function resetBudgets() {
+  await game.resetTeamSettings(BUDGET_KEYS)
+  if (compensationEditable.value) await game.resetFinancePolicies(['playerCompensation'])
+}
 
 const ALLOCATION_KEYS: (keyof TeamSettings)[] = ['allocation']
 const STYLE_KEYS: (keyof TeamSettings)[] = PHILOSOPHY.map((p) => p.key)
@@ -155,7 +173,26 @@ const BUDGET_KEYS: (keyof TeamSettings)[] = ['coachingSupportBudget', 'scoutingB
           <li><span>Annual cost</span><span>{{ formatMoney(costs.scouting) }}</span></li>
           <li><span>League average</span><span>{{ formatMoney(leagueCosts.scouting) }}</span></li>
         </ul>
-        <button class="btn reset" @click="game.resetTeamSettings(BUDGET_KEYS)">Reset to league default</button>
+        <!-- Player compensation (moved here from Franchise Finances, Jeff Dec 13). Set at the Start of League Year. -->
+        <SettingSlider
+          v-if="fin && leaguePolicies"
+          label="Player Compensation"
+          :description="compensationText"
+          :model-value="fin.policies.playerCompensation"
+          :baseline="leaguePolicies.playerCompensation"
+          low-label="Frugal"
+          mid-label="Balanced"
+          high-label="Lavish"
+          :disabled="!compensationEditable"
+          disabled-note="Set at the Start of League Year."
+          @update:model-value="game.setFinancePolicy('playerCompensation', $event)"
+          @commit="game.save()"
+        />
+        <ul v-if="proj" class="details">
+          <li><span>Estimated payroll</span><span>{{ formatMoney(proj.estimate.expenses.players) }}</span></li>
+        </ul>
+        <p class="hint">Guides free agency, contract talks and trades; your GM decides contract lengths. Not a payroll limit; league rules may impose one.</p>
+        <button class="btn reset" @click="resetBudgets">Reset to league default</button>
       </CollapsibleSection>
 
       <p class="legend">The dotted marker on each slider shows the league average.</p>
@@ -167,6 +204,7 @@ const BUDGET_KEYS: (keyof TeamSettings)[] = ['coachingSupportBudget', 'scoutingB
 .team-settings { display: grid; gap: 12px; }
 .blurb { margin: 0 0 8px; opacity: 0.8; line-height: 1.4; }
 .reset { margin-top: 12px; }
+.hint { margin: 6px 0 0; font-size: 12px; opacity: 0.8; line-height: 1.4; }
 .glance { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--panel-light); }
 .glance > div { display: grid; gap: 2px; }
 .glance .label { font-size: 11px; text-transform: uppercase; opacity: 0.75; }

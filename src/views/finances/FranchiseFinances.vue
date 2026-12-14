@@ -57,7 +57,6 @@ const SECTIONS: Section[] = [
   { id: 'expenses', label: 'Expenses' },
   { id: 'tickets', label: 'Ticket pricing', policy: true, keys: ['ticketPricing'] },
   { id: 'media', label: 'Local media', policy: true },
-  { id: 'players', label: 'Player compensation', policy: true, keys: ['playerCompensation'] },
   { id: 'stadium', label: 'Stadium & facilities', policy: true, keys: ['stadiumFacilities'] },
   { id: 'marketing', label: 'Marketing', policy: true, keys: ['marketing'] },
   { id: 'credit', label: 'Debt & credit' },
@@ -101,16 +100,6 @@ const ticketText = computed(() =>
     'Balance ticket revenue and attendance.',
     'Charge above the market. Some fans will stay home.',
     'Aggressively pursue premium ticket prices.',
-  ]),
-)
-
-const compensationText = computed(() =>
-  band(fin.value?.policies.playerCompensation ?? 50, [
-    'Minimize pay. Prioritize inexpensive players.',
-    'Lean toward value over star talent.',
-    'Balance player quality, competitive success and cost.',
-    'Pay up to attract and keep good players.',
-    'Spend whatever it takes to get and keep the best.',
   ]),
 )
 
@@ -359,27 +348,6 @@ const ratingIndex = (r: string) => CREDIT_RATINGS.indexOf(r as (typeof CREDIT_RA
           The league's exclusive {{ leagueExclusive.join(' and ') }} agreement{{ leagueExclusive.length === 1 ? '' : 's' }}
           rule{{ leagueExclusive.length === 1 ? 's' : '' }} out new local deals of that type.
         </p>
-      </template>
-
-      <!-- Player compensation -->
-      <template v-else-if="section.id === 'players'">
-        <SettingSlider
-          label="Player compensation philosophy"
-          :description="compensationText"
-          :model-value="fin.policies.playerCompensation"
-          :baseline="league?.playerCompensation"
-          low-label="Frugal"
-          mid-label="Balanced"
-          high-label="Lavish"
-          @update:model-value="setPolicy('playerCompensation', $event)"
-          @commit="game.save()"
-        />
-        <ul class="details live">
-          <li class="strong"><span>Estimated payroll</span><span>{{ formatMoney(proj.estimate.expenses.players) }}</span></li>
-          <li><span>Roster</span><span>{{ proj.estimate.rosterSize }} players</span></li>
-        </ul>
-        <p class="hint">This guides free agency, contract talks and trades; your GM decides contract lengths. They are not a payroll limit; league rules may impose one later.</p>
-        <button class="btn small reset" @click="game.resetFinancePolicies(['playerCompensation'])">Reset to league norm</button>
       </template>
 
       <!-- Stadium & facilities -->

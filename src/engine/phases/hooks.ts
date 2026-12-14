@@ -13,6 +13,11 @@ import { startTechnologyYear } from '../technology/yearStart'
 import { startTalentYear } from '../talent/background'
 import { replenishUniverse } from '../league/universe/replenish'
 import { fillRosters } from '../league/universe/acquisition'
+import { acquisitionFor } from '../acquisition/contracts'
+import { closeFreeAgency, openFreeAgency, routineSignings } from '../acquisition/market'
+import { closeDraft, openDraft } from '../acquisition/draft'
+import { dropStaleTradeOffers, tradeWindow } from '../acquisition/trades'
+import { finalCuts } from '../acquisition/cuts'
 import { aiDismissals, closeStaffSeason, startStaffYear } from '../staff/yearSteps'
 import { closePeopleYear } from '../league/universe/lifecycle'
 import { closeScoutingYear, startScoutingYear } from '../scouting/yearSteps'
@@ -21,10 +26,11 @@ import { raiseFailureDecisions } from '../finance/league/edit'
 import { dropSettledMediaDecisions, raiseMediaDecisions } from '../finance/decisions'
 import { lockFinancialExpectations, startFinancialYear } from '../finance/yearStart'
 import { closeFinancialYear } from '../finance/yearEnd'
-import { closeLaborYear, refreshSalaryReference, startLaborYear } from '../labor/yearSteps'
+import { closeLaborYear, refreshSalaryReference, seedFoundingLabor, startLaborYear } from '../labor/yearSteps'
 import { closeSeason } from '../season/close'
 import { playGameWeek } from '../season/gameWeek'
-import { ensureSchedule } from '../season/schedule'
+import { freezePostseason } from '../season/playoffs'
+import { ensureSchedule, scheduleYear } from '../season/schedule'
 
 // What runs when (Overall Design §6 phase architecture): a phase's background work on entry,
 // its results on exit, and the work of each Game Week. Steps are pure: state in, state out.
@@ -52,12 +58,13 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
   // March 1 order: the world rolls forward first (economy, population, popularity); then
   // (Draft 11) references freeze, pending rules apply and the calendar is built; then the year's
   // events (innovations and league events count from here) and technology, which reads them;
-  // then the talent pool, rookies drawn at its quality, and every franchise staffed and filled.
-  // STAND-IN: roster filling is the first draft's automatic stub until the personnel decisions
-  // (three firm alternatives) are built. Named staff come from shortlists.
+  // then the talent pool, rookies drawn at its quality, and every franchise staffed. Rosters are
+  // built in Free Agency (Player Acquisition §5): expiring contracts wait for it. Named staff come
+  // from shortlists.
   StartOfLeagueYear: {
     enter: [
       startWorldYear,
+      (s) => ({ ...s, acquisition: acquisitionFor(s) }), // the year's market state; old release obligations dropped
       // March 1: pending rule changes take effect before the calendar, rosters and finances read them.
       enactPendingRules,
       buildCalendar,
@@ -69,7 +76,6 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
       // Interims step back, pay moves, the owner's vacancies get shortlists, AI franchises hire (GM & Coaching §11-§13).
       startStaffYear,
       startScoutingYear, // preliminary reports and the year's scouting, before anyone signs
-      (s) => fillRosters(s, { upgrade: true }),
       // The league before the franchises, so their media offers respect its exclusive deals;
       // labor last, since the salary reference prices off the year's projected revenue.
       startLeagueFinances,
@@ -78,19 +84,33 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
       raiseFailureDecisions, // the owner decides each failed AI franchise's fate before going on
       raiseMediaDecisions, // offers that lapse when this phase ends stop advancement once
     ],
-    // The owner's decisions this phase can move projected revenue, so the reference is refreshed.
-    exit: [lockFinancialExpectations, refreshSalaryReference, dropSettledMediaDecisions],
+    // Once the New Year's decisions are made (franchise failures included), the league is set for
+    // the year: realignment and the schedule, with the calendar rebuilt to fit it (Schedule
+    // Generation §10). The owner's decisions this phase can move projected revenue, so the
+    // reference is refreshed after.
+    exit: [scheduleYear, lockFinancialExpectations, refreshSalaryReference, dropSettledMediaDecisions],
   },
-  FreeAgency: none(),
-  Draft: none(),
+  // Retention, then the open market; it pauses for the owner's important choices (Player Acquisition §5).
+  // Whatever is left when he moves on runs without him.
+  // After the market, a trade window (§7).
+  FreeAgency: { enter: [openFreeAgency], exit: [closeFreeAgency, (s) => tradeWindow(s, 'free-agency')] },
+  // The Draft (§6): pick by pick in the format's order, pausing for the owner's important
+  // selections; then undrafted prospects are free agents and routine signings can follow.
+  Draft: { enter: [openDraft], exit: [closeDraft, routineSignings] },
   OffseasonWorkouts: none(),
   TrainingCamp: none(),
-  // The provisional schedule is built when the first season phase begins (teams are settled by then).
-  Preseason: { enter: [ensureSchedule], exit: [] },
-  // A strike can only begin as the regular season opens, before rosters are set (Labor §15.3).
-  RegularSeason: { enter: [ensureSchedule, considerStrike], exit: [] },
-  Playoffs: none(),
-  Championship: none(),
+  // The schedule was built at the end of the New Year; ensureSchedule only covers older saves.
+  // Before the preseason starts every franchise has at least its regular-season roster (§8).
+  // A brand-new league's players start content once its first rosters are complete.
+  Preseason: { enter: [fillRosters, seedFoundingLabor, (s) => tradeWindow(s, 'preseason'), ensureSchedule], exit: [] },
+  // Final cuts to the exact regular-season composition (the owner weighs in on important ones),
+  // then any spot still open is filled. A strike can only begin as the regular season opens,
+  // before rosters are set (Labor §15.3).
+  RegularSeason: { enter: [ensureSchedule, finalCuts, fillRosters, considerStrike], exit: [] },
+  // Trades close for the postseason: open offers lapse.
+  // Qualification and seeds freeze when the regular season is over (Schedule Generation §15).
+  Playoffs: { enter: [freezePostseason, dropStaleTradeOffers], exit: [] },
+  Championship: { enter: [freezePostseason], exit: [] },
   // Year-end order (Draft 11): results and awards, league settlement, financial statistics,
   // credit and franchise failures, retirements, archive.
   EndOfLeagueYear: {

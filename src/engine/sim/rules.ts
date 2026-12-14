@@ -1,11 +1,33 @@
 import { BASELINE_COLUMNS, type GameplayBaselines } from '@/data/gameplayBaselines'
 import { hasRule, numberRule, optionRule, ruleValue, type RulesView } from '@/engine/rules/rules'
+import { KICK_SETBACK } from '@/data/sim'
 import type { SimRules } from './types'
 
 // The rule snapshot one game plays under (§1: active rules determine legal football, not the
 // calendar year). Read once, immutable for the game.
 
 const option = <T extends string>(s: RulesView, id: string, map: Record<string, T>, fallback: T): T => map[optionRule(s, id, '')] ?? fallback
+
+/**
+ * Where the defense starts after a missed (not blocked) field goal, as yards from its own goal,
+ * for a kick from `los` yards short of that goal (MISSED_FG_POSSESSION): its touchback spot, or the
+ * line of scrimmage / spot of the kick when that is farther from its goal. Under the Touchback rule
+ * a kick that falls short (`short`) is fielded where it lands instead.
+ */
+export function missedFieldGoalSpot(
+  r: Pick<SimRules, 'missedFieldGoal' | 'touchbackLocation'>,
+  los: number,
+  short: { carry: number; returnYards: number } | null = null,
+): number {
+  // Touchback rule (before 1974): a miss into the end zone is a touchback; one that falls short is a
+  // live kick, fielded where it lands (punt-style average return). `carry` is measured from the kick spot.
+  if (r.missedFieldGoal === 'touchback') {
+    if (!short) return r.touchbackLocation
+    const lands = los + KICK_SETBACK - short.carry
+    return lands <= 0 ? r.touchbackLocation : Math.max(1, Math.round(lands + short.returnYards))
+  }
+  return Math.max(r.touchbackLocation, los + (r.missedFieldGoal === 'spotOfKick' ? KICK_SETBACK : 0))
+}
 
 export function simRules(s: RulesView): SimRules {
   const n = (id: string, fallback: number) => numberRule(s, id, fallback)
@@ -45,6 +67,7 @@ export function simRules(s: RulesView): SimRules {
     touchbackLocation: touchback,
     kickoffTouchbackLocation: nullable('KICKOFF_TOUCHBACK_LOCATION') ?? touchback,
     kickoffFormat: option(s, 'KICKOFF_FORMAT', { 'Rugby Style': 'rugby', Traditional: 'traditional', Protected: 'protected', 'No Kickoff': 'none' }, 'rugby'),
+    missedFieldGoal: option(s, 'MISSED_FG_POSSESSION', { Touchback: 'touchback', 'Line of Scrimmage': 'lineOfScrimmage', 'Spot of Kick': 'spotOfKick' }, 'touchback'),
     puntFormat: option(s, 'PUNT_FORMAT', { 'Onside Recovery Permitted': 'onside', Traditional: 'traditional', Prohibited: 'prohibited' }, 'onside'),
     returnProtection: n('RETURN_PROTECTION', 4),
     possessionRecovery: hasRule(s, 'POSSESSION_RECOVERY_FORMAT')
@@ -65,7 +88,7 @@ export function simRules(s: RulesView): SimRules {
 
 /**
  * Effective Gameplay Baselines. STAND-IN: the latest catalog column at or before the league's start
- * year (1890, 1920 or 2026) until the innovation and rule-effect mappings (Master Gameplay Baselines Rule Effects /
+ * year (1890, 1920, 1966, 1983 or 2026) until the innovation and rule-effect mappings (Master Gameplay Baselines Rule Effects /
  * Innovation Effects tabs) are implemented with the Gameplay Baselines port. Rule geometry
  * (field, downs, kickoff format) already reaches the engine directly through simRules.
  */

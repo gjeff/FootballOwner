@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef } from 'vue'
+import { computed, onMounted, ref, shallowRef } from 'vue'
 import { getEra } from '@/data/eras'
 import { useGameStore } from '@/stores/game'
 import { buildOptions } from '@/engine/league/difficulty'
@@ -7,7 +7,7 @@ import { createNewGame } from '@/engine/league/newGame'
 import { teamFullName } from '@/engine/league/teamNames'
 import { positionPairLabel } from '@/engine/league/positions'
 import { actualPassRun, skillOf, viewFor } from '@/engine/scouting/perception'
-import { finishYear, hireStaffAsSuggested, SUPPORTED } from '@/engine/testSupport'
+import { buildFoundingRosters, finishYear, hireStaffAsSuggested, SUPPORTED } from '@/engine/testSupport'
 import { EVALUATOR_COLORS, EVALUATOR_LABELS } from '@/engine/scouting/rosterView'
 import type { GameState } from '@/types/game'
 import type { Evaluator } from '@/types/scouting'
@@ -31,7 +31,8 @@ async function build() {
   await new Promise((r) => setTimeout(r, 0))
   try {
     const era = getEra(freshYear.value)
-    let s = hireStaffAsSuggested(createNewGame({ startYear: era.year, cityId: era.takeover ? 'green-bay-wi' : 'canton-oh', teamLocationName: 'Home', leagueName: 'Test League', teamCount: era.teams.default, options: buildOptions('normal', era) }, freshSeed.value))
+    // A brand-new league's rosters are built in its first Free Agency: build them now.
+    let s = buildFoundingRosters(hireStaffAsSuggested(createNewGame({ startYear: era.year, cityId: era.takeover ? 'green-bay-wi' : 'canton-oh', teamLocationName: 'Home', leagueName: 'Test League', teamCount: era.teams.default, options: buildOptions('normal', era) }, freshSeed.value)))
     for (let i = 0; i < seasons.value; i++) s = hireStaffAsSuggested(finishYear(s, SUPPORTED))
     fresh.value = s
   } finally {
@@ -39,6 +40,21 @@ async function build() {
   }
 }
 if (source.value === 'fresh') void build()
+
+// The saved league on this device (the UI Kit has none open), as on Simulation Testing.
+onMounted(() => game.checkSave())
+const loading = ref(false)
+async function loadSave() {
+  loading.value = true
+  try {
+    if (await game.continueGame()) {
+      source.value = 'save'
+      teamId.value = ''
+    }
+  } finally {
+    loading.value = false
+  }
+}
 
 const league = computed<GameState | null>(() => (source.value === 'save' ? game.state : fresh.value))
 const teams = computed(() => (league.value?.franchises ?? []).map((f) => ({ id: f.id, name: teamFullName(f) })))
@@ -93,9 +109,13 @@ const diff = (r: { actual: number }, v: number | null) => (v === null ? '' : `${
     <div class="grid">
       <label>League
         <select v-model="source" class="chip">
-          <option value="save" :disabled="!game.state">Loaded save</option>
+          <option value="save" :disabled="!game.state">Saved league{{ game.state ? ` (${game.state.clock.leagueYear})` : '' }}</option>
           <option value="fresh">Fresh league</option>
         </select>
+      </label>
+      <!-- Opened from the UI Kit, no game is loaded yet: load the save from this device. -->
+      <label v-if="!game.state && game.hasSave">Saved league
+        <button class="btn small" :disabled="loading" @click="loadSave">{{ loading ? 'Loading…' : 'Load save' }}</button>
       </label>
       <label>Team
         <select v-model="teamId" class="chip">

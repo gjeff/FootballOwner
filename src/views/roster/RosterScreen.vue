@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useGameStore } from '@/stores/game'
 import { usePlayerCardStore } from '@/stores/playerCard'
+import { useDealsStore } from '@/stores/deals'
 import ManagementFrame from '@/views/game/ManagementFrame.vue'
 import HorizontalStatBars from '@/components/ui/HorizontalStatBars.vue'
 import ValueDot from '@/components/players/ValueDot.vue'
@@ -17,6 +18,7 @@ import type { Position } from '@/types/people'
 
 const game = useGameStore()
 const card = usePlayerCardStore()
+const deals = useDealsStore()
 
 type Detail = 'compact' | 'report' | 'stats' | 'medical' | 'body'
 const DETAILS: { id: Detail; label: string }[] = [
@@ -107,6 +109,8 @@ const reportLabel = computed(() => `${EVALUATOR_LABELS[effective.value]} report`
             <option value="all">All</option>
             <option v-for="p in positions" :key="p.value" :value="p.value">{{ p.label }}</option>
           </select>
+          <!-- Explore Positional Upgrades (Player Acquisition §7): pick a position first -->
+          <button v-if="filter !== 'all'" class="chip" @click="deals.upgrades(filter)">Explore upgrades</button>
         </div>
       </section>
 

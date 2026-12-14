@@ -1,6 +1,7 @@
 import type { GameplayBaselines } from '@/data/gameplayBaselines'
 import { FUMBLE_RETAIN, KICK_SETBACK, PUNT_OUTCOMES } from '@/data/sim'
-import { basePassShare, isLongYardage, kickGeometry, kickSuccess, type NeutralPass } from './strategy'
+import { basePassShare, isLongYardage, kickChances, kickGeometry, type NeutralPass } from './strategy'
+import { missedFieldGoalSpot } from './rules'
 import type { SimRules, Weather } from './types'
 
 // The coach's sense of field position (§4: final-down choice compares conversion probability and
@@ -78,16 +79,23 @@ function build(env: ValueEnvironment): ValueTable {
 
   const fumbleLost = b.FUMBLE_RATE * (1 - FUMBLE_RETAIN.rush)
   const avgKick = { power: 50, accuracy: 50 }
-  const kickAt = (straight: number) => {
+  const kickParts = (straight: number) => {
     // Average over the spots the ball can be in across the hash marks.
     const half = (r.fieldWidth / 2) * r.hashMarkWidth
-    let t = 0
+    let p = 0
+    let short = 0
+    let carry = 0
     for (const f of [0, 0.5, 1]) {
       const g = kickGeometry(straight, half * f, r.goalpostWidthFeet)
-      t += kickSuccess(b, g.path, g.width, avgKick, avgKick, CALM)
+      const k = kickChances(b, g.path, g.width, avgKick, avgKick, CALM)
+      p += (k.aim * k.carry) / 3
+      short += (1 - k.carry) / 3
+      carry += k.shortCarry / 3
     }
-    return (t / 3) * (1 - b.KICK_BLOCK_RATE)
+    const unblocked = 1 - b.KICK_BLOCK_RATE
+    return { p: p * unblocked, short: short * unblocked, shortCarry: carry }
   }
+  const kickAt = (straight: number) => kickParts(straight).p
   // Conversion after a touchdown: kick (or the better of kick and play).
   const convKick = r.points.kickConversion > 0 ? kickAt(r.kickConversionDistance === null ? 15 : r.kickConversionDistance + KICK_SETBACK) * r.points.kickConversion : 0
   const convPlay = r.points.playConversion > 0 ? 0.4 * r.points.playConversion : 0
@@ -162,7 +170,8 @@ function build(env: ValueEnvironment): ValueTable {
 
   const puntValue = (x: number) => {
     if (r.puntFormat === 'prohibited') return null
-    const landing = x + b.PUNT_DISTANCE
+    // Mirrors the punter (game.ts puntPlay): a punt that would carry inside the 10 is aimed to land near the 8.
+    const landing = x + b.PUNT_DISTANCE > L - 10 ? Math.max(x + 10, L - 8) : x + b.PUNT_DISTANCE
     const onside = r.puntFormat === 'onside' ? PUNT_OUTCOMES.onsideRecovery : 0
     const received = landing >= L ? give(r.touchbackLocation) : give(Math.max(1, L - landing + b.PUNT_RETURN_EFFICIENCY * 0.6))
     const kept = landing >= L ? received : V[idx(Math.min(L - 1, Math.round(landing)), 1, firstToGo(Math.min(L - 1, Math.round(landing))))]!
@@ -173,9 +182,10 @@ function build(env: ValueEnvironment): ValueTable {
   const fgValue = (x: number) => {
     const straight = L - x + KICK_SETBACK + (r.goalpostAtEndLine ? r.endZoneDepth : 0)
     if (straight > b.FIELD_GOAL_DISTANCE_EFFECT * 2.4) return null
-    const p = kickAt(straight)
+    const { p, short, shortCarry } = kickParts(straight)
     const pts = r.points.fieldGoal + (r.fieldGoalBonusDistance !== null && straight >= r.fieldGoalBonusDistance ? 1 : 0)
-    return p * (pts + restart()) + (1 - p) * give(Math.max(r.touchbackLocation, L - x + KICK_SETBACK))
+    const shortSpot = missedFieldGoalSpot(r, L - x, { carry: shortCarry, returnYards: b.PUNT_RETURN_EFFICIENCY * 0.6 })
+    return p * (pts + restart()) + short * give(shortSpot) + (1 - p - short) * give(missedFieldGoalSpot(r, L - x))
   }
 
   const best = (x: number, dn: number, tg: number) => {

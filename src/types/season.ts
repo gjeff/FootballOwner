@@ -9,7 +9,7 @@ import type { GameDate } from './people'
 
 export type SeasonPart = 'pre' | 'regular' | 'post'
 
-/** One scheduled game. Provisional schedule generator until the Schedule Generation design. */
+/** One scheduled game (Schedule Generation §10). */
 export interface ScheduledGame {
   id: string
   phase: 'Preseason' | 'RegularSeason' | 'Playoffs' | 'Championship'
@@ -23,6 +23,26 @@ export interface ScheduledGame {
   /** Elimination games must produce a winner (§10). */
   elimination: boolean
   played: boolean
+  /** Postseason: the bracket (a conference id, or 'league') the game belongs to (Schedule Generation §15-16). */
+  bracket?: string
+}
+
+/** One playoff bracket, frozen when the regular season closes (Schedule Generation §15). */
+export interface PlayoffBracket {
+  /** The conference id, or 'league' without conferences. */
+  id: string
+  name: string
+  /** Qualifiers in original seed order, 1 first. */
+  seeds: string[]
+  /** Division winners among the seeds (they are seeded first). */
+  divisionWinners: string[]
+}
+
+/** Qualification and seeds, frozen at regular-season close (§15). */
+export interface Postseason {
+  brackets: PlayoffBracket[]
+  /** Championship Game without playoffs: the two finalists, decided directly from the standings (§16). */
+  finalists?: string[]
 }
 
 /** What is kept of one played game for the season: the box score, not the plays. */
@@ -112,6 +132,8 @@ export interface SeasonState {
   /** Date recovery and practice were last brought up to (elapsed-day processing). */
   lastProcessed: GameDate | null
   champion: string | null
+  /** Qualification and seeds, set when the postseason begins; null before. */
+  postseason?: Postseason | null
   /**
    * Player pay earned so far, by franchise (nominal): each regular-season Game Week pays every
    * contracted player 1/weeks of his salary, except while unavailable without a guarantee

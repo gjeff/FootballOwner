@@ -8,7 +8,9 @@ import {
   type CareerRow, type GameLogRow, type StatColumn,
 } from '@/engine/players/card'
 import { EVALUATOR_COLORS } from '@/engine/scouting/rosterView'
-import { formatDate } from '@/utils/format'
+import { formatDate, formatMoney } from '@/utils/format'
+import { teamFullName } from '@/engine/league/teamNames'
+import { useDealsStore } from '@/stores/deals'
 import type { StatLine } from '@/engine/sim/types'
 
 // The Player Card (Jeff, Dec 12), roughly after the sleeper.app card: who he is fixed on top,
@@ -36,6 +38,31 @@ const latestYear = computed(() => (s.value ? latestStatsYear(s.value) : null))
 const latest = computed(() => (s.value && player.value && latestYear.value !== null ? (seasonLine(s.value, player.value.id, latestYear.value)?.regular ?? {}) : null))
 const log = computed(() => (s.value && player.value ? gameLog(s.value, player.value) : null))
 const reports = computed(() => (s.value && player.value ? cardReports(s.value, player.value) : []))
+const contract = computed(() => {
+  const c = player.value?.contract
+  const year = s.value?.clock.leagueYear ?? 0
+  return c && player.value?.teamId ? { ...c, left: Math.max(0, c.endYear - year), expired: c.endYear < year } : null
+})
+const mine = computed(() => !!player.value && player.value.teamId === s.value?.userFranchiseId)
+const deals = useDealsStore()
+/** Results show in the deals dialog; the card closes so they're in front. */
+function request(kind: 'trade' | 'extend') {
+  const id = player.value?.id
+  if (!id) return
+  card.close()
+  if (kind === 'trade') deals.tradeOffers(id)
+  else deals.extension(id)
+}
+const draftedBy = computed(() => {
+  const d = player.value?.drafted
+  const f = d ? s.value?.franchises.find((x) => x.id === d.teamId) : undefined
+  return d ? `Drafted ${d.year}, round ${d.round} (pick ${d.overall})${f ? ` by the ${teamFullName(f)}` : ''}.` : null
+})
+const heldBy = computed(() => {
+  const id = player.value?.reservedBy
+  const f = id ? s.value?.franchises.find((x) => x.id === id) : undefined
+  return f ? teamFullName(f) : null
+})
 
 // One set of columns for the whole card, from every line he has, so the tables line up.
 const columns = computed<StatColumn[]>(() => {
@@ -158,7 +185,20 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           <template v-else>
             <section>
               <h3>Contract</h3>
-              <p class="note">Contract details arrive with the contracts design.</p>
+              <p v-if="contract" class="contract">
+                {{ formatMoney(contract.salary) }} a year, {{ contract.startYear === contract.endYear ? contract.startYear : `${contract.startYear}–${contract.endYear}` }}
+                · {{ contract.guarantee }}
+                <template v-if="contract.left > 0"> · {{ contract.left }} more season{{ contract.left === 1 ? '' : 's' }} after this one</template>
+                <template v-if="contract.expired"> · expired; settled in Free Agency</template>
+              </p>
+              <p v-else-if="heldBy" class="note">Unsigned. The {{ heldBy }} hold his rights; he is sitting out.</p>
+              <p v-else class="note">Free agent.</p>
+              <p v-if="draftedBy" class="note">{{ draftedBy }}</p>
+              <!-- The owner's requests for his own players (Player Acquisition §7) -->
+              <div v-if="mine" class="requests">
+                <button class="btn" @click="request('trade')">Explore Trade Offers</button>
+                <button v-if="contract && !contract.expired" class="btn" @click="request('extend')">Explore Contract Extension</button>
+              </div>
             </section>
           </template>
         </div>
@@ -168,6 +208,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 </template>
 
 <style scoped>
+.contract { margin: 0; font-size: 13px; line-height: 1.5; }
+.requests { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 8px; }
 .card {
   background: var(--panel); color: var(--ink); border: 2px solid var(--panel-light); box-shadow: 4px 4px 0 var(--shadow);

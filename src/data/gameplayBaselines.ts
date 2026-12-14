@@ -1,5 +1,5 @@
-// Gameplay Baselines (Detail - Gameplay Baselines; Master Gameplay Baselines Catalog Draft 11).
-// The catalog's 1890, 1920 and 2026 columns, PROVISIONAL and uncalibrated. Passing
+// Gameplay Baselines (Detail - Gameplay Baselines; Master Gameplay Baselines Catalog Draft 14).
+// The catalog's 1890, 1920, 1966, 1983 and 2026 columns, PROVISIONAL and uncalibrated. Passing
 // baselines are inactive in 1890; the catalog's "early target" values apply once passing is
 // legal. Effective baselines will later move with innovations and rule effects (catalog Rule
 // Effects and Innovation Effects tabs); until that mapping exists the engine reads the 1890
@@ -102,6 +102,107 @@ export const BASELINES_1890: GameplayBaselines = {
 }
 
 /**
+ * Draft 14's 1966 column (Super Bowl Era): 1966 NFL + AFL league totals (Pro Football Reference)
+ * and the 1960s rows of the catalog's research sheets. A 1966 start plays under it until rule and
+ * innovation effects can carry the 1890 column forward. Targets: the catalog's 1966 Targets sheet.
+ */
+export const BASELINES_1966: GameplayBaselines = {
+  RUSH_AVG_GAIN: 3.9,
+  RUSH_GAIN_VARIABILITY: 1, // catalog "Moderate–Higher": the distribution shape is still to calibrate
+  RUSH_SHORT_YARDAGE_EFFICIENCY: 1,
+  PASS_COMPLETION_RATE: 0.5,
+  PASS_INTERCEPTION_RATE: 0.053,
+  PASS_SACK_RATE: 0.083,
+  PASS_SACK_LOSS: 8.4,
+  PASS_DEPTH_TENDENCY: 10.5,
+  PASS_YAC: 4.6,
+  PASS_YAC_VARIABILITY: 1.3, // step 16a: 1966 completions averaged 13.4 yds (NFL) and longer in the AFL
+  FUMBLE_RATE: 0.03,
+  FUMBLE_RECOVERY_RATE: 0.5,
+  FIELD_GOAL_ACCURACY: 0.95,
+  FIELD_GOAL_DISTANCE_EFFECT: 37, // step 16b (Jeff): 1966 NFL made 49% from 30-39 and 33% from 40-49
+  KICK_BLOCK_RATE: 0.038,
+  PUNT_DISTANCE: 42.5,
+  PUNT_BLOCK_RATE: 0.009,
+  PUNT_RETURN_EFFICIENCY: 8.4,
+  KICKOFF_DISTANCE: 60,
+  KICKOFF_RETURN_EFFICIENCY: 22.1,
+  POSSESSION_RECOVERY_RATE: 0.19,
+  POSSESSION_RECOVERY_RATE_PROTECTED: 0.075, // inactive in 1966 (no protected kickoff); 1890 value
+  OFFENSIVE_INFRACTION_RATE: 0.058,
+  DEFENSIVE_INFRACTION_RATE: 0.044,
+  SPECIAL_TEAMS_INFRACTION_RATE: 0.043,
+  OFFICIATING_DETECTION_RATE: 0.85,
+  OFFICIATING_ERROR_RATE: 0.02,
+  PENALTY_ADMINISTRATION_DURATION: 23,
+  // Replay is inactive in 1966; the 1890 placeholders stand.
+  REPLAY_REVIEW_DURATION: 195,
+  REPLAY_REVIEW_RATE: 0.02,
+  REPLAY_CORRECTION_RATE: 0.3,
+  PLAY_DURATION: 4.8,
+  BETWEEN_PLAY_DURATION: 34, // step 16b (Jeff); in effect since the step 16c snap margin
+  PLAY_FATIGUE: 1,
+  IN_GAME_RECOVERY: 0.9,
+  POST_GAME_RECOVERY: 0.32,
+  GAME_INJURY_RATE: 0.53,
+  PRACTICE_INJURY_RATE: 9,
+  INJURY_SEVERITY: [0.46, 0.28, 0.15, 0.11],
+  INJURY_RECOVERY_DURATION: 1.35,
+  CAREER_ENDING_INJURY_RATE: 0.22,
+}
+
+/**
+ * Draft 12's 1983 column (Start of the Modern Era): 1983 league totals (Pro Football Reference)
+ * and the 1980s rows of the catalog's research sheets. A 1983 start plays under it until rule and
+ * innovation effects can carry the 1890 column forward. Targets: the catalog's 1983 Targets sheet.
+ */
+export const BASELINES_1983: GameplayBaselines = {
+  RUSH_AVG_GAIN: 4.1,
+  RUSH_GAIN_VARIABILITY: 1, // catalog "Moderate–Higher": the distribution shape is still to calibrate
+  RUSH_SHORT_YARDAGE_EFFICIENCY: 1,
+  PASS_COMPLETION_RATE: 0.57,
+  PASS_INTERCEPTION_RATE: 0.044,
+  PASS_SACK_RATE: 0.075,
+  PASS_SACK_LOSS: 7.6,
+  PASS_DEPTH_TENDENCY: 8.7,
+  PASS_YAC: 5.1,
+  PASS_YAC_VARIABILITY: 1, // catalog TBD
+  FUMBLE_RATE: 0.026, // Jeff, Dec 13: 2.8% ran a little high (≈ 2.0 fumbles per team-game)
+  FUMBLE_RECOVERY_RATE: 0.5,
+  FIELD_GOAL_ACCURACY: 0.96,
+  FIELD_GOAL_DISTANCE_EFFECT: 47,
+  KICK_BLOCK_RATE: 0.026,
+  PUNT_DISTANCE: 41.8,
+  PUNT_BLOCK_RATE: 0.007,
+  PUNT_RETURN_EFFICIENCY: 8.9,
+  KICKOFF_DISTANCE: 64,
+  KICKOFF_RETURN_EFFICIENCY: 20.3,
+  POSSESSION_RECOVERY_RATE: 0.18,
+  POSSESSION_RECOVERY_RATE_PROTECTED: 0.075, // inactive in 1983 (no protected kickoff); 1890 value
+  // Jeff, Dec 13: about 5.2 penalties per team-game against 1983's 6.25; all three raised ~20%, split kept.
+  OFFENSIVE_INFRACTION_RATE: 0.072,
+  DEFENSIVE_INFRACTION_RATE: 0.055,
+  SPECIAL_TEAMS_INFRACTION_RATE: 0.054,
+  OFFICIATING_DETECTION_RATE: 0.85,
+  OFFICIATING_ERROR_RATE: 0.015,
+  PENALTY_ADMINISTRATION_DURATION: 22,
+  // Replay is inactive in 1983 (booth review from 1986); the 1890 placeholders stand.
+  REPLAY_REVIEW_DURATION: 195,
+  REPLAY_REVIEW_RATE: 0.02,
+  REPLAY_CORRECTION_RATE: 0.3,
+  PLAY_DURATION: 4.9,
+  BETWEEN_PLAY_DURATION: 31, // step 16c: the 31 s the engine already played (snap margin 9 capped the catalog value)
+  PLAY_FATIGUE: 1,
+  IN_GAME_RECOVERY: 0.95,
+  POST_GAME_RECOVERY: 0.35,
+  GAME_INJURY_RATE: 0.52,
+  PRACTICE_INJURY_RATE: 8,
+  INJURY_SEVERITY: [0.47, 0.28, 0.15, 0.1], // Jeff, Dec 13: fewer major injuries (was 45/28/15/12)
+  INJURY_RECOVERY_DURATION: 1.2,
+  CAREER_ENDING_INJURY_RATE: 0.18,
+}
+
+/**
  * Draft 10's 2026 column (Into the Future start), mostly the catalog's modern reference checked
  * against 2025 league results. A 2026 start plays under it until rule and innovation effects can
  * carry the 1890 column to modern football (Draft 10 Read Me: "2026 use").
@@ -141,7 +242,7 @@ export const BASELINES_2026: GameplayBaselines = {
   REPLAY_REVIEW_RATE: 0.02, // catalog TBD: keep the 1890 placeholder until calibrated (~1-2 reviews a game)
   REPLAY_CORRECTION_RATE: 0.85,
   PLAY_DURATION: 5.6,
-  BETWEEN_PLAY_DURATION: 37,
+  BETWEEN_PLAY_DURATION: 31, // step 16c: the 31 s the engine already played (snap margin 9 capped the catalog value)
   PLAY_FATIGUE: 1,
   IN_GAME_RECOVERY: 1,
   POST_GAME_RECOVERY: 0.4,
@@ -206,5 +307,7 @@ export const BASELINES_1920: GameplayBaselines = {
 export const BASELINE_COLUMNS: readonly (readonly [number, GameplayBaselines])[] = [
   [1890, BASELINES_1890],
   [1920, BASELINES_1920],
+  [1966, BASELINES_1966],
+  [1983, BASELINES_1983],
   [2026, BASELINES_2026],
 ]

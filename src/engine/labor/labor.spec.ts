@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { getEra } from '@/data/eras'
-import { finishYear } from '../testSupport'
+import { createFoundedGame, finishYear } from '../testSupport'
 import { EXPECTED_SHARE } from '@/data/labor'
 import { buildOptions } from '../league/difficulty'
-import { createNewGame } from '../league/newGame'
 import { type GameState } from '@/types/game'
 import type { LaborState } from '@/types/league'
 import type { Player } from '@/types/people'
-import { setPolicy } from '../finance/edit'
 import { closeFinancialYear } from '../finance/yearEnd'
 import { availableRoster, isAvailable, removeUnavailabilityFrom } from '../league/availability'
 import { createRng } from '../util/rng'
@@ -19,7 +17,7 @@ import { closeLaborYear, foundLabor, refreshSalaryReference, startLaborYear } fr
 
 const start = (seed = 42) => {
   const options = buildOptions('normal', getEra(1890))
-  return createNewGame({ startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'L', teamCount: 6, options }, seed)
+  return createFoundedGame({ startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'L', teamCount: 6, options }, seed)
 }
 
 
@@ -148,14 +146,12 @@ describe('expected compensation share', () => {
 })
 
 describe('player happiness', () => {
-  it('rises with pay: a generous compensation philosophy makes players happier', () => {
+  it('rises with pay: a better contract makes a player happier', () => {
     const s = start()
     const p = s.players.find((x) => x.teamId === s.userFranchiseId)!
-    const fin = s.finances[s.userFranchiseId]!
-    const stingy = setPolicy(s, s.userFranchiseId, 'playerCompensation', 0)
-    const generous = setPolicy(s, s.userFranchiseId, 'playerCompensation', 100)
-    expect(fin).toBeDefined()
-    expect(targetHappiness(generous, p, marketContext(generous))).toBeGreaterThan(targetHappiness(stingy, p, marketContext(stingy)))
+    const paid = (factor: number) => ({ ...p, contract: { ...p.contract!, salary: Math.round(p.contract!.salary * factor) } })
+    const ctx = marketContext(s)
+    expect(targetHappiness(s, paid(1.5), ctx)).toBeGreaterThan(targetHappiness(s, paid(0.5), ctx))
   })
 
   it('stays within 0-100 after many seasons', () => {

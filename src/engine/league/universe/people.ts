@@ -119,7 +119,7 @@ export function makePlayer(a: {
     return {
         id, ...nameOf(rng, year), birthYear: year - age, position, secondaryPosition, attributes,
         ...body(position, year, attributes.strength - a.ability, rng),
-        fame, character, teamId, happiness: 50, unavailability: [], lastContractYear: teamId ? year : null, seasons: 0, fatigue: 0,
+        fame, character, teamId, contract: null, happiness: 50, unavailability: [], lastContractYear: teamId ? year : null, seasons: 0, fatigue: 0,
     }
 }
 

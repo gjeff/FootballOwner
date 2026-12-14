@@ -1,4 +1,4 @@
-// GENERATED from the Master Rules Catalog (Draft 19) by tools/gen_rules.py. Don't edit by hand:
+// GENERATED from the Master Rules Catalog (Draft 21) by tools/gen_rules.py. Don't edit by hand:
 // change the catalog or the structured specs in the generator and regenerate.
 // Accepted rules only. Football Education is a League Finances investment, not a rule.
 // The structured fields (kind, bounds, requirements) interpret the catalog's text columns,
@@ -22,7 +22,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 110,
     "startValues": {
       "2026": 100,
-      "1920": 100
+      "1920": 100,
+      "1983": 100,
+      "1966": 100
     },
     "requires": [],
     "reversal": {
@@ -39,7 +41,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "100 yards",
-        "1920": "100 yards"
+        "1920": "100 yards",
+        "1983": "100 yards",
+        "1966": "100 yards"
       }
     }
   },
@@ -58,7 +62,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 53.333333333333336,
     "startValues": {
       "2026": 53.333333333333336,
-      "1920": 53.333333333333336
+      "1920": 53.333333333333336,
+      "1983": 53.333333333333336,
+      "1966": 53.333333333333336
     },
     "requires": [],
     "reversal": {
@@ -75,7 +81,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "53⅓ yards",
-        "1920": "53⅓ yards"
+        "1920": "53⅓ yards",
+        "1983": "53⅓ yards",
+        "1966": "53⅓ yards"
       }
     }
   },
@@ -94,7 +102,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 0,
     "startValues": {
       "2026": 10,
-      "1920": 10
+      "1920": 10,
+      "1983": 10,
+      "1966": 10
     },
     "requires": [],
     "reversal": {
@@ -111,7 +121,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "10 yards",
-        "1920": "10 yards"
+        "1920": "10 yards",
+        "1983": "10 yards",
+        "1966": "10 yards"
       }
     }
   },
@@ -130,7 +142,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 90,
     "startValues": {
       "2026": 60,
-      "1920": 60
+      "1920": 60,
+      "1983": 60,
+      "1966": 60
     },
     "requires": [],
     "reversal": {
@@ -147,7 +161,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "60 minutes",
-        "1920": "60 minutes"
+        "1920": "60 minutes",
+        "1983": "60 minutes",
+        "1966": "60 minutes"
       }
     }
   },
@@ -166,7 +182,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "2",
     "startValues": {
       "2026": "4",
-      "1920": "4"
+      "1920": "4",
+      "1983": "4",
+      "1966": "4"
     },
     "requires": [],
     "reversal": {
@@ -183,7 +201,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "4",
-        "1920": "4"
+        "1920": "4",
+        "1983": "4",
+        "1966": "4"
       }
     }
   },
@@ -203,7 +223,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "None",
     "startValues": {
       "2026": "Equal Possession",
-      "1920": "None"
+      "1920": "None",
+      "1983": "Sudden Death",
+      "1966": "None"
     },
     "requires": [
       {
@@ -224,7 +246,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "Equal possession (regular season and postseason)",
-        "1920": "None"
+        "1920": "None",
+        "1983": "Sudden Death",
+        "1966": "None"
       }
     }
   },
@@ -242,7 +266,8 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "annualLimit": 5,
     "initial": null,
     "startValues": {
-      "2026": 10
+      "2026": 10,
+      "1983": 15
     },
     "requires": [
       {
@@ -264,7 +289,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "10 min regular season; 15 min postseason",
-        "1920": "N/A"
+        "1920": "N/A",
+        "1983": "15",
+        "1966": "N/A"
       }
     }
   },
@@ -283,7 +310,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 3,
     "startValues": {
       "2026": 4,
-      "1920": 4
+      "1920": 4,
+      "1983": 4,
+      "1966": 4
     },
     "requires": [],
     "reversal": {
@@ -300,7 +329,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "4",
-        "1920": "4"
+        "1920": "4",
+        "1983": "4",
+        "1966": "4"
       }
     }
   },
@@ -321,7 +352,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 5,
     "startValues": {
       "2026": 10,
-      "1920": 10
+      "1920": 10,
+      "1983": 10,
+      "1966": 10
     },
     "requires": [],
     "reversal": {
@@ -338,7 +371,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "10",
-        "1920": "10"
+        "1920": "10",
+        "1983": "10",
+        "1966": "10"
       }
     }
   },
@@ -352,7 +387,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": false,
     "startValues": {
       "2026": true,
-      "1920": true
+      "1920": true,
+      "1983": true,
+      "1966": true
     },
     "requires": [
       {
@@ -375,7 +412,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "5 years; subject to dependencies",
       "startValues": {
         "2026": "Yes",
-        "1920": "Yes"
+        "1920": "Yes",
+        "1983": "Yes",
+        "1966": "Yes"
       }
     }
   },
@@ -394,7 +433,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 1,
     "startValues": {
       "2026": 8,
-      "1920": 2
+      "1920": 2,
+      "1983": 7,
+      "1966": 7
     },
     "requires": [
       {
@@ -418,7 +459,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Individual proposals: 5 years, subject to dependencies",
       "startValues": {
         "2026": "8",
-        "1920": "2"
+        "1920": "2",
+        "1983": "7",
+        "1966": "7"
       }
     }
   },
@@ -437,7 +480,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 5,
     "startValues": {
       "2026": 3,
-      "1920": 5
+      "1920": 5,
+      "1983": 3,
+      "1966": 3
     },
     "requires": [],
     "reversal": {
@@ -454,7 +499,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "3 — lateral/backward",
-        "1920": "5 — Unrestricted"
+        "1920": "5 — Unrestricted",
+        "1983": "3 — lateral/backward",
+        "1966": "3 — lateral/backward"
       }
     }
   },
@@ -473,7 +520,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 8,
     "startValues": {
       "2026": 6,
-      "1920": 5
+      "1920": 5,
+      "1983": 7,
+      "1966": 6
     },
     "requires": [],
     "reversal": {
@@ -492,7 +541,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Individual proposals: 5 years, subject to dependencies",
       "startValues": {
         "2026": "6",
-        "1920": "5"
+        "1920": "5",
+        "1983": "7",
+        "1966": "6"
       }
     }
   },
@@ -511,7 +562,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 1,
     "startValues": {
       "2026": 8,
-      "1920": 1
+      "1920": 1,
+      "1983": 3,
+      "1966": 1
     },
     "requires": [
       {
@@ -535,7 +588,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Individual proposals: 5 years, subject to dependencies",
       "startValues": {
         "2026": "8",
-        "1920": "1"
+        "1920": "1",
+        "1983": "3",
+        "1966": "1"
       }
     }
   },
@@ -554,7 +609,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 1,
     "startValues": {
       "2026": 7,
-      "1920": 5
+      "1920": 5,
+      "1983": 7,
+      "1966": 7
     },
     "requires": [],
     "reversal": {
@@ -573,7 +630,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Individual proposals: 5 years, subject to dependencies",
       "startValues": {
         "2026": "7",
-        "1920": "5"
+        "1920": "5",
+        "1983": "7",
+        "1966": "7"
       }
     }
   },
@@ -592,7 +651,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 1,
     "startValues": {
       "2026": 9,
-      "1920": 1
+      "1920": 1,
+      "1983": 5,
+      "1966": 5
     },
     "requires": [],
     "reversal": {
@@ -610,7 +671,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Individual proposals reversible; no fixed expiry",
       "startValues": {
         "2026": "9",
-        "1920": "1"
+        "1920": "1",
+        "1983": "5",
+        "1966": "5"
       }
     }
   },
@@ -629,7 +692,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 100,
     "startValues": {
       "2026": 12,
-      "1920": 100
+      "1920": 100,
+      "1983": 12,
+      "1966": 25
     },
     "requires": [
       {
@@ -650,7 +715,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "12%",
-        "1920": "100%"
+        "1920": "100%",
+        "1983": "12%",
+        "1966": "25%"
       }
     }
   },
@@ -669,7 +736,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 4,
     "startValues": {
       "2026": 6,
-      "1920": 6
+      "1920": 6,
+      "1983": 6,
+      "1966": 6
     },
     "requires": [],
     "reversal": {
@@ -686,7 +755,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "6",
-        "1920": "6"
+        "1920": "6",
+        "1983": "6",
+        "1966": "6"
       }
     }
   },
@@ -705,7 +776,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 5,
     "startValues": {
       "2026": 3,
-      "1920": 3
+      "1920": 3,
+      "1983": 3,
+      "1966": 3
     },
     "requires": [],
     "reversal": {
@@ -722,7 +795,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "3",
-        "1920": "3"
+        "1920": "3",
+        "1983": "3",
+        "1966": "3"
       }
     }
   },
@@ -742,7 +817,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": null,
     "startValues": {
       "2026": null,
-      "1920": null
+      "1920": null,
+      "1983": null,
+      "1966": null
     },
     "defaultValue": 50,
     "requires": [
@@ -764,7 +841,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "Disabled",
-        "1920": "Disabled"
+        "1920": "Disabled",
+        "1983": "Disabled",
+        "1966": "Disabled"
       }
     }
   },
@@ -783,7 +862,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 2,
     "startValues": {
       "2026": 2,
-      "1920": 2
+      "1920": 2,
+      "1983": 2,
+      "1966": 2
     },
     "requires": [],
     "reversal": {
@@ -800,7 +881,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "2",
-        "1920": "2"
+        "1920": "2",
+        "1983": "2",
+        "1966": "2"
       }
     }
   },
@@ -819,7 +902,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 2,
     "startValues": {
       "2026": 1,
-      "1920": 1
+      "1920": 1,
+      "1983": 1,
+      "1966": 1
     },
     "requires": [],
     "reversal": {
@@ -836,7 +921,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "1",
-        "1920": "1"
+        "1920": "1",
+        "1983": "1",
+        "1966": "1"
       }
     }
   },
@@ -855,7 +942,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 0,
     "startValues": {
       "2026": 2,
-      "1920": 0
+      "1920": 0,
+      "1983": 0,
+      "1966": 0
     },
     "requires": [
       {
@@ -876,7 +965,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "2",
-        "1920": "0"
+        "1920": "0",
+        "1983": "0",
+        "1966": "0"
       }
     }
   },
@@ -896,7 +987,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": null,
     "startValues": {
       "2026": 15,
-      "1920": null
+      "1920": null,
+      "1983": 2,
+      "1966": 2
     },
     "defaultValue": 2,
     "requires": [
@@ -919,7 +1012,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "15 yards",
-        "1920": "Unrestricted"
+        "1920": "Unrestricted",
+        "1983": "2 yards",
+        "1966": "2 yards"
       }
     }
   },
@@ -938,7 +1033,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 2,
     "startValues": {
       "2026": 2,
-      "1920": 2
+      "1920": 2,
+      "1983": 2,
+      "1966": 2
     },
     "requires": [
       {
@@ -960,7 +1057,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "2 yards",
-        "1920": "Inactive; default 2"
+        "1920": "Inactive; default 2",
+        "1983": "Inactive; default 2",
+        "1966": "Inactive; default 2"
       }
     }
   },
@@ -982,7 +1081,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 18.5,
     "startValues": {
       "2026": 18.5,
-      "1920": 18.5
+      "1920": 18.5,
+      "1983": 18.5,
+      "1966": 18.5
     },
     "requires": [],
     "reversal": {
@@ -999,7 +1100,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "18.5",
-        "1920": "18.5"
+        "1920": "18.5",
+        "1983": "18.5",
+        "1966": "18.5"
       }
     }
   },
@@ -1025,7 +1128,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "Goal Line",
     "startValues": {
       "2026": "End Line",
-      "1920": "Goal Line"
+      "1920": "Goal Line",
+      "1983": "End Line",
+      "1966": "Goal Line"
     },
     "requires": [],
     "reversal": {
@@ -1042,7 +1147,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "End line",
-        "1920": "Goal Line"
+        "1920": "Goal Line",
+        "1983": "End Line",
+        "1966": "Goal Line"
       }
     }
   },
@@ -1064,7 +1171,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 55,
     "startValues": {
       "2026": 35,
-      "1920": 40
+      "1920": 40,
+      "1983": 35,
+      "1966": 40
     },
     "requires": [
       {
@@ -1086,7 +1195,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "35",
-        "1920": "40"
+        "1920": "40",
+        "1983": "35",
+        "1966": "40"
       }
     }
   },
@@ -1108,7 +1219,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 25,
     "startValues": {
       "2026": 20,
-      "1920": 20
+      "1920": 20,
+      "1983": 20,
+      "1966": 20
     },
     "requires": [],
     "reversal": {
@@ -1125,7 +1238,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "20",
-        "1920": "20"
+        "1920": "20",
+        "1983": "20",
+        "1966": "20"
       }
     }
   },
@@ -1162,7 +1277,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "Rugby Style",
     "startValues": {
       "2026": "Protected",
-      "1920": "Traditional"
+      "1920": "Traditional",
+      "1983": "Traditional",
+      "1966": "Traditional"
     },
     "requires": [],
     "reversal": {
@@ -1181,7 +1298,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Individual transitions: 5 years, subject to dependencies",
       "startValues": {
         "2026": "Protected",
-        "1920": "Traditional"
+        "1920": "Traditional",
+        "1983": "Traditional",
+        "1966": "Traditional"
       }
     }
   },
@@ -1200,7 +1319,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "Onside Recovery Permitted",
     "startValues": {
       "2026": "Traditional",
-      "1920": "Traditional"
+      "1920": "Traditional",
+      "1983": "Traditional",
+      "1966": "Traditional"
     },
     "requires": [],
     "reversal": {
@@ -1219,7 +1340,49 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "5-year reversal for removing onside recovery; traditional/prohibited always configurable",
       "startValues": {
         "2026": "Traditional",
-        "1920": "Traditional"
+        "1920": "Traditional",
+        "1983": "Traditional",
+        "1966": "Traditional"
+      }
+    }
+  },
+  {
+    "id": "MISSED_FG_POSSESSION",
+    "name": "Missed field goal placement",
+    "category": "Kicking & Special Teams",
+    "control": "direct",
+    "implementation": "Engine feature",
+    "kind": "options",
+    "options": [
+      "Touchback",
+      "Line of Scrimmage",
+      "Spot of Kick"
+    ],
+    "initial": "Touchback",
+    "startValues": {
+      "2026": "Spot of Kick",
+      "1920": "Touchback",
+      "1983": "Line of Scrimmage",
+      "1966": "Touchback"
+    },
+    "requires": [],
+    "reversal": {
+      "kind": "always"
+    },
+    "strikeEligible": false,
+    "effects": "Risk of long attempts; field goal frequency and accuracy",
+    "notes": "Draft 22 (Dec 13 2026, Jeff): now configurable, was excluded as fixed engine behavior. Where the defense takes over after a missed (not blocked) field goal: Touchback = its touchback spot; Line of Scrimmage = the line of scrimmage or the touchback spot, whichever is farther from its goal; Spot of Kick = the spot of the kick or the touchback spot, likewise. Coaches price long attempts by it. All options available from 1890 (no discovery).",
+    "catalog": {
+      "availability": "1890",
+      "initial": "Touchback",
+      "step": "Change option",
+      "limits": "Three options",
+      "reversibility": "Always configurable",
+      "startValues": {
+        "2026": "Spot of Kick",
+        "1920": "Touchback",
+        "1983": "Line of Scrimmage",
+        "1966": "Touchback"
       }
     }
   },
@@ -1238,7 +1401,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 4,
     "startValues": {
       "2026": 8,
-      "1920": 5
+      "1920": 5,
+      "1983": 6,
+      "1966": 5
     },
     "requires": [],
     "reversal": {
@@ -1255,7 +1420,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "8",
-        "1920": "5"
+        "1920": "5",
+        "1983": "6",
+        "1966": "5"
       }
     }
   },
@@ -1287,7 +1454,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "Onside Kick",
     "startValues": {
       "2026": "Onside Kick",
-      "1920": "Onside Kick"
+      "1920": "Onside Kick",
+      "1983": "Onside Kick",
+      "1966": "Onside Kick"
     },
     "requires": [
       {
@@ -1309,7 +1478,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "Onside Kick",
-        "1920": "Onside Kick"
+        "1920": "Onside Kick",
+        "1983": "Onside Kick",
+        "1966": "Onside Kick"
       }
     }
   },
@@ -1332,7 +1503,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": null,
     "startValues": {
       "2026": 35,
-      "1920": null
+      "1920": null,
+      "1983": null,
+      "1966": null
     },
     "defaultValue": 25,
     "requires": [
@@ -1354,7 +1527,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "35",
-        "1920": "Inactive; inherits general touchback"
+        "1920": "Inactive; inherits general touchback",
+        "1983": "Inactive; inherits general touchback",
+        "1966": "Inactive; inherits general touchback"
       }
     }
   },
@@ -1373,7 +1548,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 2,
     "startValues": {
       "2026": 7,
-      "1920": 3
+      "1920": 3,
+      "1983": 7,
+      "1966": 6
     },
     "requires": [],
     "reversal": {
@@ -1390,7 +1567,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "7",
-        "1920": "3"
+        "1920": "3",
+        "1983": "7",
+        "1966": "6"
       }
     }
   },
@@ -1421,7 +1600,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "None",
     "startValues": {
       "2026": "Coach Challenges",
-      "1920": "None"
+      "1920": "None",
+      "1983": "None",
+      "1966": "None"
     },
     "requires": [],
     "reversal": {
@@ -1438,7 +1619,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "Coach Challenges",
-        "1920": "None"
+        "1920": "None",
+        "1983": "None",
+        "1966": "None"
       }
     }
   },
@@ -1470,7 +1653,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 1,
     "startValues": {
       "2026": 9,
-      "1920": 1
+      "1920": 1,
+      "1983": 5,
+      "1966": 4
     },
     "requires": [
       {
@@ -1493,7 +1678,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Individual proposals: 5 years, subject to dependencies",
       "startValues": {
         "2026": "9",
-        "1920": "1"
+        "1920": "1",
+        "1983": "5",
+        "1966": "4"
       }
     }
   },
@@ -1512,7 +1699,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 1,
     "startValues": {
       "2026": 85,
-      "1920": 34
+      "1920": 34,
+      "1983": 45,
+      "1966": 37
     },
     "requires": [],
     "reversal": {
@@ -1531,7 +1720,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Individual proposals: 5 years, subject to dependencies",
       "startValues": {
         "2026": "85",
-        "1920": "34"
+        "1920": "34",
+        "1983": "45",
+        "1966": "37"
       }
     }
   },
@@ -1550,7 +1741,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 1,
     "startValues": {
       "2026": 9,
-      "1920": 1
+      "1920": 1,
+      "1983": 4,
+      "1966": 3
     },
     "requires": [
       {
@@ -1574,7 +1767,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Individual proposals: 5 years, subject to dependencies",
       "startValues": {
         "2026": "9",
-        "1920": "1"
+        "1920": "1",
+        "1983": "4",
+        "1966": "3"
       }
     }
   },
@@ -1595,7 +1790,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 16,
     "startValues": {
       "2026": 53,
-      "1920": 18
+      "1920": 18,
+      "1983": 49,
+      "1966": 40
     },
     "requires": [],
     "reversal": {
@@ -1612,7 +1809,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "53",
-        "1920": "18"
+        "1920": "18",
+        "1983": "49",
+        "1966": "40"
       }
     }
   },
@@ -1649,7 +1848,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "No Re-entry",
     "startValues": {
       "2026": "Unlimited",
-      "1920": "Limited Re-entry"
+      "1920": "Limited Re-entry",
+      "1983": "Unlimited",
+      "1966": "Unlimited"
     },
     "requires": [],
     "reversal": {
@@ -1666,7 +1867,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "Unlimited",
-        "1920": "Limited Re-entry"
+        "1920": "Limited Re-entry",
+        "1983": "Unlimited",
+        "1966": "Unlimited"
       }
     }
   },
@@ -1685,7 +1888,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 11,
     "startValues": {
       "2026": 11,
-      "1920": 11
+      "1920": 11,
+      "1983": 11,
+      "1966": 11
     },
     "requires": [],
     "reversal": {
@@ -1702,7 +1907,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "11",
-        "1920": "11"
+        "1920": "11",
+        "1983": "11",
+        "1966": "11"
       }
     }
   },
@@ -1723,7 +1930,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "None",
     "startValues": {
       "2026": "NFL-Style",
-      "1920": "None"
+      "1920": "None",
+      "1983": "NFL-Style",
+      "1966": "NFL-Style"
     },
     "requires": [
       {
@@ -1744,7 +1953,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "NFL-Style",
-        "1920": "None"
+        "1920": "None",
+        "1983": "NFL-Style",
+        "1966": "NFL-Style"
       }
     }
   },
@@ -1763,7 +1974,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 9,
     "startValues": {
       "2026": 7,
-      "1920": 9
+      "1920": 9,
+      "1983": 12,
+      "1966": 20
     },
     "requires": [
       {
@@ -1785,7 +1998,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "7",
-        "1920": "Inactive; default 9"
+        "1920": "Inactive; default 9",
+        "1983": "12",
+        "1966": "20"
       }
     }
   },
@@ -1817,7 +2032,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "Unrestricted",
     "startValues": {
       "2026": "Service-Based",
-      "1920": "Unrestricted"
+      "1920": "Unrestricted",
+      "1983": "Limited",
+      "1966": "Reserve"
     },
     "requires": [],
     "reversal": {
@@ -1834,7 +2051,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "Service-Based",
-        "1920": "Unrestricted"
+        "1920": "Unrestricted",
+        "1983": "Limited",
+        "1966": "Reserve"
       }
     }
   },
@@ -1854,7 +2073,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": null,
     "startValues": {
       "2026": 42,
-      "1920": null
+      "1920": null,
+      "1983": null,
+      "1966": null
     },
     "defaultValue": 50,
     "requires": [
@@ -1876,7 +2097,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "42%",
-        "1920": "None"
+        "1920": "None",
+        "1983": "None",
+        "1966": "None"
       }
     }
   },
@@ -1896,7 +2119,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": null,
     "startValues": {
       "2026": 37,
-      "1920": null
+      "1920": null,
+      "1983": null,
+      "1966": null
     },
     "defaultValue": 35,
     "requires": [
@@ -1918,7 +2143,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "37%",
-        "1920": "None"
+        "1920": "None",
+        "1983": "None",
+        "1966": "None"
       }
     }
   },
@@ -1938,7 +2165,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": null,
     "startValues": {
       "2026": 12,
-      "1920": null
+      "1920": null,
+      "1983": 2,
+      "1966": null
     },
     "defaultValue": 1,
     "requires": [
@@ -1960,7 +2189,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "12x",
-        "1920": "None"
+        "1920": "None",
+        "1983": "2x",
+        "1966": "None"
       }
     }
   },
@@ -1979,7 +2210,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 0,
     "startValues": {
       "2026": 15,
-      "1920": 0
+      "1920": 0,
+      "1983": 25,
+      "1966": 30
     },
     "requires": [
       {
@@ -2000,7 +2233,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "15%",
-        "1920": "0%"
+        "1920": "0%",
+        "1983": "25%",
+        "1966": "30%"
       }
     }
   },
@@ -2021,7 +2256,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "Equal",
     "startValues": {
       "2026": "Equal",
-      "1920": "Equal"
+      "1920": "Equal",
+      "1983": "Equal",
+      "1966": "Equal"
     },
     "requires": [],
     "reversal": {
@@ -2038,7 +2275,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "Equal",
-        "1920": "Equal"
+        "1920": "Equal",
+        "1983": "Equal",
+        "1966": "Equal"
       }
     }
   },
@@ -2057,7 +2296,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 6,
     "startValues": {
       "2026": 17,
-      "1920": 10
+      "1920": 10,
+      "1983": 16,
+      "1966": 14
     },
     "requires": [],
     "reversal": {
@@ -2074,7 +2315,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "17",
-        "1920": "10"
+        "1920": "10",
+        "1983": "16",
+        "1966": "14"
       }
     }
   },
@@ -2093,7 +2336,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 0,
     "startValues": {
       "2026": 3,
-      "1920": 0
+      "1920": 0,
+      "1983": 4,
+      "1966": 5
     },
     "requires": [],
     "reversal": {
@@ -2110,7 +2355,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "3",
-        "1920": "0"
+        "1920": "0",
+        "1983": "4",
+        "1966": "5"
       }
     }
   },
@@ -2130,7 +2377,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "Single League",
     "startValues": {
       "2026": "Conferences & Divisions",
-      "1920": "Single League"
+      "1920": "Single League",
+      "1983": "Conferences & Divisions",
+      "1966": "Conferences"
     },
     "requires": [],
     "reversal": {
@@ -2147,7 +2396,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "Conferences & Divisions",
-        "1920": "Single League"
+        "1920": "Single League",
+        "1983": "Conferences & Divisions",
+        "1966": "Conferences"
       }
     }
   },
@@ -2178,7 +2429,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "No Championship Game",
     "startValues": {
       "2026": "Playoff Tournament",
-      "1920": "No Championship Game"
+      "1920": "No Championship Game",
+      "1983": "Playoff Tournament",
+      "1966": "Playoff Tournament"
     },
     "requires": [],
     "reversal": {
@@ -2195,7 +2448,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "Playoff Tournament",
-        "1920": "No Championship Game"
+        "1920": "No Championship Game",
+        "1983": "Playoff Tournament",
+        "1966": "Playoff Tournament"
       }
     }
   },
@@ -2216,7 +2471,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 4,
     "startValues": {
       "2026": 14,
-      "1920": 4
+      "1920": 4,
+      "1983": 10,
+      "1966": 4
     },
     "requires": [
       {
@@ -2238,7 +2495,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "14",
-        "1920": "Inactive; default 4"
+        "1920": "Inactive; default 4",
+        "1983": "10",
+        "1966": "4"
       }
     }
   },
@@ -2257,7 +2516,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "No Blackouts",
     "startValues": {
       "2026": "No Blackouts",
-      "1920": "No Blackouts"
+      "1920": "No Blackouts",
+      "1983": "Conditional Blackouts",
+      "1966": "Home Market Blackouts"
     },
     "requires": [
       {
@@ -2278,7 +2539,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "No Blackouts",
-        "1920": "Inactive"
+        "1920": "Inactive",
+        "1983": "Conditional Blackouts",
+        "1966": "Home Market Blackouts"
       }
     }
   },
@@ -2297,7 +2560,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 1,
     "startValues": {
       "2026": 8,
-      "1920": 1
+      "1920": 1,
+      "1983": 6,
+      "1966": 4
     },
     "requires": [
       {
@@ -2318,7 +2583,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "8",
-        "1920": "Inactive"
+        "1920": "Inactive",
+        "1983": "6",
+        "1966": "4"
       }
     }
   },
@@ -2337,7 +2604,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 9,
     "startValues": {
       "2026": 5,
-      "1920": 8
+      "1920": 8,
+      "1983": 5,
+      "1966": 6
     },
     "requires": [],
     "reversal": {
@@ -2356,7 +2625,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Individual proposals: 5 years, subject to dependencies",
       "startValues": {
         "2026": "5",
-        "1920": "8"
+        "1920": "8",
+        "1983": "5",
+        "1966": "6"
       }
     }
   },
@@ -2375,7 +2646,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 1,
     "startValues": {
       "2026": 8,
-      "1920": 1
+      "1920": 1,
+      "1983": 3,
+      "1966": 3
     },
     "requires": [],
     "reversal": {
@@ -2394,7 +2667,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Individual proposals: 5 years, subject to dependencies",
       "startValues": {
         "2026": "8",
-        "1920": "1"
+        "1920": "1",
+        "1983": "3",
+        "1966": "3"
       }
     }
   },
@@ -2414,7 +2689,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "Unrestricted",
     "startValues": {
       "2026": "Limited",
-      "1920": "Unrestricted"
+      "1920": "Unrestricted",
+      "1983": "Unrestricted",
+      "1966": "Unrestricted"
     },
     "requires": [],
     "reversal": {
@@ -2431,7 +2708,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "Limited",
-        "1920": "Unrestricted"
+        "1920": "Unrestricted",
+        "1983": "Unrestricted",
+        "1966": "Unrestricted"
       }
     }
   },
@@ -2450,7 +2729,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 4,
     "startValues": {
       "2026": 4,
-      "1920": 4
+      "1920": 4,
+      "1983": 4,
+      "1966": 4
     },
     "requires": [
       {
@@ -2472,7 +2753,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "4",
-        "1920": "Inactive; default 4"
+        "1920": "Inactive; default 4",
+        "1983": "Inactive; default 4",
+        "1966": "Inactive; default 4"
       }
     }
   },
@@ -2491,7 +2774,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "Game-by-Game",
     "startValues": {
       "2026": "Season Guaranteed",
-      "1920": "Game-by-Game"
+      "1920": "Game-by-Game",
+      "1983": "Game-by-Game",
+      "1966": "Game-by-Game"
     },
     "requires": [],
     "reversal": {
@@ -2508,7 +2793,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "Season Guaranteed",
-        "1920": "Game-by-Game"
+        "1920": "Game-by-Game",
+        "1983": "Game-by-Game",
+        "1966": "Game-by-Game"
       }
     }
   },
@@ -2527,7 +2814,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "Prohibited",
     "startValues": {
       "2026": "Unrestricted",
-      "1920": "Prohibited"
+      "1920": "Prohibited",
+      "1983": "Unrestricted",
+      "1966": "Unrestricted"
     },
     "requires": [
       {
@@ -2548,7 +2837,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "Unrestricted",
-        "1920": "Prohibited"
+        "1920": "Prohibited",
+        "1983": "Unrestricted",
+        "1966": "Unrestricted"
       }
     }
   },
@@ -2562,7 +2853,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": false,
     "startValues": {
       "2026": true,
-      "1920": false
+      "1920": false,
+      "1983": true,
+      "1966": true
     },
     "requires": [
       {
@@ -2584,7 +2877,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "Yes",
-        "1920": "Inactive; default No"
+        "1920": "Inactive; default No",
+        "1983": "Yes",
+        "1966": "Yes"
       }
     }
   },
@@ -2604,7 +2899,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": null,
     "startValues": {
       "2026": null,
-      "1920": null
+      "1920": null,
+      "1983": null,
+      "1966": null
     },
     "defaultValue": 10,
     "requires": [
@@ -2626,7 +2923,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "None",
-        "1920": "None"
+        "1920": "None",
+        "1983": "None",
+        "1966": "None"
       }
     }
   },
@@ -2645,7 +2944,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 0,
     "startValues": {
       "2026": 5,
-      "1920": 0
+      "1920": 0,
+      "1983": 3,
+      "1966": 2
     },
     "defaultValue": 1,
     "requires": [
@@ -2667,7 +2968,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "5%",
-        "1920": "0%"
+        "1920": "0%",
+        "1983": "3%",
+        "1966": "2%"
       }
     }
   },
@@ -2701,7 +3004,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "Regional",
     "startValues": {
       "2026": "Group Focused",
-      "1920": "Regional"
+      "1920": "Regional",
+      "1983": "Group Focused",
+      "1966": "Group Exclusive"
     },
     "requires": [],
     "reversal": {
@@ -2718,7 +3023,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "Conference or Division Focused",
-        "1920": "Regional"
+        "1920": "Regional",
+        "1983": "Group Focused",
+        "1966": "Group Exclusive"
       }
     }
   },
@@ -2737,7 +3044,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 0,
     "startValues": {
       "2026": 1,
-      "1920": 0
+      "1920": 0,
+      "1983": 0,
+      "1966": 0
     },
     "requires": [
       {
@@ -2758,7 +3067,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "1",
-        "1920": "0"
+        "1920": "0",
+        "1983": "0",
+        "1966": "0"
       }
     }
   },
@@ -2777,7 +3088,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 2,
     "startValues": {
       "2026": 5,
-      "1920": 3
+      "1920": 3,
+      "1983": 5,
+      "1966": 4
     },
     "requires": [],
     "reversal": {
@@ -2794,7 +3107,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always configurable",
       "startValues": {
         "2026": "5",
-        "1920": "3"
+        "1920": "3",
+        "1983": "5",
+        "1966": "4"
       }
     }
   },
@@ -2813,7 +3128,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 1,
     "startValues": {
       "2026": 9,
-      "1920": 2
+      "1920": 2,
+      "1983": 5,
+      "1966": 5
     },
     "requires": [],
     "reversal": {
@@ -2832,7 +3149,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "5-year reversal window",
       "startValues": {
         "2026": "9",
-        "1920": "2"
+        "1920": "2",
+        "1983": "5",
+        "1966": "5"
       }
     }
   },
@@ -2854,7 +3173,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": "Continuous",
     "startValues": {
       "2026": "Traditional",
-      "1920": "Limited Stoppages"
+      "1920": "Limited Stoppages",
+      "1983": "Traditional",
+      "1966": "Traditional"
     },
     "requires": [],
     "reversal": {
@@ -2871,7 +3192,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always",
       "startValues": {
         "2026": "Traditional",
-        "1920": "Limited Stoppages"
+        "1920": "Limited Stoppages",
+        "1983": "Traditional",
+        "1966": "Traditional"
       }
     }
   },
@@ -2891,7 +3214,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": null,
     "startValues": {
       "2026": 40,
-      "1920": 25
+      "1920": 25,
+      "1983": 30,
+      "1966": 30
     },
     "defaultValue": 25,
     "requires": [
@@ -2913,7 +3238,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always",
       "startValues": {
         "2026": "40 seconds",
-        "1920": "25 seconds"
+        "1920": "25 seconds",
+        "1983": "30 seconds",
+        "1966": "30 seconds"
       }
     }
   },
@@ -2932,7 +3259,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 0,
     "startValues": {
       "2026": 3,
-      "1920": 3
+      "1920": 3,
+      "1983": 3,
+      "1966": 3
     },
     "defaultValue": 3,
     "requires": [
@@ -2954,7 +3283,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always",
       "startValues": {
         "2026": "3",
-        "1920": "3"
+        "1920": "3",
+        "1983": "3",
+        "1966": "3"
       }
     }
   },
@@ -2973,7 +3304,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
     "initial": 10,
     "startValues": {
       "2026": 13,
-      "1920": 15
+      "1920": 15,
+      "1983": 15,
+      "1966": 15
     },
     "requires": [],
     "reversal": {
@@ -2990,7 +3323,9 @@ export const RULE_CATALOG: RuleDefinition[] = [
       "reversibility": "Always",
       "startValues": {
         "2026": "13",
-        "1920": "15"
+        "1920": "15",
+        "1983": "15",
+        "1966": "15"
       }
     }
   }

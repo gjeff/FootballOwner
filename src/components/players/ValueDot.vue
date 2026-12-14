@@ -3,22 +3,24 @@ import { computed } from 'vue'
 import type { Evaluator } from '@/types/scouting'
 import { EVALUATOR_COLORS } from '@/engine/scouting/rosterView'
 
-// Organizational Value (Player Attributes §8): a numbered dot fixed in the middle of a 20-point
-// window (±10 around the primary evaluator's score), a shaded tail for that evaluator's
-// uncertainty (not a confidence interval or a forecast) and colored notches for the others.
-// Arrows mark assessments beyond the window.
+// Organizational Value (Player Attributes §8): a numbered dot fixed in the middle of a window
+// (±10 around the primary evaluator's score by default; a screen can widen it so every card
+// shares one scale that fits all its data), a shaded tail for that evaluator's uncertainty (not a
+// confidence interval or a forecast) and colored notches for the others. Arrows mark
+// assessments beyond the window.
 
 const props = withDefaults(defineProps<{
   value: number
   spread: number
   others?: { evaluator: Evaluator; value: number }[]
   showSpread?: boolean
-}>(), { others: () => [], showSpread: true })
+  /** Points either side of the dot. */
+  half?: number
+}>(), { others: () => [], showSpread: true, half: 10 })
 
-const HALF = 10
-const pos = (v: number) => 50 + ((v - props.value) / HALF) * 50
+const pos = (v: number) => 50 + ((v - props.value) / props.half) * 50
 const tail = computed(() => {
-  const w = Math.min(50, (props.spread / HALF) * 50)
+  const w = Math.min(50, (props.spread / props.half) * 50)
   return { left: `${50 - w}%`, width: `${2 * w}%` }
 })
 const notches = computed(() =>

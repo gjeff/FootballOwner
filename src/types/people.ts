@@ -118,6 +118,22 @@ export interface PlayerUnavailability {
   retirementRisk?: number
 }
 
+/** CONTRACT_GUARANTEES options (Rules catalog). */
+export type GuaranteeLevel = 'Game-by-Game' | 'Season Guaranteed' | 'Fully Guaranteed'
+
+/**
+ * A player contract (Player Acquisition §3): flat annual salary in the dollars of the year it was
+ * signed, no raises, bonuses or options. Guarantees are the league rule at signing and stay with
+ * the contract when the rule changes. A traded player's contract goes with him unchanged.
+ */
+export interface Contract {
+  salary: number
+  startYear: number
+  /** Last League Year covered. */
+  endYear: number
+  guarantee: GuaranteeLevel
+}
+
 export interface Player extends Person {
   position: Position
   /**
@@ -135,6 +151,13 @@ export interface Player extends Person {
   /** 0-100 actual predisposition toward good or bad behavior (§20.1). Perceived Character comes with Scouting. */
   character: number
   teamId: string | null // null = free agent
+  /** Current contract; null while unsigned. An expired one stays until Free Agency settles him. */
+  contract: Contract | null
+  /**
+   * Reserve rights (FREE_AGENCY = Reserve, or Limited/Service-Based matching): the franchise
+   * that still holds him while he sits out unsigned (Jeff, Dec 13). Absent = free to sign anywhere.
+   */
+  reservedBy?: string
   /** 0-100 satisfaction with his own situation (Labor Relations §4). Persistent; moves gradually. */
   happiness: number
   /** Follows the player through every employment change. Availability is derived from it. */
@@ -143,6 +166,10 @@ export interface Player extends Person {
   lastContractYear: number | null
   /** Seasons completed on a contracted roster: his professional career length so far. */
   seasons: number
+  /** League Year he entered the talent pool as part of a rookie class (absent for the founding population). */
+  entryYear?: number
+  /** Where he was drafted (Player Acquisition §6). */
+  drafted?: { year: number; round: number; overall: number; teamId: string }
   /** Accumulated fatigue 0-100 (Simulation Engine §5): persists between games, recovers by elapsed days. */
   fatigue: number
 }

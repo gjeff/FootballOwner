@@ -6,6 +6,8 @@ import { useGameStore } from '@/stores/game'
 import { useHelpStore } from '@/stores/help'
 import { PHASE_TITLES } from '@/types/game'
 import { formatDate } from '@/utils/format'
+import { nextPhase } from '@/engine/calendar/plan'
+import { useAttentionStore } from '@/stores/attention'
 
 // The frame for the in-game screens: phase title over the date, then a nav row naming the
 // screen, whose arrows cycle through the screens in order (and wrap around).
@@ -40,13 +42,34 @@ const go = (step: number) => {
   router.push({ name: list[(index.value + step + list.length) % list.length]!.id })
 }
 
-const menu = [
+// Continue to the next phase from any screen (Jeff, Dec 13). With required decisions open, it
+// goes to the Overview's Needs Your Attention section instead.
+const attention = useAttentionStore()
+const continueLabel = computed(() => {
+  const s = store.game
+  const next = s.yearPlan ? nextPhase(s.yearPlan, clock.value.phase) : null
+  return next ? `Continue to ${PHASE_TITLES[next]}` : `Start the ${clock.value.leagueYear + 1} League Year`
+})
+const menu = computed(() => [
+  { action: 'continue', label: continueLabel.value },
   { action: 'news', label: 'News & Innovations' },
   { action: 'help', label: 'Help' },
   { action: 'exit', label: 'Save & Exit' },
-]
+])
+async function continueOn() {
+  if (store.game.decisions.some((d) => d.mandatory)) {
+    attention.request()
+    if (props.screen !== 'game') router.push({ name: 'game' })
+    return
+  }
+  const outcome = await store.advance({ kind: 'endOfPhase' })
+  if (outcome?.stop.reason === 'gameOver') return router.push({ name: 'entry' })
+  if (outcome?.stop.reason === 'decision') attention.request('New things need your attention.')
+  if (props.screen !== 'game') router.push({ name: 'game' })
+}
 function onMenu(action: string) {
-  if (action === 'news') router.push({ name: 'news' })
+  if (action === 'continue') void continueOn()
+  else if (action === 'news') router.push({ name: 'news' })
   else if (action === 'help') help.open('welcome')
   else {
     store.unload()

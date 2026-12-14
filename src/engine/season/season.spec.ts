@@ -8,7 +8,7 @@ import { buildOptions } from '../league/difficulty'
 import { createNewGame } from '../league/newGame'
 import { advance } from '../phases/advance'
 import { competitionRules } from '../rules/competition'
-import { finishYear, nextPhase, SUPPORTED } from '../testSupport'
+import { finishYear, nextPhase, resolveDecisions, SUPPORTED } from '../testSupport'
 
 const start = (seed = 42): GameState =>
   createNewGame({ startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'The League', teamCount: 6, options: buildOptions('normal', getEra(1890)) }, seed)
@@ -75,7 +75,8 @@ describe('season (Simulation Engine §14)', () => {
     s = toPhase(s, 'RegularSeason')
     expect(s.lastSeason?.year).toBe(1890)
     expect(s.season!.year).toBe(1891)
-    s = advance(s, { kind: 'playWeek' }).state
+    // The owner settles anything the regular season opened with (e.g. an important preseason cut) first.
+    s = advance(resolveDecisions(s), { kind: 'playWeek' }).state
     expect(s.lastSeason).toBeNull()
   })
 

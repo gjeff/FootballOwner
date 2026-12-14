@@ -173,6 +173,20 @@ export function rosterRows(s: GameState, teamId: string, who: Evaluator = 'coach
   return rows
 }
 
+/**
+ * One player as a franchise's evaluator sees him, wherever he is (a free agent, a renewal, a cut):
+ * Organizational Value without depth, the other evaluators' notches, the report and medical view.
+ */
+export function playerRow(s: GameState, teamId: string, p: Player, who: Evaluator = deciderOf(s, teamId)): RosterRow {
+  const views = { ...s.scouting.views[teamId] }
+  const v = (views[p.id] = viewFor(s, views, teamId, p, p.teamId === teamId))
+  const available = evaluatorsOf(s, teamId)
+  const primary = available.includes(who) ? who : deciderOf(s, teamId)
+  const others = available.filter((e) => e !== primary && v[e]).map((e) => ({ evaluator: e, value: organizationalValue(s, teamId, p, v, e) }))
+  const value = organizationalValue(s, teamId, p, v, primary)
+  return { ...row(s, p, v, primary, value, others, ageThresholds(s, p.position).decline, 0), starter: false }
+}
+
 function row(s: GameState, p: Player, v: OrganizationView, who: Evaluator, value: number, others: RosterRow['others'], declineAge: number, typicalCertainty: number): Omit<RosterRow, 'starter'> {
   const perc = perceptionOf(v, who)
   const age = s.clock.leagueYear - p.birthYear

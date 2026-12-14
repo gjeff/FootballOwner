@@ -141,6 +141,22 @@ export function kickSuccess(
   ref: { power: number; accuracy: number },
   weather: Weather,
 ): number {
+  const k = kickChances(b, distance, widthFeet, kick, ref, weather)
+  return k.aim * k.carry
+}
+
+/**
+ * A kick's two parts: `carry` = it has the distance, `aim` = it's on line (success = aim × carry).
+ * `shortCarry` = how far a kick that falls short travels, for placing a short miss.
+ */
+export function kickChances(
+  b: GameplayBaselines,
+  distance: number,
+  widthFeet: number,
+  kick: { power: number; accuracy: number },
+  ref: { power: number; accuracy: number },
+  weather: Weather,
+): { aim: number; carry: number; shortCarry: number } {
   const wet = !weather.indoors && weather.precipitation !== 'none'
   const wind = weather.indoors ? 0 : weather.windMph
   const d50 = Math.max(5, b.FIELD_GOAL_DISTANCE_EFFECT + (kick.power - ref.power) * KICK_POWER_YARDS_PER_POINT - wind * WEATHER_EFFECTS.kickWindYardsPerMph)
@@ -151,7 +167,7 @@ export function kickSuccess(
   // Short-distance accuracy: misses scale with the individual, the posts' width and wet weather.
   const miss = (1 - b.FIELD_GOAL_ACCURACY) * 2 ** ((ref.accuracy - kick.accuracy) / 20) * (18.5 / Math.max(1, widthFeet))
   const a = Math.max(0.02, (1 - Math.min(0.98, miss)) * (wet ? WEATHER_EFFECTS.kickWet : 1))
-  return a * logistic((c - distance) / w)
+  return { aim: a, carry: logistic((c - distance) / w), shortCarry: Math.max(0, Math.min(distance, c) - w) }
 }
 
 /** Kick path and effective post width from a lateral offset (yards) and straight distance. */

@@ -38,6 +38,8 @@ export interface SimRules {
   kickoffTouchbackLocation: number
   kickoffFormat: 'rugby' | 'traditional' | 'protected' | 'none'
   puntFormat: 'onside' | 'traditional' | 'prohibited'
+  /** Where the defense takes over after a missed (not blocked) field goal (MISSED_FG_POSSESSION). */
+  missedFieldGoal: 'touchback' | 'lineOfScrimmage' | 'spotOfKick'
   returnProtection: number
   possessionRecovery: 'none' | 'onside' | 'scrimmage' | 'both'
   officials: number
@@ -320,6 +322,8 @@ export interface CandidateEvent {
   teamId?: string
   playerId?: string
   detail: string
+  /** Numbers for the story, e.g. a comeback's deficit and the score and period when it was deepest. */
+  data?: Record<string, number>
 }
 
 export interface GameResult {

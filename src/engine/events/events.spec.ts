@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { getEra } from '@/data/eras'
-import { playTo, SUPPORTED } from '../testSupport'
+import { createFoundedGame, playTo, SUPPORTED } from '../testSupport'
 import { EVENT_CATALOG } from '@/data/events'
 import type { EventSource, GameState } from '@/types/game'
 import { addDuration } from '../calendar/dates'
 import { periodTouchesWindow, phasePeriod } from '../calendar/periods'
 import { buildOptions } from '../league/difficulty'
-import { createNewGame } from '../league/newGame'
 import { acknowledgeNews, endPhaseEvents, fireEvent, foundEvents, startYearEvents } from './engine'
 import { adoption, hasInnovation, isGateOpen, newsExposure, reachIn } from './innovations'
 import { validateCatalog } from './validate'
@@ -15,7 +14,7 @@ import { validateCatalog } from './validate'
 
 const start = (seed = 42, events: EventSource = 'real') => {
   const options = { ...buildOptions('normal', getEra(1890)), events }
-  return createNewGame({ startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'L', teamCount: 8, options }, seed)
+  return createFoundedGame({ startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'L', teamCount: 8, options }, seed)
 }
 
 

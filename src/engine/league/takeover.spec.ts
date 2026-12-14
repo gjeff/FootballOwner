@@ -2,7 +2,6 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { getEra } from '@/data/eras'
 import { getWorldData, validateWorldData } from '@/data/world'
 import { RULE_CATALOG } from '@/data/rules/catalog'
-import { TAKEOVER_STADIUM } from '@/data/finance'
 import type { GameState } from '@/types/game'
 import { buildOptions } from './difficulty'
 import { createNewGame } from './newGame'
@@ -157,11 +156,11 @@ describe('a 2026 New Game', () => {
   })
 
   it('starts the books as an established league: stadiums, deals, cash, no debt', () => {
-    const T = TAKEOVER_STADIUM
+    const range = era.takeover!.stadiumCapacity
     for (const f of s.franchises) {
       const fin = s.finances[f.id]!
-      expect(fin.stadium.capacity).toBeGreaterThanOrEqual(T.capacity.min)
-      expect(fin.stadium.capacity).toBeLessThanOrEqual(T.capacity.max)
+      expect(fin.stadium.capacity).toBeGreaterThanOrEqual(range.min)
+      expect(fin.stadium.capacity).toBeLessThanOrEqual(range.max)
       expect(fin.cash).toBeGreaterThan(0)
       const radio = fin.media.agreements.filter((a) => a.category === 'radio')
       expect(radio.length).toBe(1)

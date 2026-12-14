@@ -12,6 +12,8 @@ import { fireEvent } from '../events/engine'
 import { estimateTickets } from '../finance/estimators'
 import { isAvailable } from '../league/availability'
 import { fillRosters } from '../league/universe/acquisition'
+import { stampSeasonRosters } from '../acquisition/contracts'
+import { inSeasonTrades } from '../acquisition/trades'
 import { teamFullName } from '../league/teamNames'
 import { trimRosters } from '../labor/strikes'
 import { currentSalary } from '../labor/market'
@@ -24,7 +26,20 @@ import { simulateGame } from '../sim/game'
 import { injuryRetirementRisk } from '../sim/injury'
 import { simBaselines } from '../sim/rules'
 import type { GameResult as SimGameResult, InjuryOutcome, Severity, StatLine, Weather } from '../sim/types'
+import { PRESEASON_ATTENDANCE } from '@/data/schedule'
+import { freezePostseason } from './playoffs'
 import { emptyTeamTotals, ensureSchedule, postseasonGames } from './schedule'
+
+/** Comeback stories in the news each Game Week (Jeff, Dec 13: one or two, not every one). */
+const COMEBACK_STORIES_PER_WEEK = 2
+
+/** "the third quarter", "the second half", "the first period": where a game stood at a moment. */
+function periodName(period: number, periods: number): string {
+  const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth']
+  if (period > periods) return 'overtime'
+  const unit = periods === 4 ? 'quarter' : periods === 2 ? 'half' : 'period'
+  return `the ${ORD[period - 1] ?? `${period}th`} ${unit}`
+}
 
 // Game Week orchestration (Football Simulation Engine §14). All games in a week are simultaneous:
 // conditions, standings and importance are frozen first, every game is simulated from that same
@@ -154,13 +169,15 @@ function gate(s: GameState, g: ScheduledGame): { attendance: number; capacity: n
     return { attendance: Math.round(crowd), capacity: Math.round(crowd * 1.1), price: ((a?.price ?? 0) + (b?.price ?? 0)) / 2 }
   }
   const t = est(g.homeId)
-  return { attendance: t?.attendance ?? 0, capacity: t?.capacity ?? 0, price: t?.price ?? 0 }
+  // Preseason games mean nothing, and the crowds show it (review §13).
+  const share = g.phase === 'Preseason' ? PRESEASON_ATTENDANCE : 1
+  return { attendance: Math.round((t?.attendance ?? 0) * share), capacity: t?.capacity ?? 0, price: t?.price ?? 0 }
 }
 
 /** Simulate every game of the current Game Week from one frozen snapshot, then apply the results. */
 export function playGameWeek(start: GameState): GameState {
   if (start.clock.gameWeek === null || start.clock.phase === 'EndOfLeagueYear') return start
-  let s = ensureSchedule(start)
+  let s = freezePostseason(ensureSchedule(start))
   if (!s.season) return s
   const rng = createRng(s.rngState)
   s = prepare(s, rng)
@@ -168,7 +185,11 @@ export function playGameWeek(start: GameState): GameState {
   s = trimRosters(s)
   s = { ...s, rngState: rng.state() }
   s = fillRosters(s)
+  // Everyone on a roster once the regular season is under way has a season on his record.
+  if (s.clock.phase !== 'Preseason') s = stampSeasonRosters(s)
   s = payWeek(s)
+  // In-season trade windows up to the deadline (Player Acquisition §7).
+  s = inSeasonTrades(s)
   const games = weekGames(s)
   if (!games.length) return s
   const rng2 = createRng(s.rngState)
@@ -266,6 +287,7 @@ export function applyWeek(s: GameState, played: { g: ScheduledGame; result: SimG
   const retired: RetiredPerson[] = []
   let views = s.scouting.views
   const events: { id: string; ctx: Record<string, unknown> }[] = []
+  const comebacks: { deficit: number; mine: boolean; event: { id: string; ctx: Record<string, unknown> } }[] = []
   const decisions = [...s.decisions]
   const name = (id: string) => {
     const f = s.franchises.find((x) => x.id === id)
@@ -318,7 +340,25 @@ export function applyWeek(s: GameState, played: { g: ScheduledGame; result: SimG
     }
     for (const e of r.events) {
       if (e.kind === 'upset' && e.teamId && part !== 'pre') events.push({ id: 'GAME_UPSET', ctx: { teamId: e.teamId, teamName: name(e.teamId), opponentName: name(e.teamId === g.homeId ? g.awayId : g.homeId), score: `${Math.max(...r.score)}-${Math.min(...r.score)}` } })
-      if (e.kind === 'comeback' && e.teamId && part !== 'pre') events.push({ id: 'GAME_COMEBACK', ctx: { teamId: e.teamId, teamName: name(e.teamId), opponentName: name(e.teamId === g.homeId ? g.awayId : g.homeId), score: `${Math.max(...r.score)}-${Math.min(...r.score)}` } })
+      if (e.kind === 'comeback' && e.teamId && part !== 'pre') {
+        const d = e.data ?? {}
+        const period = d.period ?? 1
+        const periods = d.periods ?? 4
+        // An early hole isn't much of a comeback story: not from a first quarter.
+        if (periods >= 4 && period < 2) continue
+        comebacks.push({
+          // Deep and late ranks first.
+          deficit: (d.deficit ?? 0) * (Math.min(period, periods) / periods),
+          mine: g.homeId === s.userFranchiseId || g.awayId === s.userFranchiseId,
+          event: {
+            id: 'GAME_COMEBACK',
+            ctx: {
+              teamId: e.teamId, teamName: name(e.teamId), opponentName: name(e.teamId === g.homeId ? g.awayId : g.homeId), score: `${Math.max(...r.score)}-${Math.min(...r.score)}`,
+              deficit: d.deficit ?? 0, trailScore: `${d.trailingAgainst ?? 0}-${d.trailingFor ?? 0}`, periodName: periodName(d.period ?? 1, d.periods ?? 4),
+            },
+          },
+        })
+      }
     }
   }
 
@@ -339,6 +379,9 @@ export function applyWeek(s: GameState, played: { g: ScheduledGame; result: SimG
     // Last season's per-game detail is dropped once the new regular season begins (§15).
     lastSeason: phase === 'RegularSeason' ? null : s.lastSeason,
   }
+  // At most COMEBACK_STORIES_PER_WEEK comeback stories a week (Jeff, Dec 13): the owner's game first, then the deepest and latest.
+  comebacks.sort((a, b) => Number(b.mine) - Number(a.mine) || b.deficit - a.deficit)
+  for (const c of comebacks.slice(0, COMEBACK_STORIES_PER_WEEK)) events.push(c.event)
   for (const e of events) next = fireEvent(next, e.id, e.ctx)
   return next
 }

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { getEra } from '@/data/eras'
 import { buildOptions } from '../league/difficulty'
-import { createNewGame } from '../league/newGame'
+import { createFoundedGame } from '../testSupport'
 import { buildGameInput } from './adapter'
 import { simulateGame } from './game'
 import { completedDrives, frameAt, gameMs, revealedHighlights, revealedPeriodScores, revealedScore, revealedStats } from './playback'
 
-const s = createNewGame(
+const s = createFoundedGame(
   { startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'The League', teamCount: 6, options: buildOptions('normal', getEra(1890)) },
   11,
 )

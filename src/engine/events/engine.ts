@@ -499,6 +499,8 @@ function publish(ctx: EventContext, presentedIn: string) {
     presentedIn,
     teamId: x.d.teamId,
     relevance: Math.round(x.relevance),
+    // Game stories belong to the week just played.
+    ...(x.d.definitionId.startsWith('GAME_') && s.season?.lastWeek ? { week: s.season.lastWeek.key } : {}),
   }))
   if (!items.length) return
   s.events.dialogQueue = [...s.events.dialogQueue, ...items.filter((i) => i.display === 'dialog').map((i) => i.id)]

@@ -1,30 +1,43 @@
 import type { GameState } from '@/types/game'
 import type { Position } from '@/types/people'
+import { getEra } from '@/data/eras'
 import { createRng } from '../../util/rng'
+import { footballCapability } from './ratings'
+
+/** A takeover era without its own setting deals at random-like spread. */
+const TAKEOVER_ROSTER_SPREAD_DEFAULT = 3
 
 /**
- * Deals unattached players onto teams to fill each roster template. Named staff are hired from
- * shortlists instead (General Management & Coaching §12-§13): the AI franchises at the first
- * Start of League Year, the owner from his own shortlists.
- * TEMPORARY: to be replaced by a founding variation of Free Agency driven by Team Settings.
+ * An established league's rosters at a takeover start: deals unattached players onto teams to
+ * fill each roster template (contracts are seeded once the first year's salary reference exists).
+ * A brand-new league builds its rosters in Free Agency instead (Player Acquisition §9).
+ * STAND-IN until existing-league initialization (simulating a prior season) is designed.
  */
 export function assignFoundingTeams(state: GameState): GameState {
   const cfg = state.league.universe
   const rng = createRng(state.rngState)
-  const taken = new Set<string>()
-  const owner = new Map<string, { teamId: string }>() // player id -> team
+  const spread = getEra(state.league.foundedYear).takeover?.rosterSpread ?? TAKEOVER_ROSTER_SPREAD_DEFAULT
+  const owner = new Map<string, string>() // player id -> team id
+  const teams = state.franchises.map((f) => f.id)
 
-  const deal = <T extends { id: string; teamId: string | null }>(people: T[], fits: (p: T) => boolean, teamId: string) => {
-    const candidates = people.filter((p) => p.teamId === null && !taken.has(p.id) && fits(p))
-    if (!candidates.length) return
-    const chosen = rng.pick(candidates)
-    taken.add(chosen.id)
-    owner.set(chosen.id, { teamId })
-  }
-
-  for (const team of state.franchises) {
-    for (const [position, count] of Object.entries(cfg.roster) as [Position, number][]) {
-      for (let i = 0; i < count; i++) deal(state.players, (p) => p.position === position, team.id)
+  for (const [position, count] of Object.entries(cfg.roster) as [Position, number][]) {
+    const pool = state.players.filter((p) => p.teamId === null && p.position === position).map((p) => ({ id: p.id, ability: footballCapability(p) }))
+    const mean = pool.reduce((t, p) => t + p.ability, 0) / Math.max(1, pool.length)
+    const sd = Math.sqrt(pool.reduce((t, p) => t + (p.ability - mean) ** 2, 0) / Math.max(1, pool.length)) || 1
+    // Ability plus noise sets the order; the best `count × teams` go out in snake rounds.
+    const ranked = pool.map((p) => ({ ...p, key: p.ability + rng.normal(0, spread * sd) })).sort((a, b) => b.key - a.key)
+    const shuffled = [...teams] // so no team always picks first (K and P are one round)
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = rng.int(0, i)
+      ;[shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!]
+    }
+    let next = 0
+    for (let round = 0; round < count; round++) {
+      const order = round % 2 === 0 ? shuffled : [...shuffled].reverse()
+      for (const teamId of order) {
+        const pick = ranked[next++]
+        if (pick) owner.set(pick.id, teamId)
+      }
     }
   }
 
@@ -32,8 +45,8 @@ export function assignFoundingTeams(state: GameState): GameState {
   return {
     ...state,
     players: state.players.map((p) => {
-      const job = owner.get(p.id)
-      return job ? { ...p, teamId: job.teamId, lastContractYear: year } : p
+      const teamId = owner.get(p.id)
+      return teamId ? { ...p, teamId, lastContractYear: year } : p
     }),
     rngState: rng.state(),
   }

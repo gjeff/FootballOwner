@@ -2,6 +2,7 @@ import { RULE_CATALOG } from '@/data/rules/catalog'
 import type { PendingRuleChange, RuleEnactment, RuleId, RuleValue } from '@/types/game'
 import type { NumberRule, RuleDefinition } from '@/types/rules'
 import { getRule, isActive, isOptionAvailable, resolveBound, type RulesView } from './rules'
+import { divisionCount } from '../league/alignment'
 
 // Validating pending rule changes (Rules & Innovations §4): the whole pending configuration is
 // checked together against the enacted rules, never one edit in isolation. Changes take effect
@@ -34,11 +35,21 @@ export const effectiveYear = (s: { clock: { leagueYear: number } }) => s.clock.l
 /** Whether the owner sets this rule directly; composite and proposal-driven rules move only through proposals. */
 export const isDirectlyEditable = (def: RuleDefinition) => def.control === 'direct'
 
-/** Formats a value in the rule's own terms, for messages and the screen. */
-export function formatRuleValue(def: RuleDefinition, v: RuleValue | undefined): string {
+/**
+ * SCHEDULE_BALANCE's group options name the group that applies (Schedule Generation review §10):
+ * conferences when there are two, else divisions. Catalog ids don't change.
+ */
+function groupOptionLabel(v: string, config?: Record<RuleId, RuleValue>): string {
+  const structure = config?.DIVISION_STRUCTURE
+  const group = structure === 'Conferences' || structure === 'Conferences & Divisions' ? 'Conference' : structure === 'Divisions' ? 'Division' : 'Conference/Division'
+  return v === 'Group Exclusive' ? `${group} Only` : v === 'Group Focused' ? `${group} Focused` : v
+}
+
+/** Formats a value in the rule's own terms, for messages and the screen; `config` names group options. */
+export function formatRuleValue(def: RuleDefinition, v: RuleValue | undefined, config?: Record<RuleId, RuleValue>): string {
   if (v === null || v === undefined) return def.kind === 'number' ? (def.noneLabel ?? 'None') : 'None'
   if (typeof v === 'boolean') return v ? 'Yes' : 'No'
-  if (typeof v === 'string') return v
+  if (typeof v === 'string') return def.id === 'SCHEDULE_BALANCE' ? groupOptionLabel(v, config) : v
   const n = Number.isInteger(v) ? String(v) : v.toFixed(1)
   if (def.kind !== 'number') return n
   if (def.unit === '%' || def.unit.startsWith('%')) return `${n}${def.unit}`
@@ -142,8 +153,24 @@ function checkBounds(s: ValidationView, config: Record<RuleId, RuleValue>, pendi
 }
 
 /** Checks between rules that bounds alone don't express (Rules §4). */
-function checkCombinations(config: Record<RuleId, RuleValue>): RuleIssue[] {
+function checkCombinations(s: ValidationView, config: Record<RuleId, RuleValue>): RuleIssue[] {
   const issues: RuleIssue[] = []
+  // Schedule & Championship (Schedule Generation §15; a structure too big for the league is an
+  // unavailable option): with conferences the playoff field splits evenly, at least two a
+  // conference, and the field holds every division winner.
+  const teams = s.franchises?.length ?? 0
+  const structure = typeof config.DIVISION_STRUCTURE === 'string' ? config.DIVISION_STRUCTURE : 'Single League'
+  const conferences = structure === 'Conferences' || structure === 'Conferences & Divisions'
+  const field = config.PLAYOFF_TEAMS
+  if (typeof field === 'number' && isActive(s, 'PLAYOFF_TEAMS', config)) {
+    if (conferences && (field % 2 || field < 4)) issues.push({ ruleId: 'PLAYOFF_TEAMS', message: 'With conferences the playoff field must be even, at least 4.' })
+    const divisions = structure === 'Divisions' || structure === 'Conferences & Divisions'
+    if (teams && divisions) {
+      const perPool = conferences ? Math.floor(field / 2) : field
+      const winners = divisionCount(conferences ? Math.floor(teams / 2) : teams)
+      if (perPool < winners) issues.push({ ruleId: 'PLAYOFF_TEAMS', message: `The playoff field must hold every division winner (${conferences ? `${winners} a conference` : winners}).` })
+    }
+  }
   const floor = config.SALARY_FLOOR
   const cap = config.SALARY_CAP
   if (typeof floor === 'number' && typeof cap === 'number' && floor > cap) {
@@ -166,7 +193,7 @@ export function validatePending(s: ValidationView, pending = s.rules.pending ?? 
     for (const message of checkChange(s, change, config, opts.strike)) issues.push({ ruleId: change.ruleId, message })
   }
   const seen = new Set(issues.map((i) => `${i.ruleId}|${i.message}`))
-  for (const i of [...checkBounds(s, config, new Set(pending.map((p) => p.ruleId))), ...checkCombinations(config)]) {
+  for (const i of [...checkBounds(s, config, new Set(pending.map((p) => p.ruleId))), ...checkCombinations(s, config)]) {
     if (!seen.has(`${i.ruleId}|${i.message}`)) issues.push(i)
   }
   return issues

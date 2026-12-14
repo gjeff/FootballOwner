@@ -12,6 +12,7 @@
 //  - Records that must persist forever (champions, season results, enactment history) are
 //    small; transient data (plays, drives) is never saved.
 
+import type { AcquisitionState } from './acquisition'
 import type { ScoutingState } from './scouting'
 import type { YearPlan } from './calendar'
 import type { EconomyState, FranchiseDemographics, WorldEventsState, WorldState } from './world'
@@ -23,7 +24,7 @@ import type { SeasonState, StatsHistory, TeamSeasonTotals } from './season'
 import type { FranchiseFinances } from './finance'
 import type { LeagueFinances } from './league'
 
-export const SAVE_VERSION = 17
+export const SAVE_VERSION = 20
 
 // ---------------------------------------------------------------------------------------
 // Calendar and phases
@@ -119,6 +120,8 @@ export interface League {
   foundedYear: number
   /** Generated automatically on expansion, contraction or structure change (never manual). */
   alignment: Alignment
+  /** Each completed season's alignment, by League Year, so past standings group teams as they were (Schedule Generation review §4). */
+  alignmentHistory?: Record<number, Alignment>
   /** STAND-IN for roster rules (first-draft Talent Pool): roster template and pool size. */
   universe: UniverseConfig
   /** Who last became football's highest-paid coach, so the news runs once per new holder (GM & Coaching §15). */
@@ -273,8 +276,8 @@ export interface AnnualReferences {
 
 export type DecisionKind =
   | 'staffVacancy'
-  | 'personnelAcquisition' // up to three firm alternatives
-  | 'importantRelease'
+  | 'personnelAcquisition' // three to five firm alternatives, renewals and founding picks (Player Acquisition §4, §9)
+  | 'importantRelease' // a preseason cut the owner weighs in on (§8)
   | 'tradeOffer'
   | 'mediaOfferExpiring'
   | 'strikeOnset'
@@ -324,7 +327,16 @@ export interface SeasonResult {
   pointsAgainst: number
   /** Compact team totals for sortable standings (Simulation Engine §12). */
   totals?: TeamSeasonTotals
+  /** Final competitive ranking (Schedule Generation §12), 1 = first: league-wide, in the conference and in the division. */
+  rank?: { league: number; conference: number; division: number }
+  /** Original playoff seed in its bracket, when the team qualified (§15). */
+  seed?: number
+  /** Final status markers (§17): x berth, y division, z top seed, e eliminated, c championship appearance. */
+  status?: StandingsMark[]
 }
+
+/** Standings status markers (Schedule Generation §17). */
+export type StandingsMark = 'x' | 'y' | 'z' | 'e' | 'c'
 
 export interface Champion {
   leagueYear: number
@@ -380,6 +392,8 @@ export interface GameState {
   talent: TalentState
   /** Each franchise's perceptions of players and its scouting capacity (Player Attributes §4-§5). */
   scouting: ScoutingState
+  /** The year's player market, the owner's personnel decisions and release obligations (Player Acquisition). */
+  acquisition: AcquisitionState
 
   /** Each franchise's money, stadium, financial controls and media deals, by franchise id. */
   finances: Record<string, FranchiseFinances>

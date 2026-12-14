@@ -30,9 +30,13 @@ export const rosterSpots = (s: Pick<GameState, 'league' | 'franchises'>) =>
  * philosophy, so a few stars don't drag it up and an underpaying league is seen for what it is.
  */
 function footballPay(s: GameState, compensation?: number): number {
+  const year = s.clock.leagueYear
   const pay = s.players
     .filter((p) => p.teamId)
-    .map((p) => playerSalary(s, p, compensation ?? s.finances[p.teamId!]?.policies.playerCompensation ?? 50))
+    // Contracts in force (Player Acquisition §3); the pay-level stand-in for anyone between contracts.
+    .map((p) => (compensation === undefined && p.contract && p.contract.startYear <= year && year <= p.contract.endYear
+      ? p.contract.salary
+      : playerSalary(s, p, compensation ?? s.finances[p.teamId!]?.policies.playerCompensation ?? 50)))
     .sort((a, b) => a - b)
   if (!pay.length) return averagePlayerSalary(s)
   const mid = Math.floor(pay.length / 2)

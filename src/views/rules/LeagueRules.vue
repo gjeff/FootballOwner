@@ -54,7 +54,7 @@ provideAccordion()
 
 const current = (d: RuleDefinition) => s.value.rules.enacted[d.id] ?? null
 const shown = (d: RuleDefinition) => (pending.value.has(d.id) ? pending.value.get(d.id)! : current(d))
-const fmt = (d: RuleDefinition, v: RuleValue | undefined) => formatRuleValue(d, v)
+const fmt = (d: RuleDefinition, v: RuleValue | undefined) => formatRuleValue(d, v, config.value)
 
 /** Can be set for next year: in force in the pending configuration, and set directly. */
 const editable = (d: RuleDefinition) => isDirectlyEditable(d) && isActive(s.value, d.id, config.value)
@@ -282,7 +282,7 @@ const pendingSummary = computed(() =>
               :class="{ chosen: shown(d) === o }"
               @click="set(d, o)"
             >
-              {{ o }}
+              {{ fmt(d, o) }}
             </button>
           </div>
           <!-- Yes / no -->

@@ -8,6 +8,10 @@ import { closeSeason } from './season/close'
 import { advance, closeDecision } from './phases/advance'
 import { canFill, hireFromShortlist } from './staff/hiring'
 import { createNewGame } from './league/newGame'
+import { ACQUISITION_DECISION, closeFreeAgency, openFreeAgency, resolveAcquisition } from './acquisition/market'
+import { fillRosters } from './league/universe/acquisition'
+import { seedFoundingLabor } from './labor/yearSteps'
+import { CUT_DECISION, resolveCut } from './acquisition/cuts'
 
 // Test helpers only. Long simulations stop for decisions like a player would; these act as a
 // hands-off owner so a test can play years unattended.
@@ -56,12 +60,41 @@ export function hireStaffAsSuggested(s: GameState): GameState {
   return s
 }
 
-/** A new game whose owner has already hired from his shortlists, as a hands-off owner would. */
-export const createStaffedGame = (...args: Parameters<typeof createNewGame>): GameState => hireStaffAsSuggested(createNewGame(...args))
+/**
+ * A brand-new league's founding rosters, built now as a hands-off owner would in its first Free
+ * Agency (GM's picks, the market run, the required roster completed), with the clock left where
+ * it was. Free Agency later that year finds the market already closed.
+ */
+export function buildFoundingRosters(s: GameState): GameState {
+  if (s.players.some((p) => p.teamId)) return s
+  const clock = s.clock
+  let next = openFreeAgency({ ...s, clock: { ...clock, phase: 'FreeAgency' } })
+  next = closeFreeAgency(followGm(next))
+  next = fillRosters({ ...next, clock: { ...next.clock, phase: 'Preseason' } })
+  return seedFoundingLabor({ ...next, clock })
+}
+
+/** A new game with its founding rosters built (owner staff vacancies still open). */
+export const createFoundedGame = (...args: Parameters<typeof createNewGame>): GameState => buildFoundingRosters(createNewGame(...args))
+
+/** A new game whose owner has already hired from his shortlists, and every franchise its roster, as a hands-off owner would. */
+export const createStaffedGame = (...args: Parameters<typeof createNewGame>): GameState => buildFoundingRosters(hireStaffAsSuggested(createNewGame(...args)))
+
+/** Take the GM's recommendation on every open personnel decision (signings, renewals, cuts). */
+export function followGm(s: GameState): GameState {
+  for (let guard = 0; guard < 200; guard++) {
+    const d = s.decisions.find((x) => x.kind === ACQUISITION_DECISION || x.kind === CUT_DECISION)
+    if (!d) break
+    const pick = String(d.refs.suggestedId || '') || null
+    const next = d.kind === CUT_DECISION ? resolveCut(s, d.id, pick ?? '') : resolveAcquisition(s, d.id, pick ?? (d.refs.canSkip === 'no' ? (s.acquisition.offers[d.id]?.[0]?.playerId ?? null) : null))
+    s = next.decisions.some((x) => x.id === d.id) ? closeDecision(next, d.id) : next
+  }
+  return s
+}
 
 /** Resolve every open decision the way a hands-off owner would. */
 export function resolveDecisions(s: GameState): GameState {
-  s = hireStaffAsSuggested(s)
+  s = followGm(hireStaffAsSuggested(s))
   for (const d of s.decisions) {
     const teamId = d.refs.franchiseId
     s = d.kind === 'franchiseFailure' && typeof teamId === 'string' ? replaceFranchise(s, teamId) : s

@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import { getCity } from '@/data/cities'
 import { getEra } from '@/data/eras'
 import { ENGINE_VERSION } from '@/data/sim'
 import CollapsibleSection from '@/components/ui/CollapsibleSection.vue'
 import { useGameStore } from '@/stores/game'
 import { buildOptions } from '@/engine/league/difficulty'
 import { createNewGame } from '@/engine/league/newGame'
+import { buildFoundingRosters } from '@/engine/testSupport'
 import { teamFullName } from '@/engine/league/teamNames'
 import { METRIC_LABELS, runSeries, simulateOne, summarize, SUMMARY_METRICS, toCsv, type HarnessOptions, type HarnessSummary, type HarnessTeams } from '@/engine/sim/harness'
 import type { GameResult, StatLine } from '@/engine/sim/types'
 import type { GameState } from '@/types/game'
 
 // DEV ONLY: Simulation Testing - Gameplay (Football Simulation Engine §16). Runs the real engine
-// on an isolated copy of the loaded league (or a fresh 1890 or 1920 league): independent games, each
+// on an isolated copy of the loaded league (or a fresh 1890, 1920, 1966 or 1983 league): independent games, each
 // with its own reproducible seed. Nothing is written to the save. Unlike the game screens,
 // sections here open independently (no provideAccordion) so results can be compared side by side.
 
@@ -20,7 +22,7 @@ const game = useGameStore()
 
 const source = ref<'save' | 'fresh'>(game.state ? 'save' : 'fresh')
 // A fresh league founds a default league of that start year, from the Canton-area city its era lists first.
-const FRESH_YEARS = [1890, 1920] as const
+const FRESH_YEARS = [1890, 1920, 1966, 1983] as const
 const freshYear = ref<(typeof FRESH_YEARS)[number]>(1890)
 const sourceKey = computed({
   get: () => (source.value === 'save' ? 'save' : `fresh-${freshYear.value}`),
@@ -58,7 +60,11 @@ watch(source, (v) => {
 
 function makeFresh(seed: number): GameState {
   const era = getEra(freshYear.value)
-  return createNewGame({ startYear: era.year, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'Test League', teamCount: era.teams.default, options: buildOptions('normal', era) }, seed)
+  // The owner's city: Canton where the era has it, else the first city with a single franchise.
+  const slots = era.takeover?.slots ?? []
+  const cityId = era.cityIds.includes('canton-oh') ? 'canton-oh' : (era.cityIds.find((id) => slots.filter((x) => x === id).length === 1) ?? era.cityIds[0]!)
+  // A brand-new league's rosters are built in its first Free Agency: build them now (no-op for an established league).
+  return buildFoundingRosters(createNewGame({ startYear: era.year, cityId, teamLocationName: getCity(cityId).name, leagueName: 'Test League', teamCount: era.teams.default, options: buildOptions('normal', era) }, seed))
 }
 function regenerate() {
   fresh.value = makeFresh(freshSeed.value)

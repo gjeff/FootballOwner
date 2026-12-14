@@ -1,6 +1,7 @@
 import { RULE_CATALOG } from '@/data/rules/catalog'
 import type { GameState, RuleId, RuleValue, RulesState } from '@/types/game'
 import type { RuleBound, RuleDefinition, RuleRequirement } from '@/types/rules'
+import { structureFits } from '../league/alignment'
 
 // Reading the rules in force (Rules & Innovations §2). Definitions come from the Master Rules
 // Catalog; enacted values live in GameState.rules. A rule whose prerequisites aren't met is
@@ -63,10 +64,11 @@ export function isActive(s: RulesView, id: RuleId, enacted = s.rules.enacted): b
   return getRule(id).requires.every((r) => meets(s, r, enacted))
 }
 
-/** Whether an option of an options rule is available now. */
+/** Whether an option of an options rule is available now. A division structure the league is too small for isn't (Schedule Generation review §3). */
 export function isOptionAvailable(s: RulesView, id: RuleId, option: string, enacted = s.rules.enacted): boolean {
   const def = getRule(id)
   if (def.kind !== 'options') return false
+  if (id === 'DIVISION_STRUCTURE' && s.franchises && !structureFits(option, s.franchises.length)) return false
   return (def.optionRequires?.[option] ?? []).every((r) => meets(s, r, enacted))
 }
 

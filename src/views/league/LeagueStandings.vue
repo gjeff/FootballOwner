@@ -10,7 +10,9 @@ import {
 
 // League Standings (Jeff, Dec 12), in the nav cycle in every phase. Opens on the current season
 // once it is past the Preseason, otherwise the last completed season; a drop-down picks earlier
-// years. Division (default), Conference or League groupings, like nfl.com; every column sorts.
+// years. Division (default), Conference or League groupings, like nfl.com, as the selected season
+// was aligned; every column sorts. Tables open in competitive order (Schedule Generation §12) and
+// teams carry their status marker (§17).
 
 const store = useGameStore()
 const g = computed(() => store.game)
@@ -20,26 +22,34 @@ const year = ref(defaultStandingsYear(g.value))
 // Follow the default when the season moves on while the screen is open (e.g. a new year begins).
 watch(() => defaultStandingsYear(g.value), (y) => (year.value = y))
 
-const views = computed(() => standingsViews(g.value))
+const views = computed(() => standingsViews(g.value, year.value))
 const VIEW_LABELS: Record<StandingsView, string> = { division: 'Division', conference: 'Conference', league: 'League' }
 const view = ref<StandingsView>(views.value[0]!)
 watch(views, (v) => { if (!v.includes(view.value)) view.value = v[0]! })
 
 const inProgress = computed(() => year.value === g.value.clock.leagueYear && !g.value.franchises.some((f) => f.seasons.some((r) => r.year === year.value)))
 const rows = computed(() => standingsRows(g.value, year.value))
-const groups = computed(() => standingsGroups(g.value, rows.value, view.value))
+const groups = computed(() => standingsGroups(g.value, rows.value, view.value, year.value))
 const anyChampion = computed(() => rows.value.some((r) => r.champion))
 const noGames = computed(() => rows.value.every((r) => r.wins + r.losses + r.ties === 0))
 
-const formatPct = (v: number) => (v >= 1 ? '1.000' : v.toFixed(3).replace(/^0/, ''))
+const formatPct = (v: number | null) => (v === null ? '—' : v >= 1 ? '1.000' : v.toFixed(3).replace(/^0/, ''))
+
+// Status markers (§17): the most significant one shown, nfl.com style ("z-Canton Bulldogs").
+const MARK_LEGEND: Record<string, string> = {
+  z: 'clinched top seed', y: 'clinched division', x: 'clinched playoff berth', c: 'clinched championship game', e: 'eliminated',
+}
+const mark = (r: StandingsRow) => r.marks[0]
+const marksShown = computed(() => Object.keys(MARK_LEGEND).filter((m) => rows.value.some((r) => mark(r) === m)))
 const signed = (v: number) => (v > 0 ? `+${v}` : String(v))
 
 const ALL_COLUMNS: Column<StandingsRow>[] = [
-  { key: 'name', label: 'Team', initial: 'asc', value: (r) => r.name, format: (r) => (r.champion ? `${r.name} *` : r.name) },
+  { key: 'name', label: 'Team', initial: 'asc', value: (r) => r.name, format: (r) => `${mark(r) ? `${mark(r)}-` : ''}${r.name}${r.champion ? ' *' : ''}` },
   { key: 'wins', label: 'W', initial: 'desc', numeric: true, value: (r) => r.wins },
   { key: 'losses', label: 'L', initial: 'asc', numeric: true, value: (r) => r.losses },
   { key: 'ties', label: 'T', initial: 'desc', numeric: true, value: (r) => r.ties },
-  { key: 'pct', label: 'Pct', initial: 'desc', numeric: true, value: (r) => r.pct, format: (r) => formatPct(r.pct) },
+  // A team yet to play sorts as an even record, as the standings rank it (§12).
+  { key: 'pct', label: 'Pct', initial: 'desc', numeric: true, value: (r) => r.pct ?? 0.5, format: (r) => formatPct(r.pct) },
   { key: 'pointsFor', label: 'PF', initial: 'desc', numeric: true, value: (r) => r.pointsFor },
   { key: 'pointsAgainst', label: 'PA', initial: 'asc', numeric: true, value: (r) => r.pointsAgainst },
   {
@@ -74,7 +84,7 @@ const columns = computed(() => (hasTies.value ? ALL_COLUMNS : ALL_COLUMNS.filter
         <h2 v-if="grp.conference && grp.conference !== groups[i - 1]?.conference" class="conference">{{ grp.conference }}</h2>
         <section class="panel">
           <h3 class="group-name">{{ grp.name }}</h3>
-          <!-- Each table starts in standings order (Pct, with ties broken by Net, then PF). -->
+          <!-- Each table starts in standings order (§12: Pct, head-to-head, Net and PF per game, a draw); sorting by Pct keeps it for ties. -->
           <SortableTable :columns="columns" :rows="grp.rows" :row-key="(r) => r.id" :highlight="(r) => r.id === g.userFranchiseId" default-sort="pct" />
         </section>
       </template>
@@ -82,6 +92,7 @@ const columns = computed(() => (hasTies.value ? ALL_COLUMNS : ALL_COLUMNS.filter
       <p v-if="!rows.length" class="note">No standings for {{ year }}.</p>
       <p v-else class="note">
         <template v-if="hasTies">Ties count as half a win in Pct. </template>Tap a column to sort.<template v-if="anyChampion"> * League champion.</template>
+        <template v-for="m in marksShown" :key="m"> {{ m }} = {{ MARK_LEGEND[m] }}.</template>
       </p>
     </div>
   </ManagementFrame>

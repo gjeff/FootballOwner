@@ -1,5 +1,5 @@
-import { EMERGENCY, ROSTER_STUB } from '@/data/talent'
-import type { OrganizationView } from '@/types/scouting'
+import { EMERGENCY } from '@/data/talent'
+import { MARKET_ROUNDS } from '@/data/acquisition'
 import type { GameState } from '@/types/game'
 import type { Player, Position } from '@/types/people'
 import { updateTalentRecord } from '@/engine/talent/background'
@@ -8,28 +8,21 @@ import { createRng, type Rng } from '../../util/rng'
 import { isAvailable, today } from '../availability'
 import { abilityAtAge, drawProspect, makePlayer } from './people'
 import { footballCapability } from './ratings'
-import { pruneViews, viewFor } from '../../scouting/perception'
-import { appraisal } from '../../scouting/yearSteps'
+import { acquisitionFor, contractYears, minimumSalary, positionsOf, regularTemplate, signPlayer } from '../../acquisition/contracts'
+import { acceptableSalary, certaintyOf, openBook, pricing, relativeOf, valueOf } from '../../acquisition/pricing'
+import { heldPlayers } from '../../acquisition/market'
+import { isProspect } from '../../acquisition/draft'
 
-// STUB until Free Agency and Player Acquisition: every franchise, the user's included, fills
-// open roster spots with the player it
-// thinks best: players by its own imperfect Organizational Value (Player Attributes §9), never
-// by true ability. Emergency players (Talent Pool §19) come only from real shortages.
+// Completing the required roster (Player Acquisition §8): before the preseason, and through the
+// season as injuries, suspensions or a strike open spots on the available roster (Labor §18).
+// The GM signs the best available free agent he sees at a price the player accepts this late in
+// the year; the required roster overrides the soft payroll target, never the cap. Emergency
+// players (Talent Pool §19) come only from real shortages.
 
 /** Rotates who picks first each year, so the same franchise doesn't always get the best player. */
 const pickOrder = <T>(items: T[], year: number) => {
   const k = items.length ? year % items.length : 0
   return [...items.slice(k), ...items.slice(0, k)]
-}
-
-/** Each franchise's views, copied as they're added to while signing. */
-type Views = Record<string, Record<string, OrganizationView>>
-const viewsCopy = (state: GameState): Views => Object.fromEntries(state.franchises.map((f) => [f.id, { ...state.scouting.views[f.id] }]))
-/** The franchise's Organizational Value for a player, creating its preliminary report if it has none. */
-function appraise(state: GameState, views: Views, teamId: string, p: Player): number {
-  const mine = views[teamId]!
-  mine[p.id] = viewFor(state, mine, teamId, p, p.teamId === teamId)
-  return appraisal(state, mine, teamId, p)
 }
 
 /**
@@ -64,83 +57,59 @@ function emergencyPlayers(state: GameState, players: Player[], position: Positio
   return out
 }
 
-/**
- * Roster decisions (§26.1 step 10, STUB): a franchise releases its weakest available player at
- * a position whenever a free agent there looks clearly better. Released players stay in the
- * pool; one who isn't signed again by the end of the year retires involuntarily.
- */
-function upgradeRosters(state: GameState, views: Views): Player[] {
-  const at = today(state)
-  const byId = new Map(state.players.map((p) => [p.id, p]))
-  const teams = pickOrder(state.franchises, state.clock.leagueYear)
-  for (const position of Object.keys(state.league.universe.roster) as Position[]) {
-    for (let changed = true, guard = 0; changed && guard < 50; guard++) {
-      changed = false
-      for (const t of teams) {
-        const free = [...byId.values()].filter((p) => p.position === position && !p.teamId && isAvailable(p, at))
-        if (!free.length) break
-        const value = (p: Player) => appraise(state, views, t.id, p)
-        const best = free.reduce((a, b) => (value(b) > value(a) ? b : a))
-        const mine = [...byId.values()].filter((p) => p.teamId === t.id && p.position === position && isAvailable(p, at))
-        const weakest = mine.length ? mine.reduce((a, b) => (value(b) < value(a) ? b : a)) : null
-        if (!weakest || value(best) < value(weakest) + ROSTER_STUB.upgradeMargin) continue
-        byId.set(weakest.id, { ...weakest, teamId: null })
-        byId.set(best.id, { ...best, teamId: t.id })
-        changed = true
-      }
-    }
-  }
-  return state.players.map((p) => byId.get(p.id)!)
-}
+const IN_SEASON = ['RegularSeason', 'Playoffs', 'Championship']
 
 /**
- * Fill every franchise's available roster up to the template, position by position. Roster
- * limits apply to available players (Labor Relations §18.2), so an injured or striking player
- * stays under contract and his spot is filled too. At the Start of League Year franchises also
- * replace weak players (`upgrade`). Stamps every contracted player for the year.
+ * Fill every franchise's available roster up to the regular-season template, position by
+ * position. Roster limits apply to available players (Labor Relations §18.2), so an injured or
+ * striking player stays under contract and his spot is filled too. In-season signings and
+ * replacement players get one-year contracts (Labor §18.4).
  */
-export function fillRosters(state: GameState, opts: { upgrade?: boolean } = {}): GameState {
+export function fillRosters(state: GameState): GameState {
   const rng = createRng(state.rngState)
   const at = today(state)
   const year = state.clock.leagueYear
   let nextId = state.nextEntityId
   const newId = () => `p-${nextId++}`
-  const views = viewsCopy(state)
-  let players = opts.upgrade ? upgradeRosters(state, views) : [...state.players]
+  let s = state
   let emergency = 0
+  const held = heldPlayers(s)
+  const inSeason = IN_SEASON.includes(s.clock.phase)
+  const teams = pickOrder(s.franchises, year)
 
-  const teams = pickOrder(state.franchises, year)
-  for (const [position, perTeam] of Object.entries(state.league.universe.roster) as [Position, number][]) {
-    const open = new Map(teams.map((t) => [
-      t.id,
-      Math.max(0, perTeam - players.filter((p) => p.teamId === t.id && p.position === position && isAvailable(p, at)).length),
-    ]))
+  for (const [position, perTeam] of positionsOf(regularTemplate(s))) {
+    const open = new Map(teams.map((t) => [t.id, Math.max(0, perTeam - s.players.filter((p) => p.teamId === t.id && p.position === position && isAvailable(p, at)).length)]))
     const needed = [...open.values()].reduce((a, b) => a + b, 0)
     if (!needed) continue
-
-    const extra = emergencyPlayers(state, players, position, needed, rng, newId)
+    const extra = emergencyPlayers(s, s.players, position, needed, rng, newId)
     emergency += extra.length
-    players = [...players, ...extra]
+    if (extra.length) s = { ...s, players: [...s.players, ...extra], nextEntityId: nextId }
 
-    const pool = players.filter((p) => p.position === position && !p.teamId && isAvailable(p, at))
-    const signed = new Map<string, string>()
+    const pr = pricing(s)
+    const books = new Map(teams.filter((t) => open.get(t.id)! > 0).map((t) => [t.id, openBook(s, t.id, Infinity)]))
+    let pool = s.players.filter((p) => p.position === position && !p.teamId && isAvailable(p, at) && !held.has(p.id) && !isProspect(s, p))
     // One at a time around the league, each franchise taking the player it values most.
-    for (let round = 0; pool.length && [...open.values()].some((n) => n > 0); round++) {
+    for (let round = 0; [...open.values()].some((n) => n > 0); round++) {
+      let progress = false
       for (const t of teams) {
-        if (!(open.get(t.id)! > 0) || !pool.length) continue
-        const value = (p: Player) => appraise(state, views, t.id, p)
-        const i = pool.reduce((bi, p, k) => (value(p) > value(pool[bi]!) ? k : bi), 0)
-        signed.set(pool.splice(i, 1)[0]!.id, t.id)
+        const book = books.get(t.id)
+        if (!book || !(open.get(t.id)! > 0)) continue
+        const mine = pool.filter((p) => !p.reservedBy || p.reservedBy === t.id)
+        if (!mine.length) continue
+        const best = mine.reduce((a, b) => (valueOf(s, book, b) > valueOf(s, book, a) ? b : a))
+        const value = valueOf(s, book, best)
+        // Late in the year he takes less; the required roster may exceed the soft target, never the cap.
+        const salary = Math.max(minimumSalary(s), Math.min(acceptableSalary(s, pr, best, { rounds: MARKET_ROUNDS }), book.cap - book.committed))
+        const years = inSeason ? 1 : contractYears(s, t.id, best, relativeOf(pr, value), certaintyOf(s, book, best))
+        s = signPlayer(s, best.id, t.id, { salary, years })
+        book.committed += salary
+        pool = pool.filter((p) => p.id !== best.id)
         open.set(t.id, open.get(t.id)! - 1)
+        progress = true
       }
+      if (!progress) break
     }
-    players = players.map((p) => (signed.has(p.id) ? { ...p, teamId: signed.get(p.id)! } : p))
   }
-
-  players = players.map((p) => (p.teamId && p.lastContractYear !== year ? { ...p, lastContractYear: year } : p))
-  // Newly signed players get their coach's and GM's own views.
-  for (const p of players) if (p.teamId && views[p.teamId]) views[p.teamId]![p.id] = viewFor(state, views[p.teamId]!, p.teamId, p, true)
-  // Looks cached while choosing are dropped again where they regenerate exactly (pruneViews).
-  const next = { ...state, players, rngState: rng.state(), nextEntityId: nextId, scouting: { ...state.scouting, views: pruneViews({ ...state, players }, views) } }
-  return emergency ? updateTalentRecord(next, (r) => ({ emergencyPlayers: r.emergencyPlayers + emergency })) : next
+  s = { ...s, rngState: rng.state(), nextEntityId: nextId, acquisition: acquisitionFor(s) }
+  return emergency ? updateTalentRecord(s, (r) => ({ emergencyPlayers: r.emergencyPlayers + emergency })) : s
 }

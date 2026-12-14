@@ -60,8 +60,27 @@
       "importance": "Major",
       "newsData": { "category": "franchise" }
     },
+    {
+      "id": "DISPUTED_CHAMPIONSHIP",
+      "eventType": "League",
+      "triggerType": "Explicit",
+      "headlines": ["Championship Vote Leaves Football Community Divided", "Championship Decision Sparks Controversy"],
+      "descriptions": ["Two or more leading franchises finished the |ctx.year| season with equally impressive records. The vote went to the |ctx.teamName|, but the selection has prompted calls for a decisive postseason contest."],
+      "consequenceDescription": "A Championship Game would allow leading teams to settle their claims on the field.",
+      "importance": "Major",
+      "newsData": { "category": "league" }
+    },
+    {
+      "id": "LEAGUE_STRUCTURE_SIMPLIFIED",
+      "eventType": "League",
+      "triggerType": "Explicit",
+      "headlines": ["League Simplifies Its Structure"],
+      "descriptions": ["With only |ctx.teamCount| franchises, the |game.league.name| can no longer support |ctx.from|. The league will play as |ctx.to| this season."],
+      "importance": "Minor",
+      "newsData": { "category": "league" }
+    },
     {"id": "GAME_UPSET", "eventType": "Gameplay", "triggerType": "Explicit", "headlines": ["|ctx.teamName| Stun |ctx.opponentName|", "Upset: |ctx.teamName| Beat |ctx.opponentName|"], "descriptions": ["Few gave the |ctx.teamName| much chance, but they beat the |ctx.opponentName| |ctx.score|."], "importance": "Minor", "newsData": {"category": "franchise"}},
-    {"id": "GAME_COMEBACK", "eventType": "Gameplay", "triggerType": "Explicit", "headlines": ["|ctx.teamName| Rally to Beat |ctx.opponentName|"], "descriptions": ["The |ctx.teamName| came from well behind to beat the |ctx.opponentName| |ctx.score|."], "importance": "Minor", "newsData": {"category": "franchise"}},
+    {"id": "GAME_COMEBACK", "eventType": "Gameplay", "triggerType": "Explicit", "headlines": ["|ctx.teamName| Rally to Beat |ctx.opponentName|", "|ctx.teamName| Storm Back Against |ctx.opponentName|", "Comeback: |ctx.teamName| Overcome |ctx.opponentName|", "|ctx.teamName| Erase |ctx.deficit|-Point Deficit", "|ctx.opponentName| Let Big Lead Slip Away", "|ctx.teamName| Refuse to Quit, Top |ctx.opponentName|"], "descriptions": ["The |ctx.teamName| came back from |ctx.deficit| points down in |ctx.periodName| to beat the |ctx.opponentName| |ctx.score|.", "Trailing |ctx.trailScore| in |ctx.periodName|, the |ctx.teamName| came all the way back to beat the |ctx.opponentName| |ctx.score|.", "The |ctx.opponentName| led |ctx.trailScore| in |ctx.periodName|, but the |ctx.teamName| rallied to win |ctx.score|.", "Down by |ctx.deficit| in |ctx.periodName|, the |ctx.teamName| stormed back to win |ctx.score| over the |ctx.opponentName|."], "importance": "Minor", "newsData": {"category": "franchise"}},
     {"id": "CATASTROPHIC_INJURY_DEATH", "eventType": "Gameplay", "triggerType": "Explicit", "headlines": ["Tragedy: |ctx.playerName| Dies After Injury on the Field"], "descriptions": ["|ctx.playerName| of the |ctx.teamName| died of injuries suffered in a game. The death has shocked the public and renewed questions about the safety of the game."], "consequenceDescription": "Expect the public, players and lawmakers to ask hard questions about how dangerous football has become.", "importance": "Dialog", "newsData": {"category": "league"}},
     {"id": "CATASTROPHIC_INJURY_DISABILITY", "eventType": "Gameplay", "triggerType": "Explicit", "headlines": ["|ctx.playerName| Gravely Injured on the Field"], "descriptions": ["|ctx.playerName| of the |ctx.teamName| suffered a catastrophic injury in a game and will never play again. Doctors say he is unlikely to recover fully."], "consequenceDescription": "Injuries this severe draw public attention to the safety of the game.", "importance": "Dialog", "newsData": {"category": "league"}},
     {"id": "COORDINATOR_PROMOTED", "eventType": "Gameplay", "triggerType": "Explicit", "headlines": ["|ctx.teamName| Hire |ctx.personName| as Head Coach", "|ctx.personName| Gets His Shot as a Head Coach"], "descriptions": ["The |ctx.teamName| have hired |ctx.personName|, the |ctx.oldRole| of the |ctx.oldTeamName|, as their new head coach."], "importance": "Minor", "newsData": {"category": "coach"}},

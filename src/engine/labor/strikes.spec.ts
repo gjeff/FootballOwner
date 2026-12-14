@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { getEra } from '@/data/eras'
 import type { GameState } from '@/types/game'
 import { buildOptions } from '../league/difficulty'
-import { createNewGame } from '../league/newGame'
+import { createFoundedGame, finishYear, nextPhase, SUPPORTED } from '../testSupport'
 import { advance } from '../phases/advance'
 import { enactPendingRules, setPendingRule } from '../rules/edit'
-import { finishYear, nextPhase, SUPPORTED } from '../testSupport'
 import { lostTrustPenalty, ruleConditions } from './conditions'
 import { targetRelations } from './relations'
 import {
@@ -13,7 +12,7 @@ import {
 } from './strikes'
 
 const start = (seed = 42) =>
-  createNewGame(
+  createFoundedGame(
     { startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'The League', teamCount: 6, options: buildOptions('normal', getEra(1890)) },
     seed,
   )

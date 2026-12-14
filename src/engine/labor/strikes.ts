@@ -12,6 +12,7 @@ import { regularSeasonGames } from '../rules/competition'
 import { createRng } from '../util/rng'
 import { addLostTrust, applyRuleLeverage } from './conditions'
 import { currentSalary } from './market'
+import { releasePlayer } from '../acquisition/contracts'
 import { targetRelations } from './relations'
 
 // Strikes (Labor Relations §14-23; Rules §6). Sustained poor Labor Relations, enough leverage and
@@ -143,12 +144,13 @@ export function endStrike(s: GameState, settledBy: 'package' | 'returned'): Game
 }
 
 /**
- * Coaches resolve returning-player overages before the next Game Week (Draft 8 update): at each
- * position, the best available players up to the roster template stay; the rest are released.
+ * Returning-player overages are resolved before the next Game Week (Draft 8 update): at each
+ * position, the best available players up to the roster template stay; the rest are released,
+ * their guarantees still owed (Player Acquisition §3).
  */
 export function trimRosters(s: GameState): GameState {
   const at = today(s)
-  const release = new Set<string>()
+  const release: string[] = []
   for (const f of s.franchises) {
     for (const [position, perTeam] of Object.entries(s.league.universe.roster)) {
       const here = s.players
@@ -159,13 +161,12 @@ export function trimRosters(s: GameState): GameState {
       let keep = here
       while (keep.length > (perTeam ?? 0)) {
         const worst = rosterValues(s, f.id, keep, views, who).at(-1)!.p
-        release.add(worst.id)
+        release.push(worst.id)
         keep = keep.filter((p) => p !== worst)
       }
     }
   }
-  if (!release.size) return s
-  return { ...s, players: s.players.map((p) => (release.has(p.id) ? { ...p, teamId: null } : p)) }
+  return release.reduce((next, id) => releasePlayer(next, id), s)
 }
 
 /**

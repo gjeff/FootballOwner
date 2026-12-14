@@ -21,11 +21,12 @@ import type { GameplayBaselines } from '@/data/gameplayBaselines'
 import type { Position } from '@/types/people'
 import { createRng, type Rng } from '../util/rng'
 import { combinedFatigue, fatigueFactor, fatigueInjuryFactor, stageCapabilities, type Stage } from './capability'
-import { basePassShare, earlyKickEligibility, isLongYardage, kickGeometry, kickSuccess, matchupLogistic, matchupMultiplier, neutralPass, passDepthMix } from './strategy'
+import { basePassShare, earlyKickEligibility, isLongYardage, kickChances, kickGeometry, kickSuccess, matchupLogistic, matchupMultiplier, neutralPass, passDepthMix } from './strategy'
 import { valueTable, type ValueTable } from './valueTable'
 import { selectHighlights } from './highlights'
 import { injuryRetirementRisk } from './injury'
 import { winProbability } from './winProbability'
+import { missedFieldGoalSpot } from './rules'
 import { COACHING_EFFECTS } from '@/data/staff'
 
 /** Final-down decision noise for a head coach's game management: wider for a weak tactician, narrower for a strong one. */
@@ -236,6 +237,8 @@ class Game {
   clock: number
   poss: Side = 0
   ballOn = 0
+  /** How far the last field goal that fell short travelled (placing it under the Touchback rule). */
+  lastShortCarry = 0
   down = 1
   target = 0
   clockRunning = false
@@ -263,6 +266,8 @@ class Game {
   uncertainty = 0
   decisive = 0
   maxDeficit: [number, number] = [0, 0]
+  /** Score [home, away] and period when each side's deficit was deepest (for comeback stories). */
+  maxDeficitAt: [{ score: [number, number]; period: number } | null, { score: [number, number]; period: number } | null] = [null, null]
   playCounts: Record<string, number> = {}
 
   constructor(readonly input: GameInput) {
@@ -889,8 +894,14 @@ class Game {
       if (this.fractionLeft() < 0.25) this.lateLeadChanges++
     }
     if (leaderNow !== 0) this.prevMargin = margin
-    this.maxDeficit[0] = Math.max(this.maxDeficit[0], -margin)
-    this.maxDeficit[1] = Math.max(this.maxDeficit[1], margin)
+    if (-margin > this.maxDeficit[0]) {
+      this.maxDeficit[0] = -margin
+      this.maxDeficitAt[0] = { score: [this.teams[0].score, this.teams[1].score], period: this.period }
+    }
+    if (margin > this.maxDeficit[1]) {
+      this.maxDeficit[1] = margin
+      this.maxDeficitAt[1] = { score: [this.teams[0].score, this.teams[1].score], period: this.period }
+    }
     for (const t of this.teams) t.motivator *= MOTIVATOR.decayPerPlay
   }
 
@@ -1232,13 +1243,24 @@ class Game {
     // Averaged over where the ball can sit across the hash marks; the actual spot is drawn at the kick.
     const half = (this.r.fieldWidth / 2) * this.r.hashMarkWidth
     let p = 0
+    let short = 0
+    let shortCarry = 0
     for (const f of [0, 0.5, 1]) {
       const g = kickGeometry(straight, half * f, this.r.goalpostWidthFeet)
-      p += kickSuccess(this.b, g.path, g.width, { power: view, accuracy: view }, { power: this.ref.kickPower, accuracy: this.ref.kickAccuracy }, this.input.weather) / 3
+      const k = kickChances(this.b, g.path, g.width, { power: view, accuracy: view }, { power: this.ref.kickPower, accuracy: this.ref.kickAccuracy }, this.input.weather)
+      p += (k.aim * k.carry) / 3
+      short += (1 - k.carry) / 3
+      shortCarry += k.shortCarry / 3
     }
     p *= 1 - this.b.KICK_BLOCK_RATE
+    short *= 1 - this.b.KICK_BLOCK_RATE
     const points = this.r.points.fieldGoal + (this.r.fieldGoalBonusDistance !== null && straight >= this.r.fieldGoalBonusDistance ? 1 : 0)
-    const miss = -0.95 * this.table.possession(Math.max(this.r.touchbackLocation, this.L - this.ballOn + KICK_SETBACK))
+    // A miss averages short kicks (placed by the rule; under Touchback they're fielded) and wide ones.
+    const spot = (s: number) => -0.95 * this.table.possession(s)
+    const los = this.L - this.ballOn
+    const wideMiss = spot(missedFieldGoalSpot(this.r, los))
+    const shortMiss = spot(missedFieldGoalSpot(this.r, los, { carry: shortCarry, returnYards: this.b.PUNT_RETURN_EFFICIENCY * 0.6 }))
+    const miss = p < 1 ? (short * shortMiss + (1 - p - short) * wideMiss) / (1 - p) : wideMiss
     return { p, points, miss, value: p * (points + this.table.restart) + (1 - p) * miss }
   }
 
@@ -1972,24 +1994,33 @@ class Game {
       if (!this.over) this.scheduleKickoffAfterScore(o.idx)
       return this.finalizePlay(rec)
     }
-    rec.text = `${this.name(k)} ${dist}-yard field goal ${made === 'blocked' ? 'is blocked' : 'is no good'}`
+    rec.text = `${this.name(k)} ${dist}-yard field goal ${made === 'blocked' ? 'is blocked' : made === 'short' ? 'is short' : 'is no good'}`
     if (made === 'blocked') {
       const blocker = this.pick(d.defense.filter((l) => l.defSlot === 'DL' || l.defSlot === 'EDGE'), (l) => l.cap.passRush)
       if (blocker) this.write(blocker, 'kicksBlocked', 1)
       this.turnover('missedFieldGoal', this.L - Math.max(1, this.ballOn - KICK_SETBACK))
-    } else this.turnover('missedFieldGoal', Math.max(this.r.touchbackLocation, this.L - this.ballOn + KICK_SETBACK))
+    } else {
+      const short = made === 'short' ? { carry: this.lastShortCarry, returnYards: this.b.PUNT_RETURN_EFFICIENCY * 0.6 } : null
+      this.turnover('missedFieldGoal', missedFieldGoalSpot(this.r, this.L - this.ballOn, short))
+    }
     this.finalizePlay(rec)
   }
 
-  attemptKick(kicker: { l: Live; factor: number } | null, straight: number, lateral: number, kicking: Team, rushing: Team): 'good' | 'miss' | 'blocked' {
+  attemptKick(kicker: { l: Live; factor: number } | null, straight: number, lateral: number, kicking: Team, rushing: Team): 'good' | 'miss' | 'short' | 'blocked' {
+    this.lastShortCarry = 0
     if (this.rng.next() < this.blockChance(this.b.KICK_BLOCK_RATE, kicking, rushing)) return 'blocked'
     if (!kicker) return 'miss'
     const g = kickGeometry(straight, lateral, this.r.goalpostWidthFeet)
     const power = this.draw(kicker.l, 'kickPower') * kicker.factor
     const accuracy = this.draw(kicker.l, 'kickAccuracy') * kicker.factor
-    const p = kickSuccess(this.b, g.path, g.width, { power, accuracy }, { power: this.ref.kickPower, accuracy: this.ref.kickAccuracy }, this.input.weather)
+    const k = kickChances(this.b, g.path, g.width, { power, accuracy }, { power: this.ref.kickPower, accuracy: this.ref.kickAccuracy }, this.input.weather)
     this.perfEvidence(kicker.l, (power + accuracy) / 2, ((this.expected(kicker.l, 'kickPower') + this.expected(kicker.l, 'kickAccuracy')) / 2) * kicker.factor, 0, 1)
-    return this.rng.next() < p ? 'good' : 'miss'
+    // One draw, as before: below aim × carry it's good; the next (1 − carry) of the range is a kick that falls short.
+    const u = this.rng.next()
+    const p = k.aim * k.carry
+    if (u < p) return 'good'
+    this.lastShortCarry = k.shortCarry
+    return u - p < 1 - k.carry ? 'short' : 'miss'
   }
 
   doConversion() {
@@ -2273,7 +2304,14 @@ class Game {
       comeback: winner === null ? 0 : this.maxDeficit[winner], winnerPregameWp: Math.round(winnerWp * 1000) / 1000, decisiveMoments: this.decisive,
     }
     if (winner !== null && winnerWp < 0.3) this.events.push({ kind: 'upset', teamId: this.teams[winner].input.id, detail: `${this.teams[winner].input.name} upset ${this.teams[(1 - winner) as Side].input.name}` })
-    if (winner !== null && drama.comeback >= this.r.points.touchdown * 2) this.events.push({ kind: 'comeback', teamId: this.teams[winner].input.id, detail: `${this.teams[winner].input.name} came back from ${drama.comeback} points down` })
+    if (winner !== null && drama.comeback >= this.r.points.touchdown * 2) {
+      const at = this.maxDeficitAt[winner]!
+      const [us, them] = winner === 0 ? at.score : [at.score[1], at.score[0]]
+      this.events.push({
+        kind: 'comeback', teamId: this.teams[winner].input.id, detail: `${this.teams[winner].input.name} came back from ${drama.comeback} points down`,
+        data: { deficit: drama.comeback, trailingFor: us, trailingAgainst: them, period: at.period, periods: this.r.periods },
+      })
+    }
     for (const s of [0, 1] as Side[]) if (this.teams[s].score === 0 && this.teams[(1 - s) as Side].score > 0) this.events.push({ kind: 'shutout', teamId: this.teams[(1 - s) as Side].input.id, detail: `${this.teams[(1 - s) as Side].input.name} shut out ${this.teams[s].input.name}` })
     const types = Object.values(this.playCounts)
     const total = types.reduce((t, x) => t + x, 0) || 1

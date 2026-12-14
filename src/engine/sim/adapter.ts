@@ -23,10 +23,20 @@ import { headCoachOf } from '../staff/staff'
 /**
  * PROVISIONAL travel burden (§14, T&I: transport innovations reduce travel fatigue): accumulated
  * fatigue per 100 miles before any transport innovation, scaled by the travel cost index
- * (346 then, about 91 in 2026), so a 2026 trip costs about a quarter of an 1890 one.
+ * (346 then, about 91 in 2026), so a 2026 trip costs about a quarter of an 1890 one; capped once jets fly.
  */
 const TRAVEL_FATIGUE_PER_100_MILES = 3
-const travelFatigue = (s: GameState, miles: number) => (miles / 100) * TRAVEL_FATIGUE_PER_100_MILES * Math.min(1, (s.technology?.travelCostIndex ?? TRAVEL_COST.base) / TRAVEL_COST.base)
+/**
+ * Once jet airliners are in service (the JET innovation, 1958) a trip takes hours, not a day on the
+ * rails, whatever it costs: the burden stops at this share of the rail-era rate (2026's 91 / 346).
+ * Without the cap a 1966 trip (travel cost index ≈ 182) cost twice a 2026 one, and a 1966 home
+ * team won by ≈ 7.8 points (Jeff, Dec 13: should be closer to 3–4).
+ */
+const JET_TRAVEL_SHARE = 0.27
+const travelFatigue = (s: GameState, miles: number) => {
+  const byCost = Math.min(1, (s.technology?.travelCostIndex ?? TRAVEL_COST.base) / TRAVEL_COST.base)
+  return (miles / 100) * TRAVEL_FATIGUE_PER_100_MILES * (s.events?.completed?.JET ? Math.min(byCost, JET_TRAVEL_SHARE) : byCost)
+}
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 

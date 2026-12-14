@@ -81,6 +81,8 @@ SPECS = {
                                        requires=[{'rule': 'KICKOFF_FORMAT', 'not': 'Rugby Style'}],
                                        optionRequires={'Scrimmage Attempt': [{'concept': 'SCRIMMAGE_RECOVERY'}],
                                                        'Both': [{'concept': 'SCRIMMAGE_RECOVERY'}]}),
+    # Draft 22: where the defense takes over after a missed (not blocked) field goal.
+    'MISSED_FG_POSSESSION': dict(kind=O, options=['Touchback', 'Line of Scrimmage', 'Spot of Kick'], init='Touchback'),
     'KICKOFF_TOUCHBACK_LOCATION': dict(kind=N, unit='yard line', init=None, none='Same as touchback', default=25, min=0, max=FIELD_HALF,
                                        step=5, limit=20, requires=[{'future': True}]),
     'OFFICIAL_COUNT': dict(kind=N, unit='officials', init=2, min=1, max=12, step=1, limit=1),
@@ -156,7 +158,7 @@ SPECS = {
 }
 
 
-# ---- Later start years (Draft 18 adds 2026, Draft 19 adds 1920) ----------------------------------------------------
+# ---- Later start years (Draft 18 adds 2026, Draft 19 adds 1920, Draft 20 adds 1983, Draft 21 adds 1966; Draft 22 accepts MISSED_FG_POSSESSION) ----------------------------------------------------
 # Structured reading of each "<year> initial value" column. Rules not listed start at `init`.
 # The generator checks every listed value against the rule's kind, options and bounds, and that
 # every accepted rule with a non-N/A catalog value is listed.
@@ -169,7 +171,7 @@ START_VALUES = {
         'IN_GAME_COACHING_INFLUENCE': 9, 'HASH_MARK_WIDTH': 12, 'TOUCHDOWN_POINTS': 6, 'FIELD_GOAL_POINTS': 3,
         'FIELD_GOAL_DISTANCE_BONUS': None, 'SAFETY_POINTS': 2, 'KICK_CONVERSION_POINTS': 1, 'PLAY_CONVERSION': 2,
         'KICK_CONVERSION_DISTANCE': 15, 'PLAY_CONVERSION_DISTANCE': 2, 'GOALPOST_WIDTH': 18.5, 'GOALPOST_LOCATION': 'End Line',
-        'KICKOFF_LOCATION': 35, 'TOUCHBACK_LOCATION': 20, 'KICKOFF_FORMAT': 'Protected', 'PUNT_FORMAT': 'Traditional',
+        'KICKOFF_LOCATION': 35, 'TOUCHBACK_LOCATION': 20, 'KICKOFF_FORMAT': 'Protected', 'PUNT_FORMAT': 'Traditional', 'MISSED_FG_POSSESSION': 'Spot of Kick',
         'RETURN_PROTECTION': 8, 'POSSESSION_RECOVERY_FORMAT': 'Onside Kick', 'KICKOFF_TOUCHBACK_LOCATION': 35,
         'OFFICIAL_COUNT': 7, 'REPLAY_SYSTEM': 'Coach Challenges', 'PROTECTIVE_EQUIPMENT': 9, 'CONTACT_SAFETY': 85,
         'QB_PROTECTION': 9, 'MAX_ROSTER_SIZE': 53, 'SUBSTITUTION_RULE': 'Unlimited', 'PLAYERS_ON_FIELD': 11,
@@ -193,7 +195,7 @@ START_VALUES = {
         'IN_GAME_COACHING_INFLUENCE': 1, 'HASH_MARK_WIDTH': 100, 'TOUCHDOWN_POINTS': 6, 'FIELD_GOAL_POINTS': 3,
         'FIELD_GOAL_DISTANCE_BONUS': None, 'SAFETY_POINTS': 2, 'KICK_CONVERSION_POINTS': 1, 'PLAY_CONVERSION': 0,
         'KICK_CONVERSION_DISTANCE': None, 'PLAY_CONVERSION_DISTANCE': 2, 'GOALPOST_WIDTH': 18.5, 'GOALPOST_LOCATION': 'Goal Line',
-        'KICKOFF_LOCATION': 40, 'TOUCHBACK_LOCATION': 20, 'KICKOFF_FORMAT': 'Traditional', 'PUNT_FORMAT': 'Traditional',
+        'KICKOFF_LOCATION': 40, 'TOUCHBACK_LOCATION': 20, 'KICKOFF_FORMAT': 'Traditional', 'PUNT_FORMAT': 'Traditional', 'MISSED_FG_POSSESSION': 'Touchback',
         'RETURN_PROTECTION': 5, 'POSSESSION_RECOVERY_FORMAT': 'Onside Kick', 'KICKOFF_TOUCHBACK_LOCATION': None,
         'OFFICIAL_COUNT': 3, 'REPLAY_SYSTEM': 'None', 'PROTECTIVE_EQUIPMENT': 1, 'CONTACT_SAFETY': 34, 'QB_PROTECTION': 1,
         'MAX_ROSTER_SIZE': 18, 'SUBSTITUTION_RULE': 'Limited Re-entry', 'PLAYERS_ON_FIELD': 11, 'DRAFT_FORMAT': 'None',
@@ -205,6 +207,51 @@ START_VALUES = {
         'PLAYER_TRADING': 'Prohibited', 'DRAFT_PICK_TRADING': False, 'MAXIMUM_PLAYER_SALARY': None,
         'PLAYER_PENSION_CONTRIBUTION': 0, 'SCHEDULE_BALANCE': 'Regional', 'BYE_WEEKS': 0, 'COMMERCIAL_ADVERTISING': 3,
         'FOOTBALL_DESIGN': 2, 'CLOCK_STOPPAGE_RULES': 'Limited Stoppages', 'PLAY_CLOCK_DURATION': 25, 'TEAM_TIMEOUTS': 3,
+        'HALFTIME_DURATION': 15,
+    },
+    # Draft 20 (Dec 13): Start of the Modern Era. A takeover start like 2026, with the 1983 rulebook.
+    1983: {
+        'FIELD_LENGTH': 100, 'FIELD_WIDTH': 160 / 3, 'END_ZONE_DEPTH': 10, 'GAME_DURATION': 60, 'PERIOD_STRUCTURE': '4',
+        'OVERTIME_FORMAT': 'Sudden Death', 'OVERTIME_DURATION': 15, 'DOWNS_PER_SERIES': 4, 'FIRST_DOWN_DISTANCE': 10,
+        'FORWARD_PASS_ALLOWED': True, 'PASSING_FREEDOM': 7, 'PRE_SNAP_MOTION': 3, 'BLOCKING_FREEDOM': 7, 'RECEIVER_CONTACT': 3,
+        'FORMATION_RESTRICTIONS': 7, 'IN_GAME_COACHING_INFLUENCE': 5, 'HASH_MARK_WIDTH': 12, 'TOUCHDOWN_POINTS': 6,
+        'FIELD_GOAL_POINTS': 3, 'FIELD_GOAL_DISTANCE_BONUS': None, 'SAFETY_POINTS': 2, 'KICK_CONVERSION_POINTS': 1,
+        'PLAY_CONVERSION': 0, 'KICK_CONVERSION_DISTANCE': 2, 'PLAY_CONVERSION_DISTANCE': 2, 'GOALPOST_WIDTH': 18.5,
+        'GOALPOST_LOCATION': 'End Line', 'KICKOFF_LOCATION': 35, 'TOUCHBACK_LOCATION': 20, 'KICKOFF_FORMAT': 'Traditional',
+        'PUNT_FORMAT': 'Traditional', 'MISSED_FG_POSSESSION': 'Line of Scrimmage', 'RETURN_PROTECTION': 6, 'POSSESSION_RECOVERY_FORMAT': 'Onside Kick',
+        'KICKOFF_TOUCHBACK_LOCATION': None, 'OFFICIAL_COUNT': 7, 'REPLAY_SYSTEM': 'None', 'PROTECTIVE_EQUIPMENT': 5,
+        'CONTACT_SAFETY': 45, 'QB_PROTECTION': 4, 'MAX_ROSTER_SIZE': 49, 'SUBSTITUTION_RULE': 'Unlimited', 'PLAYERS_ON_FIELD': 11,
+        'DRAFT_FORMAT': 'NFL-Style', 'DRAFT_ROUNDS': 12, 'FREE_AGENCY': 'Limited', 'SALARY_CAP': None, 'SALARY_FLOOR': None,
+        'MINIMUM_SALARY': 2, 'REVENUE_SHARING': 25, 'DISTRIBUTION_METHOD': 'Equal', 'REGULAR_SEASON_GAMES': 16,
+        'PRESEASON_GAMES': 4, 'DIVISION_STRUCTURE': 'Conferences & Divisions', 'CHAMPIONSHIP_FORMAT': 'Playoff Tournament',
+        'PLAYOFF_TEAMS': 10, 'HOME_BLACKOUT': 'Conditional Blackouts', 'COMMERCIAL_BREAKS': 6, 'PENALTY_SEVERITY': 5,
+        'OFFICIATING_TECHNOLOGY': 3, 'CONTACT_PRACTICE_RESTRICTIONS': 'Unrestricted', 'FREE_AGENCY_SERVICE_YEARS': 4,
+        'CONTRACT_GUARANTEES': 'Game-by-Game', 'PLAYER_TRADING': 'Unrestricted', 'DRAFT_PICK_TRADING': True,
+        'MAXIMUM_PLAYER_SALARY': None, 'PLAYER_PENSION_CONTRIBUTION': 3, 'SCHEDULE_BALANCE': 'Group Focused', 'BYE_WEEKS': 0,
+        'COMMERCIAL_ADVERTISING': 5, 'FOOTBALL_DESIGN': 5, 'CLOCK_STOPPAGE_RULES': 'Traditional', 'PLAY_CLOCK_DURATION': 30,
+        'TEAM_TIMEOUTS': 3, 'HALFTIME_DURATION': 15,
+    },
+    # Draft 21 (Dec 13): Super Bowl Era. A takeover start like 1983 and 2026, with the 1966 rulebook
+    # (the NFL and AFL modelled as one league under NFL rules; see the catalog's Read Me).
+    1966: {
+        'FIELD_LENGTH': 100, 'FIELD_WIDTH': 160 / 3, 'END_ZONE_DEPTH': 10, 'GAME_DURATION': 60, 'PERIOD_STRUCTURE': '4',
+        'OVERTIME_FORMAT': 'None', 'DOWNS_PER_SERIES': 4, 'FIRST_DOWN_DISTANCE': 10, 'FORWARD_PASS_ALLOWED': True,
+        'PASSING_FREEDOM': 7, 'PRE_SNAP_MOTION': 3, 'BLOCKING_FREEDOM': 6, 'RECEIVER_CONTACT': 1, 'FORMATION_RESTRICTIONS': 7,
+        'IN_GAME_COACHING_INFLUENCE': 5, 'HASH_MARK_WIDTH': 25, 'TOUCHDOWN_POINTS': 6, 'FIELD_GOAL_POINTS': 3,
+        'FIELD_GOAL_DISTANCE_BONUS': None, 'SAFETY_POINTS': 2, 'KICK_CONVERSION_POINTS': 1, 'PLAY_CONVERSION': 0,
+        'KICK_CONVERSION_DISTANCE': 2, 'PLAY_CONVERSION_DISTANCE': 2, 'GOALPOST_WIDTH': 18.5, 'GOALPOST_LOCATION': 'Goal Line',
+        'KICKOFF_LOCATION': 40, 'TOUCHBACK_LOCATION': 20, 'KICKOFF_FORMAT': 'Traditional', 'PUNT_FORMAT': 'Traditional', 'MISSED_FG_POSSESSION': 'Touchback',
+        'RETURN_PROTECTION': 5, 'POSSESSION_RECOVERY_FORMAT': 'Onside Kick', 'KICKOFF_TOUCHBACK_LOCATION': None,
+        'OFFICIAL_COUNT': 6, 'REPLAY_SYSTEM': 'None', 'PROTECTIVE_EQUIPMENT': 4, 'CONTACT_SAFETY': 37, 'QB_PROTECTION': 3,
+        'MAX_ROSTER_SIZE': 40, 'SUBSTITUTION_RULE': 'Unlimited', 'PLAYERS_ON_FIELD': 11, 'DRAFT_FORMAT': 'NFL-Style',
+        'DRAFT_ROUNDS': 20, 'FREE_AGENCY': 'Reserve', 'SALARY_CAP': None, 'SALARY_FLOOR': None, 'MINIMUM_SALARY': None,
+        'REVENUE_SHARING': 30, 'DISTRIBUTION_METHOD': 'Equal', 'REGULAR_SEASON_GAMES': 14, 'PRESEASON_GAMES': 5,
+        'DIVISION_STRUCTURE': 'Conferences', 'CHAMPIONSHIP_FORMAT': 'Playoff Tournament', 'PLAYOFF_TEAMS': 4,
+        'HOME_BLACKOUT': 'Home Market Blackouts', 'COMMERCIAL_BREAKS': 4, 'PENALTY_SEVERITY': 6, 'OFFICIATING_TECHNOLOGY': 3,
+        'CONTACT_PRACTICE_RESTRICTIONS': 'Unrestricted', 'FREE_AGENCY_SERVICE_YEARS': 4, 'CONTRACT_GUARANTEES': 'Game-by-Game',
+        'PLAYER_TRADING': 'Unrestricted', 'DRAFT_PICK_TRADING': True, 'MAXIMUM_PLAYER_SALARY': None,
+        'PLAYER_PENSION_CONTRIBUTION': 2, 'SCHEDULE_BALANCE': 'Group Exclusive', 'BYE_WEEKS': 0, 'COMMERCIAL_ADVERTISING': 4,
+        'FOOTBALL_DESIGN': 5, 'CLOCK_STOPPAGE_RULES': 'Traditional', 'PLAY_CLOCK_DURATION': 30, 'TEAM_TIMEOUTS': 3,
         'HALFTIME_DURATION': 15,
     },
 }
@@ -381,7 +428,7 @@ if extra:
 body = json.dumps(defs, indent=2, ensure_ascii=False)
 with open(out, 'w', encoding='utf-8') as f:
     f.write(
-        "// GENERATED from the Master Rules Catalog (Draft 19) by tools/gen_rules.py. Don't edit by hand:\n"
+        "// GENERATED from the Master Rules Catalog (Draft 21) by tools/gen_rules.py. Don't edit by hand:\n"
         "// change the catalog or the structured specs in the generator and regenerate.\n"
         "// Accepted rules only. Football Education is a League Finances investment, not a rule.\n"
         "// The structured fields (kind, bounds, requirements) interpret the catalog's text columns,\n"

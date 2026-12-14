@@ -166,7 +166,7 @@ describe('world events', () => {
     const fictional = s.worldEvents.schedule.filter((e) => e.source === 'fictional')
     expect(s.worldEvents.scheduledThrough).toBe(2030)
     expect(fictional.every((e) => e.startYear > end)).toBe(true)
-  }, 60_000) // plays many simulated seasons
+  }, 120_000) // plays many simulated seasons (Free Agency each year adds some time)
 
   it('is the same schedule for the same seed', () => {
     expect(start(9, 'made-up').worldEvents.schedule).toEqual(start(9, 'made-up').worldEvents.schedule)
@@ -198,7 +198,7 @@ describe('population', () => {
     for (const e of groupEntries(s.world)) expect(e.group.baselineGrowth).toBe(POPULATION.commonBaselineGrowth)
     const before = s.world.history.find((h) => h.year === 2024)!
     expect(before.groups['canton-oh']![1]).not.toBe(POPULATION.commonBaselineGrowth)
-  }, 60_000) // plays many simulated seasons
+  }, 120_000) // plays many simulated seasons (Free Agency each year adds some time)
 
   it('keeps one compact history row per area per year, with the franchises', () => {
     const s = playTo(start(), 1892, SUPPORTED)

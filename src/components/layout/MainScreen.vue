@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import leftTriangle from '@/assets/images/leftTriangle.png'
 import rightTriangle from '@/assets/images/rightTriangle.png'
 import type { ScreenAction } from '@/types/ui'
@@ -40,6 +40,16 @@ const emit = defineEmits<{
 }>()
 
 const showMenu = ref(false)
+// Tapping anywhere outside the open menu closes it (Jeff, Dec 13).
+const menuBox = ref<HTMLElement | null>(null)
+function closeOutside(e: PointerEvent) {
+  if (menuBox.value && !menuBox.value.contains(e.target as Node)) showMenu.value = false
+}
+watch(showMenu, (open) => {
+  if (open) document.addEventListener('pointerdown', closeOutside, true)
+  else document.removeEventListener('pointerdown', closeOutside, true)
+})
+onBeforeUnmount(() => document.removeEventListener('pointerdown', closeOutside, true))
 
 // Swiping does what the nav arrows do, like turning a page: swipe left (finger moves right to
 // left) for the next screen, swipe right for the previous.
@@ -122,7 +132,7 @@ function onAdvance() {
       </div>
 
       <div class="header-actions">
-        <div v-if="menuActions.length" class="menu-container">
+        <div v-if="menuActions.length" ref="menuBox" class="menu-container">
           <button class="menu-trigger" aria-label="More options" @click="showMenu = !showMenu">⋮</button>
 
           <ul v-if="showMenu" class="context-menu">

@@ -5,7 +5,7 @@ import { RULE_CATALOG } from '@/data/rules/catalog'
 import { BASELINES_1890, BASELINES_1920, BASELINES_2026 } from '@/data/gameplayBaselines'
 import type { GameState } from '@/types/game'
 import { buildOptions } from './difficulty'
-import { createNewGame } from './newGame'
+import { createFoundedGame } from '../testSupport'
 import { initialRules, isActive, isOptionAvailable, startingGateEvents } from '../rules/rules'
 import { simBaselines } from '../sim/rules'
 
@@ -14,7 +14,7 @@ import { simBaselines } from '../sim/rules'
 
 const era = getEra(1920)
 const start = (cityId = 'canton-oh', teamCount = era.teams.default, seed = 7) =>
-  createNewGame({ startYear: 1920, cityId, teamLocationName: 'Canton', leagueName: 'The League', teamCount, options: buildOptions('normal', era) }, seed)
+  createFoundedGame({ startYear: 1920, cityId, teamLocationName: 'Canton', leagueName: 'The League', teamCount, options: buildOptions('normal', era) }, seed)
 
 describe('1920 era data', () => {
   it('is playable, with a valid world that holds every city it offers', () => {
@@ -87,13 +87,15 @@ describe('founding a 1920 league', () => {
   it('fills 18-man one-platoon rosters', () => {
     for (const f of s.franchises) {
       const roster = s.players.filter((p) => p.teamId === f.id)
-      expect(roster.length).toBe(18)
+      // The regular-season 18, up to the expanded offseason target before final cuts (Player Acquisition §8).
+      expect(roster.length).toBeGreaterThanOrEqual(18)
+      expect(roster.length).toBeLessThanOrEqual(23)
       expect(new Set(roster.map((p) => p.position))).toEqual(new Set(['QB', 'RB', 'OL', 'TE']))
     }
   })
 
   it('an 1890 start is unchanged by the starting-gates step', () => {
-    const old = createNewGame({ startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'L', teamCount: 6, options: buildOptions('normal', getEra(1890)) }, 7)
+    const old = createFoundedGame({ startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'L', teamCount: 6, options: buildOptions('normal', getEra(1890)) }, 7)
     expect(startingGateEvents(old.rules.enacted)).toEqual([])
   })
 })

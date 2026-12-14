@@ -27,6 +27,10 @@ import { acceptProposal as acceptRuleProposal, rejectProposal as rejectRulePropo
 import { offerPackage } from '@/engine/labor/strikes'
 import type { PendingRuleChange } from '@/types/game'
 import { dismissForUser, hireFromShortlist } from '@/engine/staff/hiring'
+import { resolveAcquisition } from '@/engine/acquisition/market'
+import { resolveCut } from '@/engine/acquisition/cuts'
+import { acceptDeal as acceptDealIn, type Deal } from '@/engine/acquisition/requests'
+import { resolveTrade } from '@/engine/acquisition/trades'
 
 // The one place game state lives in the UI. The engine is pure (state in, state out), so the
 // state is held in a shallowRef and replaced whole: no deep reactive proxies reach the engine,
@@ -69,10 +73,17 @@ export const useGameStore = defineStore('game', () => {
     await commit(createNewGame(config))
   }
 
+  /**
+   * Let the "Working…" overlay (shown while busy) reach the screen before long engine work
+   * blocks the page: two animation frames. Its delayed fade-in runs off the main thread.
+   */
+  const painted = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
+
   async function advance(request: AdvanceRequest): Promise<AdvanceOutcome | null> {
     if (!state.value || busy.value) return null
     busy.value = true
     try {
+      await painted()
       const { state: next, outcome } = advanceEngine(state.value, request)
       lastOutcome.value = outcome
       if (next !== state.value) await commit(next)
@@ -86,9 +97,16 @@ export const useGameStore = defineStore('game', () => {
   function update(edit: (s: GameState) => GameState) {
     if (state.value) state.value = edit(state.value)
   }
-  /** A change that is saved right away. */
+  /** A change that is saved right away. An owner action: may run engine work (a market resuming, the Draft), so it shows Working… if slow. */
   async function apply(edit: (s: GameState) => GameState) {
-    if (state.value) await commit(edit(state.value))
+    if (!state.value || busy.value) return
+    busy.value = true
+    try {
+      await painted()
+      if (state.value) await commit(edit(state.value))
+    } finally {
+      busy.value = false
+    }
   }
   async function save() {
     if (state.value) await commit(state.value)
@@ -158,6 +176,21 @@ export const useGameStore = defineStore('game', () => {
   /** Dismiss one of the owner's employees, paying severance. */
   const dismissStaff = (personId: string) => apply((s) => dismissForUser(s, personId))
 
+  // ---- Personnel (Player Acquisition §4-§9) ----
+  /** Take one of a decision's firm alternatives (null declines, or Auto-fill on an optional founding pick). The market carries on. */
+  const choosePlayer = (decisionId: string, playerId: string | null) =>
+    apply((s) => (s.decisions.find((d) => d.id === decisionId)?.kind === 'importantRelease' ? (playerId ? resolveCut(s, decisionId, playerId) : s) : resolveAcquisition(s, decisionId, playerId)))
+
+  /** Accept a deal from an owner request at its terms; false if it can no longer be made. */
+  async function acceptDeal(deal: Deal): Promise<boolean> {
+    if (!state.value) return false
+    const r = acceptDealIn(state.value, deal)
+    if (r.ok) await commit(r.state)
+    return r.ok
+  }
+  /** Answer a trade decision: one of its trades (by index), or none. */
+  const chooseTrade = (decisionId: string, index: number | null) => apply((s) => resolveTrade(s, decisionId, index))
+
   // ---- News (Events & News §24) ----
   const news = computed(() => state.value?.events.news ?? [])
   const innovationHistory = computed(() => state.value?.events.innovationHistory ?? [])
@@ -172,8 +205,10 @@ export const useGameStore = defineStore('game', () => {
     const s = state.value
     if (!s) return { breaking: [] as NewsItem[], normal: [] as NewsItem[] }
     const key = phaseKey(s.clock.leagueYear, s.clock.phase)
-    const breaking = s.events.news.filter((n) => n.display === 'breaking' && n.presentedIn === key)
-    const normal = s.events.news.filter((n) => !breaking.includes(n)).slice(0, NEWS_UI.tickerRotation)
+    // A game story only while its week is the latest one played.
+    const current = (n: NewsItem) => !n.week || n.week === s.season?.lastWeek?.key
+    const breaking = s.events.news.filter((n) => n.display === 'breaking' && n.presentedIn === key && current(n))
+    const normal = s.events.news.filter((n) => !breaking.includes(n) && current(n)).slice(0, NEWS_UI.tickerRotation)
     return { breaking, normal }
   })
   /** Acknowledge an optional decision (e.g. a catastrophic injury) so it stops showing. */
@@ -200,7 +235,7 @@ export const useGameStore = defineStore('game', () => {
     userFinances, leagueProjection, userProjection, franchiseProjections, leaguePolicies,
     setFinancePolicy, resetFinancePolicies, respondToMedia,
     leagueFinances, setLeagueMarketingBudget, setFootballEducation, respondToLeagueMediaOffer, resolveFailure,
-    hireStaff, dismissStaff,
+    hireStaff, dismissStaff, choosePlayer, acceptDeal, chooseTrade,
     ruleIssues, setPendingRule, cancelPendingRule, clearPendingRules, acceptProposal, rejectProposal, offerStrikePackage,
   }
 })

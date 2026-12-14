@@ -62,8 +62,11 @@ export function startLaborYear(s: GameState): GameState {
   // A takeover league starts with players expecting the share they already get (Into the Future
   // §6, option a), so labor isn't under pressure in year one. It then evolves as usual.
   if (founding && getEra(s.league.foundedYear).takeover) {
-    const estimates = franchiseEstimates(next)
-    const share = shareOf(projectConsolidated(next, estimates, estimateLeagueYear(next, lf, estimates)))
+    // Measured with a provisional reference in place, so the salary floor and cap (which use its
+    // projected revenue) count toward what players already get.
+    const measured = withLabor(next, lf, { ...labor, salaryReference: computeSalaryReference(next, labor.expectedShare) })
+    const estimates = franchiseEstimates(measured)
+    const share = shareOf(projectConsolidated(measured, estimates, estimateLeagueYear(measured, lf, estimates)))
     if (share !== null) {
       labor = { ...labor, expectedShare: Math.round(share * 1000) / 1000 }
       next = withLabor(next, lf, labor)
@@ -76,6 +79,20 @@ export function startLaborYear(s: GameState): GameState {
   const rng = createRng(next.rngState)
   next = { ...next, players: updateHappiness(next, rng, { seed: true }), rngState: rng.state() }
   return withLabor(next, lf, { ...labor, relations: targetRelations(next).target })
+}
+
+/**
+ * A brand-new league's players sign in its first Free Agency (Player Acquisition §9), after the
+ * Start of League Year: once rosters are complete, before the preseason, every contracted player
+ * starts at his target happiness and Labor Relations at its target, so nobody begins in trouble.
+ * Only in the founding year, and only if the Start of League Year had nobody to seed.
+ */
+export function seedFoundingLabor(s: GameState): GameState {
+  const lf = s.leagueFinances
+  if (!lf || s.clock.leagueYear !== s.league.foundedYear || getEra(s.league.foundedYear).takeover) return s
+  const rng = createRng(s.rngState)
+  const next = { ...s, players: updateHappiness(s, rng, { seed: true }), rngState: rng.state() }
+  return withLabor(next, lf, { ...lf.labor, relations: targetRelations(next).target })
 }
 
 /**

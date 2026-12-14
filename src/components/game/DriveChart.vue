@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import type { GameResult } from '@/engine/sim/types'
 import { DRIVE_LABEL, revealedPlay, type Frame } from '@/engine/sim/playback'
 
 // Cumulative drive chart from the Gameplay POC, drawn from the game's rules rather than an image:
 // field length, end zones and yard markers follow the rules the game was played under. Fixed
 // orientation (Engine §15), matching the scoreboard (Jeff, Dec 12): the away team defends the left
-// goal and drives left to right; the home team defends the right goal. The
-// latest drives show in a sliding window; the active one grows as it is revealed.
+// goal and drives left to right; the home team defends the right goal. Every drive stays on the
+// chart (Jeff, Dec 13): the field scrolls vertically, following the latest drive unless the owner
+// has scrolled back up, and the yard numbers stay pinned at the top. The active drive grows as it
+// is revealed.
 
 const props = withDefaults(
   defineProps<{
@@ -15,13 +17,16 @@ const props = withDefaults(
     frame: Frame
     fieldLength: number
     endZoneDepth: number
-    maxDrives?: number
+    /** Drive rows visible before the field scrolls. */
+    rowsShown?: number
   }>(),
-  { maxDrives: 12 },
+  { rowsShown: 12 },
 )
 
 const ROW = 16
-const TOP = 14
+const TOP = 8
+/** Height of the pinned yard-number strip. */
+const NUMBERS = 12
 const MIN_HEIGHT = 140
 
 // Horizontal layout in yards: a little sideline space, end zones, then the field.
@@ -33,9 +38,24 @@ const pct = (x: number) => (x / width.value) * 100
 /** Position across the chart for a spot measured from the driving team's own goal line. */
 const spot = (team: 0 | 1, ballOn: number) => goal.value + (team === 1 ? ballOn : props.fieldLength - ballOn)
 
-const firstShown = computed(() => Math.max(0, props.frame.driveIndex + 1 - props.maxDrives))
-const visible = computed(() => props.result.drives.slice(firstShown.value, props.frame.driveIndex + 1).map((d, i) => ({ drive: d, index: firstShown.value + i, row: i })))
+const visible = computed(() => props.result.drives.slice(0, props.frame.driveIndex + 1).map((d, i) => ({ drive: d, index: i, row: i })))
 const height = computed(() => Math.max(MIN_HEIGHT, visible.value.length * ROW + TOP * 2))
+const viewport = computed(() => Math.max(MIN_HEIGHT, props.rowsShown * ROW + TOP * 2))
+
+// Follow the newest drive, unless the owner has scrolled up to look at earlier ones.
+const scroller = ref<HTMLElement | null>(null)
+let following = true
+function onScroll() {
+  const el = scroller.value
+  if (el) following = el.scrollTop + el.clientHeight >= el.scrollHeight - ROW
+}
+watch(() => visible.value.length, () => {
+  if (!following) return
+  void nextTick(() => {
+    const el = scroller.value
+    if (el) el.scrollTop = el.scrollHeight
+  })
+})
 
 const current = computed(() => revealedPlay(props.result, props.frame))
 function endOf(index: number) {
@@ -62,7 +82,12 @@ const midfield = computed(() => goal.value + props.fieldLength / 2)
 </script>
 
 <template>
-  <div class="field" :style="{ height: `${height}px` }">
+  <div ref="scroller" class="field" :style="{ maxHeight: `${viewport + NUMBERS}px` }" @scroll.passive="onScroll">
+    <!-- Yard numbers pinned to the top while the drives scroll beneath -->
+    <div class="numbers" :style="{ height: `${NUMBERS}px` }">
+      <span v-for="l in lines.filter((x) => x.label)" :key="`n${l.x}`" class="number" :style="{ left: `${pct(l.x)}%` }">{{ l.label }}</span>
+    </div>
+    <div class="body" :style="{ height: `${height}px` }">
     <svg class="layer" :viewBox="`0 0 ${width} ${height}`" preserveAspectRatio="none" aria-hidden="true">
       <rect x="0" y="0" :width="width" :height="height" class="turf" />
       <rect v-if="endZoneDepth > 0" :x="margin" y="0" :width="endZoneDepth" :height="height" class="endzone home" />
@@ -82,7 +107,6 @@ const midfield = computed(() => goal.value + props.fieldLength / 2)
         vector-effect="non-scaling-stroke"
       />
     </svg>
-    <span v-for="l in lines.filter((x) => x.label)" :key="`n${l.x}`" class="number" :style="{ left: `${pct(l.x)}%` }">{{ l.label }}</span>
     <template v-for="v in visible" :key="`b${v.index}`">
       <span
         v-if="endOf(v.index).done"
@@ -91,11 +115,14 @@ const midfield = computed(() => goal.value + props.fieldLength / 2)
         :style="{ left: `${Math.min(95, Math.max(5, pct(endOf(v.index).x)))}%`, top: `${TOP + v.row * ROW + ROW / 2}px` }"
       >{{ DRIVE_LABEL[v.drive.result] }}</span>
     </template>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.field { position: relative; width: 100%; overflow: hidden; border: 1px solid var(--accent); transition: height 0.2s ease; }
+.field { position: relative; width: 100%; overflow-x: hidden; overflow-y: auto; border: 1px solid var(--accent); background: #1d6b2a; overscroll-behavior: contain; }
+.numbers { position: sticky; top: 0; z-index: 2; background: #1d6b2a; border-bottom: 1px solid rgba(244, 250, 250, 0.25); }
+.body { position: relative; transition: height 0.2s ease; }
 .layer { position: absolute; inset: 0; width: 100%; height: 100%; }
 .turf { fill: #1d6b2a; }
 .endzone { fill: #145220; }
@@ -106,7 +133,7 @@ const midfield = computed(() => goal.value + props.fieldLength / 2)
 .drive { stroke-width: 2; stroke-linecap: square; }
 .drive.home { stroke: var(--team-0, var(--good)); }
 .drive.away { stroke: var(--team-1, var(--accent)); }
-.number { position: absolute; top: 1px; transform: translateX(-50%); font-size: 8px; opacity: 0.6; pointer-events: none; }
+.number { position: absolute; top: 1px; transform: translateX(-50%); font-size: 8px; opacity: 0.7; pointer-events: none; }
 .badge { position: absolute; transform: translate(-50%, -50%); font-size: 9px; font-weight: bold; padding: 1px 4px; border: 1px solid var(--panel); color: var(--panel); white-space: nowrap; z-index: 1; }
 .badge.home { background: var(--team-0, var(--good)); }
 .badge.away { background: var(--team-1, var(--accent)); }

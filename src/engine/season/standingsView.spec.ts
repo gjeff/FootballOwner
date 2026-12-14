@@ -53,15 +53,14 @@ describe('league standings (Jeff, Dec 12)', () => {
     expect(now.some((r) => r.wins + r.losses + r.ties > 0)).toBe(true)
   })
 
-  it('orders by Pct (ties half), then Net, then PF', () => {
+  it('orders by Pct (ties half) first, in competitive rank order (§12)', () => {
     for (const rows of [standingsRows(week1, 1890), standingsRows(week1, 1891)]) {
-      for (let i = 1; i < rows.length; i++) {
-        const [a, b] = [rows[i - 1]!, rows[i]!]
-        expect(a.pct > b.pct || (a.pct === b.pct && (a.net > b.net || (a.net === b.net && a.pointsFor >= b.pointsFor)))).toBe(true)
-      }
+      rows.forEach((r, i) => expect(r.rank.league).toBe(i + 1))
+      for (let i = 1; i < rows.length; i++) expect((rows[i - 1]!.pct ?? 0.5) >= (rows[i]!.pct ?? 0.5)).toBe(true)
       for (const r of rows) {
         const g = r.wins + r.losses + r.ties
-        expect(r.pct).toBeCloseTo(g ? (r.wins + r.ties / 2) / g : 0)
+        if (g) expect(r.pct).toBeCloseTo((r.wins + r.ties / 2) / g)
+        else expect(r.pct).toBeNull()
       }
     }
   })

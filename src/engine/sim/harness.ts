@@ -172,7 +172,7 @@ function teamGameMetrics(g: GameResult, side: 0 | 1): Record<string, number> {
   }
 }
 
-function bucketize(label: string, values: number[], edges: [string, (v: number) => boolean][]): Distribution {
+function bucketize<T>(label: string, values: T[], edges: [string, (v: T) => boolean][]): Distribution {
   const n = Math.max(1, values.length)
   return { label, buckets: edges.map(([l, f]) => ({ label: l, share: values.filter(f).length / n })) }
 }
@@ -218,7 +218,15 @@ export function summarize(results: GameResult[], homeId: string, awayId: string,
   const distributions = [
     bucketize('Rushing gain (yards)', rush, [['loss', (v) => v < 0], ['0-1', (v) => v >= 0 && v <= 1], ['2-4', (v) => v >= 2 && v <= 4], ['5-9', (v) => v >= 5 && v <= 9], ['10-19', (v) => v >= 10 && v <= 19], ['20+', (v) => v >= 20]]),
     bucketize('Team points', points, [['0', (v) => v === 0], ['1-5', (v) => v >= 1 && v <= 5], ['6-11', (v) => v >= 6 && v <= 11], ['12-19', (v) => v >= 12 && v <= 19], ['20-29', (v) => v >= 20 && v <= 29], ['30+', (v) => v >= 30]]),
-    bucketize('Victory margin', margins, [['tie', (v) => v === 0], ['1-4', (v) => v >= 1 && v <= 4], ['5-9', (v) => v >= 5 && v <= 9], ['10-19', (v) => v >= 10 && v <= 19], ['20+', (v) => v >= 20]]),
+    bucketize('Victory margin', margins, [
+      ['tie', (v) => v === 0], ['1-3', (v) => v >= 1 && v <= 3], ['4-7', (v) => v >= 4 && v <= 7], ['8-13', (v) => v >= 8 && v <= 13],
+      ['14-20', (v) => v >= 14 && v <= 20], ['21-27', (v) => v >= 21 && v <= 27], ['28-34', (v) => v >= 28 && v <= 34], ['35+', (v) => v >= 35],
+    ]),
+    // Overlapping shares of all games (not a breakdown): 1966 had 28.6% at 20+, 3.0% shutouts and no 40–0 games.
+    bucketize('Lopsided games (overlapping)', results.map((g) => g.score), [
+      ['20+', ([a, b]) => Math.abs(a - b) >= 20], ['30+', ([a, b]) => Math.abs(a - b) >= 30], ['shutout', ([a, b]) => a === 0 || b === 0],
+      ['40+ to 0', ([a, b]) => Math.min(a, b) === 0 && Math.max(a, b) >= 40],
+    ]),
   ]
   const all = results.flatMap((g) => g.injuries)
   const routine = all.filter((i) => !i.catastrophic)

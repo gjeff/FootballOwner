@@ -29,7 +29,7 @@ const known = (s: GameState, teamId: string) => s.players.filter((p) => p.teamId
  * capability under the franchise's priorities), roster need at the position and how uncertain
  * the report still is. Never hidden true ability. Keeps a reserve for surprises.
  */
-function allocate(s: GameState, teamId: string, views: Record<string, OrganizationView>, total: number) {
+function allocate(s: GameState, teamId: string, views: Record<string, OrganizationView>, total: number, only?: Player[], spend?: number) {
   const pw = passWeight(s, teamId)
   const at = today(s)
   const who = deciderOf(s, teamId)
@@ -39,8 +39,8 @@ function allocate(s: GameState, teamId: string, views: Record<string, Organizati
     const vals = rosterValues(s, teamId, mine, views, who).map((x) => x.value)
     weakest.set(position, vals.length >= (s.league.universe.roster[position] ?? 0) ? Math.min(...vals) : -Infinity)
   }
-  const candidates = s.players.filter((p) => !p.teamId && isAvailable(p, at))
-  const limit = total * (1 - SCOUTING.reserve)
+  const candidates = only ?? s.players.filter((p) => !p.teamId && isAvailable(p, at))
+  const limit = spend ?? total * (1 - SCOUTING.reserve)
   let used = 0
   for (let guard = 0; guard < 500; guard++) {
     let best: Player | null = null
@@ -64,6 +64,13 @@ function allocate(s: GameState, teamId: string, views: Record<string, Organizati
   }
   return used
 }
+
+/**
+ * Spend up to `spend` capacity on deeper looks at just these players (the pre-Draft focus on
+ * prospects, Player Acquisition §6), by the same priorities. Returns the capacity used.
+ */
+export const allocateScouting = (s: GameState, teamId: string, views: Record<string, OrganizationView>, spend: number, players: Player[]) =>
+  allocate(s, teamId, views, spend, players, spend)
 
 export function startScoutingYear(s: GameState): GameState {
   // Freeze the year's first-look inputs first, so every first look this year, made now or

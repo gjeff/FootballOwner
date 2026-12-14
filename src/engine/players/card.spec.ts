@@ -5,7 +5,7 @@ import { buildOptions } from '../league/difficulty'
 import { createNewGame } from '../league/newGame'
 import { advance } from '../phases/advance'
 import { seasonStatsText } from '../scouting/rosterView'
-import { finishYear, nextPhase, SUPPORTED } from '../testSupport'
+import { finishYear, nextPhase, resolveDecisions, SUPPORTED } from '../testSupport'
 import { cardHeader, cardReports, careerRows, gameLog, latestStatsYear, statGroupsFor, sumLines } from './card'
 
 const start = (seed = 42): GameState =>
@@ -20,7 +20,8 @@ describe('player card and latest season (Jeff, Dec 12)', () => {
   const first = start()
   const closed = finishYear(first, SUPPORTED)
   const nextRegular = toPhase(closed, 'RegularSeason')
-  const week1 = advance(nextRegular, { kind: 'playWeek' }).state
+  // The owner settles anything the regular season opened with (e.g. an important preseason cut) first.
+  const week1 = advance(resolveDecisions(nextRegular), { kind: 'playWeek' }).state
   const mine = (s: GameState) => s.players.find((p) => p.teamId === s.userFranchiseId && s.stats.players[p.id]?.length)!
 
   it('shows the most recent season: none in the first year, last year until a regular-season game is played, then this year', () => {
@@ -36,7 +37,8 @@ describe('player card and latest season (Jeff, Dec 12)', () => {
   })
 
   it('lists the career oldest first with the season in progress, and totals it', () => {
-    const p = mine(week1)
+    // A returning player who has played this season too (rosters change between years).
+    const p = week1.players.find((x) => x.teamId === week1.userFranchiseId && week1.stats.players[x.id]?.length && Object.keys(week1.season!.players[x.id]?.regular ?? {}).length)!
     const rows = careerRows(week1, p.id)
     expect(rows.map((r) => r.year)).toEqual([1890, 1891])
     expect(rows[1]!.inProgress).toBe(true)

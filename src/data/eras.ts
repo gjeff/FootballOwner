@@ -1,5 +1,6 @@
 import { hasWorldData } from './world'
 import type { UniverseConfig } from '@/types/game'
+import type { MediaCategory } from '@/types/finance'
 
 export interface Era {
   year: number
@@ -30,6 +31,22 @@ export interface TakeoverSetup {
   candidates: string[]
   /** Display-only founding years for the established franchises (no gameplay effect). */
   establishedYears: [number, number]
+  /** Established stadiums' capacity range (Into the Future §7.4), on a log scale of nearby league fans. */
+  stadiumCapacity: { min: number; max: number }
+  /** Scales the 2026 roof chances by climate (`TAKEOVER_STADIUM.roofChance`) for an era with fewer domes. Default 1. */
+  roofScale?: number
+  /**
+   * How unevenly the established rosters are dealt. Players go out position by position in snake
+   * order on true ability plus noise; this is the noise, in standard deviations of that position's
+   * ability. 0 = near-perfect parity; about 3 ≈ a purely random deal. Tuned to each era's spread of
+   * team point differentials. STAND-IN until existing-league initialization simulates prior seasons.
+   */
+  rosterSpread: number
+  /**
+   * League-wide media deals already running at the start (Into the Future §7.2): the last season
+   * each covers, as years after the start year, and its length. Amounts are the typical offer.
+   */
+  media: { category: MediaCategory; exclusive: boolean; endsIn: number; duration: number }[]
 }
 
 // Era-defined ceiling, but never more teams than there are cities (or franchise slots) to fill them.
@@ -88,12 +105,94 @@ export const ERAS: Era[] = [
     },
   },
   { year: 1936, title: 'First NFL Draft', blurb: '', ...unbuilt },
-  { year: 1966, title: 'Super Bowl Era', blurb: '', ...unbuilt },
   {
+    // An existing league like 1983 and 2026 (Jeff, Dec 12), under the 1966 rulebook (Rules Catalog
+    // Draft 21) and baselines (Gameplay Baselines Draft 14). The NFL (15 teams) and the AFL (9)
+    // are modelled as one league under NFL rules. Setup: claude/Super Bowl Era - Setup and Calibration.md.
+    year: 1966,
+    title: 'Super Bowl Era',
+    blurb: 'Two rival leagues have agreed to merge, and the first Super Bowl is coming. Pro football is about to become the national game.',
+    leagueName: 'The League',
+    teams: { default: 24, min: 16, max: 28 },
+    cityIds: [],
+    initialCapital: 4_000_000, // PROVISIONAL: 2026's $60M scaled by national earnings ($72,800 → $4,938)
+    universe: {
+      // 40 = MAX_ROSTER_SIZE in 1966. The buffer stands in for taxi squads and street free agents.
+      roster: { QB: 3, RB: 4, WR: 4, TE: 2, OL: 6, DL: 4, EDGE: 3, LB: 5, DB: 7, K: 1, P: 1 },
+      hasGms: true,
+      buffer: { players: 0.4, coaches: 0.5, gms: 0.5 },
+    },
+    takeover: {
+      // The 1966 NFL's 15 and AFL's 9 franchise cities: New York twice (Giants, Jets); San Francisco
+      // and Oakland are separate cities in the Bay Area market.
+      slots: [
+        'new-york-ny', 'new-york-ny', 'chicago-il', 'los-angeles-ca', 'philadelphia-pa', 'detroit-mi', 'boston-ma',
+        'san-francisco-ca', 'oakland-ca', 'washington-dc', 'cleveland-oh', 'baltimore-md', 'pittsburgh-pa', 'st-louis-mo',
+        'houston-tx', 'minneapolis-mn', 'dallas-tx', 'buffalo-ny', 'kansas-city-mo', 'atlanta-ga', 'san-diego-ca',
+        'miami-fl', 'denver-co', 'green-bay-wi',
+      ],
+      // Later expansion and relocation cities.
+      candidates: [
+        'new-orleans-la', 'cincinnati-oh', 'seattle-wa', 'tampa-fl', 'milwaukee-wi', 'phoenix-az', 'memphis-tn',
+        'birmingham-al', 'portland-or', 'indianapolis-in', 'jacksonville-fl', 'louisville-ky', 'columbus-oh',
+        'charlotte-nc', 'san-antonio-tx', 'oklahoma-city-ok',
+      ],
+      establishedYears: [1920, 1966],
+      // 1966 stadiums held about 35,000 (Fenway Park, the Patriots' home) to 90,000 (LA Coliseum).
+      stadiumCapacity: { min: 35_000, max: 90_000 },
+      // Only the Astrodome (1965) had a roof in 1966: about one dome in 24 teams.
+      roofScale: 0.15,
+      // 1966 teams ran from −17 (Giants) to +15 (Packers) points a game: a true spread of about 7.6.
+      rosterSpread: 1.5,
+      // The NFL's CBS deal (1966–1967) and network radio; no cable or streaming deals yet.
+      media: [
+        { category: 'radio', exclusive: false, endsIn: 2, duration: 3 },
+        { category: 'television', exclusive: true, endsIn: 1, duration: 2 },
+      ],
+    },
+  },
+  {
+    // An existing league like 2026 (Jeff, Dec 12), under the 1983 rulebook (Rules Catalog Draft 20) and
+    // baselines (Gameplay Baselines Draft 12). Setup: claude/Start of the Modern Era - Setup and Calibration.md.
     year: 1983,
     title: 'Start of the Modern Era',
     blurb: 'The 1983 QB Draft along with the rise of the West Coast Offense starts the NFL as we know it',
-    ...unbuilt,
+    leagueName: 'The League',
+    teams: { default: 28, min: 24, max: 32 },
+    // The pickable franchise metros (each once); the takeover slots say how many teams each holds.
+    cityIds: [],
+    initialCapital: 12_500_000, // PROVISIONAL: 2026's $60M scaled by national earnings ($72,800 → $15,240)
+    universe: {
+      // 49 = MAX_ROSTER_SIZE in 1983. The buffer stands in for practice squads and street free agents.
+      roster: { QB: 3, RB: 4, WR: 5, TE: 3, OL: 8, DL: 5, EDGE: 4, LB: 6, DB: 9, K: 1, P: 1 },
+      hasGms: true,
+      buffer: { players: 0.4, coaches: 0.5, gms: 0.5 },
+    },
+    takeover: {
+      // The 1983 NFL's 26 franchise metros, New York and Los Angeles twice (28 slots).
+      slots: [
+        'new-york-ny', 'new-york-ny', 'los-angeles-ca', 'los-angeles-ca', 'chicago-il', 'philadelphia-pa', 'detroit-mi',
+        'boston-ma', 'washington-dc', 'san-francisco-ca', 'dallas-tx', 'houston-tx', 'miami-fl', 'cleveland-oh',
+        'pittsburgh-pa', 'st-louis-mo', 'baltimore-md', 'atlanta-ga', 'minneapolis-mn', 'seattle-wa', 'san-diego-ca',
+        'denver-co', 'tampa-fl', 'cincinnati-oh', 'kansas-city-mo', 'buffalo-ny', 'new-orleans-la', 'green-bay-wi',
+      ],
+      // Later expansion and relocation cities, plus 1980s USFL markets.
+      candidates: [
+        'phoenix-az', 'oakland-ca', 'indianapolis-in', 'milwaukee-wi', 'portland-or', 'san-antonio-tx', 'sacramento-ca',
+        'columbus-oh', 'hartford-ct', 'charlotte-nc', 'memphis-tn', 'louisville-ky', 'oklahoma-city-ok', 'nashville-tn',
+        'birmingham-al', 'jacksonville-fl', 'orlando-fl',
+      ],
+      establishedYears: [1920, 1976],
+      // 1983 stadiums held about 50,000 (Astrodome) to 80,000 (Silverdome).
+      stadiumCapacity: { min: 50_000, max: 80_000 },
+      // 1983's true spread was about 4 points a game; the engine floors near 6.6 even at 0 (see the 1966 doc).
+      rosterSpread: 0.5,
+      // The 1982 network TV deal (1982–1986) and network radio; no cable or streaming deals yet.
+      media: [
+        { category: 'radio', exclusive: false, endsIn: 2, duration: 4 },
+        { category: 'television', exclusive: true, endsIn: 3, duration: 5 },
+      ],
+    },
   },
   {
     // Pinned to the year of the bundled data; it moves only when the data is refreshed (Jeff, Dec 12).
@@ -126,6 +225,16 @@ export const ERAS: Era[] = [
         'hartford-ct', 'san-jose-ca', 'riverside-ca', 'milwaukee-wi',
       ],
       establishedYears: [1920, 2002],
+      stadiumCapacity: { min: 61_000, max: 82_000 },
+      // 2025's true spread was about 5 points a game (salary-cap parity).
+      rosterSpread: 0.5,
+      // Staggered expiries: the first league decision in year 3, the big one in year 4.
+      media: [
+        { category: 'radio', exclusive: false, endsIn: 2, duration: 6 },
+        { category: 'television', exclusive: true, endsIn: 3, duration: 7 },
+        { category: 'cable', exclusive: true, endsIn: 4, duration: 8 },
+        { category: 'streaming', exclusive: true, endsIn: 5, duration: 6 },
+      ],
     },
     realEventsAvailable: false,
   },

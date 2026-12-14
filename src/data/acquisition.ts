@@ -1,0 +1,174 @@
+import type { Anchor } from '@/engine/util/interpolate'
+
+// PROVISIONAL Player Acquisition & Roster Management constants (Draft 1 build, Dec 13 2026).
+// Temporary numbers per the rebuild working rule: centralized here, to be tuned through the
+// simulation. Mechanics come from the design doc and Jeff's review answers.
+
+/** Expanded offseason roster target: the regular-season roster × this (Jeff, Dec 13). A target, not a requirement. */
+export const OFFSEASON_ROSTER_FACTOR = 1.25
+
+/** Longest contract a GM offers, by League Year (Jeff: about 1-3 years in 1890 rising to 5). */
+export const MAX_CONTRACT_YEARS: Anchor[] = [[1890, 3], [1950, 4], [1990, 5]]
+
+export const CONTRACT = {
+  /**
+   * The age cliff (Jeff, Dec 13): no contract runs past this many years beyond his position's
+   * Decline Age, so nobody offers a 41-year-old five years. Past it, one year at a time.
+   */
+  yearsPastDecline: 0,
+  /** Perceived relative value (1 = league standard) needed for a long deal, and the span to the maximum. */
+  longDealValue: 0.8,
+  longDealSpan: 0.8,
+}
+
+/** Player self-worth (§3): actual-ability market value × a modest, fixed upward bias. */
+export const SELF_WORTH = {
+  mean: 1.05,
+  sd: 0.06,
+  /** Per Discipline point above 50 (more realistic) and per Character point above 55. */
+  perDiscipline: -0.001,
+  perCharacter: -0.0008,
+  /** Per year past his Decline Age: veterans overrate what they have left. */
+  perYearPastDecline: 0.01,
+  min: 0.9,
+  max: 1.3,
+}
+
+/** What a player will accept, as a share of his self-worth (§3 offer acceptance, §5 unsigned decline). */
+export const ACCEPTANCE = {
+  /** Opening floor before Bargaining Power: a player may accept less than his perceived value. */
+  base: 0.82,
+  /** Bargaining Power 0 → 100 adds up to this. */
+  bargaining: 0.16,
+  /** Each completed market round without a contract lowers the floor by this share. */
+  declinePerRound: 0.05,
+  floor: 0.4,
+  /** Staying put: up to this discount from happiness and tenure (renewals). */
+  loyalty: 0.08,
+  loyaltyPerSeason: 0.01,
+}
+
+/** How a player compares offers (§3): salary first, then playing time, winning and home. */
+export const OFFER_UTILITY = {
+  starter: 0.08,
+  /** Per point of last season's win share above .500 (0.5 → +0.05). */
+  winning: 0.1,
+  /** Staying with his own franchise, by happiness above 50. */
+  home: 0.05,
+}
+
+/** Franchise money valuation (§2, §4). */
+export const VALUATION = {
+  /** Marginal usefulness by expected role: starter, backup, deep reserve. */
+  role: { starter: 1, backup: 0.6, deep: 0.35 },
+  /** Several comparable alternatives (within `comparable` points) lower urgency; none raises it. */
+  comparable: 3,
+  alternativesDiscount: 0.92,
+  onlyChoicePremium: 1.05,
+  /** Philosophy reaches backups only up to this multiplier: no premiums for marginal depth. */
+  depthPhilosophyCap: 1,
+  /** GM Negotiation 0 → 100 keeps up to this share of the surplus above the player's floor. */
+  negotiation: 0.25,
+  /** With no competing offer the GM still pays this share of the way from the floor to his own limit. */
+  uncontested: 0.2,
+}
+
+/** Soft payroll target (§4): operating money for players × this, by Player Compensation 0-100. */
+export const PAYROLL_TARGET = {
+  low: 0.8,
+  high: 1.25,
+  /** Share of positive cash an aggressive owner (above 50) will also put into payroll. */
+  cashShare: 0.25,
+  /** Never below the required roster at this share of the average salary. */
+  rosterFloorShare: 0.6,
+  /** Money kept back per still-empty required roster spot, as a share of the average salary. */
+  reservePerSpot: 0.5,
+}
+
+/** Open-market rounds per League Year before the market closes (§5). */
+export const MARKET_ROUNDS = 8
+
+/** An owner decision is important when a starter costs this many average salaries (or is a QB or famous). */
+export const IMPORTANCE = {
+  salaryShare: 1.5,
+  fame: 60,
+  /** Alternatives shown, when that many are viable (§4: about three to five). */
+  maxOptions: 5,
+  minOptions: 2,
+  /** A preseason cut is important when the GM and head coach disagree by this many value points. */
+  cutDisagreement: 4,
+}
+
+/**
+ * Brand-new league (§9; Jeff, Dec 13): the owner must make two picks, then keeps choosing (or
+ * asks his GM to Fill out the Roster) until his roster is complete.
+ */
+export const FOUNDING_PICKS = { required: 2, options: 3 }
+
+/** Comparable Market Value from actual contracts (Labor §9): signed within this many years, at least this many. */
+export const COMPARABLES = { years: 2, minimum: 10 }
+
+/** A player sitting out under reserve rights retires after this many seasons without playing (Jeff, Dec 13). */
+export const RESERVE_SITOUT_SEASONS = 2
+
+/** Starting contracts for an established league's rosters (Into the Future takeover): price noise. */
+export const TAKEOVER_CONTRACTS = { salarySd: 0.12 }
+
+/** The Draft (§6). */
+export const DRAFT = {
+  /**
+   * Rules catalog: each selection commits 50% of the minimum salary, or 10% of the average salary
+   * without one, credited toward his pay. With pre-negotiated terms that is the least a drafted
+   * player is paid.
+   */
+  commitmentOfMinimum: 0.5,
+  commitmentOfAverage: 0.1,
+  /** Comparable prospects (within VALUATION.comparable points) likely still there at his next pick lower urgency. */
+  laterDiscount: 0.92,
+  /** Money kept back during Free Agency per draft selection the franchise holds, as a share of the average salary. */
+  reservePerPick: 0.3,
+  /** An owner selection is important in these first rounds, or whenever the prospect would start. */
+  importantRounds: 1,
+  /** Share of the year's remaining scouting capacity spent on prospects just before the Draft (the rest stays in reserve). */
+  preDraftFocus: 0.6,
+  /** What a franchise will pay over the chart to move up for a prospect who would start for it now. */
+  tradeUpPremium: 1.15,
+}
+
+/**
+ * Draft pick value (§6): a Jimmy Johnson-style declining chart, points by NFL-equivalent
+ * selection (a league's pick n is placed at n × 32 / teams, so its first round spans the NFL's).
+ * Anchors approximate the classic chart; values between are interpolated.
+ */
+export const PICK_CHART: [number, number][] = [
+  [1, 3000], [2, 2600], [3, 2200], [5, 1700], [10, 1300], [16, 1000], [20, 850], [25, 720], [32, 590],
+  [40, 500], [48, 420], [64, 270], [80, 190], [96, 116], [128, 52], [160, 27], [192, 13], [224, 2], [400, 1],
+]
+
+/** Trades (§7). */
+export const TRADES = {
+  /** Chart points per average salary of surplus value: the common currency for players and picks. */
+  pointsPerAverageSalary: 500,
+  /** Future picks lose this share a year; a Future-leaning owner (Win Now/Future 100) discounts less, a Win Now one more. */
+  futureDiscount: 0.15,
+  futureDiscountRange: 0.1,
+  /** Future years of a player's surplus value, discounted the same way. */
+  /** Each side must gain at least this many average salaries (no churn for marginal improvements). */
+  minimumGain: 0.25,
+  /** Players past their Decline Age lose this share of their worth each future year. */
+  declinePerYear: 0.15,
+  /** Future draft years that can be traded. */
+  futureYears: 2,
+  /** Trades between AI franchises per window: one per this many franchises (at least one). */
+  teamsPerTrade: 8,
+  /** No trades after this share of the regular season, nor in the postseason (PROVISIONAL deadline: no catalog rule yet). */
+  deadlineShare: 0.6,
+  /** In-season trade windows: every this many Game Weeks. */
+  inSeasonEvery: 2,
+  /** An owner need is major when his starter's perceived value is this far below the league's typical starter there. */
+  majorNeedGap: 6,
+  /** Alternatives shown for owner requests and GM-initiated trades. */
+  maxResults: 5,
+  /** Draft-day trade-down offers shown beside the prospects. */
+  tradeDownOffers: 2,
+}

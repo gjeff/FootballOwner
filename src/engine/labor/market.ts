@@ -1,3 +1,4 @@
+import { COMPARABLES } from '@/data/acquisition'
 import { MARKET_VALUE } from '@/data/labor'
 import type { GameState } from '@/types/game'
 import type { SalaryReference } from '@/types/league'
@@ -9,7 +10,7 @@ import { leagueReferenceCapability } from '../league/universe/ratings'
 
 // Individual salary expectations (Labor Relations §9). The league's financial strength sets the
 // level; comparable pay only nudges it, so a league that underpays everyone can't make low pay
-// look normal. Salaries themselves stay the Franchise Finances stub until Player Contracts.
+// look normal. Pay is each player's contract (Player Acquisition §3).
 
 /** Normal compensated roster spots across the league, from franchises and roster rules (§9.3). */
 export function compensatedPlayers(s: GameState): number {
@@ -56,17 +57,48 @@ export function marketContext(s: GameState): MarketContext {
 /** Financially derived value: his normalized slice of the Expected League Salary Pool (§9.6). */
 export const referenceMarketValue = (p: Player, ctx: MarketContext) => (ctx.referenceSalary * relativePlayerValue(p, ctx.reference)) / ctx.meanValue
 
-/** STUB until contracts exist: what a player like him earns at the league's typical pay level. */
-export const comparableMarketValue = (s: GameState, p: Player, ctx: MarketContext) => playerSalary(s, p, ctx.averageCompensation)
+/** Per players array and league reference (a market run may price with an earlier context). */
+const comparableRates = new WeakMap<readonly Player[], Map<number, number | null>>()
+/**
+ * What recent contracts paid per unit of relative value (§9.7): the median salary ÷ relative
+ * value of contracts signed in the last COMPARABLES.years League Years. Null with too few.
+ */
+function comparableRate(s: GameState, ctx: MarketContext): number | null {
+  const byReference = comparableRates.get(s.players) ?? new Map<number, number | null>()
+  comparableRates.set(s.players, byReference)
+  const cached = byReference.get(ctx.reference)
+  if (cached !== undefined) return cached
+  const since = s.clock.leagueYear - COMPARABLES.years + 1
+  const rates = s.players
+    .filter((p) => p.teamId && p.contract && p.contract.startYear >= since && p.contract.endYear >= s.clock.leagueYear)
+    .map((p) => p.contract!.salary / Math.max(0.05, relativePlayerValue(p, ctx.reference)))
+    .sort((a, b) => a - b)
+  const rate = rates.length >= COMPARABLES.minimum ? rates[Math.floor(rates.length / 2)]! : null
+  byReference.set(ctx.reference, rate)
+  return rate
+}
+
+/**
+ * What players like him have recently signed for (§9.7). Before enough contracts exist (a new
+ * league), the typical pay level stands in.
+ */
+export function comparableMarketValue(s: GameState, p: Player, ctx: MarketContext): number {
+  const rate = comparableRate(s, ctx)
+  return rate === null ? playerSalary(s, p, ctx.averageCompensation) : rate * relativePlayerValue(p, ctx.reference)
+}
 
 /** What he believes he's worth (§9.8). Bargaining Power doesn't lower it; it limits what he gets. */
 export function perceivedMarketValue(s: GameState, p: Player, ctx: MarketContext): number {
   return MARKET_VALUE.referenceWeight * referenceMarketValue(p, ctx) + MARKET_VALUE.comparableWeight * comparableMarketValue(s, p, ctx)
 }
 
-/** This year's pay from his franchise. Null for a player without one. */
+/** This year's pay from his franchise: his contract. Null for a player without one. */
 export function currentSalary(s: GameState, p: Player): number | null {
-  const fin = p.teamId ? s.finances[p.teamId] : undefined
+  if (!p.teamId) return null
+  const c = p.contract
+  if (c && c.startYear <= s.clock.leagueYear && s.clock.leagueYear <= c.endYear) return c.salary
+  // An expired contract waiting on Free Agency: what he'd earn at his franchise's pay level.
+  const fin = s.finances[p.teamId]
   return fin ? playerSalary(s, p, fin.policies.playerCompensation) : null
 }
 

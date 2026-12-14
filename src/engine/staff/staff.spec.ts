@@ -1,3 +1,4 @@
+import { CONSENSUS } from '@/data/staff'
 import { describe, expect, it } from 'vitest'
 import { getEra } from '@/data/eras'
 import type { GameState } from '@/types/game'
@@ -154,7 +155,8 @@ describe('coaching contributions (§6)', () => {
 
 describe('the years (§7, §9-§11)', () => {
   it('careers, consensus, salaries and turnover over two decades', () => {
-    const s = playTo(createStaffedGame(config(), 7), 1911, SUPPORTED)
+    // The owner may have a shortlist waiting at this Start of League Year: he hires as suggested.
+    const s = hireStaffAsSuggested(playTo(createStaffedGame(config(), 7), 1911, SUPPORTED))
     for (const f of s.franchises) {
       expect(gmOf(s, f.id)).toBeDefined()
       expect(headCoachOf(s, f.id)).toBeDefined()
@@ -163,8 +165,10 @@ describe('the years (§7, §9-§11)', () => {
     expect(veterans.length).toBeGreaterThan(0)
     for (const c of veterans) {
       expect(c.career.length).toBe(c.seasons)
-      // Named seasons narrow the band.
-      expect(Math.max(...Object.values(c.consensus).map((x) => x.uncertainty))).toBeLessThan(12)
+      // Named seasons narrow the band: even a coach who started as unknown as possible has lost a step a season.
+      const widest = Math.max(CONSENSUS.floor, CONSENSUS.initial.atEntryAge - CONSENSUS.perNamedSeason * c.seasons)
+      expect(Math.max(...Object.values(c.consensus).map((x) => x.uncertainty))).toBeLessThanOrEqual(widest + 1) // rounding at hiring and each season
+      expect(Math.max(...Object.values(c.consensus).map((x) => x.uncertainty))).toBeLessThan(CONSENSUS.initial.atEntryAge)
     }
     // Pay never falls while a man keeps his job.
     const raised = adjustSalaries({ ...s, clock: { ...s.clock, leagueYear: s.clock.leagueYear + 1 } })

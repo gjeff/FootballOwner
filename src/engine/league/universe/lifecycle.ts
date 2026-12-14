@@ -1,4 +1,5 @@
 import { NATURAL_RETIREMENT, STAFF } from '@/data/talent'
+import { RESERVE_SITOUT_SEASONS } from '@/data/acquisition'
 import type { GameState } from '@/types/game'
 import type { Coach, Gm, Player, RetiredPerson, Staff } from '@/types/people'
 import { updateTalentRecord } from '@/engine/talent/background'
@@ -55,7 +56,9 @@ function closePlayerYear(s: GameState, rng: Rng) {
   for (const original of s.players) {
     const played = original.lastContractYear === year
     const p = played ? { ...original, seasons: original.seasons + 1 } : original
-    if (!p.teamId && !played) {
+    // A player sitting out under reserve rights waits, up to RESERVE_SITOUT_SEASONS without playing (Jeff, Dec 13).
+    const sittingOut = !p.teamId && !!p.reservedBy && year - (p.lastContractYear ?? year) < RESERVE_SITOUT_SEASONS
+    if (!p.teamId && !played && !sittingOut) {
       // Unsuccessful candidates leave no record (§18.3); a former professional retires involuntarily.
       if (p.seasons > 0) retired.push(retiredRecord(p, 'player', year, { position: p.position, reason: 'involuntary' }))
       continue

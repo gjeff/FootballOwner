@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { getEra } from '@/data/eras'
 import { buildOptions } from '../league/difficulty'
-import { createNewGame } from '../league/newGame'
+import { createFoundedGame } from '../testSupport'
 import { averageTeams } from './adapter'
 import { matchupFor, runAll, summarize } from './harness'
 
-const s = createNewGame({ startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'L', teamCount: 6, options: buildOptions('normal', getEra(1890)) }, 4)
+const s = createFoundedGame({ startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'L', teamCount: 6, options: buildOptions('normal', getEra(1890)) }, 4)
 const [A, B] = s.franchises.map((f) => f.id) as [string, string]
 
 describe('harness matchups', () => {

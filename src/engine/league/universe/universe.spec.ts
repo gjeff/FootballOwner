@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { getEra } from '@/data/eras'
-import { playTo, SUPPORTED } from '../../testSupport'
+import { createFoundedGame, playTo, SUPPORTED } from '../../testSupport'
 import { buildOptions } from '../difficulty'
-import { createNewGame } from '../newGame'
+import { stampSeasonRosters } from '../../acquisition/contracts'
 import { replenishUniverse } from './replenish'
 import { closePeopleYear } from './lifecycle'
 import { fillRosters } from './acquisition'
@@ -30,9 +30,12 @@ const playYears = (s: GameState, years: number) => playTo(s, s.clock.leagueYear 
 
 describe('universe', () => {
   it('founds a full league with a buffer', () => {
-    const s = createNewGame(config, 42)
+    const s = createFoundedGame(config, 42)
     for (const team of s.franchises) {
-      expect(s.players.filter((p) => p.teamId === team.id)).toHaveLength(16)
+      // At least the regular-season roster; up to the expanded offseason target (Player Acquisition §8).
+      const n = s.players.filter((p) => p.teamId === team.id).length
+      expect(n).toBeGreaterThanOrEqual(16)
+      expect(n).toBeLessThanOrEqual(20)
       // AI franchises hire at once; the owner's jobs wait for his shortlists (GM & Coaching §12).
       const staffed = team.id === s.userFranchiseId ? 0 : 1
       expect(s.coaches.filter((c) => c.teamId === team.id && c.role === 'HC')).toHaveLength(staffed)
@@ -41,29 +44,31 @@ describe('universe', () => {
     expect(s.decisions.filter((d) => d.kind === 'staffVacancy').map((d) => d.refs.role)).toEqual(['GM', 'HC'])
     // 6 teams x 16 slots + buffer (25% per position, rounded up)
     expect(s.players).toHaveLength(121)
-    expect(s.players.filter((p) => p.teamId === null)).toHaveLength(25)
+    // Some of the buffer is still unsigned after the expanded offseason rosters are built.
+    expect(s.players.filter((p) => p.teamId === null).length).toBeGreaterThan(0)
     // 6 jobs each + 50% buffer + a shortlist's margin of 5
     expect(s.coaches).toHaveLength(14)
     expect(s.gms).toHaveLength(14)
-    expect(rostered(s).every((p) => p.lastContractYear === 1890)).toBe(true)
+    // Everyone rostered signed a contract in the founding Free Agency (Player Acquisition §9).
+    expect(rostered(s).every((p) => p.contract?.startYear === 1890)).toBe(true)
   })
 
   it('starts 1890 football well below the modern standard (Talent Pool §9.5)', () => {
-    const avg = mean(rostered(createNewGame(config, 42)).map((p) => footballCapability(p)))
+    const avg = mean(rostered(createFoundedGame(config, 42)).map((p) => footballCapability(p)))
     expect(avg).toBeGreaterThan(28)
     expect(avg).toBeLessThan(42)
   })
 
   it('adds no rookie class in the founding year, and only one a year after', () => {
-    const s = createNewGame(config, 42)
+    const s = createFoundedGame(config, 42)
     expect(replenishUniverse(s).players).toHaveLength(s.players.length)
     const later = playYears(s, 1)
     expect(replenishUniverse(later).players).toHaveLength(later.players.length)
   })
 
   it('produces the same people from the same seed', () => {
-    const a = createNewGame(config, 42)
-    const b = createNewGame(config, 42)
+    const a = createFoundedGame(config, 42)
+    const b = createFoundedGame(config, 42)
     expect(a.players).toEqual(b.players)
     expect(a.coaches).toEqual(b.coaches)
   })
@@ -80,7 +85,7 @@ describe('talent dilution (§10)', () => {
 
 describe('end of year', () => {
   it('removes unsigned candidates without a record, and retires unemployed professionals', () => {
-    const s = createNewGame(config, 42)
+    const s = createFoundedGame(config, 42)
     // Never signed. (A founding player released by the Start of League Year upgrade has a contract this year.)
     const [candidate, veteran] = s.players.filter((p) => !p.teamId && p.lastContractYear === null)
     const players = s.players.map((p) => (p.id === veteran!.id ? { ...p, seasons: 3, lastContractYear: 1889 } : p))
@@ -91,16 +96,17 @@ describe('end of year', () => {
   })
 
   it('keeps a contracted player who never played, and counts his season', () => {
-    const s = createNewGame(config, 42)
+    const s = createFoundedGame(config, 42)
     const p = rostered(s)[0]!
     const hurt = { ...p, birthYear: 1868, unavailability: [{ type: 'INJURY' as const, startDate: '1890-01-01', expirationDate: null }] }
-    const after = closePeopleYear({ ...s, players: s.players.map((x) => (x.id === p.id ? hurt : x)) })
+    // Rosters are stamped with the season once it is under way, injured players included.
+    const after = closePeopleYear(stampSeasonRosters({ ...s, players: s.players.map((x) => (x.id === p.id ? hurt : x)) }))
     const kept = after.players.find((x) => x.id === p.id) ?? after.retired.find((x) => x.id === p.id)
     expect(kept?.seasons).toBe(1)
   })
 
   it('retires old players far more often than young ones', () => {
-    const s = createNewGame(config, 42)
+    const s = createFoundedGame(config, 42)
     const aged = (age: number) => s.players.map((p) => ({ ...p, birthYear: 1890 - age, lastContractYear: 1890 }))
     const young = closePeopleYear({ ...s, players: aged(22) }).retired.filter((r) => r.kind === 'player').length
     const old = closePeopleYear({ ...s, players: aged(36) }).retired.filter((r) => r.kind === 'player').length
@@ -109,7 +115,7 @@ describe('end of year', () => {
   })
 
   it('develops young players with no ceiling, faster with good character', () => {
-    const s = createNewGame(config, 42)
+    const s = createFoundedGame(config, 42)
     const young = (character: number) => s.players.map((p) => ({ ...p, birthYear: 1890 - 19, character, lastContractYear: 1890 }))
     const gain = (character: number) => {
       const before = young(character)
@@ -122,7 +128,7 @@ describe('end of year', () => {
   })
 
   it('players carry every attribute, a descriptive body and capability on the ability scale', () => {
-    const s = createNewGame(config, 42)
+    const s = createFoundedGame(config, 42)
     for (const p of s.players) {
       expect(Object.keys(p.attributes)).toHaveLength(20)
       expect(p.heightInches).toBeGreaterThan(60)
@@ -140,7 +146,7 @@ describe('end of year', () => {
 describe('positions (Simulation Engine §2)', () => {
   it('builds 1890 rosters from QB, RB, ends and linemen, each with a two-way secondary position', async () => {
     const { rosterRows } = await import('@/engine/scouting/rosterView')
-    const s = createNewGame(config, 42)
+    const s = createFoundedGame(config, 42)
     const team = s.players.filter((p) => p.teamId === s.userFranchiseId)
     const count = (pos: string) => team.filter((p) => p.position === pos).length
     expect([count('QB'), count('RB'), count('OL'), count('TE')]).toEqual([2, 5, 6, 3])
@@ -154,7 +160,7 @@ describe('positions (Simulation Engine §2)', () => {
 
 describe('emergency players (§19)', () => {
   it('only when the free agents at a position cannot cover the open spots with a choice', () => {
-    const s = createNewGame(config, 42)
+    const s = createFoundedGame(config, 42)
     // Every quarterback, signed or not, is hurt: 12 open spots and no one available.
     const injury = { type: 'INJURY' as const, startDate: '1890-01-01', expirationDate: null }
     const players = s.players.map((p) => (p.position === 'QB' ? { ...p, unavailability: [injury] } : p))
@@ -169,7 +175,7 @@ describe('emergency players (§19)', () => {
   })
 
   it('never when the roster is full', () => {
-    const s = createNewGame(config, 42)
+    const s = createFoundedGame(config, 42)
     expect(fillRosters(s).players).toHaveLength(s.players.length)
   })
 })
@@ -181,7 +187,7 @@ describe('staff', () => {
   })
 
   it('hires coordinators once the innovation exists', () => {
-    const s = createNewGame(config, 42)
+    const s = createFoundedGame(config, 42)
     const withCoordinators = { ...s, events: { ...s.events, completed: { ...s.events.completed, COACHING_COORDINATORS: { firstOccurrenceYear: 1890 } as never } } }
     const pool = replenishUniverse({ ...withCoordinators, clock: { ...s.clock, leagueYear: 1891 }, talent: { ...s.talent, history: [] } })
     const hired = aiHire(pool, { includeUser: true })
@@ -191,7 +197,7 @@ describe('staff', () => {
   })
 
   it('automatically retires idle older candidates but keeps idle young ones', () => {
-    const s = createNewGame(config, 42)
+    const s = createFoundedGame(config, 42)
     const [a, b] = s.coaches.filter((c) => !c.teamId)
     const coaches = s.coaches.map((c) =>
       c.id === a!.id ? { ...c, birthYear: 1890 - 55, entryYear: 1880, lastNamedYear: 1885 }
@@ -205,7 +211,7 @@ describe('staff', () => {
 
 describe('over decades', () => {
   it('keeps every roster and staff full, with a believable career', () => {
-    const s = playYears(createNewGame(config, 7), 30)
+    const s = playYears(createFoundedGame(config, 7), 30)
     for (const t of s.franchises) {
       expect(s.players.filter((p) => p.teamId === t.id).length).toBeGreaterThanOrEqual(16)
       expect(s.coaches.filter((c) => c.teamId === t.id && c.role === 'HC')).toHaveLength(1)

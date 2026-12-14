@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePlayerCardStore } from '@/stores/playerCard'
 import { computed, ref } from 'vue'
 import type { StatKey, StatLine } from '@/engine/sim/types'
 
@@ -43,6 +44,8 @@ const CATEGORIES: Category[] = [
   },
 ]
 
+// A player's name opens his Player Card (Jeff, Dec 13).
+const card = usePlayerCardStore()
 const roster = computed(() => props.players.filter((p) => p.team === team.value))
 const sections = computed(() =>
   CATEGORIES.map((c) => ({
@@ -78,7 +81,7 @@ const cell = (col: Column, s: StatLine) => {
         </thead>
         <tbody>
           <tr v-for="r in c.rows" :key="r.player.id">
-            <td class="who">{{ r.player.name }} <span class="pos">{{ r.player.position }}</span></td>
+            <td class="who"><button class="name" @click="card.open(r.player.id)">{{ r.player.name }}</button> <span class="pos">{{ r.player.position }}</span></td>
             <td v-for="col in c.columns" :key="col.label">{{ cell(col, r.line) }}</td>
           </tr>
         </tbody>
@@ -88,6 +91,7 @@ const cell = (col: Column, s: StatLine) => {
 </template>
 
 <style scoped>
+.name { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: underline dotted; text-underline-offset: 2px; }
 .box { display: grid; gap: 10px; }
 .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(255, 205, 117, 0.3); }
 .head h2 { margin: 0; }

@@ -1,6 +1,6 @@
 import { getCity } from '@/data/cities'
 import { getEra } from '@/data/eras'
-import { SAVE_VERSION, type Alignment, type Franchise, type GameState } from '@/types/game'
+import { SAVE_VERSION, type Franchise, type GameState } from '@/types/game'
 import type { NewGameConfig } from '@/types/newGame'
 import { startLeagueYear } from '../phases/advance'
 import { foundingFans } from '../world/demographics'
@@ -11,6 +11,8 @@ import { foundTalent } from '../talent/background'
 import { replenishUniverse } from './universe/replenish'
 import { emptyScouting } from '../scouting/perception'
 import { assignFoundingTeams } from './universe/founding'
+import { emptyAcquisition } from '../acquisition/contracts'
+import { markFirstDraftClass, seedTakeoverContracts } from '../acquisition/takeover'
 import { aiHire } from '../staff/hiring'
 import type { TalentState } from '@/types/talent'
 import { createRng } from '../util/rng'
@@ -25,11 +27,6 @@ import { seedCareers, seedFame, seedVeteranScouting } from './universe/takeover'
 
 // Avoids crypto.randomUUID(), which older mobile WebViews may lack.
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
-
-/** The initial structure (DIVISION_STRUCTURE = Single League): one unnamed group. */
-const singleLeague = (teamIds: string[]): Alignment => ({
-  conferences: [{ id: 'c1', name: '', divisions: [{ id: 'd1', name: '', teamIds }] }],
-})
 
 export function createNewGame(config: NewGameConfig, seed: number = Date.now()): GameState {
   const era = getEra(config.startYear)
@@ -84,7 +81,7 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
   }
   // A league that starts with conferences or divisions gets a generated geographic alignment.
   const structure = optionRule({ rules }, 'DIVISION_STRUCTURE', 'Single League')
-  const alignment = structure === 'Single League' ? singleLeague(franchises.map((f) => f.id)) : generateAlignment(franchises, structure)
+  const alignment = generateAlignment(franchises, structure)
 
   const state: GameState = {
     version: SAVE_VERSION,
@@ -125,6 +122,7 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
     // Set by foundTalent below, once technology and the world exist.
     talent: null as unknown as TalentState,
     scouting: emptyScouting(),
+    acquisition: emptyAcquisition(config.startYear),
     results: [],
     champions: [],
     season: null,
@@ -136,15 +134,16 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
   // Founding order: what already exists by the start year (events, then the technology they
   // imply), the talent pool, then the people who make up the league and its founding rosters.
   let withEvents = foundEvents(state)
-  // Any start after 1890 begins with its rulebook's discoveries already made (1920 or 2026).
+  // Any start after 1890 begins with its rulebook's discoveries already made (1920, 1966, 1983 or 2026).
   withEvents = completeStartingGates(withEvents)
   const withTalent = foundTalent({ ...withEvents, technology: initTechnology(withEvents) })
-  let people = assignFoundingTeams(replenishUniverse(withTalent, { founding: true }))
-  // An established league's people already have careers (Into the Future §8), and its
-  // franchises their staff: the owner inherits his (General Management & Coaching, Jeff Dec 13).
-  // A founding start leaves the jobs open: AI franchises hire at the first Start of League Year,
-  // the owner from his own shortlists.
-  if (era.takeover) people = seedFame(seedCareers(aiHire(people, { includeUser: true })))
+  let people = replenishUniverse(withTalent, { founding: true })
+  // An established league's people already have careers (Into the Future §8), its franchises
+  // their staff (the owner inherits his: General Management & Coaching, Jeff Dec 13) and their
+  // rosters and contracts (Player Acquisition §9). A brand-new league starts with no rosters and
+  // open jobs: AI franchises hire at the first Start of League Year, the owner from his own
+  // shortlists, then every roster is built in Free Agency.
+  if (era.takeover) people = markFirstDraftClass(seedTakeoverContracts(seedFame(seedCareers(aiHire(assignFoundingTeams(people), { includeUser: true })))))
   const started = startLeagueYear(people, config.startYear)
   return era.takeover ? seedVeteranScouting(started) : started
 }
