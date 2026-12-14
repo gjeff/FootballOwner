@@ -1,6 +1,7 @@
 import { regularSeasonGames } from '@/engine/rules/competition'
 import { getCity } from '@/data/cities'
 import { BASE, FOUNDING_CAPACITY, spendingCurve } from '@/data/finance'
+import { METRO_SIZE_BARRIER } from '@/data/popularity'
 import type { Franchise, GameState } from '@/types/game'
 import type {
   AnnualEstimate,
@@ -15,8 +16,9 @@ import { eraOverhead, nominal, spendingFactor, wageFactor } from './economy'
 import { exclusivePopulations, footballAudience, groupEntries, levelFor } from '../world/fans'
 import { staffSalary } from '../staff/staff'
 import { attendancePropensity, travelCostIndexFor } from '../technology/transport'
-import { CHAMPIONSHIP_GATE_SHARE } from '@/data/season'
-import { PRESEASON_ATTENDANCE } from '@/data/schedule'
+import { ATTENDANCE_ECONOMY, ATTENDANCE_IMPORTANCE, CHAMPIONSHIP_GATE_SHARE, IMPORTANCE } from '@/data/season'
+import { NORMAL_ECONOMY } from '@/data/economy'
+import { interpolate } from '../util/interpolate'
 import { activeAgreements } from './media'
 
 // Full-year estimates for one franchise. Several of these are STUBS standing in for
@@ -61,7 +63,8 @@ export function facilitiesQualityTrend(spending: number): number {
  * group around the city (Demographics §11): the franchise's own casual and die-hard fans,
  * unaffiliated league fans, and football fans who don't follow the league. Each turns up at its
  * Attendance Propensity for the tier it lives in (T&I §4.10), each person once, in their most
- * committed category. Other franchises' fans count as league fans.
+ * committed category, less the barriers of a big metro (METRO_SIZE_BARRIER). Other franchises'
+ * fans count as league fans.
  */
 export function baseGameDemand(s: GameState, team: Franchise): number {
   const w = s.world
@@ -71,6 +74,7 @@ export function baseGameDemand(s: GameState, team: Franchise): number {
     const level = levelFor(w, team, entry)
     if (!level) continue
     const g = entry.group
+    const barrier = level === 'metro' ? (1 + g.population / METRO_SIZE_BARRIER.reference) ** -METRO_SIZE_BARRIER.exponent : 1
     const u = p.unaffiliated[level]
     const f = p.franchise[level]
     const casual = team.fans[level].casualFanPct
@@ -82,7 +86,7 @@ export function baseGameDemand(s: GameState, team: Franchise): number {
       Math.max(0, g.leagueFanPct - casual - dieHard) * u.league +
       casual * f.casual +
       dieHard * f.dieHard
-    demand += g.population * share
+    demand += g.population * share * barrier
   }
   return demand
 }
@@ -94,24 +98,47 @@ export const foundingCapacity = (s: GameState, team: Franchise) =>
 /** What people in the home metro will spend, relative to 2000. */
 const homeSpending = (s: GameState, cityId: string) => spendingFactor(s, footballAudience(s.world, cityId).metro.strength)
 
+/** A game's pull on the crowd by its importance (preseason little, playoffs a lot): a multiple of an ordinary game. */
+export const importanceDemand = (importance: number) => interpolate(ATTENDANCE_IMPORTANCE, importance, 1)
+
 /**
- * STUB for the attendance model the game simulation will provide. Demand comes from the
- * fans around the city (their numbers are the popularity); facilities nudge it; higher
- * prices thin the crowd. The market price follows local spending power.
+ * A game's crowd from the demand for an ordinary one. A game that matters less than usual draws
+ * a share of the ordinary crowd, sold out or not: fewer of the people who'd come bother. One that
+ * matters more brings more people wanting in, which only shows where there are seats to fill.
+ * `conditions` (weather) keeps people away before capacity, so a game in demand still sells out.
+ */
+export function gameCrowd(demand: number, capacity: number, importance: number, conditions = 1): number {
+  const f = importanceDemand(importance)
+  return f < 1 ? Math.min(capacity, demand * conditions) * f : Math.min(capacity, demand * f * conditions)
+}
+
+/** The economy's pull on crowds this year: real growth above or below normal (Overall Economy). */
+export const economyDemand = (s: Pick<GameState, 'economy'>) =>
+  clamp(1 + ATTENDANCE_ECONOMY.perPoint * (s.economy.actual.growth - NORMAL_ECONOMY.growth.mean), ...ATTENDANCE_ECONOMY.limits)
+
+/**
+ * Attendance (T&I §13.2): demand from the fans around the city at their attendance propensity
+ * (transportation included), moved by the economy; higher prices thin the crowd; capacity caps
+ * it. The stadium itself works through the fans (popularity), not directly on the crowd. Each
+ * game then scales `demand` by its importance and weather (gameWeek). The yearly attendance is
+ * the regular season's average over its importance, capped game by game.
  */
 export function estimateTickets(s: GameState, teamId: string, fin: FranchiseFinances, ticketPricing: number): TicketEstimate {
   const year = s.clock.leagueYear
   const team = s.franchises.find((t) => t.id === teamId)
   const marketPrice = team ? nominal(s, year, BASE.ticketPrice, homeSpending(s, team.cityId)) : 0
   const mult = priceMultiplier(ticketPricing)
-  const quality = 0.85 + (0.3 * fin.stadium.quality) / 100
-  const demand = team ? baseGameDemand(s, team) * quality : 0
-  const attendance = Math.round(Math.min(fin.stadium.capacity, demand * mult ** -BASE.priceElasticity))
+  const demand = team ? Math.round(baseGameDemand(s, team) * economyDemand(s) * mult ** -BASE.priceElasticity) : 0
+  const crowdAt = (importance: number) => gameCrowd(demand, fin.stadium.capacity, importance)
+  const I = IMPORTANCE
+  const samples = [0, 0.25, 0.5, 0.75, 1].map((x) => crowdAt(I.regularStart + x * (I.regularEnd - I.regularStart)))
+  const attendance = Math.round(samples.reduce((a, b) => a + b, 0) / samples.length)
+  const preseasonCrowd = Math.round(crowdAt(I.preseason))
   const price = marketPrice * mult
   const actual = seasonGate(s, teamId)
   if (!actual) {
     const games = homeGames(s)
-    return { marketPrice, price, attendance, capacity: fin.stadium.capacity, homeGames: games, revenue: Math.round(attendance * price * games) }
+    return { marketPrice, price, demand, attendance, capacity: fin.stadium.capacity, homeGames: games, revenue: Math.round(attendance * price * games) }
   }
   // Ticket revenue is the sum of actual game attendance (Jeff, Dec 11): games already played at
   // the price paid on the day, the rest of the schedule at today's estimate, plus a finalist's
@@ -120,9 +147,9 @@ export function estimateTickets(s: GameState, teamId: string, fin: FranchiseFina
   const crowd = actual.attendance + remaining * attendance
   const games = Math.max(1, actual.scheduled)
   return {
-    marketPrice, price, attendance: Math.round(crowd / games), capacity: fin.stadium.capacity, homeGames: actual.scheduled,
+    marketPrice, price, demand, attendance: Math.round(crowd / games), capacity: fin.stadium.capacity, homeGames: actual.scheduled,
     revenue: Math.round(
-      actual.revenue + remaining * attendance * price + actual.championshipShare + actual.preseasonRevenue + actual.preseasonLeft * Math.round(attendance * PRESEASON_ATTENDANCE) * price,
+      actual.revenue + remaining * attendance * price + actual.championshipShare + actual.preseasonRevenue + actual.preseasonLeft * preseasonCrowd * price,
     ),
   }
 }

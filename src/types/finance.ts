@@ -133,6 +133,9 @@ export interface CategoryLine {
 export interface TicketEstimate {
   marketPrice: number
   price: number
+  /** People who would come to an ordinary game at this price, before capacity. */
+  demand: number
+  /** Average regular-season crowd: played games as they were, the rest as projected. */
   attendance: number
   capacity: number
   homeGames: number

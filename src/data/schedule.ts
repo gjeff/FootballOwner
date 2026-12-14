@@ -44,5 +44,3 @@ export const MAX_HOME_AWAY_STREAK = 3
  */
 export const CONSENSUS_DECISIVE_SHARE = 0.25
 
-/** Home preseason crowds as a share of a regular-season crowd: games that mean nothing (review §13). */
-export const PRESEASON_ATTENDANCE = 0.5

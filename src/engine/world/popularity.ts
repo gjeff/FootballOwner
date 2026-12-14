@@ -5,6 +5,7 @@ import {
   FOLD_LEAGUE_LOSS,
   FOOTBALL_SHARE,
   FRANCHISE_FANS,
+  IN_SEASON,
   LEAGUE_INTEREST,
   LOCAL_BIAS_PERSISTENCE,
   MAX_EXPOSURE,
@@ -17,6 +18,7 @@ import {
   type FanLevel,
 } from '@/data/popularity'
 import type { GameState, SeasonResult, Franchise } from '@/types/game'
+import type { TeamSeasonTotals } from '@/types/season'
 import type { FranchiseFinances } from '@/types/finance'
 import type { LeagueFinances } from '@/types/league'
 import { GEO_HISTORY_FIELDS, type DemographicsRecord, type FanDemographics, type GeoGroup, type WorldState } from '@/types/world'
@@ -39,9 +41,8 @@ type TechView = Pick<GameState, 'technology'>
 // die-hard fans. People only move between neighbouring categories, and franchises compete
 // for one shared pool of unaffiliated league fans.
 //
-// FIRST PASS: everything runs once a year at the Start of League Year, looking back on the
-// season just played. Game Enjoyment and Tradition Disruption come from that season's actual
-// results (interim game simulation); Game Week processing comes with the season workflow. Reach by level (reachIn) is still the Popularity §14.3 placeholder;
+// Cadence follows §24.7 (see advancePopularity and weekPopularity). Game Enjoyment comes from each
+// game's actual play (./enjoyment); Tradition Disruption is still neutral. Reach by level (reachIn) is still the Popularity §14.3 placeholder;
 // media exposure already counts each medium's accessibility (Technology & Infrastructure §5.8).
 
 const LEVELS: FanLevel[] = ['metro', 'market', 'national']
@@ -174,32 +175,29 @@ function presenceIn(w: WorldState, teams: Franchise[], entry: GroupEntry, reach:
   return { presence: 1 - missing, buzz }
 }
 
+// ---- Cadence (Popularity §24.7) ----
+// Annual, at the Start of League Year: General Sports Interest and football's long-run share,
+// die-hard cooling and commitment. Each regular-season Game Week: Game Enjoyment's effect on the
+// sport, league fans' growth and attrition, and casual franchise fans' growth and attrition. The
+// Game Week rates are the yearly ones spread over the season's weeks, so a season of ordinary
+// weeks moves fans about as much as one yearly step did.
+
 /**
- * Start of League Year, after population growth: one year of popularity change, judged on
- * the season just completed (`state.clock.leagueYear - 1`) and the decisions that were in force for it.
- * Order follows §20.4: interest, franchise attrition, league attrition, league acquisition,
- * franchise acquisition (reconciled collectively), commitment, then validation.
+ * Start of League Year, after population growth: the annual part of popularity, judged on the
+ * season just completed (`state.clock.leagueYear - 1`). Order follows §20.4: interest, die-hard
+ * attrition, commitment, then validation. League and casual fans moved during the season.
  */
 export function advancePopularity(state: GameState, world: WorldState, rng: Rng): { world: WorldState; teams: Franchise[] } {
   const year = world.year
-  const last = year - 1
   const reach = reachIn(state, year)
   const lf = state.leagueFinances
   const leagueMkt = marketingStrength(lf?.marketing ?? 50)
-  const leagueMedia = leagueExposure(state, lf, last)
   const { temporary, persistent } = interestFor(state.worldEvents.schedule, year)
-  // Game Enjoyment (§7) and Tradition Disruption (§7.11) from the season just played. They stay
-  // separate: enjoyment moves everyone, disruption only fans used to the old football (§7.14).
-  // STAND-IN until gameplay (step 7): neutral enjoyment, no disruption.
-  const enjoyment = 0
+  // Tradition Disruption (§7.11). STAND-IN until it is measured from play: none.
   const disruption = 0
-  // Labor §21.2: every game played during a strike drives league fans away and puts new ones
-  // off, on top of what replacement football does to enjoyment. Last season's strike games.
-  const strikeGames = state.leagueFinances?.labor.strikeGames?.[last] ?? 0
-  const strikeAttrition = 1 + STRIKE.popularity.attritionPerGame * strikeGames
-  const strikeAcquisition = 1 - Math.min(STRIKE.popularity.maxAcquisitionLoss, STRIKE.popularity.acquisitionPerGame * strikeGames)
 
   // 1. General Sports Interest and Sport Popularity, area by area, each pulled toward its own gap.
+  //    Enjoyment's effect on the sport comes each Game Week (weekPopularity).
   const nationNoise = new Map<string, { sports: number; football: number }>()
   const noiseFor = (nationId: string) => {
     let n = nationNoise.get(nationId)
@@ -218,8 +216,7 @@ export function advancePopularity(state: GameState, world: WorldState, rng: Rng)
     const nextShare = clamp(
       share +
         F.reversion * (shareTarget - share) +
-        F.leagueLift * leagueRatio +
-        F.enjoyment * enjoyment -
+        F.leagueLift * leagueRatio -
         TRADITION.sport * disruption * leagueRatio +
         F.marketing * leagueMkt * reach.national +
         n.football +
@@ -231,57 +228,122 @@ export function advancePopularity(state: GameState, world: WorldState, rng: Rng)
     return orderPcts({ ...g, sportsFanPct: sports, footballFanPct: nextShare * sports })
   })
 
-  // 2. Franchise attrition: casual fans drift back to the unaffiliated pool, die-hards cool to casual.
-  const work: TeamWork[] = state.franchises.map((team) => {
+  // 2. Die-hards cool to casual, faster after sustained failure; 3. some casual fans commit,
+  //    faster with sustained success, up to a share of the fan base (§13.5, §21.4).
+  const teams = state.franchises.map((team): Franchise => {
     const perf = performanceOf(team.seasons ?? [])
-    const exposure = franchiseExposure(state, state.finances[team.id], last)
     const fans = { metro: { ...team.fans.metro }, market: { ...team.fans.market }, national: { ...team.fans.national } }
+    const boost = 1 + DIEHARD_FANS.successBoost * Math.max(0, perf.sustained)
     for (const level of LEVELS) {
       const f = fans[level]
-      const casualRate = clamp(
+      const cooling =
+        f.dieHardFanPct * DIEHARD_FANS.attrition * (1 + DIEHARD_FANS.failureSensitivity * Math.max(0, -perf.sustained)) * (1 + TRADITION.dieHardAttrition * disruption)
+      f.casualFanPct += cooling
+      f.dieHardFanPct -= cooling
+      const all = f.casualFanPct + f.dieHardFanPct
+      if (all <= 0) continue
+      const moved = f.casualFanPct * DIEHARD_FANS.conversion * boost * soft(f.dieHardFanPct / all, DIEHARD_FANS.saturation)
+      f.casualFanPct -= moved
+      f.dieHardFanPct += moved
+    }
+    return { ...team, fans }
+  })
+
+  // 4. Validate the hierarchy.
+  return validateFans(w, teams)
+}
+
+/**
+ * Performance during a season (§15): this season's record so far, blended with last season's
+ * until enough games are in. Sustained success and the champion are last season's (annual).
+ */
+export function inSeasonPerformance(team: Pick<Franchise, 'seasons'>, totals: Pick<TeamSeasonTotals, 'games' | 'wins' | 'losses' | 'ties'> | undefined, year: number): Performance {
+  const prior = performanceOf(team.seasons ?? [])
+  const games = totals?.games ?? 0
+  if (!games || !totals) return prior
+  const now = performanceOf([...(team.seasons ?? []), { year, wins: totals.wins, losses: totals.losses, ties: totals.ties, champion: false, pointsFor: 0, pointsAgainst: 0 }])
+  const weight = games / (games + IN_SEASON.priorGames)
+  return { ...prior, season: weight * now.season + (1 - weight) * prior.season }
+}
+
+/**
+ * One regular-season Game Week of popularity (§24.4): enjoyment of the week's games moves the
+ * sport and the league; league fans drift away or are drawn in; casual franchise fans drift back
+ * to the pool or are attracted from it. `weeks` is the number of regular-season Game Weeks: each
+ * yearly rate is spread over them. `enjoyment` is the week's Game Enjoyment, -1..1.
+ */
+export function weekPopularity(state: GameState, enjoyment: number, weeks: number): { world: WorldState; teams: Franchise[] } {
+  const share = 1 / Math.max(1, weeks)
+  const per = (yearly: number) => 1 - (1 - clamp(yearly, 0, 0.999)) ** share
+  const year = state.clock.leagueYear
+  const reach = reachIn(state, year)
+  const lf = state.leagueFinances
+  const leagueMkt = marketingStrength(lf?.marketing ?? 50)
+  const leagueMedia = leagueExposure(state, lf, year)
+  // Tradition Disruption (§7.11). STAND-IN until it is measured from play: none.
+  const disruption = 0
+  // Labor §21.2: a Game Week played during a strike drives league fans away and puts new ones off,
+  // on top of what replacement football does to enjoyment. Spread like any yearly rate: a whole
+  // season on strike costs what the yearly step charged for that many strike games.
+  const striking = !!lf?.labor.strike
+  const strikeAttrition = striking ? 1 + STRIKE.popularity.attritionPerGame * weeks : 1
+  const strikeAcquisition = striking ? 1 - Math.min(STRIKE.popularity.maxAcquisitionLoss, STRIKE.popularity.acquisitionPerGame * weeks) : 1
+
+  // 1. Enjoyment and the sport (§5, §7).
+  const F = FOOTBALL_SHARE
+  const w = mapGroups(state.world, (g): GeoGroup => {
+    const next = clamp(footballShareOf(g) + F.enjoyment * enjoyment * share, 0, F.ceiling)
+    return orderPcts({ ...g, footballFanPct: next * g.sportsFanPct })
+  })
+
+  // 2. Casual franchise attrition, by this season's results so far.
+  const standings = state.season?.year === year ? state.season.standings : {}
+  const work: TeamWork[] = state.franchises.map((team) => {
+    const perf = inSeasonPerformance(team, standings[team.id], year)
+    const exposure = franchiseExposure(state, state.finances[team.id], year)
+    const fans = { metro: { ...team.fans.metro }, market: { ...team.fans.market }, national: { ...team.fans.national } }
+    for (const level of LEVELS) {
+      const yearly = clamp(
         ((CASUAL_FANS.attrition * (1 - CASUAL_FANS.performanceSensitivity * perf.season)) / (1 + CASUAL_FANS.exposureRetention * exposure[level])) *
           (1 + TRADITION.casualAttrition * disruption),
         ...CASUAL_FANS.attritionLimits,
       )
-      const cooling =
-        f.dieHardFanPct * DIEHARD_FANS.attrition * (1 + DIEHARD_FANS.failureSensitivity * Math.max(0, -perf.sustained)) * (1 + TRADITION.dieHardAttrition * disruption)
-      f.casualFanPct = f.casualFanPct * (1 - casualRate) + cooling
-      f.dieHardFanPct -= cooling
+      fans[level].casualFanPct *= 1 - per(yearly)
     }
     return { team, fans, exposure, perf, attraction: attraction(state, team, reach, exposure, perf, fameScore(state, team.id)) }
   })
-  const current = () => work.map(withFans)
+  const teamsNow = work.map(withFans)
 
-  // 3-4. League fans: the unaffiliated drift away without reasons to stay; football fans outside
-  //      the league are drawn in where the league is present and promoted (§10, §22.3).
-  const teamsNow = current()
+  // 3. League fans: the unaffiliated drift away without reasons to stay; football fans outside
+  //    the league are drawn in where the league is present and promoted (§10, §22.3).
   for (const entry of groupEntries(w)) {
     const g = entry.group
     const { presence, buzz } = presenceIn(w, teamsNow, entry, reach)
     const awareness = presence + reach.national * (LEAGUE_INTEREST.marketing * leagueMkt + LEAGUE_INTEREST.media * leagueMedia)
     const unaffiliated = Math.max(0, g.leagueFanPct - affiliatedPct(w, teamsNow, entry))
     const attrition = (LEAGUE_INTEREST.attrition * (1 - LEAGUE_INTEREST.enjoyment * enjoyment) * (1 + TRADITION.leagueAttrition * disruption) * strikeAttrition) / (1 + 2 * awareness)
-    let league = g.leagueFanPct - unaffiliated * attrition
+    let league = g.leagueFanPct - unaffiliated * per(attrition)
     const ratio = g.footballFanPct > 0 ? league / g.footballFanPct : 1
     const rate =
       LEAGUE_INTEREST.acquisition * Math.min(1.5, awareness) * buzz * (1 + LEAGUE_INTEREST.enjoyment * enjoyment) * (1 - TRADITION.newFans * disruption) * strikeAcquisition * soft(ratio, LEAGUE_INTEREST.saturation)
-    league += Math.max(0, g.footballFanPct - league) * rate
+    league += Math.max(0, g.footballFanPct - league) * per(rate)
     g.leagueFanPct = clamp(league, 0, g.footballFanPct)
   }
 
-  // 5. Franchise acquisition from the unaffiliated pool, group by group. Every franchise's claim
+  // 4. Franchise acquisition from the unaffiliated pool, group by group. Every franchise's claim
   //    is made together and scaled back to what is there, so order never matters (§20.4).
+  const cap = per(FRANCHISE_FANS.claimCap)
   const gains = work.map(() => ({ metro: 0, market: 0, national: 0 }))
   for (const entry of groupEntries(w)) {
     const unaffiliated = Math.max(0, entry.group.leagueFanPct - affiliatedPct(w, teamsNow, entry))
     if (unaffiliated <= 0) continue
     const claims = work.map((t) => {
       const level = levelFor(w, t.team, entry)
-      return level ? { level, rate: t.attraction[level] } : null
+      return level ? { level, rate: per(t.attraction[level]) } : null
     })
     const total = claims.reduce((sum, c) => sum + (c?.rate ?? 0), 0)
     if (total <= 0) continue
-    const scale = Math.min(1, FRANCHISE_FANS.claimCap / total)
+    const scale = Math.min(1, cap / total)
     claims.forEach((c, i) => {
       if (c) gains[i]![c.level] += c.rate * scale * unaffiliated * entry.group.population
     })
@@ -291,22 +353,8 @@ export function advancePopularity(state: GameState, world: WorldState, rng: Rng)
     for (const level of LEVELS) if (pops[level] > 0) t.fans[level].casualFanPct += gains[i]![level] / pops[level]
   })
 
-  // 6. Commitment: some casual fans become die-hards, faster with sustained success, and only
-  //    up to a share of the fan base (§13.5, §21.4). Moves fans; never creates them (§20.5).
-  for (const t of work) {
-    const boost = 1 + DIEHARD_FANS.successBoost * Math.max(0, t.perf.sustained)
-    for (const level of LEVELS) {
-      const f = t.fans[level]
-      const all = f.casualFanPct + f.dieHardFanPct
-      if (all <= 0) continue
-      const moved = f.casualFanPct * DIEHARD_FANS.conversion * boost * soft(f.dieHardFanPct / all, DIEHARD_FANS.saturation)
-      f.casualFanPct -= moved
-      f.dieHardFanPct += moved
-    }
-  }
-
-  // 7. Validate the hierarchy.
-  return validateFans(w, current())
+  // 5. Validate the hierarchy.
+  return validateFans(w, work.map(withFans))
 }
 
 /**

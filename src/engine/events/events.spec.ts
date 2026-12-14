@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { getEra } from '@/data/eras'
 import { createFoundedGame, playTo, SUPPORTED } from '../testSupport'
 import { EVENT_CATALOG } from '@/data/events'
+import { NEWS_UI } from '@/data/news'
 import type { EventSource, GameState } from '@/types/game'
 import { addDuration } from '../calendar/dates'
 import { periodTouchesWindow, phasePeriod } from '../calendar/periods'
@@ -146,8 +147,9 @@ describe('random news', () => {
       const s = busy(seed)
       const after = endPhaseEvents(s)
       moved += fameMoves(s, after)
-      const published = after.events.news.filter((n) => n.category === 'player').length
-      expect(published).toBeLessThanOrEqual(6 + after.events.dialogQueue.length)
+      // Routine stories are capped; a story relevant enough is always published, on top of the cap.
+      const published = after.events.news.filter((n) => n.category === 'player' && n.relevance < NEWS_UI.alwaysDisplayRelevance).length
+      expect(published).toBeLessThanOrEqual(NEWS_UI.routinePerRun)
     }
     expect(moved).toBeGreaterThan(0)
   })

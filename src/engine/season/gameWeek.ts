@@ -9,7 +9,7 @@ import type { GameBox, ScheduledGame, SeasonPart, SeasonState, TeamSeasonTotals 
 import { addDays, daysBetween } from '../calendar/dates'
 import { weeksIn } from '../calendar/plan'
 import { fireEvent } from '../events/engine'
-import { estimateTickets } from '../finance/estimators'
+import { estimateTickets, gameCrowd } from '../finance/estimators'
 import { isAvailable } from '../league/availability'
 import { fillRosters } from '../league/universe/acquisition'
 import { stampSeasonRosters } from '../acquisition/contracts'
@@ -26,7 +26,8 @@ import { simulateGame } from '../sim/game'
 import { injuryRetirementRisk } from '../sim/injury'
 import { simBaselines } from '../sim/rules'
 import type { GameResult as SimGameResult, InjuryOutcome, Severity, StatLine, Weather } from '../sim/types'
-import { PRESEASON_ATTENDANCE } from '@/data/schedule'
+import { judgeEnjoyment, weekEnjoyment } from '../world/enjoyment'
+import { weekPopularity } from '../world/popularity'
 import { freezePostseason } from './playoffs'
 import { emptyTeamTotals, ensureSchedule, postseasonGames } from './schedule'
 
@@ -156,8 +157,12 @@ function weatherFactor(w: Weather): number {
   return f
 }
 
-/** Attendance before the game (§13: attendance first, atmosphere after). Neutral championships draw on both finalists. */
-function gate(s: GameState, g: ScheduledGame): { attendance: number; capacity: number; price: number } {
+/**
+ * Attendance before the game (§13: attendance first, atmosphere after): the home team's demand
+ * at its price, by how much the game matters and the weather (gameCrowd).
+ * Neutral championships draw on both finalists.
+ */
+function gate(s: GameState, g: ScheduledGame, importance: number, weather: number): { attendance: number; capacity: number; price: number } {
   const est = (id: string) => {
     const fin = s.finances[id]
     return fin ? estimateTickets(s, id, fin, fin.policies.ticketPricing) : null
@@ -165,13 +170,12 @@ function gate(s: GameState, g: ScheduledGame): { attendance: number; capacity: n
   if (g.neutral) {
     const a = est(g.homeId)
     const b = est(g.awayId)
-    const crowd = Math.max(a?.attendance ?? 0, b?.attendance ?? 0) * CHAMPIONSHIP_CROWD
+    const crowd = Math.max(a?.attendance ?? 0, b?.attendance ?? 0) * CHAMPIONSHIP_CROWD * weather
     return { attendance: Math.round(crowd), capacity: Math.round(crowd * 1.1), price: ((a?.price ?? 0) + (b?.price ?? 0)) / 2 }
   }
   const t = est(g.homeId)
-  // Preseason games mean nothing, and the crowds show it (review §13).
-  const share = g.phase === 'Preseason' ? PRESEASON_ATTENDANCE : 1
-  return { attendance: Math.round((t?.attendance ?? 0) * share), capacity: t?.capacity ?? 0, price: t?.price ?? 0 }
+  const capacity = t?.capacity ?? 0
+  return { attendance: Math.round(gameCrowd(t?.demand ?? 0, capacity, importance, weather)), capacity, price: t?.price ?? 0 }
 }
 
 /** Simulate every game of the current Game Week from one frozen snapshot, then apply the results. */
@@ -196,15 +200,25 @@ export function playGameWeek(start: GameState): GameState {
   const frozen = s
   const played = games.map((g) => {
     const seed = Math.floor(rng2.next() * 2 ** 32) >>> 0
-    const g0 = gate(frozen, g)
+    const importance = importanceOf(frozen, g)
     const input = buildGameInput(frozen, {
-      homeId: g.homeId, awayId: g.awayId, seed, date: g.date, gameId: g.id, neutralSite: g.neutral, elimination: g.elimination, importance: importanceOf(frozen, g),
+      homeId: g.homeId, awayId: g.awayId, seed, date: g.date, gameId: g.id, neutralSite: g.neutral, elimination: g.elimination, importance,
     })
-    const attendance = Math.round(g0.attendance * weatherFactor(input.weather))
+    const g0 = gate(frozen, g, importance, weatherFactor(input.weather))
+    const attendance = g0.attendance
     const result = simulateGame({ ...input, attendance, capacity: g0.capacity || input.capacity })
     return { g, result, attendance, price: g0.price }
   })
-  return applyWeek({ ...s, rngState: rng2.state() }, played)
+  const applied = applyWeek({ ...s, rngState: rng2.state() }, played)
+  return applied.clock.phase === 'RegularSeason' ? popularityWeek(applied, played) : applied
+}
+
+/** A regular-season Game Week's popularity (Popularity §24.4), from the games just played. */
+function popularityWeek(s: GameState, played: { result: SimGameResult; attendance: number }[]): GameState {
+  const weeks = weeksIn(s.yearPlan!, 'RegularSeason').length
+  const { enjoyment, expectation } = judgeEnjoyment(weekEnjoyment(played), s.world.enjoyment, weeks)
+  const { world, teams } = weekPopularity(s, enjoyment, weeks)
+  return { ...s, world: { ...world, enjoyment: expectation }, franchises: teams }
 }
 
 // ---- Applying results through their owners ----

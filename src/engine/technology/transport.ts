@@ -67,7 +67,7 @@ export function attendancePropensity(s: EventsView, year: number = s.clock.leagu
   for (const level of LEVELS) {
     const a = access[level]
     const u = M.unaffiliated[level]
-    franchise[level] = { casual: M.franchise.casual * a, dieHard: M.franchise.dieHard * a }
+    franchise[level] = { casual: M.franchise[level].casual * a, dieHard: M.franchise[level].dieHard * a }
     unaffiliated[level] = {
       nonSports: u.nonSports * a,
       sports: u.sports * a,

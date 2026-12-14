@@ -45,7 +45,9 @@ describe('settlement', () => {
     const projected = projectLeague(s0)!
     const s1 = finishYear(s0)
     const rec = s1.leagueFinances!.history[0]!
-    expect(rec.net).toBe(projected.totals.net)
+    // Fans move every Game Week now (Popularity §24.4), so the league's audience-based revenue ends
+    // the year a little off the March projection.
+    expect(Math.abs(rec.net - projected.totals.net)).toBeLessThanOrEqual(Math.max(5, Math.abs(projected.totals.net) * 0.02))
     expect(sum(rec.distributions)).toBe(rec.net)
     expect(s1.leagueFinances!.cash).toBe(0)
     // Each franchise's League line is exactly its distribution (no sharing yet).

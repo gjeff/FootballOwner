@@ -76,8 +76,9 @@ describe('advance', () => {
   })
 
   it('advances through the offseason to the first season phase', () => {
-    const { state, outcome } = advance(newGame(), { kind: 'throughOffseason' })
-    expect(outcome.stop).toEqual({ reason: 'reached' })
+    // An incoming trade offer may stop it on the way (optional, acknowledged here).
+    const state = advancePast(newGame(), { kind: 'throughOffseason' })
+    expect(state.decisions.filter((d) => d.mandatory)).toEqual([])
     expect(state.clock.phase).toBe('RegularSeason')
   })
 
@@ -94,7 +95,7 @@ describe('advance', () => {
   })
 
   it('rolls into the next League Year from End of League Year', () => {
-    let s = advance(newGame(), { kind: 'throughOffseason' }).state
+    let s = advancePast(newGame(), { kind: 'throughOffseason' })
     s = advancePast(s, { kind: 'endOfPhase' }) // plays the remaining weeks, then moves on
     expect(s.clock.phase).toBe('EndOfLeagueYear')
     s = advance(s, { kind: 'endOfPhase' }).state
@@ -106,7 +107,9 @@ describe('advance', () => {
     const s = newGame()
     const raise: Step = (x) => (x.clock.phase === 'OffseasonWorkouts' ? { ...x, decisions: [...x.decisions, decision('d1', true)] } : x)
     const stopped = withStep(PHASE_HOOKS.OffseasonWorkouts.enter, raise, () => advance(s, { kind: 'throughOffseason' }))
-    expect(stopped.outcome.stop).toEqual({ reason: 'decision', decisionIds: ['d1'] })
+    // An optional incoming trade offer from Free Agency may stop alongside it.
+    expect(stopped.outcome.stop.reason).toBe('decision')
+    expect((stopped.outcome.stop as { decisionIds: string[] }).decisionIds).toContain('d1')
     expect(stopped.state.clock.phase).toBe('OffseasonWorkouts')
 
     const blocked = advance(stopped.state, { kind: 'endOfPhase' })

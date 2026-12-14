@@ -265,6 +265,8 @@ export interface WorldState {
   markets: Record<string, MarketGeo>
   nations: Record<string, NationGeo>
   history: DemographicsRecord[]
+  /** What fans are used to in a game (Popularity §7.7); set by the first season's Game Weeks. */
+  enjoyment?: { expected: number; weeks: number }
 }
 
 /** The World Events schedule: decided ahead of time and saved, so a game replays the same way. */

@@ -14,6 +14,18 @@ export const PRACTICE_FATIGUE_PER_SESSION = 2
 export const ATTENDANCE_WEATHER = { rain: 0.88, heavyRain: 0.75, snow: 0.82, coldBelow: 25, cold: 0.9 }
 /** A neutral-site championship draws this multiple of the better finalist's usual crowd; each finalist keeps 40% of the gate (Rules §9). */
 export const CHAMPIONSHIP_CROWD = 1.2
+/**
+ * PROVISIONAL: how game importance (IMPORTANCE) draws a crowd, as a multiple of an ordinary game's
+ * demand, interpolated between [importance, multiple] points. The regular season averages about 1,
+ * so the yearly projections hold. Below 1 it is a share of an ordinary crowd (preseason about 40%);
+ * above 1 more people want in, which fills a stadium that isn't already full (see gameCrowd).
+ */
+export const ATTENDANCE_IMPORTANCE: [number, number][] = [[0.15, 0.4], [0.4, 0.93], [0.75, 1.07], [1, 1.5]]
+/**
+ * PROVISIONAL: the economy's pull on crowds. Each point of real growth above or below normal moves
+ * demand by `perPoint` points, within `limits` (a depression empties seats even at lower prices).
+ */
+export const ATTENDANCE_ECONOMY = { perPoint: 2, limits: [0.75, 1.08] as [number, number] }
 export const CHAMPIONSHIP_GATE_SHARE = 0.4
 
 /** Game importance (frozen before the week's games): regular season rises toward the end; postseason is 1. */

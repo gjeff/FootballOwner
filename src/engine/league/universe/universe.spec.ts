@@ -149,7 +149,10 @@ describe('positions (Simulation Engine §2)', () => {
     const s = createFoundedGame(config, 42)
     const team = s.players.filter((p) => p.teamId === s.userFranchiseId)
     const count = (pos: string) => team.filter((p) => p.position === pos).length
-    expect([count('QB'), count('RB'), count('OL'), count('TE')]).toEqual([2, 5, 6, 3])
+    // At least the 1890 template (QB 2, backs 5, line 6, ends 3); the GM may add depth up to the offseason target.
+    const counts = [count('QB'), count('RB'), count('OL'), count('TE')]
+    ;[2, 5, 6, 3].forEach((min, i) => expect(counts[i]).toBeGreaterThanOrEqual(min))
+    expect(team.length).toBeLessThanOrEqual(Math.ceil(16 * 1.25))
     const other: Record<string, string[]> = { QB: ['DB'], RB: ['LB', 'DB'], OL: ['DL'], TE: ['EDGE'] }
     for (const p of team) expect(other[p.position]).toContain(p.secondaryPosition)
     // One-platoon football shows the period's names.

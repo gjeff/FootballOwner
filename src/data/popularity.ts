@@ -30,8 +30,8 @@ export const REACH_BASE: Record<'metro' | 'market' | 'national', number> = { met
  * to a typical home game at the market price, with an average stadium and nothing in the way.
  * Attendance Propensity is this times the tier's Fan Travel Accessibility (T&I §4.10).
  *
- * A franchise's own fans want to come wherever they live. Unaffiliated people's motivation
- * falls with distance as well: someone in the rest of the market has little reason to pick this
+ * Motivation falls with distance for a franchise's own fans (a trip across the market is a day
+ * out, not a weekly habit) and for unaffiliated people: someone in the rest of the market has little reason to pick this
  * franchise over a nearer one, and the national pool would otherwise be counted once for every
  * franchise. That second fall-off stands in until Financial Management decides how unaffiliated
  * fans are shared among franchises (open question in the T&I review).
@@ -39,7 +39,15 @@ export const REACH_BASE: Record<'metro' | 'market' | 'national', number> = { met
  * Calibrated so an 1890 start draws about the crowds the earlier attendance stub did.
  */
 export const ATTENDANCE_MOTIVATION = {
-  franchise: { casual: 0.2, dieHard: 0.35 },
+  /**
+   * A franchise's own fans, by where they live: in town nearly any game, from across the market a
+   * few a season, from far away a rare trip (was 0.2 / 0.35 at every level).
+   */
+  franchise: {
+    metro: { casual: 0.2, dieHard: 0.35 },
+    market: { casual: 0.03, dieHard: 0.08 },
+    national: { casual: 0.002, dieHard: 0.006 },
+  },
   unaffiliated: {
     metro: { nonSports: 0.000375, sports: 0.0025, football: 0.15, league: 0.1625 },
     market: { nonSports: 0, sports: 0.0008, football: 0.016, league: 0.024 },
@@ -51,6 +59,15 @@ export const ATTENDANCE_MOTIVATION = {
  * How much more a positive experience converts fans, by audience (T&I §4.13). Per person.
  * Not consumed until Game Week popularity processing exists.
  */
+/**
+ * PROVISIONAL: the bigger the metro, the smaller the share of its interested people who come to a
+ * given game: travel across a big city, and everything else competing for the day (T&I §4.9
+ * barriers). Home-metro demand is multiplied by (1 + population / reference) ^ -exponent: a
+ * small town about 0.7, Cleveland 1890 0.41, a 3M metro 0.15, a 20M metro 0.05. The motivations
+ * above are a small town's.
+ */
+export const METRO_SIZE_BARRIER = { reference: 100_000, exponent: 0.55 }
+
 export const AUDIENCE_CONVERSION = { indirect: 1, broadcast: 2, live: 5 }
 
 /** Exposure from a media agreement, by its benefit tier. Feeds league and franchise acquisition. */
@@ -80,7 +97,7 @@ export const FOOTBALL_SHARE = {
   reversion: 0.01,
   /** A popular professional league lifts the sport a little (§5.3): per year, at full league interest. */
   leagueLift: 0.004,
-  /** Enjoyment of the game, per year, at the most enjoyable (+1) or least (-1). Neutral until Gameplay. */
+  /** Enjoyment of the game, per year (spread over the Game Weeks), at the most enjoyable (+1) or least (-1). */
   enjoyment: 0.006,
   /** League marketing's small secondary benefit to the sport (§17.1), per year, at standard spending. */
   marketing: 0.001,
@@ -92,19 +109,29 @@ export const FOOTBALL_SHARE = {
 // ---- League Popularity (§10): league fans among football fans ----
 
 export const LEAGUE_INTEREST = {
-  /** Share of football fans outside the league converted each year, where the league is fully present. */
-  acquisition: 0.01,
+  /**
+   * Share of football fans outside the league converted each year, where the league is fully present.
+   * With `attrition` and `marketing`, set so a takeover start's fans hold about steady on default
+   * settings (1933 −0.7%/yr as fans gather near the franchises, 1966 +0.5%, 2026 +0.1%; was 0.01).
+   */
+  acquisition: 0.04,
   /** Soft tendency for league fans as a share of football fans (college and amateur keep the rest). */
   saturation: 0.8,
   /** How present a franchise makes the league, by how close its home is. Several combine with diminishing returns (§10.4). */
   presence: { metro: 1, market: 0.4, national: 0.03 },
   /** Weight of league marketing and league media in reaching people, at full national reach. */
-  marketing: 0.15,
+  marketing: 0.4, // was 0.15
   media: 0.35,
-  /** Unaffiliated league fans who drift away each year with nothing to hold them (§10.3, §22.3). */
-  attrition: 0.15,
-  /** Enjoyment's effect on acquisition and attrition, at +1 / -1. Neutral until Gameplay. */
+  /** Unaffiliated league fans who drift away each year with nothing to hold them (§10.3, §22.3). Was 0.15. */
+  attrition: 0.05,
+  /** Enjoyment's effect on acquisition and attrition, at +1 / -1. */
   enjoyment: 0.3,
+}
+
+/** PROVISIONAL: in-season processing (§24.4). */
+export const IN_SEASON = {
+  /** A season's record so far counts as much as last season's once this many games are played (the halfway point of the blend). */
+  priorGames: 4,
 }
 
 // ---- Franchise Popularity (§13–15) ----
@@ -206,8 +233,12 @@ export const CHARACTER = { mean: 55, sd: 15 }
  */
 export const ENJOYMENT = {
   closeGames: { neutral: 0.35, weight: 1 },
+  /** A game decided by this many points or fewer is close. */
+  closeMargin: 7,
   leadChanges: { neutral: 0.45, weight: 0.1 },
   comebacks: { neutral: 0.1, weight: 0.8 },
+  /** The winner overcame at least this deficit. */
+  comebackPoints: 10,
   explosiveShare: { neutral: 0.032, weight: 5 },
   /** Points per team per game outside this band lose meaning (too easy) or excitement (too hard). */
   scoringBand: [6, 35] as [number, number],
@@ -225,6 +256,13 @@ export const ENJOYMENT = {
   liveWeight: 0.25,
   broadcastWeight: 0.6,
 }
+
+/**
+ * PROVISIONAL: what fans are used to (§7.7). Enjoyment is judged against an expectation that
+ * moves `yearlyAdaptation` of the way toward what they see each season; only `adapted` of the
+ * expectation is discounted, so the football itself still counts a little.
+ */
+export const ENJOYMENT_EXPECTATIONS = { yearlyAdaptation: 0.25, adapted: 0.9 }
 
 // ---- Football Tradition & Fan Expectations (§7.7-7.16) ----
 

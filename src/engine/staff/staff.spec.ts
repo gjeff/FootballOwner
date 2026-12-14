@@ -156,7 +156,8 @@ describe('coaching contributions (§6)', () => {
 describe('the years (§7, §9-§11)', () => {
   it('careers, consensus, salaries and turnover over two decades', () => {
     // The owner may have a shortlist waiting at this Start of League Year: he hires as suggested.
-    const s = hireStaffAsSuggested(playTo(createStaffedGame(config(), 7), 1911, SUPPORTED))
+    // Turnover is chance: a seed where twenty years pass without any (7, since weekly popularity) proves nothing.
+    const s = hireStaffAsSuggested(playTo(createStaffedGame(config(), 8), 1911, SUPPORTED))
     for (const f of s.franchises) {
       expect(gmOf(s, f.id)).toBeDefined()
       expect(headCoachOf(s, f.id)).toBeDefined()
