@@ -358,7 +358,7 @@ export function runMarket(s: GameState, opts: { delegated?: boolean } = {}): Gam
 /** Free Agency opens: targets set, a brand-new league's founding picks prepared, the market run (§5, §9). */
 export function openFreeAgency(s: GameState): GameState {
   const a = acquisitionFor(s)
-  const founding = s.clock.leagueYear === s.league.foundedYear && !s.players.some((p) => p.teamId === s.userFranchiseId)
+  const founding = s.clock.leagueYear === s.league.foundedYear && s.franchises.some((f) => f.id === s.userFranchiseId) && !s.players.some((p) => p.teamId === s.userFranchiseId)
   const next = withAcq(s, { ...a, targets: payrollTargets(s, pricing(s)), founding: founding ? { picks: 0, done: false } : a.founding })
   return runMarket(next)
 }

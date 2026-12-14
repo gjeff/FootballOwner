@@ -25,13 +25,35 @@ export const POLICY_KEYS = ['ticketPricing', 'playerCompensation', 'stadiumFacil
 export type PolicyKey = (typeof POLICY_KEYS)[number]
 export type FinancialPolicies = Record<PolicyKey, number>
 
+export type RoofType = 'outdoor' | 'enclosed' | 'retractable'
+export type PlayingSurface = 'grass' | 'turf'
+
+/** A naming-rights deal: the stadium carries the company's name while it runs. */
+export interface NamingRights {
+  company: string
+  annualAmount: number
+  startYear: number
+  endYear: number
+  /** The name to return to when the deal ends. */
+  originalName: string
+}
+
+/** The franchise's current venue (Stadium & Facilities §2). Location is the franchise's. */
 export interface Stadium {
   name: string
+  yearBuilt: number
+  ownership: 'owned' | 'rented'
   capacity: number
-  /** Has a roof. Decides which names fit (Dome, Pavilion). */
-  enclosed: boolean
-  /** Actual facility quality, 0-100. Moves slowly with the facilities philosophy. */
+  /** Physical maintenance, 0-100 (§3). Driven by the Stadium & Facilities spending. */
+  condition: number
+  /** Combined spectator and football facilities against today's standards, 0-100 (§3). */
   quality: number
+  roof: RoofType
+  surface: PlayingSurface
+  lights: boolean
+  /** Nominal rent a year, set when the lease starts; 0 when owned. */
+  annualRent: number
+  naming?: NamingRights | null
 }
 
 /** One list for local and league deals, so league exclusivity can block a local type. Each type is independent. */

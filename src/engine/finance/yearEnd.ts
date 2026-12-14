@@ -7,6 +7,7 @@ import { estimateYear } from './estimators'
 import { marginOf, remainingFraction, sum } from './projection'
 import { franchiseValueOf, operatingValue } from './valuation'
 import { closeLeagueYear, settleLeague } from './league/yearEnd'
+import { driftStadium } from '../stadium/stadium'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
@@ -56,10 +57,9 @@ export function finalizeFranchise(s: GameState, fin: FranchiseFinances, estimate
   // 3. Annual profit (capital investments are not operating expenses).
   const profit = sum(revenue) - sum(expenses)
 
-  // 4. Facility quality drifts with the spending philosophy. (Fans move at the Start of League
-  //    Year, in the world's Popularity step, looking back on this year's decisions.)
-  const quality = clamp(Math.round(fin.stadium.quality + estimate.facilities.qualityTrend), 0, 100)
-  const stadium = { ...fin.stadium, quality }
+  // 4. The venue's condition moves with the spending philosophy and its quality falls behind
+  //    contemporary standards unless it is kept up (Stadium & Facilities §3).
+  const stadium = driftStadium(fin.stadium, estimate.facilities.qualityTrend)
 
   // 5-6. Value and credit, judged on the completed year plus history.
   const record = { year: s.clock.leagueYear, revenue, profit }

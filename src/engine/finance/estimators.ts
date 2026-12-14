@@ -1,7 +1,9 @@
 import { regularSeasonGames } from '@/engine/rules/competition'
 import { getCity } from '@/data/cities'
-import { BASE, FOUNDING_CAPACITY, spendingCurve } from '@/data/finance'
+import { BASE, spendingCurve } from '@/data/finance'
 import { METRO_SIZE_BARRIER } from '@/data/popularity'
+import { LIGHTS } from '@/data/stadium'
+import { namingIncome, upkeepFactor } from '../stadium/stadium'
 import type { Franchise, GameState } from '@/types/game'
 import type {
   AnnualEstimate,
@@ -91,10 +93,6 @@ export function baseGameDemand(s: GameState, team: Franchise): number {
   return demand
 }
 
-/** A founding franchise's grounds, sized to its expected crowd. */
-export const foundingCapacity = (s: GameState, team: Franchise) =>
-  Math.max(FOUNDING_CAPACITY.min, Math.round((baseGameDemand(s, team) * FOUNDING_CAPACITY.headroom) / 100) * 100)
-
 /** What people in the home metro will spend, relative to 2000. */
 const homeSpending = (s: GameState, cityId: string) => spendingFactor(s, footballAudience(s.world, cityId).metro.strength)
 
@@ -128,7 +126,8 @@ export function estimateTickets(s: GameState, teamId: string, fin: FranchiseFina
   const team = s.franchises.find((t) => t.id === teamId)
   const marketPrice = team ? nominal(s, year, BASE.ticketPrice, homeSpending(s, team.cityId)) : 0
   const mult = priceMultiplier(ticketPricing)
-  const demand = team ? Math.round(baseGameDemand(s, team) * economyDemand(s) * mult ** -BASE.priceElasticity) : 0
+  const lit = fin.stadium.lights ? LIGHTS.attendance : 1
+  const demand = team ? Math.round(baseGameDemand(s, team) * economyDemand(s) * lit * mult ** -BASE.priceElasticity) : 0
   const crowdAt = (importance: number) => gameCrowd(demand, fin.stadium.capacity, importance)
   const I = IMPORTANCE
   const samples = [0, 0.25, 0.5, 0.75, 1].map((x) => crowdAt(I.regularStart + x * (I.regularEnd - I.regularStart)))
@@ -247,10 +246,16 @@ export function budgetCosts(s: GameState, coachingSupport: number, scouting: num
   }
 }
 
+/**
+ * Stadium & Facilities operating cost (Stadium & Facilities §3, §6): upkeep at the spending
+ * philosophy, by size, roof and surface, more for a run-down venue, the tenant's share when
+ * rented; plus rent. `qualityTrend` is the yearly condition change the spending gives.
+ */
 export function estimateFacilities(s: GameState, fin: FranchiseFinances, spending: number): FacilitiesEstimate {
   const multiplier = facilitiesMultiplier(spending)
   const standard = fin.stadium.capacity * nominal(s, s.clock.leagueYear, BASE.facilitiesPerSeat, eraOverhead(s.clock.leagueYear))
-  return { multiplier, annualCost: Math.round(standard * multiplier), qualityTrend: facilitiesQualityTrend(spending) }
+  const upkeep = standard * multiplier * upkeepFactor(fin.stadium)
+  return { multiplier, annualCost: Math.round(upkeep + fin.stadium.annualRent), qualityTrend: facilitiesQualityTrend(spending) }
 }
 
 /**
@@ -314,7 +319,9 @@ export function estimateYear(s: GameState, teamId: string, policies?: FinancialP
 
   const fans = tickets.attendance * tickets.homeGames
   const team = s.franchises.find((t) => t.id === teamId)
-  const otherRevenue = team ? Math.round(fans * nominal(s, year, BASE.otherRevenuePerFan, homeSpending(s, team.cityId))) : 0
+  // Concessions and programs (more under lights), plus any naming-rights deal (Stadium review decision 7).
+  const concessions = team ? fans * nominal(s, year, BASE.otherRevenuePerFan, homeSpending(s, team.cityId)) * (fin.stadium.lights ? LIGHTS.otherRevenue : 1) : 0
+  const otherRevenue = Math.round(concessions + namingIncome(fin.stadium, year))
   const otherFixed = nominal(s, year, BASE.otherFixed, eraOverhead(year))
   // Revenue sharing applies to operating revenue only, never to league money.
   const sharing = s.leagueFinances?.revenueSharing ?? 0

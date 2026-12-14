@@ -17,19 +17,33 @@ import { aiHire } from '../staff/hiring'
 import type { TalentState } from '@/types/talent'
 import { createRng } from '../util/rng'
 import { aiTeamSettings, baselineTeamSettings } from './defaults'
-import { cityAbbreviation, cleanAbbreviation, isValidAbbreviation, pickMascots, uniqueAbbreviation } from './teamNames'
+import { cityAbbreviation, cleanAbbreviation, isValidAbbreviation, pickMascots, pickTeamColors, uniqueAbbreviation } from './teamNames'
+import { TEAM_COLORS } from '@/data/teamNames'
 import { initialRules, optionRule, startingGateEvents } from '../rules/rules'
 import { franchiseCities } from './franchiseCities'
 import { generateAlignment } from './alignment'
 import { takeoverFans } from '../world/takeover'
-import { demographicsRecord } from '../world/demographics'
+import { demographicsRecord, mapGroups, orderPcts } from '../world/demographics'
+import { NEW_LEAGUE_POPULARITY } from '@/data/league'
 import { seedCareers, seedFame, seedVeteranScouting } from './universe/takeover'
 
 // Avoids crypto.randomUUID(), which older mobile WebViews may lack.
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
 
-export function createNewGame(config: NewGameConfig, seed: number = Date.now()): GameState {
+/**
+ * `noOwner`: build the league with every franchise run by the AI and no owner yet (Continue an
+ * Existing League: the player picks his team after a season has been played; claimFranchise).
+ */
+export interface NewGameSetup {
+  noOwner?: boolean
+}
+
+export function createNewGame(config: NewGameConfig, seed: number = Date.now(), setup: NewGameSetup = {}): GameState {
   const era = getEra(config.startYear)
+  // Start a new league or continue the era's existing one (Jeff, Dec 14). A takeover era continues
+  // its league unless told otherwise; an earlier era starts new.
+  const existing = config.leagueType ? config.leagueType === 'existing' : !!era.takeover
+  const takeoverData = existing ? era.takeover : undefined
   const rng = createRng(seed >>> 0)
   const rules = initialRules(config.startYear)
 
@@ -47,9 +61,15 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
   const userAbbr = cleanAbbreviation(config.abbreviation ?? '')
   const taken: string[] = [isValidAbbreviation(userAbbr) ? userAbbr : cityAbbreviation(getCity(config.cityId))]
 
+  // Colors (Jeff, Dec 14): the owner's own, the AI franchises standard pairs that don't repeat his.
+  // Their own generator, so the league's other draws are the same as without colors.
+  const colorRng = createRng((seed ^ 0x5eed_c010) >>> 0)
+  const userColors = config.colors ?? TEAM_COLORS[Math.floor(colorRng.next() * TEAM_COLORS.length)]!
+  const aiColors = pickTeamColors(cityIds.length, [userColors.primary.toLowerCase()], colorRng)
+
   let nextEntityId = 1
   let franchises: Franchise[] = cityIds.map((cityId, i) => {
-    const isUser = i === userIndex
+    const isUser = i === userIndex && !setup.noOwner
     const name = isUser ? config.teamLocationName : getCity(cityId).name
     const mascot = isUser && userMascot ? userMascot : (mascots[i] ?? '')
     const abbreviation = isUser ? taken[0]! : uniqueAbbreviation(getCity(cityId), mascot, taken)
@@ -60,9 +80,11 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
       name,
       mascot,
       abbreviation,
+      colors: isUser ? userColors : aiColors[i]!,
       foundedYear: config.startYear,
-      // An established league's franchises are older than the game (display only).
-      ...(era.takeover ? { establishedYear: rng.int(...era.takeover.establishedYears) } : {}),
+      // An established league's franchises are older than the game (display only); one continued
+      // in an era without a takeover setup has played one season.
+      ...(takeoverData ? { establishedYear: rng.int(...takeoverData.establishedYears) } : existing ? { establishedYear: config.startYear - 1 } : {}),
       foldedYear: null,
       // The player starts on the league baseline; AI owners vary around it.
       settings: isUser ? baselineTeamSettings(config.startYear) : aiTeamSettings(baseline, rng),
@@ -75,7 +97,14 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
   const { economy, worldEvents } = founded
   let world = founded.world
   if (era.takeover) {
-    // An established league's fans (Into the Future §5), recorded as the founding year's demographics.
+    // A new league in a takeover era starts with a share of the existing league's popularity, by
+    // difficulty (Jeff, Dec 14: Easy 100%, Normal 70%, Hard 30%); its franchises' fan bases scale
+    // the same way, as they are shares of the league's fans.
+    if (!existing) {
+      const share = NEW_LEAGUE_POPULARITY[config.options.difficulty] ?? 0.7
+      world = mapGroups(world, (g) => orderPcts({ ...g, leagueFanPct: g.leagueFanPct * share }))
+    }
+    // The league's fans (Into the Future §5), recorded as the founding year's demographics.
     franchises = takeoverFans(world, franchises)
     world = { ...world, history: [demographicsRecord(world, franchises)] }
   }
@@ -97,12 +126,14 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
       id: newId(),
       name: config.leagueName,
       foundedYear: config.startYear,
+      established: existing,
       alignment,
       universe: era.universe,
     },
     franchises,
     foldedFranchises: [],
-    userFranchiseId: franchises.at(-1)!.id,
+    // No owner yet while an existing league is prepared for the player to pick from.
+    userFranchiseId: setup.noOwner ? '' : franchises.at(-1)!.id,
     rules,
     references: null,
     decisions: [],
@@ -138,14 +169,14 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now()):
   withEvents = completeStartingGates(withEvents)
   const withTalent = foundTalent({ ...withEvents, technology: initTechnology(withEvents) })
   let people = replenishUniverse(withTalent, { founding: true })
-  // An established league's people already have careers (Into the Future §8), its franchises
-  // their staff (the owner inherits his: General Management & Coaching, Jeff Dec 13) and their
-  // rosters and contracts (Player Acquisition §9). A brand-new league starts with no rosters and
-  // open jobs: AI franchises hire at the first Start of League Year, the owner from his own
-  // shortlists, then every roster is built in Free Agency.
-  if (era.takeover) people = markFirstDraftClass(seedTakeoverContracts(seedFame(seedCareers(aiHire(assignFoundingTeams(people), { includeUser: true })))))
+  // An existing league's people already have careers (Into the Future §8), its franchises their
+  // staff and their rosters and contracts (Player Acquisition §9). The owner's own franchise never
+  // inherits a GM or coaches (Jeff, Dec 14): hiring is his first decision. A brand-new league
+  // starts with no rosters and open jobs: AI franchises hire at the first Start of League Year,
+  // the owner from his own shortlists, then every roster is built in Free Agency.
+  if (existing) people = markFirstDraftClass(seedTakeoverContracts(seedFame(seedCareers(aiHire(assignFoundingTeams(people), { staffing: true })))))
   const started = startLeagueYear(people, config.startYear)
-  return era.takeover ? seedVeteranScouting(started) : started
+  return existing ? seedVeteranScouting(started) : started
 }
 
 /**

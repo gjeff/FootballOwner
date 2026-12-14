@@ -105,6 +105,8 @@ export interface AcquisitionState {
   offers: Record<string, AcquisitionOption[]>
   /** Players the owner turned down this year: his GM doesn't pursue them again. */
   passed: string[]
+  /** Players in trades the owner declined this year: no more offers involving them (Jeff, Dec 14). */
+  declinedTrades?: string[]
   /** Soft payroll targets by franchise, set when Free Agency opens (§4). */
   targets: Record<string, number>
   /** Limited / Service-Based free agency: player id → franchise with the right to match. */

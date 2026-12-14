@@ -1,6 +1,6 @@
 import type { GameState } from '@/types/game'
 import type { Position } from '@/types/people'
-import { getEra } from '@/data/eras'
+import { takeoverSetupOf } from '../defaults'
 import { createRng } from '../../util/rng'
 import { footballCapability } from './ratings'
 
@@ -16,7 +16,7 @@ const TAKEOVER_ROSTER_SPREAD_DEFAULT = 3
 export function assignFoundingTeams(state: GameState): GameState {
   const cfg = state.league.universe
   const rng = createRng(state.rngState)
-  const spread = getEra(state.league.foundedYear).takeover?.rosterSpread ?? TAKEOVER_ROSTER_SPREAD_DEFAULT
+  const spread = takeoverSetupOf(state)?.rosterSpread ?? TAKEOVER_ROSTER_SPREAD_DEFAULT
   const owner = new Map<string, string>() // player id -> team id
   const teams = state.franchises.map((f) => f.id)
 

@@ -8,6 +8,9 @@ const routes: RouteRecordRaw[] = [
   { path: '/new-game/year', name: 'new-game-year', component: () => import('../views/new-game/NewGameYear.vue') },
   { path: '/new-game/league', name: 'new-game-league', component: () => import('../views/new-game/NewGameLeague.vue') },
   { path: '/new-game/city', name: 'new-game-city', component: () => import('../views/new-game/NewGameCity.vue') },
+  { path: '/new-game/teams', name: 'new-game-teams', component: () => import('../views/new-game/NewGameTeams.vue') },
+  { path: '/new-game/team', name: 'new-game-team', meta: { needsTeam: true }, component: () => import('../views/new-game/NewGameTeam.vue') },
+  { path: '/new-game/stadium', name: 'new-game-stadium', meta: { needsCity: true }, component: () => import('../views/new-game/NewGameStadium.vue') },
   { path: '/new-game/options', name: 'new-game-options', meta: { needsCity: true }, component: () => import('../views/new-game/NewGameOptions.vue') },
   { path: '/new-game/review', name: 'new-game-review', meta: { needsCity: true }, component: () => import('../views/new-game/NewGameReview.vue') },
 
@@ -17,6 +20,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/game/staff', name: 'staff', meta: { needsGame: true }, component: () => import('../views/staff/StaffScreen.vue') },
   { path: '/game/roster', name: 'roster', meta: { needsGame: true }, component: () => import('../views/roster/RosterScreen.vue') },
   { path: '/game/franchise-finances', name: 'franchise-finances', meta: { needsGame: true }, component: () => import('../views/finances/FranchiseFinances.vue') },
+  { path: '/game/stadium', name: 'stadium', meta: { needsGame: true }, component: () => import('../views/stadium/StadiumScreen.vue') },
   { path: '/game/league-finances', name: 'league-finances', meta: { needsGame: true }, component: () => import('../views/finances/LeagueFinances.vue') },
   { path: '/game/league-rules', name: 'league-rules', meta: { needsGame: true }, component: () => import('../views/rules/LeagueRules.vue') },
   { path: '/game/standings', name: 'league-standings', meta: { needsGame: true }, component: () => import('../views/league/LeagueStandings.vue') },
@@ -32,7 +36,11 @@ if (import.meta.env.DEV) {
 const router = createRouter({ history: createWebHashHistory(), routes })
 
 router.beforeEach(async (to) => {
-  if (to.meta.needsCity && !useNewGameStore().cityId) return { name: 'new-game-city' }
+  const draft = useNewGameStore()
+  // A new league needs its city; an existing league needs the team he picked.
+  if (to.meta.needsTeam && !draft.teamId) return { name: 'new-game-teams' }
+  if (to.meta.needsCity && !draft.existing && !draft.cityId) return { name: 'new-game-city' }
+  if (to.meta.needsCity && draft.existing && !draft.teamId && to.name !== 'new-game-options') return { name: 'new-game-teams' }
   if (to.meta.needsGame) {
     const game = useGameStore()
     if (!(await game.continueGame())) return { name: 'entry' }

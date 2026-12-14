@@ -1,14 +1,17 @@
+import { takeoverSetupOf } from '../league/defaults'
 import { getCity } from '@/data/cities'
 import { getEra } from '@/data/eras'
 import { BASE, INITIAL_CREDIT, MEDIA_CATEGORIES, OWNER_ARCHETYPES, TAKEOVER_MEDIA, TAKEOVER_STADIUM } from '@/data/finance'
 import type { Franchise, GameState } from '@/types/game'
-import type { FranchiseFinances, MediaAgreement, Stadium } from '@/types/finance'
+import type { FranchiseFinances, MediaAgreement, OwnerArchetype, RoofType, Stadium } from '@/types/finance'
+import { TAKEOVER_CONDITION, TAKEOVER_VENUES } from '@/data/stadium'
+import { aiFoundingChoice, availableTech, endExpiredNaming, foundingOptions, rentFor } from '../stadium/stadium'
 import { createRng, type Rng } from '../util/rng'
 import { borrowingRateFor } from './credit'
 import { baseRate } from './economy'
 import { agreementEnds, generateOpportunities, respond, scoreOffer, typicalLocalAmount } from './media'
 import { aiPolicies, pickArchetype, policyNorms } from './policies'
-import { estimateYear, foundingCapacity } from './estimators'
+import { baseGameDemand, estimateYear } from './estimators'
 import { zeroExpenses, zeroRevenue } from './projection'
 import { assetValue, franchiseValueOf } from './valuation'
 import { stadiumName } from '../league/teamNames'
@@ -16,35 +19,49 @@ import { groupsByLevel } from '../world/fans'
 import { projectLeague } from './league/projection'
 import { lockLeagueExpectations } from './league/yearStart'
 
-/** A founding franchise's grounds: sized to its expected crowd, no roof (the early eras). */
-function foundingStadium(s: GameState, team: Franchise, isUser: boolean, rng: Rng): Stadium {
-  const enclosed = false // no roofs in the early eras; a stadium project decides this later
-  return {
-    name: stadiumName(team, enclosed, rng),
-    enclosed,
-    capacity: foundingCapacity(s, team),
-    quality: isUser ? BASE.stadiumQuality : rng.bell(BASE.stadiumQuality, 8, 20, 70),
-  }
+/**
+ * A founding franchise's venue (Stadium & Facilities §5): one of the generated options, sized to
+ * its expected crowd. The player's is his New Game choice (the local grounds when he made none);
+ * an AI owner chooses in character. Returns the venue and what it cost to build, if anything.
+ */
+function foundingStadium(s: GameState, team: Franchise, isUser: boolean, owner: OwnerArchetype | null, cash: number): { stadium: Stadium; cost: number } {
+  const options = foundingOptions(s, team, s.clock.leagueYear, baseGameDemand(s, team))
+  const choice = isUser ? (options.find((o) => o.id === s.options.stadiumOption) ?? options[0]!) : aiFoundingChoice(owner, options, cash)
+  return { stadium: choice.stadium, cost: choice.cost }
 }
 
 /**
  * An established franchise's stadium (Into the Future §7.4): capacity on a log scale of the league
- * fans around the city, a roof more likely where the weather is harsh, quality for its age.
+ * fans around the city, a roof more likely where the weather is harsh, quality for its age; owned
+ * or leased, year built, surface and lights by era (Stadium & Facilities §2).
  */
 export function takeoverStadium(s: GameState, team: Franchise, rng: Rng): Stadium {
   const T = TAKEOVER_STADIUM
   const levels = groupsByLevel(s.world, team.cityId)
   const fans = (level: 'metro' | 'market') => levels[level].reduce((t, e) => t + e.group.population * e.group.leagueFanPct, 0)
   const around = fans('metro') + T.marketWeight * fans('market')
-  const setup = getEra(s.league.foundedYear).takeover!
+  const setup = takeoverSetupOf(s)!
   const { low, high } = setup.stadiumFans ?? T.fans
   const t = Math.min(1, Math.max(0, Math.log(Math.max(1, around) / low) / Math.log(high / low)))
   const { min, max } = setup.stadiumCapacity
   const raw = min + t * (max - min) + rng.normal(0, T.capacity.noise)
   const capacity = Math.round(Math.min(max, Math.max(min, raw)) / 100) * 100
   const climate = s.world.cities[team.cityId]?.climateType ?? 'temperateContinental'
-  const enclosed = rng.next() < (T.roofChance[climate] ?? 0.15) * (setup.roofScale ?? 1)
-  return { name: stadiumName(team, enclosed, rng), enclosed, capacity, quality: rng.bell(T.quality.mean, T.quality.sd, T.quality.min, T.quality.max) }
+  const covered = rng.next() < (T.roofChance[climate] ?? 0.15) * (setup.roofScale ?? 1)
+  const tech = availableTech(s)
+  const roof: RoofType = !covered ? 'outdoor' : tech.retractable && rng.next() < 0.5 ? 'retractable' : 'enclosed'
+  const quality = rng.bell(T.quality.mean, T.quality.sd, T.quality.min, T.quality.max)
+  const V = TAKEOVER_VENUES[s.league.foundedYear] ?? TAKEOVER_VENUES[2026]!
+  const ownership = rng.next() < V.owned ? 'owned' : 'rented'
+  // Domes have artificial turf; open stadiums have it once turf exists, in the era's share.
+  const surface = tech.turf && (roof !== 'outdoor' || rng.next() < V.turf) ? 'turf' : 'grass'
+  const C = TAKEOVER_CONDITION
+  const year = s.clock.leagueYear
+  return {
+    name: stadiumName(team, roof !== 'outdoor', rng), yearBuilt: rng.int(...V.built), ownership, capacity,
+    condition: rng.bell(C.mean, C.sd, C.min, C.max), quality, roof, surface, lights: tech.lights,
+    annualRent: ownership === 'rented' ? rentFor(s, year, capacity, quality) : 0, naming: null,
+  }
 }
 
 /** The local radio deal an established franchise already has (Into the Future §7.3), at today's typical value. */
@@ -70,14 +87,18 @@ export function foundFranchise(s: GameState, team: Franchise, rng: Rng): Franchi
   // franchise starts the same way: no inherited debt, so nobody pays interest in year one.
   const era = getEra(s.league.foundedYear)
   const eraCapital = era.initialCapital
-  const cash = isUser ? s.options.finances.initialCapital : Math.round((eraCapital * rng.bell(100, 25, 50, 160)) / 100)
-  const takeover = !!era.takeover && s.clock.leagueYear === s.league.foundedYear
-  const stadium = takeover ? takeoverStadium(s, team, rng) : foundingStadium(s, team, isUser, rng)
+  const capital = isUser ? s.options.finances.initialCapital : Math.round((eraCapital * rng.bell(100, 25, 50, 160)) / 100)
+  // An existing league's franchises inherit their venues; where the era has no takeover setup
+  // (an existing league in 1890 or 1920), each owner chose from the founding options.
+  const takeover = !!takeoverSetupOf(s) && s.clock.leagueYear === s.league.foundedYear
+  // A venue built at setup is paid for out of the starting money; automatic borrowing covers the rest.
+  const { stadium, cost: built } = takeover ? { stadium: takeoverStadium(s, team, rng), cost: 0 } : foundingStadium(s, team, isUser, owner, capital)
+  const cash = capital - built
   const creditRating = INITIAL_CREDIT[s.options.difficulty]
   return {
     year: s.clock.leagueYear,
     cash,
-    beginningCash: cash,
+    beginningCash: capital,
     franchiseValue: franchiseValueOf(assetValue(s, stadium), cash),
     creditRating,
     borrowingRate: borrowingRateFor(baseRate(s), creditRating),
@@ -86,7 +107,7 @@ export function foundFranchise(s: GameState, team: Franchise, rng: Rng): Franchi
     expected: null,
     actual: { revenue: zeroRevenue(), expenses: zeroExpenses() },
     gamesProcessed: 0,
-    capitalInvestments: 0,
+    capitalInvestments: built,
     closed: false,
     media: { agreements: takeover ? takeoverRadio(s, team, rng) : [], opportunities: [] },
     history: [],
@@ -106,6 +127,7 @@ function rollOver(s: GameState, fin: FranchiseFinances): FranchiseFinances {
     gamesProcessed: 0,
     capitalInvestments: 0,
     closed: false,
+    stadium: endExpiredNaming(fin.stadium, s.clock.leagueYear),
     media: { agreements: fin.media.agreements.filter((a) => agreementEnds(a) >= s.clock.leagueYear), opportunities: [] },
   }
 }

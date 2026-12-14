@@ -10,9 +10,10 @@ import { keyedRng } from '../staff/staff'
 import { ageThresholds } from '../talent/thresholds'
 import { weeksIn } from '../calendar/plan'
 import { acquisitionFor, committedPayroll, coversYear, positionsOf, regularTemplate, releaseTotal, salaryCap, seasonPayLeft } from './contracts'
-import { annualWorth, openBook, pricing, roleOf, valueOf, type Pricing, type TeamBook } from './pricing'
+import { annualWorth, certaintyOf, openBook, pricing, roleOf, valueOf, type Pricing, type TeamBook } from './pricing'
 import { pickPoints, picksOf, samePick, transferPicks } from './picks'
 import { isProspect } from './draft'
+import { positionLabel } from '../league/positions'
 
 // Trades (Player Acquisition §7). Each GM judges a trade on his own perceptions: the surplus
 // value of the players (what they're worth to his franchise in their new roles, less what their
@@ -55,7 +56,7 @@ function bookOf(s: GameState, ctx: TradeCtx, teamId: string): TeamBook {
  */
 function surplus(s: GameState, ctx: TradeCtx, teamId: string, p: Player, depth: number[]): number {
   const book = bookOf(s, ctx, teamId)
-  const value = valueOf(s, book, p)
+  const value = tradeValueOf(s, ctx, book, p)
   const role = roleOf(s, p.position, depth, value)
   const worth = annualWorth(s, ctx.pr, teamId, value, role)
   const year = s.clock.leagueYear
@@ -71,6 +72,19 @@ function surplus(s: GameState, ctx: TradeCtx, teamId: string, p: Player, depth: 
     total += (worth * (1 - TRADES.declinePerYear) ** past - c.salary) * share * (1 - discount) ** (y - year)
   }
   return Math.max(total, -releaseTotal(s, p)) / ctx.pr.average
+}
+
+/**
+ * What a GM will pay for: his perceived value of a player, but for a player from elsewhere a
+ * rating above the league standard only counts as far as he trusts it. With little certainty the
+ * value is pulled toward the standard, so a GM doesn't fall for a player he barely knows.
+ */
+export function tradeValueOf(s: GameState, ctx: TradeCtx, book: TeamBook, p: Player): number {
+  const value = valueOf(s, book, p)
+  const reference = ctx.pr.ctx.reference
+  if (p.teamId === book.teamId || value <= reference) return value
+  const trust = TRADES.certaintyFloor + (1 - TRADES.certaintyFloor) * (certaintyOf(s, book, p) / 100)
+  return reference + (value - reference) * trust
 }
 
 const playersOf = (s: GameState, ids: string[]) => ids.map((id) => s.players.find((p) => p.id === id)!).filter(Boolean)
@@ -122,12 +136,12 @@ export function tradeValid(s: GameState, t: TradeProposal): boolean {
 function newsItem(s: GameState, t: TradeProposal): NewsItem {
   const name = (id: string) => s.franchises.find((f) => f.id === id)?.name ?? id
   const what = (side: TradeSide) => [
-    ...playersOf(s, side.players).map((p) => `${p.firstName} ${p.lastName}`),
+    ...playersOf(s, side.players).map((p) => `${p.firstName} ${p.lastName} (${positionLabel(s, p.position)})`),
     ...side.picks.map((p) => `a ${p.year} round ${p.round} pick`),
   ].join(', ')
   return {
     id: `news-trade-${s.clock.date}-${t.a.teamId}-${t.b.teamId}-${acquisitionFor(s).trades.length}`,
-    headline: `${name(t.a.teamId)} and ${name(t.b.teamId)} make a trade`,
+    headline: `${name(t.a.teamId)} sends ${what(t.a)} to ${name(t.b.teamId)} for ${what(t.b)}`,
     description: `${name(t.a.teamId)} send ${what(t.a)} to ${name(t.b.teamId)} for ${what(t.b)}.`,
     category: 'league',
     year: s.clock.leagueYear,
@@ -244,10 +258,14 @@ function targets(s: GameState, ctx: TradeCtx, teamId: string, position: Position
   const at = today(s)
   return s.players
     .filter((p) => p.teamId && p.teamId !== teamId && p.position === position && isAvailable(p, at) && coversYear(p.contract, s.clock.leagueYear))
-    .filter((p) => valueOf(s, book, p) > above + 1)
-    .sort((a, b) => valueOf(s, book, b) - valueOf(s, book, a))
+    .filter((p) => !declined(s).includes(p.id) || p.teamId !== s.userFranchiseId)
+    .filter((p) => tradeValueOf(s, ctx, book, p) > above + 1)
+    .sort((a, b) => tradeValueOf(s, ctx, book, b) - tradeValueOf(s, ctx, book, a))
     .slice(0, limit)
 }
+
+/** Players in trades the owner turned down this League Year: not offered to him again (Jeff, Dec 14). */
+const declined = (s: GameState) => acquisitionFor(s).declinedTrades ?? []
 
 // ---- Windows ----
 
@@ -300,6 +318,9 @@ export function tradeWindow(s: GameState, key: string): GameState {
   const limit = Math.max(1, Math.floor(s.franchises.length / TRADES.teamsPerTrade))
   let made = 0
   let ctx = tradeCtx(s)
+  // Players in the offer waiting on the owner stay put for the rest of the window, or the offer
+  // would lapse before he saw it.
+  const held = new Set<string>()
   const order = [...s.franchises].map((f) => ({ f, k: keyedRng(f.id, 'trade', key, String(s.clock.leagueYear)).next() })).sort((x, y) => x.k - y.k).map((x) => x.f.id)
   for (const buyer of order) {
     if (made >= limit) break
@@ -308,13 +329,17 @@ export function tradeWindow(s: GameState, key: string): GameState {
     if (!need || need.gap < TRADES.majorNeedGap / 2) continue
     for (const p of targets(s, ctx, buyer, need.position, need.value)) {
       const seller = p.teamId!
+      if (held.has(p.id)) continue
       const pkg = bestPackage(s, ctx, buyer, seller, [p.id], { buyerMustGain: true })
       if (!pkg) continue
+      if ([...pkg.trade.a.players, ...pkg.trade.b.players].some((id) => held.has(id))) continue
       if (seller === owner) {
-        // An incoming offer: the owner decides (outside the acquisition allowances).
-        if (ownerTradeOpen(s)) continue
+        // An incoming offer: the owner decides (outside the acquisition allowances). Not every
+        // window brings one (Jeff, Dec 14: they came too often).
+        if (ownerTradeOpen(s) || keyedRng(buyer, 'offer', key, String(s.clock.leagueYear)).next() >= TRADES.incomingChance) continue
         const mine = tradeNet(s, ctx, owner, pkg.trade.b, pkg.trade.a)
         s = raiseTradeDecision(s, `${key}-in`, 'incoming', [pkg.trade], mine >= TRADES.minimumGain ? 0 : null)
+        for (const id of [...pkg.trade.a.players, ...pkg.trade.b.players]) held.add(id)
         break
       }
       s = executeTrade(s, pkg.trade)
@@ -328,6 +353,7 @@ export function tradeWindow(s: GameState, key: string): GameState {
     const need = weakestStart(s, ctx, owner)
     if (need && need.gap >= TRADES.majorNeedGap) {
       const found = targets(s, ctx, owner, need.position, need.value, 6)
+        .filter((p) => !declined(s).includes(p.id))
         .map((p) => bestPackage(s, ctx, owner, p.teamId!, [p.id], { buyerMustGain: true }))
         .filter((x): x is Package => !!x)
         .sort((x, y) => y.netA - x.netA)
@@ -346,6 +372,12 @@ export function resolveTrade(s: GameState, decisionId: string, index: number | n
   let next: GameState = { ...s, decisions: s.decisions.filter((d) => d.id !== decisionId), acquisition: { ...a, tradeOffers } }
   const t = index === null ? null : trades[index]
   if (t && tradeValid(next, t)) next = executeTrade(next, t)
+  if (index === null && trades.length) {
+    // Turned down: the players he'd have given up or brought in aren't offered again this year.
+    const ids = trades.flatMap((x) => [...x.a.players, ...x.b.players])
+    const an = acquisitionFor(next)
+    next = { ...next, acquisition: { ...an, declinedTrades: [...new Set([...(an.declinedTrades ?? []), ...ids])] } }
+  }
   return next
 }
 

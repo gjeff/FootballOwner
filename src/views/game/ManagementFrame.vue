@@ -12,7 +12,7 @@ import { useAttentionStore } from '@/stores/attention'
 // The frame for the in-game screens: phase title over the date, then a nav row naming the
 // screen, whose arrows cycle through the screens in order (and wrap around).
 
-export type ScreenId = 'game' | 'team-settings' | 'staff' | 'roster' | 'franchise-finances' | 'league-finances' | 'league-rules' | 'league-standings'
+export type ScreenId = 'game' | 'team-settings' | 'staff' | 'roster' | 'franchise-finances' | 'stadium' | 'league-finances' | 'league-rules' | 'league-standings'
 
 const ALL_SCREENS: { id: ScreenId; title: string }[] = [
   { id: 'game', title: 'Overview' },
@@ -23,6 +23,8 @@ const ALL_SCREENS: { id: ScreenId; title: string }[] = [
   // Every phase, whenever the owner's roster has anyone on it (Jeff, Dec 9).
   { id: 'roster', title: 'Roster' },
   { id: 'franchise-finances', title: 'Franchise Finances' },
+  // One permanent screen for the venue (Stadium & Facilities §8).
+  { id: 'stadium', title: 'Stadium & Facilities' },
   { id: 'league-rules', title: 'League Rules' },
   // Every phase (Jeff, Dec 12); last, so it's one step left of the Overview.
   { id: 'league-standings', title: 'Standings' },

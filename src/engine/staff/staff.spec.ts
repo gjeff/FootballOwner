@@ -89,10 +89,12 @@ describe('hiring (§12-§14)', () => {
     for (const id of reserved) expect(hired.gms.find((x) => x.id === id)?.teamId ?? null).toBeNull()
   })
 
-  it('a takeover start inherits a staff with careers already behind it', () => {
+  it('a takeover start: the other clubs keep staffs with careers behind them; the owner hires his own', () => {
     const s = createNewGame(config(2026, 'green-bay-wi'), 7)
-    expect(vacancies(s)).toHaveLength(0)
-    for (const role of ['HC', 'OC', 'DC'] as const) expect(s.coaches.some((c) => c.teamId === s.userFranchiseId && c.role === role)).toBe(true)
+    // Jeff, Dec 14: the owner's club always starts without a GM or coaches.
+    expect([...s.gms, ...s.coaches].some((p) => p.teamId === s.userFranchiseId)).toBe(false)
+    for (const f of s.franchises.filter((x) => x.id !== s.userFranchiseId))
+      for (const role of ['HC', 'OC', 'DC'] as const) expect(s.coaches.some((c) => c.teamId === f.id && c.role === role)).toBe(true)
     const staff = [...s.gms, ...s.coaches].filter((p) => p.teamId)
     expect(staff.every((p) => p.salary > 0 && p.roleSince !== null && p.roleSince <= 2026 && p.consensusAtHire)).toBe(true)
     expect(staff.some((p) => p.roleSince! < 2026)).toBe(true)

@@ -92,7 +92,7 @@ describe('taking over the 1966 league', () => {
       expect(cap).toBeGreaterThanOrEqual(range.min)
       expect(cap).toBeLessThanOrEqual(range.max)
     }
-    expect(s.franchises.filter((f) => s.finances[f.id]!.stadium.enclosed).length).toBeLessThanOrEqual(3)
+    expect(s.franchises.filter((f) => s.finances[f.id]!.stadium.roof !== 'outdoor').length).toBeLessThanOrEqual(3)
     const deals = s.leagueFinances!.media.agreements
     expect(deals.map((d) => [d.category, d.startYear, d.duration])).toEqual([['radio', 1966, 3], ['television', 1966, 2]])
   })

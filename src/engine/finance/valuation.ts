@@ -2,12 +2,25 @@ import { BASE, VALUATION } from '@/data/finance'
 import type { GameState } from '@/types/game'
 import type { AnnualFinancialRecord, Stadium } from '@/types/finance'
 import { baseRate, nominal } from './economy'
+import { conditionValueFactor, RENTED_VALUE_FLOOR_YEARS } from '@/data/stadium'
 
-/** Replacement value of the stadium and facilities: the floor under franchise value. */
+/**
+ * Value of an owned venue (Stadium & Facilities §6, review: computed, not stored): size, quality
+ * and condition, at today's prices. A rented venue is not the franchise's asset.
+ */
 export function assetValue(s: GameState, stadium: Stadium, year = s.clock.leagueYear): number {
+  if (stadium.ownership === 'rented') return 0
   const perSeat = nominal(s, year, BASE.seatAssetValue)
-  return Math.round(stadium.capacity * perSeat * (0.5 + stadium.quality / 100))
+  return Math.round(stadium.capacity * perSeat * (0.5 + stadium.quality / 100) * conditionValueFactor(stadium.condition))
 }
+
+/**
+ * The floor under a franchise's operating value: its venue if owned; a renting franchise's lease
+ * and business are still worth a few years' rent (review decision 4), so a small loss in a rented
+ * ground doesn't read as a business worth nothing.
+ */
+const valueFloor = (s: GameState, stadium: Stadium, year: number) =>
+  stadium.ownership === 'rented' ? stadium.annualRent * RENTED_VALUE_FLOOR_YEARS : assetValue(s, stadium, year)
 
 /** Recent profits, weighted toward the latest year. */
 export function expectedEarnings(history: Pick<AnnualFinancialRecord, 'profit'>[]): number {
@@ -24,7 +37,7 @@ export const valuationMultiple = (s: Pick<GameState, 'economy'>) =>
 /** The business itself: earnings power, never less than its assets. */
 export function operatingValue(s: GameState, stadium: Stadium, history: Pick<AnnualFinancialRecord, 'profit'>[], year = s.clock.leagueYear): number {
   const earnings = expectedEarnings(history) * valuationMultiple(s)
-  return Math.round(Math.max(assetValue(s, stadium, year), earnings))
+  return Math.round(Math.max(valueFloor(s, stadium, year), earnings))
 }
 
 /**

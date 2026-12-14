@@ -1137,6 +1137,38 @@
       }
     },
     {
+      "id": "RETRACTABLE_ROOF",
+      "eventType": "Innovation",
+      "triggerType": "Triggered",
+      "worldEventMode": "Unrestricted",
+      "historicalYear": 1989,
+      "maxOccurrences": 1,
+      "phaseAllowed": [
+        "StartOfLeagueYear"
+      ],
+      "headlines": [
+        "A Stadium Roof That Opens"
+      ],
+      "descriptions": [
+        "A new stadium's roof rolls back on fine days and closes against rain, snow and cold."
+      ],
+      "historicalComment": "Toronto's SkyDome, the first stadium with a fully retractable roof, opened in 1989.",
+      "importance": "Minor",
+      "innovationData": {
+        "category": "Stadiums"
+      },
+      "historyData": {
+        "retainCompletion": true,
+        "includeInInnovationHistory": true,
+        "historicalImportance": 35
+      },
+      "triggerData": {
+        "triggerEventId": "DOME",
+        "minimumDelay": 20
+      },
+      "frequencyPerYear": 0.3
+    },
+    {
       "id": "TURF",
       "eventType": "Innovation",
       "triggerType": "Triggered",
@@ -1155,10 +1187,7 @@
       "historicalComment": "AstroTurf was installed in the Astrodome in 1966.",
       "importance": "Minor",
       "innovationData": {
-        "category": "Stadiums",
-        "gameplay": {
-          "surface": 0.6
-        }
+        "category": "Stadiums"
       },
       "historyData": {
         "retainCompletion": true,

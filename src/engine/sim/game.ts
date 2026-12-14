@@ -9,7 +9,7 @@ import {
   REPLAY_ERROR_REVIEW_SHARE, RETURN_SD_SHARE, RUGBY_KICKOFF, RUNNER_BUCKET_SHIFT, RUN_BLOCK_RANK_DECAY, RUSH_BUCKETS, RUSH_SHAPES, RUSH_TAIL_MEAN,
   SCORE_STOPPAGE_SECONDS, SCRIMMAGE_RECOVERY_DISTANCE, SECURITY_HALVING, SEVERITY_DAYS, SHORT_YARDAGE_SHAPE,
   STAGE_SCALE, STAMINA_LOAD_PER_POINT, SUPPORT_BLOCK_SHARE, TACTICIAN_EFFECT, TEMPO, TIMEOUT_SECONDS,
-  TURNOVER_RETURN_MEAN, WEATHER_EFFECTS, WORKLOAD,
+  TURNOVER_RETURN_MEAN, TURF, WEATHER_EFFECTS, WORKLOAD,
   YAC_HALVING,
   PASS_MATCHUP_SD,
   LAST_DOWN_LOSS_AVERSION,
@@ -270,6 +270,11 @@ class Game {
   /** Score [home, away] and period when each side's deficit was deepest (for comeback stories). */
   maxDeficitAt: [{ score: [number, number]; period: number } | null, { score: [number, number]; period: number } | null] = [null, null]
   playCounts: Record<string, number> = {}
+
+  /** A wet-weather multiplier on this game's surface: turf takes part of the effect away (no muddy field). */
+  onSurface(multiplier: number): number {
+    return this.input.surface === 'turf' ? 1 + (multiplier - 1) * (1 - TURF.wetShareRemoved) : multiplier
+  }
 
   constructor(readonly input: GameInput) {
     this.r = input.rules
@@ -1376,7 +1381,7 @@ class Game {
         out.push(l.p.id)
         continue
       }
-      if (this.rng.next() < (this.b.GAME_INJURY_RATE / 1000) * exposure) {
+      if (this.rng.next() < (this.b.GAME_INJURY_RATE / 1000) * exposure * (this.input.surface === 'turf' ? TURF.injury : 1)) {
         const sev = this.severity()
         this.injure(l, sev, playIndex, null)
         out.push(l.p.id)
@@ -1528,7 +1533,7 @@ class Game {
 
   fumbleCheck(carrier: Live, secDraw: number, context: number, retain: number, yards: number, defenders: Live[]): FumbleOutcome | null {
     const w = this.input.weather
-    const wet = w.indoors || w.precipitation === 'none' ? 1 : WEATHER_EFFECTS.fumble[w.precipitation]
+    const wet = w.indoors || w.precipitation === 'none' ? 1 : this.onSurface(WEATHER_EFFECTS.fumble[w.precipitation])
     const tired = Math.max(0.5, 1 + (FUMBLE_FATIGUE.slope * (this.fatigueOf(carrier) - FUMBLE_FATIGUE.typical)) / 100)
     const rate = this.b.FUMBLE_RATE * context * 2 ** ((this.ref.security - secDraw) / SECURITY_HALVING) * wet * tired
     if (this.rng.next() >= rate) return null
@@ -1814,7 +1819,7 @@ class Game {
     const recDraw = this.draw(target, 'receive')
     const covDraw = cover ? cover.v * (1 + this.emphasis('pass')) : 20
     const z = ((qbDraw + recDraw) / 2 - covDraw - this.center.pass * this.groupPerf([qb, target, ...coverers])) / STAGE_SCALE
-    const wet = !this.input.weather.indoors && this.input.weather.precipitation !== 'none' ? WEATHER_EFFECTS.passWet : 1
+    const wet = !this.input.weather.indoors && this.input.weather.precipitation !== 'none' ? this.onSurface(WEATHER_EFFECTS.passWet) : 1
     const passSd = PASS_MATCHUP_SD
     let pComp = matchupLogistic(this.b.PASS_COMPLETION_RATE * depth.completion * wet, PASS_MATCHUP_BETA.completion * z, PASS_MATCHUP_BETA.completion * passSd)
     let pInt = this.b.PASS_INTERCEPTION_RATE * depth.interception * matchupMultiplier(-PASS_MATCHUP_BETA.interception * z, PASS_MATCHUP_BETA.interception * passSd)

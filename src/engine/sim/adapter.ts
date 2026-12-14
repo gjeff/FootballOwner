@@ -15,6 +15,7 @@ import type { GameInput, LeagueReference, SimCoach, SimPlayer, SimTeam, Weather 
 import { STAND_IN_COACH } from '@/data/staff'
 import { effective, tendencies, unitSkill } from '../staff/effects'
 import { headCoachOf } from '../staff/staff'
+import { roofClosed } from '../stadium/stadium'
 
 // Builds engine inputs from a saved league without changing it (§1, §16: isolated copy, no
 // writes). Selection inputs are the head coach's perceptions; actual attributes go along for
@@ -41,7 +42,7 @@ const travelFatigue = (s: GameState, miles: number) => {
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
 /** Coach's practice view of kicking: no perceived technical catalog exists, so this stable, skill-dependent read stands in. */
-function kickingView(s: GameState, teamId: string, p: Player, evaluation: number): number {
+export function kickingView(s: GameState, teamId: string, p: Player, evaluation: number): number {
   const cap = stageCapabilities(p.attributes)
   const actual = (cap.kickPower + cap.kickAccuracy) / 2
   const sd = KICKING_VIEW_SD[0] + (KICKING_VIEW_SD[1] - KICKING_VIEW_SD[0]) * (evaluation / 100)
@@ -170,14 +171,18 @@ export function leagueReference(s: GameState): LeagueReference {
 /** Temporary weather generator from the home city's climate and the date (Jeff, Dec 11). */
 export function gameWeather(s: GameState, homeId: string, date: string, seed: number): Weather {
   const f = s.franchises.find((t) => t.id === homeId)
-  // A roof (Into the Future stadiums) means no weather at all.
-  if (s.finances[homeId]?.stadium.enclosed) return { temperature: 72, precipitation: 'none', windMph: 0, humidity: 0.5, indoors: true }
+  const roof = s.finances[homeId]?.stadium.roof ?? 'outdoor'
+  const indoors: Weather = { temperature: 72, precipitation: 'none', windMph: 0, humidity: 0.5, indoors: true }
+  // A dome means no weather at all.
+  if (roof === 'enclosed') return indoors
   const climate = CLIMATE[(f && s.world.cities[f.cityId]?.climateType) || 'temperateContinental']
   const month = Math.max(0, Math.min(11, Number(date.slice(5, 7)) - 1))
   const rng = lookRng('weather', seed)
   const temperature = Math.round(rng.normal(climate.temp[month]!, 8))
   const wet = rng.next() < climate.precip[month]!
   const precipitation: Weather['precipitation'] = !wet ? 'none' : temperature <= 32 ? 'snow' : rng.next() < 0.25 ? 'heavyRain' : 'rain'
+  // A retractable roof closes for rain, snow or cold (Stadium review decision 3).
+  if (roofClosed(roof, { precipitation, temperature })) return indoors
   return { temperature, precipitation, windMph: Math.max(0, Math.round(rng.normal(climate.windMean, 5))), humidity: climate.humidity, indoors: false }
 }
 
@@ -215,6 +220,8 @@ export function buildGameInput(s: GameState, o: MatchupOptions): GameInput {
     baselines: simBaselines(s.league.foundedYear),
     reference: leagueReference(s),
     weather: gameWeather(s, o.homeId, date, o.seed),
+    // A neutral championship site is assumed to be grass.
+    surface: o.neutralSite ? 'grass' : (fin?.stadium.surface ?? 'grass'),
     attendance: tickets?.attendance ?? 0,
     capacity: tickets?.capacity ?? 0,
     homeShare: o.neutralSite ? 0.5 : 0.85,

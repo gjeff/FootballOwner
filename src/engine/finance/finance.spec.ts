@@ -203,7 +203,7 @@ describe('team identity', () => {
       const s = start(seed)
       for (const team of s.franchises) {
         const st = s.finances[team.id]!.stadium
-        expect(st.enclosed).toBe(false)
+        expect((st.roof !== 'outdoor')).toBe(false)
         expect(st.name).not.toMatch(/Dome|Pavilion/)
         expect(st.name.startsWith(team.name) || st.name.startsWith(team.mascot)).toBe(true)
       }

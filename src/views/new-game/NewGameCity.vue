@@ -5,6 +5,7 @@ import { useNewGameStore } from '@/stores/newGame'
 import { CITIES, getCity } from '@/data/cities'
 import { centroid, distanceMiles } from '@/engine/league/geo'
 import ComboBox from '@/components/ui/ComboBox.vue'
+import { TEAM_COLORS } from '@/data/teamNames'
 import { cleanAbbreviation, isValidAbbreviation } from '@/engine/league/teamNames'
 import { franchiseCityOptions, takeoverCities } from '@/engine/league/franchiseCities'
 
@@ -12,7 +13,9 @@ const router = useRouter()
 const draft = useNewGameStore()
 
 // A takeover league's franchise cities for the chosen team count (Into the Future §2.1); otherwise the era's pool.
-const takeover = computed(() => !!draft.era.takeover)
+// Only an existing league's franchises are taken over; this screen is the new-league path, so a
+// takeover era's cities are just the suggestions (Jeff, Dec 14).
+const takeover = computed(() => !!draft.era.takeover && draft.existing)
 const poolIds = computed(() => franchiseCityOptions(draft.era, draft.teamCount))
 const poolCities = computed(() => poolIds.value.map(getCity))
 /** Franchises in each takeover city (New York and Los Angeles have two). */
@@ -35,6 +38,10 @@ const pickedOutsidePool = computed(
 )
 const otherValue = computed(() => (pickedOutsidePool.value ? draft.cityId! : ''))
 const canContinue = computed(() => draft.cityId !== null && draft.teamLocationName.trim().length > 0 && isValidAbbreviation(draft.abbreviation))
+const shuffleColors = () => {
+  const others = TEAM_COLORS.filter((c) => c.primary !== draft.colors.primary)
+  draft.colors = { ...others[Math.floor(Math.random() * others.length)]! }
+}
 const onAbbreviation = (e: Event) => (draft.abbreviation = cleanAbbreviation((e.target as HTMLInputElement).value))
 
 // function onPickOther(e: Event) {
@@ -126,6 +133,21 @@ const otherCityOptions = computed(() =>
         placeholder="Mascot"
       />
       <p v-if="takeover" class="note">Leave blank to keep the franchise's own mascot; you'll meet it when the league starts.</p>
+      <h2 class="field-heading">Team Colors</h2>
+      <div class="colors">
+        <label class="swatch-field">
+          <input v-model="draft.colors.primary" type="color" aria-label="Main color" />
+          <span>Main</span>
+        </label>
+        <label class="swatch-field">
+          <input v-model="draft.colors.accent" type="color" aria-label="Accent color" />
+          <span>Accent</span>
+        </label>
+        <span class="preview" :style="{ background: draft.colors.primary, color: draft.colors.accent, borderColor: draft.colors.accent }">
+          {{ draft.abbreviation || 'ABC' }}
+        </span>
+        <button type="button" class="btn small" @click="shuffleColors">Shuffle</button>
+      </div>
       <h2 class="field-heading">Abbreviation</h2>
       <input
         :value="draft.abbreviation"
@@ -141,7 +163,7 @@ const otherCityOptions = computed(() =>
 
 
     <div class="row">
-      <button class="btn" @click="router.push({ name: 'new-game-year' })">Back</button>
+      <button class="btn" @click="router.push({ name: 'new-game-league' })">Back</button>
       <button class="btn primary" :disabled="!canContinue" @click="router.push({ name: 'new-game-options' })">
         Next
       </button>
@@ -157,4 +179,8 @@ const otherCityOptions = computed(() =>
 .note { margin: 8px 0 0; opacity: 0.8; font-size: 12px; }
 .abbr { max-width: 6em; text-transform: uppercase; }
 
+.colors { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.swatch-field { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.swatch-field input[type='color'] { width: 36px; height: 28px; padding: 0; border: 1px solid var(--panel-light); background: none; cursor: pointer; }
+.preview { display: inline-grid; place-items: center; min-width: 44px; height: 28px; padding: 0 6px; border: 2px solid; font-weight: bold; letter-spacing: 1px; }
 </style>

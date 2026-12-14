@@ -1,5 +1,5 @@
+import { isExistingLeague } from '../league/defaults'
 import { BARGAINING_POWER_AT_START, EXPECTED_SHARE_AT_START } from '@/data/labor'
-import { getEra } from '@/data/eras'
 import { estimateLeagueYear, franchiseEstimates } from '../finance/league/projection'
 import { projectConsolidated, shareOf } from './consolidated'
 import type { GameState } from '@/types/game'
@@ -61,7 +61,7 @@ export function startLaborYear(s: GameState): GameState {
   let next = withLabor(s, lf, labor)
   // A takeover league starts with players expecting the share they already get (Into the Future
   // §6, option a), so labor isn't under pressure in year one. It then evolves as usual.
-  if (founding && getEra(s.league.foundedYear).takeover) {
+  if (founding && isExistingLeague(s)) {
     // Measured with a provisional reference in place, so the salary floor and cap (which use its
     // projected revenue) count toward what players already get.
     const measured = withLabor(next, lf, { ...labor, salaryReference: computeSalaryReference(next, labor.expectedShare) })
@@ -89,7 +89,7 @@ export function startLaborYear(s: GameState): GameState {
  */
 export function seedFoundingLabor(s: GameState): GameState {
   const lf = s.leagueFinances
-  if (!lf || s.clock.leagueYear !== s.league.foundedYear || getEra(s.league.foundedYear).takeover) return s
+  if (!lf || s.clock.leagueYear !== s.league.foundedYear || isExistingLeague(s)) return s
   const rng = createRng(s.rngState)
   const next = { ...s, players: updateHappiness(s, rng, { seed: true }), rngState: rng.state() }
   return withLabor(next, lf, { ...lf.labor, relations: targetRelations(next).target })

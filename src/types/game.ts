@@ -24,7 +24,7 @@ import type { SeasonState, StatsHistory, TeamSeasonTotals } from './season'
 import type { FranchiseFinances } from './finance'
 import type { LeagueFinances } from './league'
 
-export const SAVE_VERSION = 20
+export const SAVE_VERSION = 21
 
 // ---------------------------------------------------------------------------------------
 // Calendar and phases
@@ -90,6 +90,8 @@ export type PersonnelInvolvement = 'delegated' | 'light' | 'standard' | 'detaile
 
 export interface GameOptions {
   difficulty: Difficulty
+  /** The player's founding venue choice at New Game (Stadium & Facilities §5): a foundingOptions id. */
+  stadiumOption?: string
   /** Later: hides or defaults screens for new players. */
   complexity: Complexity
   /** 1 = baseline. Set by difficulty, not directly. */
@@ -118,6 +120,11 @@ export interface League {
   id: string
   name: string
   foundedYear: number
+  /**
+   * The game continued an existing league (New Game: Continue an Existing League) rather than
+   * starting a new one. Missing in older saves: a takeover era's start was an existing league.
+   */
+  established?: boolean
   /** Generated automatically on expansion, contraction or structure change (never manual). */
   alignment: Alignment
   /** Each completed season's alignment, by League Year, so past standings group teams as they were (Schedule Generation review §4). */
@@ -144,6 +151,12 @@ export interface Alignment {
   conferences: { id: string; name: string; divisions: { id: string; name: string; teamIds: string[] }[] }[]
 }
 
+/** A franchise's colors, as CSS hex strings. */
+export interface TeamColors {
+  primary: string
+  accent: string
+}
+
 export interface Franchise {
   id: string
   /** Key into the cities data and the world's metros. Changes on relocation. */
@@ -153,6 +166,8 @@ export interface Franchise {
   mascot: string
   /** Two or three letters ("CLE"), unique in the league; set at New Game, defaulted from the city. */
   abbreviation: string
+  /** Main and accent colors (Jeff, Dec 14). Missing in older saves: teamColorsOf supplies a stable default. */
+  colors?: TeamColors
   foundedYear: number
   /** Display only: when an established franchise of a takeover league was founded, before the game began. */
   establishedYear?: number

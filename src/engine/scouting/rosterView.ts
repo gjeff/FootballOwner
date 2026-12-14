@@ -1,9 +1,12 @@
 import type { GameState } from '@/types/game'
 import type { Player, PlayerAttributes, Position } from '@/types/people'
 import type { Evaluator, OrganizationView, Perception } from '@/types/scouting'
-import { deciderOf, errorSd, evaluatorsOf, organizationalValue, perceptionOf, startersFor, viewFor } from './perception'
+import { actualPassRun, deciderOf, errorSd, evaluatorsOf, lookRng, organizationalValue, perceptionOf, startersFor, viewFor } from './perception'
+import { capabilities } from '../league/universe/ratings'
+import { isOnePlatoon } from '../league/positions'
+import { kickingView, simCoach } from '../sim/adapter'
 import { ageThresholds } from '../talent/thresholds'
-import { POSITION_ORDER, positionPairLabel } from '../league/positions'
+import { POSITION_ORDER, positionLabel, positionPairLabel } from '../league/positions'
 import { latestStatsYear, seasonLine } from '../players/seasons'
 
 // What the owner sees of his roster (Player Attributes §8): perceived values, never actual
@@ -43,6 +46,31 @@ export interface RosterRow {
   medical: string
   /** Factual, evaluator-independent season line (Simulation Engine §15). */
   seasonStats: string
+  /** Special teams view: the duty the coach would give him ("Kicks", "Punts", "Kicks & punts"). */
+  duty?: string
+}
+
+/** Which side of the ball the roster shows (Jeff, Dec 14): offense, defense or special teams. */
+export type RosterSide = 'off' | 'def' | 'st'
+const OFFENSE: Position[] = ['QB', 'RB', 'WR', 'TE', 'OL']
+const DEFENSE: Position[] = ['DL', 'EDGE', 'LB', 'DB']
+
+/**
+ * An evaluator's opinion of a two-way player on his other side. Perceptions are kept for the
+ * player as a whole (offense and defense combined), so the side view carries the same error,
+ * plus a little of its own (a steady per-player draw), around that side's capability.
+ */
+function sidePerception(s: GameState, teamId: string, p: Player, perc: Perception, who: Evaluator): Perception {
+  const c = capabilities(p)
+  const combined = actualPassRun(p)
+  const rng = lookRng(p.id, teamId, `side-${who}`, s.clock.leagueYear)
+  const sd = errorSd(s, perc.certainty) * 0.5
+  const clamp100 = (v: number) => Math.round(Math.min(100, Math.max(0, v)))
+  return {
+    ...perc,
+    pass: clamp100(c.defensePass + perc.pass - combined.pass + rng.normal(0, sd)),
+    run: clamp100(c.defenseRun + perc.run - combined.run + rng.normal(0, sd)),
+  }
 }
 
 const feetInches = (inches: number) => `${Math.floor(inches / 12)}'${inches % 12}"`
@@ -146,8 +174,14 @@ export function seasonStatsText(s: GameState, playerId: string): string {
   return parts.join(' · ')
 }
 
-/** The franchise's roster as its chosen evaluator sees it, grouped by position, best first. */
-export function rosterRows(s: GameState, teamId: string, who: Evaluator = 'coach'): RosterRow[] {
+/**
+ * The franchise's roster as its chosen evaluator sees it, grouped by position, best first.
+ * `side`: offense is every player at his own position in one-platoon football (the whole roster
+ * plays both ways) and the offensive players in two-platoon football; defense is every player at
+ * his defensive position in one-platoon football (his other side, sidePerception) and the
+ * defensive players in two-platoon football; special teams ranks the coach's view of kicking.
+ */
+export function rosterRows(s: GameState, teamId: string, who: Evaluator = 'coach', side: RosterSide = 'off'): RosterRow[] {
   const views = { ...s.scouting.views[teamId] }
   const available = evaluatorsOf(s, teamId)
   const primary = available.includes(who) ? who : deciderOf(s, teamId)
@@ -157,20 +191,51 @@ export function rosterRows(s: GameState, teamId: string, who: Evaluator = 'coach
   const team = s.players.filter((p) => p.teamId === teamId)
   const sorted = team.map((p) => perceptionOf((views[p.id] = viewFor(s, views, teamId, p, true)), primary).certainty).sort((x, y) => x - y)
   const typical = sorted[Math.floor(sorted.length / 2)] ?? 0
+  if (side === 'st') return kickingRows(s, teamId, team, views, primary, typical)
+  const twoWay = side === 'def' && isOnePlatoon(s)
+  const positionOf = (p: Player): Position => (twoWay ? (p.secondaryPosition ?? p.position) : p.position)
+  const include = (p: Player) => (twoWay || isOnePlatoon(s) ? true : (side === 'off' ? OFFENSE : DEFENSE).includes(p.position))
+  // On his other side a player is judged as if he played there.
+  const at = (p: Player): Player => (twoWay ? { ...p, position: positionOf(p) } : p)
+  const viewAt = (p: Player, ev: Evaluator): OrganizationView => {
+    const v = views[p.id]!
+    if (!twoWay) return v
+    const perc = v[ev]
+    return perc ? { ...v, [ev]: sidePerception(s, teamId, p, perc, ev) } : v
+  }
   for (const position of POSITION_ORDER) {
-    const here = s.players.filter((p) => p.teamId === teamId && p.position === position)
+    const here = team.filter((p) => include(p) && positionOf(p) === position)
+    if (!here.length) continue
     const declineAge = ageThresholds(s, position).decline
     const scored = (ev: Evaluator) =>
       here
-        .map((p) => ({ p, v: organizationalValue(s, teamId, p, (views[p.id] = viewFor(s, views, teamId, p, true)), ev) }))
+        .map((p) => ({ p, v: organizationalValue(s, teamId, at(p), viewAt(p, ev), ev) }))
         .sort((a, b) => b.v - a.v)
-        .map((x, depth) => ({ p: x.p, depth, value: organizationalValue(s, teamId, x.p, views[x.p.id]!, ev, depth) }))
+        .map((x, depth) => ({ p: x.p, depth, value: organizationalValue(s, teamId, at(x.p), viewAt(x.p, ev), ev, depth) }))
     const main = scored(primary)
     const others = available.filter((e) => e !== primary).map((e) => ({ e, values: new Map(scored(e).map((x) => [x.p.id, x.value])) }))
-    for (const { p, value, depth } of main)
-      rows.push({ ...row(s, p, views[p.id]!, primary, value, others.map((o) => ({ evaluator: o.e, value: o.values.get(p.id)! })), declineAge, typical), starter: depth < startersFor(s)[position] })
+    for (const { p, value, depth } of main) {
+      const r = row(s, p, viewAt(p, primary), primary, value, others.map((o) => ({ evaluator: o.e, value: o.values.get(p.id)! })), declineAge, typical)
+      rows.push({ ...r, ...(twoWay ? { position, positionLabel: positionLabel(s, position) } : {}), starter: depth < startersFor(s)[position] })
+    }
   }
   return rows
+}
+
+/** Special teams (Jeff, Dec 14): specialists and the best kickers on the roster, by the coach's practice view (the one the engine picks kickers by). */
+function kickingRows(s: GameState, teamId: string, team: Player[], views: Record<string, OrganizationView>, who: Evaluator, typical: number): RosterRow[] {
+  const evaluation = simCoach(s, teamId).evaluation
+  const ranked = team.map((p) => ({ p, kick: kickingView(s, teamId, p, evaluation) })).sort((a, b) => b.kick - a.kick)
+  const specialists = ranked.filter((x) => x.p.position === 'K' || x.p.position === 'P')
+  // Who does what: a K place-kicks and a P punts when there are specialists; otherwise the best kicker does both.
+  const placeKicker = (specialists.find((x) => x.p.position === 'K') ?? ranked.find((x) => x.p.position !== 'P'))?.p.id
+  const punter = (specialists.find((x) => x.p.position === 'P') ?? ranked.find((x) => x.p.position !== 'K'))?.p.id
+  const shown = [...new Set([...specialists, ...ranked.slice(0, 4)])].sort((a, b) => b.kick - a.kick)
+  return shown.map(({ p, kick }) => {
+    const duty = p.id === placeKicker && p.id === punter ? 'Kicks & punts' : p.id === placeKicker ? 'Kicks' : p.id === punter ? 'Punts' : undefined
+    const r = row(s, p, views[p.id]!, who, kick, [], ageThresholds(s, p.position).decline, typical)
+    return { ...r, value: Math.round(kick), duty, starter: !!duty }
+  })
 }
 
 /**

@@ -1,5 +1,6 @@
 import { AI_SETTINGS_SPREAD, BUDGET_ANCHORS, PHILOSOPHY_ANCHORS, TEAM_SETTINGS_DEFAULTS } from '@/data/teamSettings'
-import type { TeamSettings } from '@/types/game'
+import type { GameState, TeamSettings } from '@/types/game'
+import { getEra } from '@/data/eras'
 import { interpolate } from '../util/interpolate'
 import type { Rng } from '../util/rng'
 
@@ -37,3 +38,11 @@ export function aiTeamSettings(base: TeamSettings, rng: Rng): TeamSettings {
     scoutingBudget: vary(base.scoutingBudget, sd.budget),
   }
 }
+
+// ---- League type (Jeff, Dec 14) ----
+
+/** Did this game continue an existing league? Older saves: a takeover era's start did. */
+export const isExistingLeague = (s: Pick<GameState, 'league'>): boolean => s.league.established ?? !!getEra(s.league.foundedYear).takeover
+
+/** The era's established-league setup, when this game continued an existing league and the era has one. */
+export const takeoverSetupOf = (s: Pick<GameState, 'league'>) => (isExistingLeague(s) ? getEra(s.league.foundedYear).takeover : undefined)

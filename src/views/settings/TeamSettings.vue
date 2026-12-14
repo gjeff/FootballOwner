@@ -5,6 +5,7 @@ import ManagementFrame from '@/views/game/ManagementFrame.vue'
 import SettingSlider from '@/components/ui/SettingSlider.vue'
 import CollapsibleSection from '@/components/ui/CollapsibleSection.vue'
 import { provideAccordion } from '@/components/ui/accordion'
+import FanBase from './FanBase.vue'
 import { budgetCosts } from '@/engine/finance/estimators'
 import { PHILOSOPHY_KEYS, philosophyLocked, type AllocationKey, type SliderKey } from '@/engine/league/teamSettings'
 import type { TeamSettings } from '@/types/game'
@@ -193,6 +194,11 @@ const BUDGET_KEYS: (keyof TeamSettings)[] = ['coachingSupportBudget', 'scoutingB
         </ul>
         <p class="hint">Guides free agency, contract talks and trades; your GM decides contract lengths. Not a payroll limit; league rules may impose one.</p>
         <button class="btn reset" @click="resetBudgets">Reset to league default</button>
+      </CollapsibleSection>
+
+      <!-- Moved from Franchise Finances (Jeff, Dec 14), with the fan base over time -->
+      <CollapsibleSection id="fans" title="Fan Base">
+        <FanBase />
       </CollapsibleSection>
 
       <p class="legend">The dotted marker on each slider shows the league average.</p>

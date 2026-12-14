@@ -128,8 +128,8 @@ const involvementChoices = (Object.keys(INVOLVEMENT_LABELS) as PersonnelInvolvem
     </template>
 
     <div class="row">
-      <button class="btn" @click="router.push({ name: 'new-game-city' })">Back</button>
-      <button class="btn primary" @click="router.push({ name: 'new-game-review' })">Next</button>
+      <button class="btn" @click="router.push({ name: draft.existing ? 'new-game-league' : 'new-game-city' })">Back</button>
+      <button class="btn primary" @click="router.push({ name: draft.existing ? 'new-game-teams' : 'new-game-stadium' })">Next</button>
     </div>
   </main>
 </template>

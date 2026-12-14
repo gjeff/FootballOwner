@@ -328,6 +328,13 @@ export const CLIMATE: Record<ClimateType, { temp: number[]; precip: number[]; hu
   southernTemperate: { temp: [43, 47, 55, 63, 71, 78, 81, 80, 74, 64, 54, 46], precip: [0.32, 0.3, 0.32, 0.28, 0.28, 0.3, 0.32, 0.3, 0.25, 0.22, 0.27, 0.3], humidity: 0.8, windMean: 9 },
   semiAridContinental: { temp: [28, 33, 42, 51, 61, 72, 78, 76, 66, 53, 40, 30], precip: [0.12, 0.13, 0.18, 0.22, 0.27, 0.25, 0.22, 0.2, 0.16, 0.14, 0.12, 0.12], humidity: 0.35, windMean: 13 },
 }
+/**
+ * PROVISIONAL (Stadium & Facilities review decision 2): artificial turf. It takes away this share
+ * of rain and snow's effect on ball security and passing (no muddy field; the catalog's TURF
+ * value), and early turf raises the game injury rate by this much.
+ */
+export const TURF = { wetShareRemoved: 0.6, injury: 1.1 }
+
 export const WEATHER_EFFECTS = {
   /** Fumble rate multipliers when wet. */
   fumble: { rain: 1.3, heavyRain: 1.6, snow: 1.3 },

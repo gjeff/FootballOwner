@@ -8,14 +8,10 @@ import CollapsibleSection from '@/components/ui/CollapsibleSection.vue'
 import { provideAccordion } from '@/components/ui/accordion'
 import PixelDialog from '@/components/ui/PixelDialog.vue'
 import FinanceHistoryChart, { type HistoryPoint } from '@/components/charts/FinanceHistoryChart.vue'
-import PopulationBar from '@/components/charts/PopulationBar.vue'
 import BreakdownSection from './BreakdownSection.vue'
 import { CREDIT_DESCRIPTIONS } from '@/data/finance'
 import { isDistressed, WORST_RATING } from '@/engine/finance/credit'
 import { agreementEnds } from '@/engine/finance/media'
-import { stadiumProposals } from '@/engine/finance/edit'
-import { getCity } from '@/data/cities'
-import { franchiseAudience } from '@/engine/world/popularity'
 import { CREDIT_RATINGS, EXPENSE_CATEGORIES, REVENUE_CATEGORIES, type MediaOffer, type MediaOpportunity, type PolicyKey } from '@/types/finance'
 import { formatMoney, formatNumber, formatPercent } from '@/utils/format'
 import { band, EXPENSE_LABELS, MEDIA_LABELS, REVENUE_LABELS } from './labels'
@@ -52,7 +48,6 @@ interface Section {
 
 const SECTIONS: Section[] = [
   { id: 'history', label: 'Financial history' },
-  { id: 'fans', label: 'Fan base' },
   { id: 'revenue', label: 'Revenue' },
   { id: 'expenses', label: 'Expenses' },
   { id: 'tickets', label: 'Ticket pricing', policy: true, keys: ['ticketPricing'] },
@@ -132,47 +127,6 @@ function reachLabel(strength: number) {
   return 'Barely noticed'
 }
 
-// ---- Fan base: the franchise's casual and die-hard fans, from the world's demographics ----
-
-const fanBars = computed(() => {
-  const s = game.state
-  const team = s?.franchises.find((t) => t.id === s.userFranchiseId)
-  if (!s || !team) return []
-  const a = franchiseAudience(s.world, s.franchises, team)
-  const city = s.world.cities[team.cityId]
-  const market = city ? s.world.markets[city.marketId] : undefined
-  const nation = market ? s.world.nations[market.nationId] : undefined
-  const levels = [
-    { key: 'metro', title: `${getCity(team.cityId).name} metro` },
-    { key: 'market', title: `Rest of ${market?.name ?? 'the market'}` },
-    { key: 'national', title: `Rest of ${nation?.name ?? 'the nation'}` },
-  ] as const
-  return levels.map(({ key, title }) => {
-    const x = a[key]
-    return {
-      key,
-      title,
-      population: x.population,
-      // Inclusive, each part of the one before: our casual band is our fans less die-hards.
-      levels: [
-        { label: 'Sports fans', value: x.sports },
-        { label: 'Football fans', value: x.football },
-        { label: 'League fans', value: x.league },
-        { label: 'Casual fans', value: x.casual + x.dieHard, count: x.casual },
-        { label: 'Die-hard fans', value: x.dieHard },
-      ],
-      casual: x.casual,
-      dieHard: x.dieHard,
-      notes: [
-        { label: 'All our fans', value: x.casual + x.dieHard },
-        { label: 'League fans with no team', value: x.unaffiliated },
-        { label: 'Fans of other teams', value: Math.max(0, x.league - x.unaffiliated - x.casual - x.dieHard) },
-      ],
-    }
-  })
-})
-const fanTotals = computed(() => fanBars.value.reduce((t, b) => ({ casual: t.casual + b.casual, dieHard: t.dieHard + b.dieHard }), { casual: 0, dieHard: 0 }))
-
 /** Local deals of these types are ruled out by exclusive league agreements. */
 const leagueExclusive = computed(() => {
   const lf = game.leagueFinances
@@ -205,11 +159,6 @@ async function respond(offerId: string | null) {
   reviewing.value = null
   if (opp) await game.respondToMedia(opp.id, offerId)
 }
-
-// ---- Stadium ----
-
-const projectsOpen = ref(false)
-const proposals = computed(() => (game.state ? stadiumProposals(game.state, game.state.userFranchiseId) : []))
 
 // ---- Credit ----
 
@@ -257,20 +206,8 @@ const ratingIndex = (r: string) => CREDIT_RATINGS.indexOf(r as (typeof CREDIT_RA
       </template>
 
       <!-- History -->
-      <template v-if="section.id === 'fans'">
-        <ul class="details">
-          <li><span>Casual fans</span><span>{{ formatNumber(fanTotals.casual) }}</span></li>
-          <li><span>Die-hard fans</span><span>{{ formatNumber(fanTotals.dieHard) }}</span></li>
-        </ul>
-        <PopulationBar v-for="b in fanBars" :key="b.key" :title="b.title" :population="b.population" remainder="Not sports fans" :levels="b.levels" :notes="b.notes" />
-        <p class="hint">
-          Tap a bar for the numbers. Fans come from league fans with no team yet, which every franchise nearby competes for.
-          Winning, marketing, media exposure, the stadium and famous players attract them; die-hards build slowly with sustained success
-          and stay through the bad years.
-        </p>
-      </template>
 
-      <template v-else-if="section.id === 'history'">
+      <template v-if="section.id === 'history'">
         <FinanceHistoryChart v-if="history.length" :points="history" />
         <p class="hint">
           {{ fin.history.length ? `${fin.history.length} completed year${fin.history.length === 1 ? '' : 's'}.` : 'No completed years yet. This year is shown as a projection until it closes.' }}
@@ -355,6 +292,7 @@ const ratingIndex = (r: string) => CREDIT_RATINGS.indexOf(r as (typeof CREDIT_RA
         <ul class="details">
           <li><span>Stadium</span><span>{{ fin.stadium.name }}</span></li>
           <li><span>Capacity</span><span>{{ formatNumber(fin.stadium.capacity) }}</span></li>
+          <li><span>Condition</span><span>{{ fin.stadium.condition }}</span></li>
           <li>
             <span>Facility quality</span>
             <span class="quality"><span class="qbar"><span class="qfill" :style="{ width: `${fin.stadium.quality}%` }" /></span>{{ fin.stadium.quality }}</span>
@@ -376,9 +314,9 @@ const ratingIndex = (r: string) => CREDIT_RATINGS.indexOf(r as (typeof CREDIT_RA
           <li class="strong"><span>Annual cost</span><span>{{ formatMoney(proj.estimate.facilities.annualCost) }}</span></li>
           <li><span>Long-term effect</span><span>{{ trendLabel(proj.estimate.facilities.qualityTrend) }}</span></li>
         </ul>
-        <p class="hint">Spending changes quality gradually, year by year. Capacity only changes through a stadium project.</p>
+        <p class="hint">Spending moves the venue's condition year by year (and its quality, once it is well kept). Capacity, roof and surface change through a project on the Stadium &amp; Facilities screen.</p>
         <div class="actions">
-          <button class="btn small" @click="projectsOpen = true">Stadium projects</button>
+          <button class="btn small" @click="router.push({ name: 'stadium' })">Stadium &amp; Facilities</button>
           <button class="btn small reset" @click="game.resetFinancePolicies(['stadiumFacilities'])">Reset to league norm</button>
         </div>
       </template>
@@ -456,16 +394,6 @@ const ratingIndex = (r: string) => CREDIT_RATINGS.indexOf(r as (typeof CREDIT_RA
       </template>
     </PixelDialog>
 
-    <!-- Stadium projects (stub) -->
-    <PixelDialog :open="projectsOpen" title="Stadium projects" @close="projectsOpen = false">
-      <p v-if="!proposals.length">
-        No proposals are available right now. Renovations, new stadiums and relocation offers will appear
-        as cities start competing for franchises.
-      </p>
-      <template #footer>
-        <button class="btn primary" @click="projectsOpen = false">Close</button>
-      </template>
-    </PixelDialog>
   </div>
   </ManagementFrame>
 </template>

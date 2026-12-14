@@ -192,8 +192,9 @@ describe('franchise failure', () => {
     expect(s.leagueFinances!.failures).toEqual([victim])
     // A mandatory decision: advancement won't move past it.
     // Other (optional) decisions such as media offers may also be waiting, depending on the seed.
-    const mandatory = s.decisions.filter((d) => d.mandatory)
-    expect(mandatory.map((d) => d.kind)).toEqual(['franchiseFailure'])
+    // The owner may also have a staff vacancy to fill at the same Start of League Year.
+    const mandatory = s.decisions.filter((d) => d.mandatory && d.kind === 'franchiseFailure')
+    expect(mandatory).toHaveLength(1)
     expect(mandatory[0]!.refs.franchiseId).toBe(victim)
     expect(advance(s, { kind: 'endOfPhase' }).state).toBe(s)
   })

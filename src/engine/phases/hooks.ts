@@ -1,3 +1,4 @@
+import { aiStadiumYear } from '../stadium/yearStep'
 import type { GameState, Phase } from '@/types/game'
 import { buildYearPlan } from '../calendar/plan'
 import { seasonShape } from '../calendar/shape'
@@ -80,6 +81,7 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
       // labor last, since the salary reference prices off the year's projected revenue.
       startLeagueFinances,
       startFinancialYear,
+      aiStadiumYear, // AI venue projects and naming rights, same rules as the owner (Stadium & Facilities §9)
       startLaborYear,
       raiseFailureDecisions, // the owner decides each failed AI franchise's fate before going on
       raiseMediaDecisions, // offers that lapse when this phase ends stop advancement once

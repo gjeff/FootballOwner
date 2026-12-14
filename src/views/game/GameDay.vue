@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { displayColor, similarColors, teamColorsOf } from '@/engine/league/teamNames'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainScreen from '@/components/layout/MainScreen.vue'
@@ -62,12 +63,23 @@ const players = computed<BoxPlayer[]>(() => {
   })
 })
 const ownerSide = computed(() => (result.value?.awayId === g.value.userFranchiseId ? 1 : 0))
-// Team colours (trial, Dec 12): the owner's team green and the other team blue; in a game
-// without the owner, home green and away blue. Blue is the palette's --chart-2.
+// Team colours (Jeff, Dec 14): each team in its own colors, drawn so they read on the dark
+// screen. When both teams' colors look alike, the away team wears its accent; failing that, the
+// owner's side keeps its color and the other side falls back to the palette's blue.
 const teamColors = computed(() => {
-  const mineSide = result.value && mine(result.value) ? ownerSide.value : 0
-  const [m, o] = ['var(--good)', 'var(--chart-2)']
-  return { '--team-0': mineSide === 0 ? m : o, '--team-1': mineSide === 0 ? o : m, '--team-other': o }
+  const r = result.value
+  if (!r) return {}
+  const colorOf = (id: string) => {
+    const f = g.value.franchises.find((x) => x.id === id) ?? g.value.foldedFranchises?.find((x) => x.id === id)
+    return f ? teamColorsOf(f) : { primary: '#38b764', accent: '#ffffff' }
+  }
+  const home = colorOf(r.homeId)
+  const away = colorOf(r.awayId)
+  const h = displayColor(home)
+  let a = displayColor(away)
+  if (similarColors(h, a)) a = displayColor({ primary: away.accent, accent: away.primary })
+  if (similarColors(h, a)) a = 'var(--chart-2)'
+  return { '--team-0': h, '--team-1': a, '--team-other': ownerSide.value === 0 ? a : h }
 })
 
 // Playback: elapsed time at the current speed; Skip jumps to the end.

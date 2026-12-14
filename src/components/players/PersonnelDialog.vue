@@ -81,10 +81,13 @@ function close() {
             <DealCard v-if="c.deal" :deal="c.deal" action="Trade" :busy="store.busy" @choose="confirming = c" />
             <article v-else-if="c.row" class="option">
               <div class="head">
-                <button class="name" @click="card.open(c.playerId)">{{ c.row.name }}</button>
+                <span class="who">
+                  <button class="name" @click="card.open(c.playerId)">{{ c.row.name }}</button>
+                  <span class="position"> - {{ c.row.positionLabel }}</span>
+                </span>
                 <button class="btn" :disabled="store.busy" @click="confirming = c">{{ view.action }}</button>
               </div>
-              <p class="meta">{{ c.row.positionLabel }} · age {{ c.row.age }} · {{ terms(c) }}</p>
+              <p class="meta">age {{ c.row.age }} · {{ terms(c) }}</p>
               <ValueDot :value="c.row.value" :spread="c.row.spread" :others="c.row.others" :half="view.scale" />
               <p v-if="c.pitch" class="pitch">{{ c.pitch }}</p>
               <p class="report">{{ c.row.report }}</p>
@@ -136,6 +139,9 @@ function close() {
 .option { border-bottom: 1px solid var(--panel-light); padding: 10px 0; display: grid; gap: 6px; }
 .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .name { font: inherit; font-size: 15px; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.who { font-size: 15px; }
+/* The position next to the name, same size, in white (Jeff, Dec 14). */
+.position { color: var(--ink); }
 .meta { margin: 0; font-size: 12px; opacity: 0.85; }
 .report { margin: 0; font-size: 12px; line-height: 1.4; font-style: italic; }
 .badges { display: flex; flex-wrap: wrap; gap: 6px; }

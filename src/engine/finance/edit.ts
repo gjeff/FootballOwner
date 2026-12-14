@@ -38,7 +38,3 @@ export function respondToMediaOpportunity(s: GameState, teamId: string, opportun
   return withTeam(s, teamId, respond(fin, s.clock.leagueYear, opportunityId, offerId))
 }
 
-/** STUB: renovation, new stadium and relocation proposals come from the City and League systems. */
-export function stadiumProposals(_s: GameState, _teamId: string): never[] {
-  return []
-}

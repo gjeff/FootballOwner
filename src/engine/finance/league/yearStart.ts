@@ -1,9 +1,9 @@
+import { takeoverSetupOf } from '../../league/defaults'
 import { FOOTBALL_EDUCATION_DEFAULT } from '@/data/league'
 import type { GameState } from '@/types/game'
 import type { LeagueFinances } from '@/types/league'
 import { createRng } from '../../util/rng'
 import { EXCLUSIVE_PREMIUM, OPEN_DISCOUNT, leagueAgreementEnds, generateLeagueOpportunities, typicalLeagueAmount } from './media'
-import { getEra } from '@/data/eras'
 import { MEDIA_CATEGORIES } from '@/data/finance'
 import type { LeagueMediaAgreement } from '@/types/league'
 import type { Rng } from '../../util/rng'
@@ -37,7 +37,7 @@ function financialRules(s: GameState) {
  */
 function takeoverAgreements(s: GameState, rng: Rng): LeagueMediaAgreement[] {
   const year = s.clock.leagueYear
-  return getEra(s.league.foundedYear).takeover!.media.flatMap((d) => {
+  return (takeoverSetupOf(s)?.media ?? []).flatMap((d) => {
     const def = MEDIA_CATEGORIES.find((c) => c.id === d.category)
     if (!def?.league) return []
     const startYear = year + d.endsIn - d.duration + 1
@@ -51,7 +51,7 @@ function takeoverAgreements(s: GameState, rng: Rng): LeagueMediaAgreement[] {
 }
 
 function foundLeague(s: GameState, rng: Rng): LeagueFinances {
-  const takeover = !!getEra(s.league.foundedYear).takeover
+  const takeover = !!takeoverSetupOf(s)
   return {
     year: s.clock.leagueYear,
     cash: 0,

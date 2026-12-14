@@ -21,8 +21,6 @@ export const MARKET = {
   marketAudienceWeight: 0.3,
 }
 
-/** A founding franchise's grounds hold this much more than its expected crowd. */
-export const FOUNDING_CAPACITY = { headroom: 1.2, min: 1000 }
 
 /**
  * PROVISIONAL (Into the Future §7.3–7.4): an established franchise's stadium and books at a

@@ -191,6 +191,16 @@ function release(s: GameState, p: Employee): GameState {
   return replace(s, out)
 }
 
+/**
+ * A new owner's franchise starts without the old staff (Jeff, Dec 14): its GM and coaches go back
+ * to the pool, no severance and no news, and its evaluations fall to the scouts until he hires.
+ */
+export function releaseStaff(s: GameState, teamId: string): GameState {
+  let next = s
+  for (const p of [...s.gms, ...s.coaches]) if (p.teamId === teamId) next = release(next, p)
+  return rebuildStaffViews(rebuildStaffViews(next, teamId, 'gm'), teamId, 'coach')
+}
+
 /** The dismissal's fixed severance (§11.2), in this year's dollars. */
 export const severanceFor = (s: GameState, p: Employee) => Math.round(staffSalary(s, p) * SEVERANCE)
 
@@ -270,7 +280,7 @@ function aiChoose(s: GameState, teamId: string, role: StaffRole, ids: string[], 
  * vacancy that is filled in the next pass. `includeUser` staffs the owner's franchise too (a
  * takeover start, where he inherits the staff).
  */
-export function aiHire(s: GameState, opts: { includeUser?: boolean; rng?: Rng } = {}): GameState {
+export function aiHire(s: GameState, opts: { includeUser?: boolean; staffing?: boolean; rng?: Rng } = {}): GameState {
   const rng = opts.rng ?? createRng(s.rngState)
   let next = s
   for (let pass = 0; pass < 4; pass++) {
@@ -280,7 +290,7 @@ export function aiHire(s: GameState, opts: { includeUser?: boolean; rng?: Rng } 
       for (const role of vacanciesOf(next, t.id)) {
         const exclude = reservedIds(next)
         // Staffing a league at New Game: everyone starts from the pool, no one is promoted away.
-        if (opts.includeUser) for (const c of next.coaches) if (c.teamId) exclude.add(c.id)
+        if (opts.includeUser || opts.staffing) for (const c of next.coaches) if (c.teamId) exclude.add(c.id)
         const ids = shortlist(next, t.id, role, exclude)
         const choice = aiChoose(next, t.id, role, ids, recommendation(next, t.id, role, exclude), rng)
         if (!choice) continue

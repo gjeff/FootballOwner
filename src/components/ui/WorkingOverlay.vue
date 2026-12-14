@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { useGameStore } from '@/stores/game'
+import { useNewGameStore } from '@/stores/newGame'
 
 // "Working…" while the game advances or the owner's action runs engine work (Jeff, Dec 13: a
 // five-second season simulation looked frozen). It is on screen from the start but only fades
 // in after half a second, as a CSS animation, which keeps running while the simulation blocks
 // the page; quick steps never show it.
 const store = useGameStore()
+// New Game work too: generating an existing league plays a season.
+const draft = useNewGameStore()
 </script>
 
 <template>
-  <div v-if="store.busy" class="working" role="status" aria-live="polite">
+  <div v-if="store.busy || draft.working" class="working" role="status" aria-live="polite">
     <div class="box"><span class="spinner" aria-hidden="true" />Working…</div>
   </div>
 </template>

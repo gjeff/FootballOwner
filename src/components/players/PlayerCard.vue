@@ -7,9 +7,13 @@ import {
   cardHeader, cardReports, careerRows, formatStat, gameLog, latestStatsYear, seasonLine, statColumnsFor, statGroupsFor, sumLines,
   type CareerRow, type GameLogRow, type StatColumn,
 } from '@/engine/players/card'
-import { EVALUATOR_COLORS } from '@/engine/scouting/rosterView'
+import { EVALUATOR_COLORS, EVALUATOR_LABELS, playerRow } from '@/engine/scouting/rosterView'
+import { evaluatorsOf } from '@/engine/scouting/perception'
+import type { Evaluator } from '@/types/scouting'
+import PlayerFace from './PlayerFace.vue'
+import ValueDot from './ValueDot.vue'
 import { formatDate, formatMoney } from '@/utils/format'
-import { teamFullName } from '@/engine/league/teamNames'
+import { teamColorsOf, teamFullName } from '@/engine/league/teamNames'
 import { useDealsStore } from '@/stores/deals'
 import type { StatLine } from '@/engine/sim/types'
 
@@ -32,6 +36,25 @@ watch(() => card.playerId, () => (tab.value = 'summary'))
 const s = computed(() => game.state)
 const player = computed(() => (s.value && card.playerId ? (s.value.players.find((p) => p.id === card.playerId) ?? null) : null))
 const header = computed(() => (s.value && player.value ? cardHeader(s.value, player.value) : null))
+
+// The face wears his team's colors; a free agent a plain gray jersey.
+const faceColors = computed(() => {
+  const f = player.value?.teamId ? s.value?.franchises.find((x) => x.id === player.value!.teamId) : undefined
+  return f ? teamColorsOf(f) : { primary: '#6b7280', accent: '#d1d5db' }
+})
+
+// The skill chart (the roster screen's bars, larger), as one of the owner's evaluators sees him.
+const evaluators = computed<Evaluator[]>(() => (s.value ? evaluatorsOf(s.value, s.value.userFranchiseId) : []))
+const viewer = ref<Evaluator>('coach')
+const shownViewer = computed<Evaluator>(() => (evaluators.value.includes(viewer.value) ? viewer.value : (evaluators.value[0] ?? 'scout')))
+const skills = computed(() => (s.value && player.value ? playerRow(s.value, s.value.userFranchiseId, player.value, shownViewer.value) : null))
+const SKILL_BARS: { key: 'pass' | 'run' | 'character' | 'durability' | 'fame'; label: string; color: string }[] = [
+  { key: 'pass', label: 'Pass', color: '#3b82f6' },
+  { key: 'run', label: 'Run', color: '#f59e0b' },
+  { key: 'character', label: 'Character', color: '#10b981' },
+  { key: 'durability', label: 'Durability', color: '#ef4444' },
+  { key: 'fame', label: 'Fame', color: '#a78bfa' },
+]
 
 const career = computed(() => (s.value && player.value ? careerRows(s.value, player.value.id) : []))
 const latestYear = computed(() => (s.value ? latestStatsYear(s.value) : null))
@@ -126,17 +149,45 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
     <div v-if="header && player" class="overlay" @click.self="card.close()">
       <div class="card" role="dialog" aria-modal="true" :aria-label="header.name">
         <header class="top">
-          <div class="title">
-            <h2>{{ header.name }}</h2>
-            <button class="close" aria-label="Close" @click="card.close()">✕</button>
+          <div class="identity">
+            <PlayerFace class="photo" :player-id="player.id" :colors="faceColors" />
+            <div class="info">
+              <div class="title">
+                <h2>{{ header.name }}</h2>
+                <button class="close" aria-label="Close" @click="card.close()">✕</button>
+              </div>
+              <p class="team">{{ header.positionLabel }} · {{ header.team }}</p>
+              <!-- The roster's skill chart, larger, as the chosen evaluator sees him -->
+              <div v-if="skills" class="skills">
+                <div class="skill-value">
+                  <span class="skill-label">Value</span>
+                  <ValueDot :value="skills.value" :spread="skills.spread" :others="skills.others" />
+                </div>
+                <div v-for="b in SKILL_BARS" :key="b.key" class="skill">
+                  <span class="skill-label" :style="{ color: b.color }">{{ b.label }}</span>
+                  <span class="track"><span class="fill" :style="{ width: `${Math.min(100, Math.max(0, skills.bars[b.key]))}%`, background: b.color }" /></span>
+                </div>
+                <div v-if="evaluators.length > 1" class="viewers" role="group" aria-label="Whose opinion">
+                  <button
+                    v-for="e in evaluators"
+                    :key="e"
+                    class="chip"
+                    :class="{ active: e === shownViewer }"
+                    :style="e === shownViewer ? undefined : { color: EVALUATOR_COLORS[e] }"
+                    @click="viewer = e"
+                  >
+                    {{ EVALUATOR_LABELS[e] }}
+                  </button>
+                </div>
+              </div>
+              <dl class="vitals">
+                <div><dt>Age</dt><dd>{{ header.age }}</dd></div>
+                <div><dt>Ht</dt><dd>{{ header.height }}</dd></div>
+                <div><dt>Wt</dt><dd>{{ header.weight }}</dd></div>
+                <div><dt>Exp</dt><dd>{{ header.experience ? `${header.experience} yr` : 'Rookie' }}</dd></div>
+              </dl>
+            </div>
           </div>
-          <p class="team">{{ header.positionLabel }} · {{ header.team }}</p>
-          <dl class="vitals">
-            <div><dt>Age</dt><dd>{{ header.age }}</dd></div>
-            <div><dt>Ht</dt><dd>{{ header.height }}</dd></div>
-            <div><dt>Wt</dt><dd>{{ header.weight }}</dd></div>
-            <div><dt>Exp</dt><dd>{{ header.experience ? `${header.experience} yr` : 'Rookie' }}</dd></div>
-          </dl>
           <nav class="tabs" role="tablist">
             <button v-for="t in TABS" :key="t.id" role="tab" :aria-selected="tab === t.id" :class="{ active: tab === t.id }" @click="tab = t.id">{{ t.label }}</button>
           </nav>
@@ -210,11 +261,24 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 <style scoped>
 .contract { margin: 0; font-size: 13px; line-height: 1.5; }
 .requests { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 8px; }
+.overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: flex-end; justify-content: center; z-index: 50; padding: 8px; }
 .card {
   background: var(--panel); color: var(--ink); border: 2px solid var(--panel-light); box-shadow: 4px 4px 0 var(--shadow);
-  width: min(720px, 100%); max-height: min(92vh, 100%); display: flex; flex-direction: column; min-height: 0;
+  /* Always about 90% of the screen (Jeff, Dec 14, after sleeper.app): big, but clearly a popup. */
+  width: min(720px, 100%); height: 90vh; height: 90dvh; display: flex; flex-direction: column; min-height: 0;
 }
+.identity { display: grid; grid-template-columns: minmax(88px, 26%) 1fr; gap: 10px; align-items: start; }
+.photo { border: 0; }
+.info { min-width: 0; }
+.skills { display: grid; gap: 3px; margin: 0 0 8px; max-width: 320px; }
+.skill, .skill-value { display: grid; grid-template-columns: 70px 1fr; gap: 8px; align-items: center; }
+.skill-label { font-size: 11px; font-weight: bold; }
+.skill-value .skill-label { color: var(--ink); opacity: 0.8; }
+.track { height: 8px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(244, 244, 244, 0.25); }
+.fill { display: block; height: 100%; }
+.viewers { display: flex; gap: 6px; margin-top: 4px; }
+.chip { background: none; border: 1px solid var(--panel-light); color: var(--ink); font: inherit; font-size: 11px; padding: 2px 8px; cursor: pointer; }
+.chip.active { color: var(--accent); border-color: var(--accent); }
 .top { padding: 10px 12px 0; border-bottom: 2px solid var(--panel-light); flex: none; }
 .title { display: flex; align-items: center; gap: 8px; }
 .title h2 { margin: 0; font-size: 18px; flex: 1; }

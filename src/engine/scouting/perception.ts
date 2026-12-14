@@ -253,7 +253,8 @@ function withExternalGm(s: GameState, teamId: string, p: Player, v: Organization
 /** After the scouts look deeper, the GM reads the new report (his own look and bias stay). */
 export const refreshExternalGm = (s: GameState, teamId: string, p: Player, v: OrganizationView) => withExternalGm(s, teamId, p, v)
 
-const facilities = (s: GameState, teamId: string) => s.finances[teamId]?.policies.stadiumFacilities ?? 50
+/** Facilities Quality (training and medical facilities included): the combined quality supplies this input (Stadium & Facilities §7). */
+const facilities = (s: GameState, teamId: string) => s.finances[teamId]?.stadium.quality ?? 50
 const medicalTech = (s: GameState) => Object.entries(MEDICAL.tech).reduce((t, [id, f]) => (hasTech(s, id) ? t * f : t), 1)
 const medicalTechCount = (s: GameState) => Object.keys(MEDICAL.tech).filter((id) => hasTech(s, id)).length
 

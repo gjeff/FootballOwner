@@ -18,3 +18,9 @@ export const FOOTBALL_EDUCATION_DEFAULT = 0
  * spreads teams across more markets; 1 is pure population.
  */
 export const MARKET_SHARING_FACTOR = 0.5
+
+/**
+ * Start New League in an era whose real league already existed (Jeff, Dec 14): the share of that
+ * league's popularity the new one starts with, by difficulty. Franchise fan bases follow.
+ */
+export const NEW_LEAGUE_POPULARITY: Record<string, number> = { easy: 1, normal: 0.7, hard: 0.3, custom: 0.7 }

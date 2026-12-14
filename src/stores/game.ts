@@ -1,4 +1,4 @@
-import { rosterRows } from '@/engine/scouting/rosterView'
+import { rosterRows, type RosterSide } from '@/engine/scouting/rosterView'
 import { evaluatorsOf } from '@/engine/scouting/perception'
 import type { Evaluator } from '@/types/scouting'
 import { defineStore } from 'pinia'
@@ -17,6 +17,7 @@ import { projectFinances } from '@/engine/finance/projection'
 import { projectLeague } from '@/engine/finance/league/projection'
 import { leagueAveragePolicies } from '@/engine/finance/policies'
 import { resetPolicies, respondToMediaOpportunity, setPolicy } from '@/engine/finance/edit'
+import { applyProject, sellNamingRights, type StadiumProject } from '@/engine/stadium/stadium'
 import { replaceFranchise, respondToLeagueMedia, setFootballEducation as setEducation, setLeagueMarketing, shrinkLeague } from '@/engine/finance/league/edit'
 import { dropSettledMediaDecisions } from '@/engine/finance/decisions'
 import { leagueAverageSettings, resetTeamSettings as resetSettings, setTeamAllocation as setAllocation, setTeamSetting as setSetting, type AllocationKey, type SliderKey } from '@/engine/league/teamSettings'
@@ -68,9 +69,15 @@ export const useGameStore = defineStore('game', () => {
     hasSave.value = true
   }
 
-  async function newGame(config: NewGameConfig) {
+  async function newGame(config: NewGameConfig, seed?: number) {
     lastOutcome.value = null
-    await commit(createNewGame(config))
+    await commit(createNewGame(config, seed))
+  }
+
+  /** Continue an Existing League (Jeff, Dec 14): the prepared league with the player's franchise claimed. */
+  async function startClaimed(claimed: GameState) {
+    lastOutcome.value = null
+    await commit(claimed)
   }
 
   /**
@@ -124,7 +131,7 @@ export const useGameStore = defineStore('game', () => {
 
   // ---- Roster (Player Attributes §8): perceptions only ----
   const hasRoster = computed(() => !!state.value?.players.some((p) => p.teamId === state.value!.userFranchiseId))
-  const rosterFor = (who: Evaluator) => (state.value ? rosterRows(state.value, state.value.userFranchiseId, who) : [])
+  const rosterFor = (who: Evaluator, side: RosterSide = 'off') => (state.value ? rosterRows(state.value, state.value.userFranchiseId, who, side) : [])
   const rosterEvaluators = computed(() => (state.value ? evaluatorsOf(state.value, state.value.userFranchiseId) : []))
 
   // ---- Franchise finances ----
@@ -140,6 +147,9 @@ export const useGameStore = defineStore('game', () => {
   const leaguePolicies = computed(() => (state.value ? leagueAveragePolicies(state.value) : null))
   const setFinancePolicy = (key: PolicyKey, value: number) => update((s) => setPolicy(s, s.userFranchiseId, key, value))
   const resetFinancePolicies = (keys: PolicyKey[]) => apply((s) => resetPolicies(s, s.userFranchiseId, keys))
+  // Stadium & Facilities (§4): projects at the Start of League Year, and naming rights.
+  const stadiumProject = (p: StadiumProject) => apply((s) => applyProject(s, s.userFranchiseId, p))
+  const sellStadiumNaming = () => apply((s) => sellNamingRights(s, s.userFranchiseId))
   /** Accept an offer, or pass null to decline. Closes its decision. */
   const respondToMedia = (opportunityId: string, offerId: string | null) =>
     apply((s) => dropSettledMediaDecisions(respondToMediaOpportunity(s, s.userFranchiseId, opportunityId, offerId)))
@@ -227,13 +237,13 @@ export const useGameStore = defineStore('game', () => {
   }
 
   return {
-    state, hasSave, busy, lastOutcome, isLoaded, game, userFranchise, checkSave, continueGame, newGame, advance, unload,
+    state, hasSave, busy, lastOutcome, isLoaded, game, userFranchise, checkSave, continueGame, newGame, startClaimed, advance, unload,
     news, innovationHistory, pendingDialog, ticker, acknowledgeNews, dismissDecision,
     update, apply, save, year, phase,
     userTeamSettings, leagueSettings, setTeamSetting, setTeamAllocation, resetTeamSettings,
     hasRoster, rosterFor, rosterEvaluators,
     userFinances, leagueProjection, userProjection, franchiseProjections, leaguePolicies,
-    setFinancePolicy, resetFinancePolicies, respondToMedia,
+    setFinancePolicy, resetFinancePolicies, respondToMedia, stadiumProject, sellStadiumNaming,
     leagueFinances, setLeagueMarketingBudget, setFootballEducation, respondToLeagueMediaOffer, resolveFailure,
     hireStaff, dismissStaff, choosePlayer, acceptDeal, chooseTrade,
     ruleIssues, setPendingRule, cancelPendingRule, clearPendingRules, acceptProposal, rejectProposal, offerStrikePackage,

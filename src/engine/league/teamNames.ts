@@ -1,4 +1,4 @@
-import { MASCOT_STADIUM_CHANCE, MASCOTS, STADIUM_SUFFIXES } from '@/data/teamNames'
+import { MASCOT_STADIUM_CHANCE, MASCOTS, STADIUM_SUFFIXES, TEAM_COLORS } from '@/data/teamNames'
 import type { Franchise } from '@/types/game'
 import type { City } from '@/data/cities'
 import type { Rng } from '../util/rng'
@@ -53,3 +53,56 @@ export function uniqueAbbreviation(city: Pick<City, 'name' | 'abbr'>, mascot: st
 
 export const teamFullName = (team: Pick<Franchise, 'name' | 'mascot'>) =>
   team.mascot ? `${team.name} ${team.mascot}` : team.name
+
+// ---- Team colors (Jeff, Dec 14) ----
+
+/** Colors for the AI franchises: standard pairs, no main color repeated while the list lasts. */
+export function pickTeamColors(count: number, taken: string[], rng: Rng): { primary: string; accent: string }[] {
+  const free = TEAM_COLORS.filter((c) => !taken.includes(c.primary.toLowerCase()))
+  const pool = [...free]
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rng.next() * (i + 1))
+    ;[pool[i], pool[j]] = [pool[j]!, pool[i]!]
+  }
+  return Array.from({ length: count }, (_, i) => pool[i] ?? TEAM_COLORS[Math.floor(rng.next() * TEAM_COLORS.length)]!)
+}
+
+/** A franchise's colors; an older save without them gets a stable pair from its id. */
+export function teamColorsOf(f: Pick<Franchise, 'id'> & { colors?: { primary: string; accent: string } }): { primary: string; accent: string } {
+  if (f.colors) return f.colors
+  let h = 0
+  for (const ch of f.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return TEAM_COLORS[h % TEAM_COLORS.length]!
+}
+
+const luminance = (hex: string) => {
+  const n = parseInt(hex.replace('#', '').padEnd(6, '0').slice(0, 6), 16)
+  const ch = (v: number) => {
+    const c = v / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }
+  return 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255)
+}
+/** Contrast ratio of a color against the game's dark panels. */
+const contrastOnDark = (hex: string) => (luminance(hex) + 0.05) / (luminance('#020d04') + 0.05)
+
+/**
+ * The color to draw a team in on the dark screens: its main color when it reads, else its accent,
+ * else the main color lightened until it does.
+ */
+export function displayColor(c: { primary: string; accent: string }): string {
+  if (contrastOnDark(c.primary) >= 3) return c.primary
+  if (contrastOnDark(c.accent) >= 3) return c.accent
+  return `color-mix(in srgb, ${c.primary} 45%, white)`
+}
+
+/** Whether two colors are hard to tell apart (simple RGB distance). */
+export function similarColors(a: string, b: string): boolean {
+  const rgb = (hex: string) => {
+    const n = parseInt(hex.replace('#', '').slice(0, 6), 16)
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+  }
+  if (a.startsWith('color-mix') || b.startsWith('color-mix')) return a === b
+  const [x, y] = [rgb(a), rgb(b)]
+  return Math.hypot(x[0]! - y[0]!, x[1]! - y[1]!, x[2]! - y[2]!) < 90
+}

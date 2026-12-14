@@ -135,6 +135,8 @@ export interface GameInput {
   baselines: GameplayBaselines
   reference: LeagueReference
   weather: Weather
+  /** Playing surface (Stadium & Facilities §7). Missing = natural grass. */
+  surface?: 'grass' | 'turf'
   /** Attendance and capacity (atmosphere and crowd effects); attendance is set before the game. */
   attendance: number
   capacity: number

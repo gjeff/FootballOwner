@@ -150,3 +150,46 @@ export function footballAudience(w: WorldState, cityId: string): Record<GeoLevel
   }
   return { metro: sum(levels.metro), market: sum(levels.market), national: sum(levels.national) }
 }
+
+/** One year of a franchise's fan counts, by level. */
+export interface FanHistoryPoint {
+  year: number
+  counts: Record<GeoLevel, FanCounts>
+}
+
+/**
+ * A franchise's fans over the last `years` League Years (Jeff, Dec 14), from the yearly
+ * demographic records (each taken at the Start of League Year), with the current year live:
+ * fans move every Game Week now. A year before the franchise existed is left out.
+ */
+export function fanHistory(w: WorldState, team: Pick<Franchise, 'id' | 'cityId' | 'fans'>, currentYear: number, years = 20): FanHistoryPoint[] {
+  const { marketId, nationId } = groupsOf(w, team.cityId)
+  const inMarket = (key: string) => key === `market:${marketId}` || w.cities[key]?.marketId === marketId
+  const inNation = (key: string) =>
+    key === `nation:${nationId}` ||
+    (key.startsWith('market:') ? w.markets[key.slice(7)]?.nationId === nationId : w.markets[w.cities[key]?.marketId ?? '']?.nationId === nationId)
+  const out: FanHistoryPoint[] = []
+  for (const rec of w.history) {
+    if (rec.year >= currentYear || rec.year < currentYear - years + 1) continue
+    const mine = rec.franchises.find((f) => f.franchiseId === team.id)
+    if (!mine) continue
+    let metro = 0
+    let market = 0
+    let nation = 0
+    for (const [key, row] of Object.entries(rec.groups)) {
+      const pop = row[0] ?? 0
+      if (key === team.cityId) metro += pop
+      if (inMarket(key)) market += pop
+      if (inNation(key)) nation += pop
+    }
+    const pops: Record<GeoLevel, number> = { metro, market: market - metro, national: nation - market }
+    const count = (level: GeoLevel): FanCounts => ({
+      casual: Math.round(pops[level] * mine.fans[level].casualFanPct),
+      dieHard: Math.round(pops[level] * mine.fans[level].dieHardFanPct),
+    })
+    out.push({ year: rec.year, counts: { metro: count('metro'), market: count('market'), national: count('national') } })
+  }
+  const now = franchiseFanCounts(w, team)
+  out.push({ year: currentYear, counts: { metro: now.metro, market: now.market, national: now.national } })
+  return out
+}

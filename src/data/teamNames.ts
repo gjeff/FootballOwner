@@ -70,3 +70,34 @@ export const STADIUM_SUFFIXES: StadiumSuffix[] = [
 
 /** Chance a stadium is named after the mascot rather than the city. */
 export const MASCOT_STADIUM_CHANCE = 0.3
+
+/**
+ * Team color pairs (Jeff, Dec 14): main + accent. AI franchises draw from this list without
+ * repeating a main color while the list lasts; the owner picks his own at New Game.
+ */
+export const TEAM_COLORS: { primary: string; accent: string }[] = [
+  { primary: '#0b2265', accent: '#a71930' }, // navy / red
+  { primary: '#203731', accent: '#ffb612' }, // forest / gold
+  { primary: '#c8102e', accent: '#ffffff' }, // red / white
+  { primary: '#4f2683', accent: '#ffc62f' }, // purple / gold
+  { primary: '#fb4f14', accent: '#002244' }, // orange / navy
+  { primary: '#008e97', accent: '#fc4c02' }, // aqua / orange
+  { primary: '#000000', accent: '#a5acaf' }, // black / silver
+  { primary: '#002244', accent: '#69be28' }, // navy / lime
+  { primary: '#97233f', accent: '#ffb612' }, // cardinal / gold
+  { primary: '#0076b6', accent: '#b0b7bc' }, // honolulu blue / silver
+  { primary: '#311d00', accent: '#ff3c00' }, // brown / orange
+  { primary: '#ffb612', accent: '#101820' }, // gold / black
+  { primary: '#004c54', accent: '#a5acaf' }, // midnight green / silver
+  { primary: '#d50a0a', accent: '#34302b' }, // red / pewter
+  { primary: '#03202f', accent: '#fb4f14' }, // dark navy / orange
+  { primary: '#5a1414', accent: '#d3bc8d' }, // maroon / tan
+  { primary: '#0085ca', accent: '#101820' }, // carolina blue / black
+  { primary: '#125740', accent: '#ffffff' }, // kelly green / white
+  { primary: '#002c5f', accent: '#ff7900' }, // blue / orange
+  { primary: '#241773', accent: '#9e7c0c' }, // royal purple / metallic gold
+  { primary: '#e31837', accent: '#ffb81c' }, // red / gold
+  { primary: '#006778', accent: '#d7a22a' }, // teal / gold
+  { primary: '#4b92db', accent: '#ffffff' }, // powder blue / white
+  { primary: '#a71930', accent: '#000000' }, // crimson / black
+]

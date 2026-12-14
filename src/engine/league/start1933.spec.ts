@@ -101,7 +101,7 @@ describe('taking over the 1933 league', () => {
       const st = s.finances[f.id]!.stadium
       expect(st.capacity).toBeGreaterThanOrEqual(range.min)
       expect(st.capacity).toBeLessThanOrEqual(range.max)
-      expect(st.enclosed).toBe(false)
+      expect((st.roof !== 'outdoor')).toBe(false)
     }
     expect(s.leagueFinances!.media.agreements).toEqual([])
   })

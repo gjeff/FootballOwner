@@ -159,8 +159,15 @@ export const TRADES = {
   declinePerYear: 0.15,
   /** Future draft years that can be traded. */
   futureYears: 2,
-  /** Trades between AI franchises per window: one per this many franchises (at least one). */
-  teamsPerTrade: 8,
+  /** Trades between AI franchises per window: one per this many franchises (at least one). Was 8 (Jeff, Dec 14: less trading). */
+  teamsPerTrade: 12,
+  /**
+   * PROVISIONAL (Jeff, Dec 14): how far a GM trusts his rating of another team's player above the
+   * league standard, at no certainty (rising to full trust at certainty 100).
+   */
+  certaintyFloor: 0.35,
+  /** PROVISIONAL (Jeff, Dec 14): chance a window that finds a deal for one of the owner's players brings it to him. */
+  incomingChance: 0.4,
   /** No trades after this share of the regular season, nor in the postseason (PROVISIONAL deadline: no catalog rule yet). */
   deadlineShare: 0.6,
   /** In-season trade windows: every this many Game Weeks. */
