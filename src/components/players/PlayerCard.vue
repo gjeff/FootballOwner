@@ -31,7 +31,10 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'contract', label: 'Contract' },
 ]
 const tab = ref<Tab>('summary')
-watch(() => card.playerId, () => (tab.value = 'summary'))
+// A fresh card opens on Summary; swiping to the next player keeps the tab he was on.
+watch(() => card.playerId, (id, old) => {
+  if (!old) tab.value = 'summary'
+})
 
 const s = computed(() => game.state)
 const player = computed(() => (s.value && card.playerId ? (s.value.players.find((p) => p.id === card.playerId) ?? null) : null))
@@ -138,8 +141,42 @@ const logColumns = computed<Column<GameLogRow>[]>(() => [
 ])
 
 const onKey = (e: KeyboardEvent) => {
-  if (e.key === 'Escape' && card.playerId) card.close()
+  if (!card.playerId) return
+  if (e.key === 'Escape') card.close()
+  else if (e.key === 'ArrowRight') card.step(1)
+  else if (e.key === 'ArrowLeft') card.step(-1)
 }
+
+// Swipe left for the next player of the list it was opened from, right for the previous (Jeff,
+// Dec 14). Not on the stat tables, which scroll sideways themselves.
+let touch: { x: number; y: number } | null = null
+const SWIPE = 60
+function onTouchStart(e: TouchEvent) {
+  const t = e.touches[0]
+  touch = t && card.list.length > 1 && !(e.target as HTMLElement).closest('.table-wrap') ? { x: t.clientX, y: t.clientY } : null
+}
+function onTouchEnd(e: TouchEvent) {
+  const t = e.changedTouches[0]
+  if (!touch || !t) return
+  const dx = t.clientX - touch.x
+  const dy = t.clientY - touch.y
+  touch = null
+  if (Math.abs(dx) >= SWIPE && Math.abs(dx) > 1.5 * Math.abs(dy)) card.step(dx < 0 ? 1 : -1)
+}
+const position = computed(() => (card.index >= 0 && card.list.length > 1 ? `${card.index + 1} of ${card.list.length}` : ''))
+
+// Behind the face and skill chart, a wash of his team's color from the top-left corner, fading
+// to the card's black by the bottom of the chart and about 80% across (Jeff, Dec 14, after
+// sleeper.app). A near-black main color uses the accent instead.
+const backdrop = computed(() => {
+  const c = faceColors.value
+  const dark = (hex: string) => {
+    const n = parseInt(hex.slice(1), 16)
+    return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 40
+  }
+  const color = dark(c.primary) ? c.accent : c.primary
+  return { background: `radial-gradient(ellipse 80% 100% at 0% 0%, ${color}4d 0%, ${color}3a 40%, ${color}14 75%, transparent 100%)` }
+})
 onMounted(() => window.addEventListener('keydown', onKey))
 onUnmounted(() => window.removeEventListener('keydown', onKey))
 </script>
@@ -147,13 +184,14 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 <template>
   <Teleport to="body">
     <div v-if="header && player" class="overlay" @click.self="card.close()">
-      <div class="card" role="dialog" aria-modal="true" :aria-label="header.name">
+      <div class="card" role="dialog" aria-modal="true" :aria-label="header.name" @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd">
         <header class="top">
-          <div class="identity">
+          <div class="identity" :style="backdrop">
             <PlayerFace class="photo" :player-id="player.id" :colors="faceColors" />
             <div class="info">
               <div class="title">
                 <h2>{{ header.name }}</h2>
+                <span v-if="position" class="position" aria-live="polite">{{ position }}</span>
                 <button class="close" aria-label="Close" @click="card.close()">✕</button>
               </div>
               <p class="team">{{ header.positionLabel }} · {{ header.team }}</p>
@@ -267,7 +305,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
   /* Always about 90% of the screen (Jeff, Dec 14, after sleeper.app): big, but clearly a popup. */
   width: min(720px, 100%); height: 90vh; height: 90dvh; display: flex; flex-direction: column; min-height: 0;
 }
-.identity { display: grid; grid-template-columns: minmax(88px, 26%) 1fr; gap: 10px; align-items: start; }
+.identity { display: grid; grid-template-columns: minmax(88px, 26%) 1fr; gap: 10px; align-items: start; margin: -10px -12px 0; padding: 10px 12px 0; }
+.position { font-size: 11px; opacity: 0.6; white-space: nowrap; }
 .photo { border: 0; }
 .info { min-width: 0; }
 .skills { display: grid; gap: 3px; margin: 0 0 8px; max-width: 320px; }

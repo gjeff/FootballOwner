@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useNewGameStore } from '@/stores/newGame'
+import ColorField from '@/components/ui/ColorField.vue'
 import { TEAM_COLORS } from '@/data/teamNames'
 import { cleanAbbreviation, isValidAbbreviation } from '@/engine/league/teamNames'
 
@@ -33,8 +34,8 @@ const shuffleColors = () => {
       <input v-model="draft.mascotName" class="text-input" type="text" maxlength="30" placeholder="Mascot" />
       <h2 class="field-heading">Team Colors</h2>
       <div class="colors">
-        <label class="swatch-field"><input v-model="draft.colors.primary" type="color" aria-label="Main color" /><span>Main</span></label>
-        <label class="swatch-field"><input v-model="draft.colors.accent" type="color" aria-label="Accent color" /><span>Accent</span></label>
+        <ColorField v-model="draft.colors.primary" label="Main" />
+        <ColorField v-model="draft.colors.accent" label="Accent" />
         <span class="preview" :style="{ background: draft.colors.primary, color: draft.colors.accent, borderColor: draft.colors.accent }">{{ draft.abbreviation || 'ABC' }}</span>
         <button type="button" class="btn small" @click="shuffleColors">Shuffle</button>
       </div>

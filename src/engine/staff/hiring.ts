@@ -311,8 +311,9 @@ export function aiHire(s: GameState, opts: { includeUser?: boolean; staffing?: b
  * A suggestion is added once the recommender is in place.
  */
 export function raiseStaffVacancies(s: GameState): GameState {
-  if (!hiringOpen(s)) return s
   const teamId = s.userFranchiseId
+  // A league being prepared has no owner yet (Continue an Existing League): nothing to raise.
+  if (!teamId || !hiringOpen(s)) return s
   const year = s.clock.leagueYear
   let decisions = [...s.decisions]
   const listed = () => new Set(decisions.filter((d) => d.kind === 'staffVacancy').flatMap(listOf))

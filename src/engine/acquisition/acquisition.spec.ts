@@ -264,7 +264,9 @@ describe('trades (§7)', () => {
 
   it('moves players with their contracts unchanged, and picks to their new owner', () => {
     const s = withPickTrading(league())
-    const [a, b] = s.franchises.map((f) => f.id) as [string, string]
+    // The owner's own trades always make the news.
+    const a = s.userFranchiseId
+    const b = s.franchises.find((f) => f.id !== a)!.id
     const pa = roster(s, a)[0]!
     const pb = roster(s, b)[0]!
     const pick = { year: 1891, round: 1, original: b }
@@ -276,10 +278,20 @@ describe('trades (§7)', () => {
     expect(pickOwner(t, pick)).toBe(a)
     expect(t.acquisition.trades).toHaveLength(1)
     expect(t.events.news[0]!.id.startsWith('news-trade')).toBe(true)
+    expect(t.events.news[0]!.expires! > s.clock.date).toBe(true)
     // The same trade can't be made twice.
     expect(tradeValid(t, trade)).toBe(false)
     // Without pick trading, picks can't move.
     expect(tradeValid(league(), trade)).toBe(false)
+  })
+
+  it('leaves a trade of two ordinary players between other clubs out of the news (Jeff, Dec 14)', () => {
+    const s = league()
+    const [a, b] = s.franchises.filter((f) => f.id !== s.userFranchiseId).map((f) => f.id) as [string, string]
+    const last = (id: string) => roster(s, id).at(-1)!
+    const t = executeTrade(s, { a: { teamId: a, players: [last(a).id], picks: [] }, b: { teamId: b, players: [last(b).id], picks: [] } })
+    expect(t.acquisition.trades).toHaveLength(1)
+    expect(t.events.news.length).toBe(s.events.news.length)
   })
 
   it('runs each trade window once and closes for the postseason', () => {

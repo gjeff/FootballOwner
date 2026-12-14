@@ -14,6 +14,7 @@ import { annualWorth, certaintyOf, openBook, pricing, roleOf, valueOf, type Pric
 import { pickPoints, picksOf, samePick, transferPicks } from './picks'
 import { isProspect } from './draft'
 import { positionLabel } from '../league/positions'
+import { addDays } from '../calendar/dates'
 
 // Trades (Player Acquisition §7). Each GM judges a trade on his own perceptions: the surplus
 // value of the players (what they're worth to his franchise in their new roles, less what their
@@ -150,7 +151,28 @@ function newsItem(s: GameState, t: TradeProposal): NewsItem {
     display: [t.a.teamId, t.b.teamId].includes(s.userFranchiseId) ? 'breaking' : 'normal',
     presentedIn: phaseKey(s.clock.leagueYear, s.clock.phase),
     relevance: 60,
+    expires: addDays(s.clock.date, TRADES.newsDays),
   }
+}
+
+/**
+ * Whether a trade makes the news (Jeff, Dec 14): always for the owner's club; between other
+ * clubs only when one of the players is among the best at his position, as the receiving club
+ * sees him.
+ */
+function newsworthy(s: GameState, t: TradeProposal): boolean {
+  if ([t.a.teamId, t.b.teamId].includes(s.userFranchiseId)) return true
+  const ctx = tradeCtx(s)
+  for (const [side, to] of [[t.a, t.b.teamId], [t.b, t.a.teamId]] as const) {
+    const book = bookOf(s, ctx, to)
+    for (const p of playersOf(s, side.players)) {
+      const peers = s.players.filter((x) => x.teamId && x.position === p.position)
+      const mine = valueOf(s, book, p)
+      const better = peers.filter((x) => valueOf(s, book, x) > mine).length
+      if (better < Math.max(1, Math.round(peers.length * TRADES.newsTopShare))) return true
+    }
+  }
+  return false
 }
 
 /** Make the trade: players move with their contracts unchanged, picks change hands, news. */
@@ -168,12 +190,8 @@ export function executeTrade(s: GameState, t: TradeProposal): GameState {
   next = { ...next, scouting: { ...next.scouting, views: pruneViews(next, views) } }
   next = transferPicks(transferPicks(next, t.a.picks, t.b.teamId), t.b.picks, t.a.teamId)
   const a = acquisitionFor(next)
-  const item = newsItem(s, t)
-  return {
-    ...next,
-    acquisition: { ...a, trades: [...a.trades, { ...t, year: s.clock.leagueYear, date: s.clock.date }] },
-    events: { ...next.events, news: [item, ...next.events.news] },
-  }
+  next = { ...next, acquisition: { ...a, trades: [...a.trades, { ...t, year: s.clock.leagueYear, date: s.clock.date }] } }
+  return newsworthy(s, t) ? { ...next, events: { ...next.events, news: [newsItem(s, t), ...next.events.news] } } : next
 }
 
 // ---- Building packages ----

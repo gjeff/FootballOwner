@@ -249,6 +249,8 @@ export interface NewsItem {
   presentedIn: string
   teamId?: string
   relevance: number
+  /** The ticker drops the story after this date (ISO); it stays in the news history. */
+  expires?: string
 }
 
 export interface InnovationHistoryEntry {

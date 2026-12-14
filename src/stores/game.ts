@@ -7,6 +7,7 @@ import type { AdvanceOutcome, AdvanceRequest } from '@/types/calendar'
 import type { Franchise, GameState } from '@/types/game'
 import type { NewGameConfig } from '@/types/newGame'
 import { createNewGame } from '@/engine/league/newGame'
+import { setTeamIdentity, type TeamIdentity } from '@/engine/league/existingLeague'
 import { advance as advanceEngine } from '@/engine/phases/advance'
 import { saveStorage } from '@/services/saveStorage'
 import { acknowledgeNews as acknowledge, phaseKey } from '@/engine/events/engine'
@@ -148,6 +149,8 @@ export const useGameStore = defineStore('game', () => {
   const setFinancePolicy = (key: PolicyKey, value: number) => update((s) => setPolicy(s, s.userFranchiseId, key, value))
   const resetFinancePolicies = (keys: PolicyKey[]) => apply((s) => resetPolicies(s, s.userFranchiseId, keys))
   // Stadium & Facilities (§4): projects at the Start of League Year, and naming rights.
+  /** Mascot, abbreviation and colors from Team Settings (Jeff, Dec 14). */
+  const setIdentity = (identity: TeamIdentity) => apply((s) => setTeamIdentity(s, s.userFranchiseId, identity))
   const stadiumProject = (p: StadiumProject) => apply((s) => applyProject(s, s.userFranchiseId, p))
   const sellStadiumNaming = () => apply((s) => sellNamingRights(s, s.userFranchiseId))
   /** Accept an offer, or pass null to decline. Closes its decision. */
@@ -216,7 +219,7 @@ export const useGameStore = defineStore('game', () => {
     if (!s) return { breaking: [] as NewsItem[], normal: [] as NewsItem[] }
     const key = phaseKey(s.clock.leagueYear, s.clock.phase)
     // A game story only while its week is the latest one played.
-    const current = (n: NewsItem) => !n.week || n.week === s.season?.lastWeek?.key
+    const current = (n: NewsItem) => (!n.week || n.week === s.season?.lastWeek?.key) && (!n.expires || n.expires >= s.clock.date)
     const breaking = s.events.news.filter((n) => n.display === 'breaking' && n.presentedIn === key && current(n))
     const normal = s.events.news.filter((n) => !breaking.includes(n) && current(n)).slice(0, NEWS_UI.tickerRotation)
     return { breaking, normal }
@@ -243,7 +246,7 @@ export const useGameStore = defineStore('game', () => {
     userTeamSettings, leagueSettings, setTeamSetting, setTeamAllocation, resetTeamSettings,
     hasRoster, rosterFor, rosterEvaluators,
     userFinances, leagueProjection, userProjection, franchiseProjections, leaguePolicies,
-    setFinancePolicy, resetFinancePolicies, respondToMedia, stadiumProject, sellStadiumNaming,
+    setFinancePolicy, resetFinancePolicies, respondToMedia, stadiumProject, sellStadiumNaming, setIdentity,
     leagueFinances, setLeagueMarketingBudget, setFootballEducation, respondToLeagueMediaOffer, resolveFailure,
     hireStaff, dismissStaff, choosePlayer, acceptDeal, chooseTrade,
     ruleIssues, setPendingRule, cancelPendingRule, clearPendingRules, acceptProposal, rejectProposal, offerStrikePackage,

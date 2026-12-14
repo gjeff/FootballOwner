@@ -63,6 +63,16 @@ function scheduledYear(def: EventDefinition, startYear: number, madeUp: boolean,
  * A new game's events: everything that already exists by the start year, without replaying its
  * consequences or news (§14.4). The World Events schedule is founded with the world.
  */
+/**
+ * The discoveries already made when a game starts in `start`: what foundEvents records as
+ * completed. Pure, so New Game can show which rules a new league may start with.
+ */
+export function eventsCompletedBy(start: number, source: GameState['options']['events']): string[] {
+  return EVENT_CATALOG.definitions
+    .filter((def) => def.triggerType !== 'Explicit' && allowedByMode(def, source, start) && def.historicalYear !== undefined && def.historicalYear < start)
+    .map((def) => def.id)
+}
+
 export function foundEvents(state: GameState): GameState {
   const rng = createRng(state.rngState)
   const start = state.clock.leagueYear

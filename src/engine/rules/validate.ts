@@ -98,16 +98,18 @@ function proposalLockedUntil(s: ValidationView, def: RuleDefinition, to: RuleVal
   return frees.length ? Math.max(...frees) : null
 }
 
-function checkChange(s: ValidationView, change: PendingRuleChange, config: Record<RuleId, RuleValue>, strike = false): string[] {
+function checkChange(s: ValidationView, change: PendingRuleChange, config: Record<RuleId, RuleValue>, strike = false, founding = false): string[] {
   const def = getRule(change.ruleId)
-  const from = s.rules.enacted[def.id]
+  // A new league's starting rulebook (Jeff, Dec 14) is set from scratch: no yearly limits, windows
+  // or steps from a previous value, only what's possible at all.
+  const from = founding ? undefined : s.rules.enacted[def.id]
   const v = change.value
   const out: string[] = []
   if (!isDirectlyEditable(def) && !change.proposalIds?.length) out.push('Changes only through proposals.')
   // Prerequisites are judged on the configuration being enacted, so a parent switched on in the
   // same batch counts.
   if (!isActive(s, def.id, config)) out.push('Its prerequisites are not met.')
-  const frees = strike ? null : lockedUntil(s, def, v, effectiveYear(s))
+  const frees = strike || founding ? null : lockedUntil(s, def, v, effectiveYear(s))
   if (frees !== null) out.push(`Can't be changed again until ${frees}.`)
 
   if (def.kind === 'boolean' && typeof v !== 'boolean') out.push('Must be yes or no.')
@@ -122,7 +124,10 @@ function checkChange(s: ValidationView, change: PendingRuleChange, config: Recor
       out.push('Must be a number.')
     } else {
       // Switching a rule on from its off state is one change: any valid value.
-      if (typeof from === 'number') {
+      if (founding) {
+        const { min } = numberBounds(s, def, config)
+        if (!isMultiple(v - min, def.step)) out.push(`Set in steps of ${formatRuleValue(def, def.step)}.`)
+      } else if (typeof from === 'number') {
         if (!isMultiple(v - from, def.step)) out.push(`Changes in steps of ${formatRuleValue(def, def.step)}.`)
         if (!strike && def.annualLimit !== null && Math.abs(v - from) > def.annualLimit + EPS) {
           out.push(`Can change by at most ${formatRuleValue(def, def.annualLimit)} a year.`)
@@ -186,11 +191,11 @@ function checkCombinations(s: ValidationView, config: Record<RuleId, RuleValue>)
  * `strike`: a concession package during a strike (Rules §6), which may pass annual limits and
  * reversal windows but never bounds, steps, options or prerequisites.
  */
-export function validatePending(s: ValidationView, pending = s.rules.pending ?? [], opts: { strike?: boolean } = {}): RuleIssue[] {
+export function validatePending(s: ValidationView, pending = s.rules.pending ?? [], opts: { strike?: boolean; founding?: boolean } = {}): RuleIssue[] {
   const config = proposedRules(s.rules.enacted, pending)
   const issues: RuleIssue[] = []
   for (const change of pending) {
-    for (const message of checkChange(s, change, config, opts.strike)) issues.push({ ruleId: change.ruleId, message })
+    for (const message of checkChange(s, change, config, opts.strike, opts.founding)) issues.push({ ruleId: change.ruleId, message })
   }
   const seen = new Set(issues.map((i) => `${i.ruleId}|${i.message}`))
   for (const i of [...checkBounds(s, config, new Set(pending.map((p) => p.ruleId))), ...checkCombinations(s, config)]) {

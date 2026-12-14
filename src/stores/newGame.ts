@@ -12,7 +12,7 @@ import { createNewGame } from '@/engine/league/newGame'
 import { baseGameDemand } from '@/engine/finance/estimators'
 import { foundingOptions, type VenueOption } from '@/engine/stadium/stadium'
 import { teamColorsOf } from '@/engine/league/teamNames'
-import type { GameState } from '@/types/game'
+import type { GameState, RuleId, RuleValue } from '@/types/game'
 
 const randomColors = () => ({ ...TEAM_COLORS[Math.floor(Math.random() * TEAM_COLORS.length)]! })
 
@@ -47,8 +47,18 @@ export const useNewGameStore = defineStore('newGame', () => {
   /** The franchise he takes over in an existing league. */
   const teamId = ref<string | null>(null)
   const working = ref(false)
+  /** A new league's own starting rules, where they differ from the era's (Jeff, Dec 14). */
+  const startingRules = ref<Record<RuleId, RuleValue>>({})
 
   const existing = computed(() => leagueType.value === 'existing')
+
+  function setStartingRule(id: RuleId, value: RuleValue) {
+    startingRules.value = { ...startingRules.value, [id]: value }
+  }
+  function resetStartingRule(id: RuleId) {
+    const { [id]: _gone, ...rest } = startingRules.value
+    startingRules.value = rest
+  }
 
   function setLeagueType(type: 'new' | 'existing') {
     leagueType.value = type
@@ -121,6 +131,7 @@ export const useNewGameStore = defineStore('newGame', () => {
     cityId.value = null // the city pool depends on the era
     leagueType.value = era.value.takeover ? 'existing' : 'new'
     teamId.value = null
+    startingRules.value = {} // each era has its own rulebook
     rebuildOptions()
   }
 
@@ -173,6 +184,7 @@ export const useNewGameStore = defineStore('newGame', () => {
     leagueType.value = getEra(DEFAULT_YEAR).takeover ? 'existing' : 'new'
     seed.value = Date.now() >>> 0
     stadiumOption.value = 'local'
+    startingRules.value = {}
     prepared.value = null
     preparedKey = ''
     teamId.value = null
@@ -197,6 +209,7 @@ export const useNewGameStore = defineStore('newGame', () => {
       leagueName: leagueName.value.trim(),
       teamCount: teamCount.value,
       options: { ...options.value, stadiumOption: stadiumOption.value },
+      ...(leagueType.value === 'new' && Object.keys(startingRules.value).length ? { startingRules: { ...startingRules.value } } : {}),
     }
   }
 
@@ -204,6 +217,6 @@ export const useNewGameStore = defineStore('newGame', () => {
     startYear, cityId, teamLocationName, leagueName, teamCount, mascotName, abbreviation, colors, difficulty, options, era,
     leagueType, existing, seed, stadiumOption, prepared, teamId, working, venueOptions, pickedState,
     setYear, setCity, setDifficulty, setTeamCount, setOption, setFinance, setInvolvement, reset, toConfig,
-    setLeagueType, prepare, pickTeam, loadVenueOptions,
+    setLeagueType, prepare, pickTeam, loadVenueOptions, startingRules, setStartingRule, resetStartingRule,
   }
 })

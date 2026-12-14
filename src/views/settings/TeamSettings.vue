@@ -6,6 +6,7 @@ import SettingSlider from '@/components/ui/SettingSlider.vue'
 import CollapsibleSection from '@/components/ui/CollapsibleSection.vue'
 import { provideAccordion } from '@/components/ui/accordion'
 import FanBase from './FanBase.vue'
+import TeamIdentity from './TeamIdentity.vue'
 import { budgetCosts } from '@/engine/finance/estimators'
 import { PHILOSOPHY_KEYS, philosophyLocked, type AllocationKey, type SliderKey } from '@/engine/league/teamSettings'
 import type { TeamSettings } from '@/types/game'
@@ -199,6 +200,10 @@ const BUDGET_KEYS: (keyof TeamSettings)[] = ['coachingSupportBudget', 'scoutingB
       <!-- Moved from Franchise Finances (Jeff, Dec 14), with the fan base over time -->
       <CollapsibleSection id="fans" title="Fan Base">
         <FanBase />
+      </CollapsibleSection>
+
+      <CollapsibleSection id="identity" title="Team Identity">
+        <TeamIdentity />
       </CollapsibleSection>
 
       <p class="legend">The dotted marker on each slider shows the league average.</p>

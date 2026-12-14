@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useNewGameStore } from '@/stores/newGame'
+import ColorField from '@/components/ui/ColorField.vue'
 import { CITIES, getCity } from '@/data/cities'
 import { centroid, distanceMiles } from '@/engine/league/geo'
 import ComboBox from '@/components/ui/ComboBox.vue'
@@ -135,14 +136,8 @@ const otherCityOptions = computed(() =>
       <p v-if="takeover" class="note">Leave blank to keep the franchise's own mascot; you'll meet it when the league starts.</p>
       <h2 class="field-heading">Team Colors</h2>
       <div class="colors">
-        <label class="swatch-field">
-          <input v-model="draft.colors.primary" type="color" aria-label="Main color" />
-          <span>Main</span>
-        </label>
-        <label class="swatch-field">
-          <input v-model="draft.colors.accent" type="color" aria-label="Accent color" />
-          <span>Accent</span>
-        </label>
+        <ColorField v-model="draft.colors.primary" label="Main" />
+        <ColorField v-model="draft.colors.accent" label="Accent" />
         <span class="preview" :style="{ background: draft.colors.primary, color: draft.colors.accent, borderColor: draft.colors.accent }">
           {{ draft.abbreviation || 'ABC' }}
         </span>

@@ -159,6 +159,13 @@ export const TRADES = {
   declinePerYear: 0.15,
   /** Future draft years that can be traded. */
   futureYears: 2,
+  /**
+   * PROVISIONAL (Jeff, Dec 14: too many trade stories): a trade between other clubs makes the
+   * news only if a player in it ranks in this top share at his position, league-wide.
+   */
+  newsTopShare: 0.1,
+  /** Trade stories leave the ticker this many days after the trade. */
+  newsDays: 7,
   /** Trades between AI franchises per window: one per this many franchises (at least one). Was 8 (Jeff, Dec 14: less trading). */
   teamsPerTrade: 12,
   /**

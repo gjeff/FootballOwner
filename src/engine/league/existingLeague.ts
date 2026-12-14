@@ -104,6 +104,26 @@ export interface TeamIdentity {
 }
 
 /**
+ * A club's name, mascot, abbreviation and colors, as given. A blank or invalid field, or an
+ * abbreviation another club uses, keeps the club's own. Also how the owner fixes them later from
+ * Team Settings (Jeff, Dec 14).
+ */
+export function setTeamIdentity(s: GameState, teamId: string, identity: TeamIdentity): GameState {
+  const team = s.franchises.find((f) => f.id === teamId)
+  if (!team) return s
+  const taken = s.franchises.filter((f) => f.id !== teamId).map((f) => f.abbreviation)
+  const abbr = cleanAbbreviation(identity.abbreviation ?? '')
+  const renamed: Franchise = {
+    ...team,
+    name: identity.name?.trim() || team.name,
+    mascot: identity.mascot?.trim() || team.mascot,
+    abbreviation: isValidAbbreviation(abbr) && !taken.includes(abbr) ? abbr : team.abbreviation,
+    ...(identity.colors ? { colors: { ...identity.colors } } : {}),
+  }
+  return { ...s, franchises: s.franchises.map((f) => (f.id === teamId ? renamed : f)) }
+}
+
+/**
  * The player takes over one franchise of a prepared league: he becomes its owner, its GM and
  * coaches leave (back to the pool) and his hiring decisions open, and it carries the name,
  * mascot, abbreviation and colors he gave it (its own by default). The roster and stadium stay.
@@ -124,6 +144,9 @@ export function claimFranchise(prepared: GameState, teamId: string, identity: Te
   const s: GameState = {
     ...prepared,
     userFranchiseId: teamId,
+    // Anything raised while the league had no owner was for nobody (Jeff, Dec 14: a second
+    // "hire a GM" whose button went nowhere).
+    decisions: prepared.decisions.filter((d) => d.refs.franchiseId !== ''),
     franchises: prepared.franchises.map((f) => (f.id === teamId ? renamed : f)),
     finances: fin ? { ...prepared.finances, [teamId]: { ...fin, owner: null } } : prepared.finances,
   }

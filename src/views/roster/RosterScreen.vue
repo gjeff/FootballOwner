@@ -136,7 +136,7 @@ const reportLabel = computed(() => `${EVALUATOR_LABELS[effective.value]} report`
         <ul class="list">
           <template v-for="(r, i) in rows" :key="r.id">
           <li v-if="sort === 'depth' && side !== 'st' && !r.starter && (i === 0 || rows[i - 1]!.starter)" class="bench">Bench</li>
-          <li class="player" role="button" tabindex="0" @click="card.open(r.id)" @keydown.enter="card.open(r.id)">
+          <li class="player" role="button" tabindex="0" @click="card.open(r.id, rows.map((x) => x.id))" @keydown.enter="card.open(r.id, rows.map((x) => x.id))">
             <div class="main">
               <div class="who">
                 <span class="name">{{ r.name }}</span>

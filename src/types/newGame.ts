@@ -1,4 +1,4 @@
-import type { GameOptions } from './game'
+import type { GameOptions, RuleId, RuleValue } from './game'
 
 export interface NewGameConfig {
   startYear: number
@@ -18,4 +18,9 @@ export interface NewGameConfig {
    */
   leagueType?: 'new' | 'existing'
   options: GameOptions
+  /**
+   * A new league's starting rules where they differ from the era's (Jeff, Dec 14). Ignored for
+   * an existing league; values not possible at the start are left out.
+   */
+  startingRules?: Record<RuleId, RuleValue>
 }

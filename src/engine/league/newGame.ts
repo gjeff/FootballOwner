@@ -20,6 +20,8 @@ import { aiTeamSettings, baselineTeamSettings } from './defaults'
 import { cityAbbreviation, cleanAbbreviation, isValidAbbreviation, pickMascots, pickTeamColors, uniqueAbbreviation } from './teamNames'
 import { TEAM_COLORS } from '@/data/teamNames'
 import { initialRules, optionRule, startingGateEvents } from '../rules/rules'
+import { foundingRuleView, foundingRulebook } from '../rules/founding'
+import { resizeRosterTemplate } from './universe/rosterTemplate'
 import { franchiseCities } from './franchiseCities'
 import { generateAlignment } from './alignment'
 import { takeoverFans } from '../world/takeover'
@@ -46,6 +48,10 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now(), 
   const takeoverData = existing ? era.takeover : undefined
   const rng = createRng(seed >>> 0)
   const rules = initialRules(config.startYear)
+  // A brand-new league may start with its own rulebook (Jeff, Dec 14).
+  if (!existing && config.startingRules && Object.keys(config.startingRules).length) {
+    rules.enacted = foundingRulebook(foundingRuleView(config.startYear, config.options.events, config.teamCount), config.startingRules)
+  }
 
   // AI teams are the era's highest-priority cities the player didn't take; a takeover league
   // starts from its established franchises (franchiseCities). The owner's franchise is last.
@@ -164,7 +170,9 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now(), 
 
   // Founding order: what already exists by the start year (events, then the technology they
   // imply), the talent pool, then the people who make up the league and its founding rosters.
-  let withEvents = foundEvents(state)
+  // A starting roster size of his own rescales the positional template, as a rule change would.
+  const custom = rules.enacted.MAX_ROSTER_SIZE !== initialRules(config.startYear).enacted.MAX_ROSTER_SIZE
+  let withEvents = foundEvents(custom ? resizeRosterTemplate(state) : state)
   // Any start after 1890 begins with its rulebook's discoveries already made (1920, 1966, 1983 or 2026).
   withEvents = completeStartingGates(withEvents)
   const withTalent = foundTalent({ ...withEvents, technology: initTechnology(withEvents) })

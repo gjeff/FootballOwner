@@ -10,6 +10,7 @@ import type { EventSource, PersonnelInvolvement } from '@/types/game'
 const router = useRouter()
 const draft = useNewGameStore()
 const showAdvanced = ref(false)
+const ruleChanges = computed(() => Object.keys(draft.startingRules).length)
 
 const PRESETS = ['easy', 'normal', 'hard'] as const
 
@@ -68,6 +69,17 @@ const involvementChoices = (Object.keys(INVOLVEMENT_LABELS) as PersonnelInvolvem
     <button class="btn" @click="showAdvanced = !showAdvanced">Advanced options {{ showAdvanced ? '▴' : '▾' }}</button>
 
     <template v-if="showAdvanced">
+      <section v-if="!draft.existing" class="panel">
+        <h2>League rules</h2>
+        <p class="note left">
+          A new league writes its own rulebook. Start with the {{ draft.startYear }} rules, or change any rule that's possible by then.
+        </p>
+        <div class="rules-row">
+          <span>{{ ruleChanges ? `${ruleChanges} rule${ruleChanges === 1 ? '' : 's'} changed` : `The ${draft.startYear} rules` }}</span>
+          <button class="btn small" @click="router.push({ name: 'new-game-rules' })">Customize</button>
+        </div>
+      </section>
+
       <section class="panel">
         <h2>Finances</h2>
         <label class="field">
@@ -138,6 +150,8 @@ const involvementChoices = (Object.keys(INVOLVEMENT_LABELS) as PersonnelInvolvem
 .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
 .preset { text-transform: capitalize; padding: 8px; }
 .cap { text-transform: capitalize; }
+.note.left { text-align: left; }
+.rules-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
 .note { margin: 0 0 12px; opacity: 0.8; font-size: 12px; }
 .field { display: grid; gap: 4px; margin-top: 12px; }
 .field span { color: var(--accent); font-size: 12px; text-transform: uppercase; }
