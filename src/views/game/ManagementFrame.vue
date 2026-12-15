@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import MainScreen from '@/components/layout/MainScreen.vue'
 import { useGameStore } from '@/stores/game'
 import { useHelpStore } from '@/stores/help'
+import { useDevModeStore } from '@/stores/devMode'
 import { PHASE_TITLES } from '@/types/game'
 import { formatDate } from '@/utils/format'
 import { nextPhase } from '@/engine/calendar/plan'
@@ -39,6 +40,13 @@ const props = defineProps<{ screen: ScreenId }>()
 const router = useRouter()
 const store = useGameStore()
 const help = useHelpStore()
+const dev = useDevModeStore()
+
+// A screen explains itself the first time it opens. The Overview (after the first hiring) and
+// Team Settings (the new game walkthrough) decide for themselves.
+onMounted(() => {
+  if (props.screen !== 'game' && props.screen !== 'team-settings') void help.showOnce(`screen:${props.screen}`)
+})
 
 const clock = computed(() => store.game.clock)
 const SCREENS = computed(() => ALL_SCREENS.filter((s) => s.id !== 'roster' || store.hasRoster || props.screen === 'roster'))
@@ -63,6 +71,7 @@ const menu = computed(() => [
   { action: 'continue', label: continueLabel.value },
   { action: 'news', label: 'News & Innovations' },
   { action: 'help', label: 'Help' },
+  ...(dev.on ? [{ action: 'resetHelp', label: 'Reset Tutorials' }] : []),
   { action: 'exit', label: 'Save & Exit' },
 ])
 const advance = useAdvance()
@@ -73,7 +82,8 @@ async function continueOn() {
 function onMenu(action: string) {
   if (action === 'continue') void continueOn()
   else if (action === 'news') router.push({ name: 'news' })
-  else if (action === 'help') help.open('welcome')
+  else if (action === 'help') help.open(props.screen === 'game' ? 'help' : `screen:${props.screen}`)
+  else if (action === 'resetHelp') void help.resetSeen()
   else {
     store.unload()
     router.push({ name: 'entry' })
@@ -95,5 +105,6 @@ function onMenu(action: string) {
     @menu-action="onMenu"
   >
     <slot />
+    <template v-if="$slots.bar" #bar><slot name="bar" /></template>
   </MainScreen>
 </template>

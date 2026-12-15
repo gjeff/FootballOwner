@@ -26,7 +26,7 @@ export const useHelpStore = defineStore('help', () => {
 
     /** Opens a topic from the menu. Falls back to the general topic if this one has no help yet. */
     function open(id: string) {
-        const resolved = getHelpTopic(id) ? id : 'welcome'
+        const resolved = getHelpTopic(id) ? id : 'help'
         if (!getHelpTopic(resolved)) return
         currentId.value = resolved
         pageIndex.value = 0

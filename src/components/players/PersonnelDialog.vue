@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import PixelDialog from '@/components/ui/PixelDialog.vue'
 import ValueDot from '@/components/players/ValueDot.vue'
 import DealCard from '@/components/players/DealCard.vue'
 import { useGameStore } from '@/stores/game'
+import { useHelpStore } from '@/stores/help'
 import { usePlayerCardStore } from '@/stores/playerCard'
 import { decisionView, type DecisionCard } from '@/engine/acquisition/view'
 import { EVALUATOR_COLORS } from '@/engine/scouting/rosterView'
@@ -29,6 +30,9 @@ const decision = computed(() => {
   return open.find((d) => d.id === (current.value ?? props.decisionId)) ?? (current.value ? open[0] : null) ?? null
 })
 const view = computed(() => (decision.value ? decisionView(store.game, decision.value) : null))
+
+const help = useHelpStore()
+watch(() => !!view.value, (open) => { if (open) void help.showOnce('personnel') }, { immediate: true })
 
 const terms = (c: DecisionCard) =>
   c.kind === 'release'

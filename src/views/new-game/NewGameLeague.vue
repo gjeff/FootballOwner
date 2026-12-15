@@ -10,7 +10,7 @@ const router = useRouter()
 const draft = useNewGameStore()
 
 const max = computed(() => maxTeams(draft.era))
-const canContinue = computed(() => draft.leagueName.trim().length > 0)
+const canContinue = computed(() => draft.leagueType !== null && draft.leagueName.trim().length > 0)
 // Start New League in an era whose real league already existed starts with a share of its popularity.
 const share = computed(() => Math.round((NEW_LEAGUE_POPULARITY[draft.options.difficulty] ?? 0.7) * 100))
 const next = () => router.push({ name: draft.existing ? 'new-game-options' : 'new-game-city' })
@@ -23,10 +23,11 @@ const next = () => router.push({ name: draft.existing ? 'new-game-options' : 'ne
     <section class="panel">
       <h2>League</h2>
       <div class="types">
-        <button class="btn" :class="{ primary: !draft.existing }" @click="draft.setLeagueType('new')">Start New League</button>
+        <button class="btn" :class="{ primary: draft.leagueType === 'new' }" @click="draft.setLeagueType('new')">Start New League</button>
         <button class="btn" :class="{ primary: draft.existing }" @click="draft.setLeagueType('existing')">Continue an Existing League</button>
       </div>
-      <p v-if="!draft.existing" class="note left">
+      <p v-if="!draft.leagueType" class="note left choose">Choose one to continue.</p>
+      <p v-else-if="!draft.existing" class="note left">
         A brand-new league in {{ draft.startYear }}: no rosters yet, so every club builds its team in the first Free Agency.
         <template v-if="draft.era.takeover"> It starts with about {{ share }}% of the popularity the era's established league had (by difficulty), and smaller crowds to match.</template>
       </p>
@@ -72,6 +73,7 @@ const next = () => router.push({ name: draft.existing ? 'new-game-options' : 'ne
 .count { min-width: 2ch; text-align: center; font-size: 24px; color: var(--accent); }
 .note { margin: 12px 0 0; opacity: 0.8; font-size: 12px; text-align: center; }
 .note.left { text-align: left; line-height: 1.4; }
+.note.choose { color: var(--accent); opacity: 1; }
 .types { display: grid; gap: 8px; }
 .standard { margin-top: 12px; }
 </style>

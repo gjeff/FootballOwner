@@ -297,6 +297,7 @@ export interface AnnualReferences {
 // ---------------------------------------------------------------------------------------
 
 export type DecisionKind =
+  | 'teamDirection' // a new game's first step: Team Settings, before any hiring (Jeff, Dec 15)
   | 'staffVacancy'
   | 'personnelAcquisition' // three to five firm alternatives, renewals and founding picks (Player Acquisition §4, §9)
   | 'importantRelease' // a preseason cut the owner weighs in on (§8)

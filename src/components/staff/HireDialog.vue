@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import PixelDialog from '@/components/ui/PixelDialog.vue'
 import StaffDetails from './StaffDetails.vue'
 import { useGameStore } from '@/stores/game'
+import { useHelpStore } from '@/stores/help'
 import { shortlistView, type Candidate } from '@/engine/staff/view'
 import { canFill } from '@/engine/staff/hiring'
 import { formatMoney } from '@/utils/format'
@@ -24,6 +25,9 @@ const decision = computed(() => {
   return open.find((d) => d.id === (current.value ?? props.decisionId)) ?? (current.value ? open[0] : null) ?? null
 })
 const view = computed(() => (decision.value ? shortlistView(store.game, decision.value) : null))
+
+const help = useHelpStore()
+watch(() => !!view.value, (open) => { if (open) void help.showOnce('hiring') }, { immediate: true })
 
 const intro = computed(() => {
   const base = "Salary demands are firm. Bands are the industry's estimate; wider means less is known."

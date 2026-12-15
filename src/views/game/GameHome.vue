@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useAttentionStore } from '@/stores/attention'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import ManagementFrame from './ManagementFrame.vue'
 import HireDialog from '@/components/staff/HireDialog.vue'
 import PersonnelDialog from '@/components/players/PersonnelDialog.vue'
 import { describeDecision } from '@/engine/acquisition/view'
 import { useDealsStore } from '@/stores/deals'
+import { useHelpStore } from '@/stores/help'
 import { useGameStore } from '@/stores/game'
 import { getCity } from '@/data/cities'
 import { nextPhase, weeksIn } from '@/engine/calendar/plan'
@@ -28,6 +29,8 @@ import { gameToShow, WEEKLY_PHASES } from './watch'
 // panels fill in as each system is ported. In every phase it carries the advance controls.
 
 const router = useRouter()
+const route = useRoute()
+const help = useHelpStore()
 const store = useGameStore()
 
 const g = computed(() => store.game)
@@ -126,7 +129,15 @@ const showAttention = () => nextTick(() => attentionPanel.value?.scrollIntoView(
 watch(() => attention.pulse, showAttention)
 onMounted(() => {
   if (attention.notice) showAttention()
+  // Straight on to the first hire from a new game's Team Settings; the Overview explains itself after that.
+  const job = route.query.hire ? decisions.value.find((d) => d.kind === 'staffVacancy') : undefined
+  if (job) hiringFor.value = job.id
+  else if (!store.settingUp) void help.showOnce('screen:game')
 })
+function closeHiring() {
+  hiringFor.value = null
+  void help.showOnce('screen:game')
+}
 onBeforeUnmount(() => attention.clear())
 
 const advance = useAdvance()
@@ -142,6 +153,7 @@ const teamName = (id: unknown) => {
   return f ? teamFullName(f) : 'A franchise'
 }
 function describe(d: PendingDecision) {
+  if (d.kind === 'teamDirection') return 'Decide what kind of team you want to build. Then you can hire your staff.'
   if (d.kind === 'staffVacancy') {
     const title = ROLE_TITLES[d.refs.role as StaffRole]
     return `You need a ${title.toLowerCase()}. Choose one from the shortlist.`
@@ -183,7 +195,10 @@ const reviewMedia = (d: PendingDecision) =>
           {{ describe(d) }}
           <span class="tag"><span :class="d.mandatory ? 'required' : 'muted'">{{ d.mandatory ? 'Required' : 'Optional' }}</span><span v-if="stoppedFor.includes(d.id)" class="muted"> · new</span></span>
         </p>
-        <div v-if="d.kind === 'staffVacancy'" class="actions">
+        <div v-if="d.kind === 'teamDirection'" class="actions">
+          <button class="btn" @click="router.push({ name: 'team-settings' })">Team Settings</button>
+        </div>
+        <div v-else-if="d.kind === 'staffVacancy'" class="actions">
           <button class="btn" @click="hiringFor = d.id">Choose</button>
         </div>
         <div v-else-if="d.kind === 'tradeOffer'" class="actions">
@@ -298,7 +313,7 @@ const reviewMedia = (d: PendingDecision) =>
       </button>
       <button v-if="canSkipAhead" class="btn" :disabled="store.busy" @click="go({ kind: 'endOfPhase' })">{{ nextLabel }}</button>
     </section>
-    <HireDialog :decision-id="hiringFor" @close="hiringFor = null" />
+    <HireDialog :decision-id="hiringFor" @close="closeHiring" />
     <PersonnelDialog :decision-id="choosingFor" @close="choosingFor = null" />
   </ManagementFrame>
 </template>

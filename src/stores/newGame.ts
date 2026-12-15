@@ -35,8 +35,8 @@ export const useNewGameStore = defineStore('newGame', () => {
 
   // ---- League type, stadium and the existing league to pick from (Jeff, Dec 14) ----
 
-  /** Start a new league or continue the era's existing one. An era's own default until chosen. */
-  const leagueType = ref<'new' | 'existing'>(getEra(DEFAULT_YEAR).takeover ? 'existing' : 'new')
+  /** Start a new league or continue the era's existing one. No default: the player has to choose (Jeff, Dec 15). */
+  const leagueType = ref<'new' | 'existing' | null>(null)
   /** One seed for the whole setup, so what the player is shown is what he gets. */
   const seed = ref(Date.now() >>> 0)
   /** Founding venue choice (Start New League). */
@@ -131,7 +131,7 @@ export const useNewGameStore = defineStore('newGame', () => {
     leagueName.value = era.value.leagueName
     teamCount.value = era.value.teams.default
     cityId.value = null // the city pool depends on the era
-    leagueType.value = era.value.takeover ? 'existing' : 'new'
+    leagueType.value = null
     teamId.value = null
     startingRules.value = {} // each era has its own rulebook
     rebuildOptions()
@@ -183,7 +183,7 @@ export const useNewGameStore = defineStore('newGame', () => {
     mascotName.value = ''
     abbreviation.value = ''
     colors.value = randomColors()
-    leagueType.value = getEra(DEFAULT_YEAR).takeover ? 'existing' : 'new'
+    leagueType.value = null
     seed.value = Date.now() >>> 0
     stadiumOption.value = 'local'
     standardCities.value = false
@@ -200,7 +200,7 @@ export const useNewGameStore = defineStore('newGame', () => {
   }
 
   function toConfig(): NewGameConfig | null {
-    if (!cityId.value || !teamLocationName.value.trim() || !leagueName.value.trim()) return null
+    if (!leagueType.value || !cityId.value || !teamLocationName.value.trim() || !leagueName.value.trim()) return null
     return {
       leagueType: leagueType.value,
       startYear: startYear.value,

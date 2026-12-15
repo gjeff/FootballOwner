@@ -122,7 +122,7 @@ function onAdvance() {
   <main
     ref="root"
     class="screen"
-    :class="{ 'no-ticker': !game.isLoaded || !game.ticker.length }"
+    :class="{ 'no-ticker': !$slots.bar && (!game.isLoaded || !game.ticker.length) }"
     @touchstart.passive="onTouchStart"
     @touchend.passive="onTouchEnd"
     @touchcancel="touchStart = null"
@@ -182,8 +182,10 @@ function onAdvance() {
       </template>
     </PixelDialog>
 
+    <!-- A screen can put its own bar where the ticker goes (the Team Settings walkthrough) -->
+    <footer v-if="$slots.bar" class="bottom-bar"><slot name="bar" /></footer>
     <template v-if="game.isLoaded">
-      <NewsTicker v-if="game.ticker.length" :stories="game.ticker" :paused="!!dialogItem" @open="openStory" />
+      <NewsTicker v-if="!$slots.bar && game.ticker.length" :stories="game.ticker" :paused="!!dialogItem" @open="openStory" />
       <NewsDialog
         :item="dialogItem"
         :open="!!dialogItem && !confirmOpen"
@@ -208,6 +210,18 @@ function onAdvance() {
 }
 /* With nothing to show, the ticker gives its space back. */
 .screen.no-ticker { --ticker-height: 0px; }
+.bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  box-sizing: content-box;
+  height: var(--ticker-height);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--panel);
+  border-top: 2px solid var(--accent);
+  z-index: 5;
+}
 /* Scrolls up with the page, then sticks at the very top of the physical screen. */
 .top-bar {
   position: sticky;

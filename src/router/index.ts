@@ -36,10 +36,13 @@ if (import.meta.env.DEV) {
 }
 
 // Hash history: works from file:// inside a Capacitor WebView with no server rewrites.
-const router = createRouter({ history: createWebHashHistory(), routes })
+// A new screen opens at its top, not wherever the last one was scrolled to; Back returns to its place.
+const router = createRouter({ history: createWebHashHistory(), routes, scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 } })
 
 router.beforeEach(async (to) => {
   const draft = useNewGameStore()
+  // Everything after the League step depends on the league type, which has no default.
+  if (to.path.startsWith('/new-game/') && to.name !== 'new-game-year' && to.name !== 'new-game-league' && !draft.leagueType) return { name: 'new-game-league' }
   // A new league needs its city; an existing league needs the team he picked.
   if (to.meta.needsTeam && !draft.teamId) return { name: 'new-game-teams' }
   if (to.meta.needsCity && !draft.existing && !draft.cityId) return { name: 'new-game-city' }

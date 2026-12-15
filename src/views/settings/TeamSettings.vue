@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { useGameStore } from '@/stores/game'
+import { useHelpStore } from '@/stores/help'
+import { teamSetupSteps } from '@/help/teamSetup'
 import ManagementFrame from '@/views/game/ManagementFrame.vue'
 import SettingSlider from '@/components/ui/SettingSlider.vue'
 import CollapsibleSection from '@/components/ui/CollapsibleSection.vue'
@@ -19,9 +22,39 @@ import { band } from '@/views/finances/labels'
 
 const game = useGameStore()
 // All sections start collapsed; opening one closes the others.
-provideAccordion()
+const openSection = provideAccordion()
 const values = computed(() => game.userTeamSettings)
 const league = computed(() => game.leagueSettings)
+
+// A new game starts here (Jeff, Dec 15): a walk through the sections, one at a time, before any
+// hiring. The current section is open and outlined with a note; the bar at the bottom moves on.
+// Opening another section moves the walk there.
+const router = useRouter()
+const help = useHelpStore()
+const root = ref<HTMLElement | null>(null)
+const steps = computed(() => teamSetupSteps(!!game.state && philosophyLocked(game.state)))
+const step = ref(0)
+const lastStep = computed(() => step.value === steps.value.length - 1)
+const guide = (section: string) => (game.settingUp && steps.value[step.value]?.section === section ? steps.value[step.value]!.note : undefined)
+async function goTo(i: number) {
+  step.value = i
+  openSection.value = steps.value[i]!.section
+  await nextTick()
+  root.value?.querySelector('.guided')?.scrollIntoView({ block: 'start' })
+}
+watch(openSection, (id) => {
+  const i = steps.value.findIndex((x) => x.section === id)
+  if (game.settingUp && i >= 0) step.value = i
+})
+onMounted(() => {
+  if (!game.settingUp) return
+  openSection.value = steps.value[0]!.section
+  void help.showOnce('welcome')
+})
+async function finish() {
+  await game.finishSetup()
+  void router.push({ name: 'game', query: { hire: '1' } })
+}
 
 const ALLOCATION: { key: AllocationKey; label: string }[] = [
   { key: 'offense', label: 'Offense' },
@@ -100,8 +133,8 @@ const BUDGET_KEYS: (keyof TeamSettings)[] = ['coachingSupportBudget', 'scoutingB
 
 <template>
   <ManagementFrame screen="team-settings">
-    <div v-if="values && league" class="team-settings">
-      <CollapsibleSection id="allocation" title="Team Philosophy">
+    <div v-if="values && league" ref="root" class="team-settings" :class="{ walking: game.settingUp }">
+      <CollapsibleSection id="allocation" :guide="guide('allocation')" title="Team Philosophy">
         <p class="blurb">
           How strongly the organization favors each unit for salary, draft picks, trades and scouting. A priority, not a payroll
           split: required roles are still filled.
@@ -118,7 +151,7 @@ const BUDGET_KEYS: (keyof TeamSettings)[] = ['coachingSupportBudget', 'scoutingB
         <button class="btn reset" @click="game.resetTeamSettings(ALLOCATION_KEYS)">Reset to league default</button>
       </CollapsibleSection>
 
-      <CollapsibleSection id="philosophy" title="Roster Construction">
+      <CollapsibleSection id="philosophy" :guide="guide('philosophy')" title="Roster Construction">
         <SettingSlider
           v-for="p in PHILOSOPHY"
           :key="p.key"
@@ -136,7 +169,7 @@ const BUDGET_KEYS: (keyof TeamSettings)[] = ['coachingSupportBudget', 'scoutingB
         <button class="btn reset" @click="game.resetTeamSettings(STYLE_KEYS)">Reset to league default</button>
       </CollapsibleSection>
 
-      <CollapsibleSection id="budgets" title="Budgets">
+      <CollapsibleSection id="budgets" :guide="guide('budgets')" title="Budgets">
         <div v-if="fin && proj" class="glance">
           <div>
             <span class="label">{{ fin.closed ? 'Annual profit' : 'Projected profit' }}</span>
@@ -198,21 +231,36 @@ const BUDGET_KEYS: (keyof TeamSettings)[] = ['coachingSupportBudget', 'scoutingB
       </CollapsibleSection>
 
       <!-- Moved from Franchise Finances (Jeff, Dec 14), with the fan base over time -->
-      <CollapsibleSection id="fans" title="Fan Base">
+      <CollapsibleSection id="fans" :guide="guide('fans')" title="Fan Base">
         <FanBase />
       </CollapsibleSection>
 
-      <CollapsibleSection id="identity" title="Team Identity">
+      <CollapsibleSection id="identity" :guide="guide('identity')" title="Team Identity">
         <TeamIdentity />
       </CollapsibleSection>
 
       <p class="legend">The dotted marker on each slider shows the league average.</p>
     </div>
+
+    <template v-if="game.settingUp" #bar>
+      <div class="walk">
+        <p class="where"><span>Step {{ step + 1 }} of {{ steps.length }}</span><strong>{{ steps[step]!.title }}</strong></p>
+        <button v-if="step === 0" class="btn" :disabled="game.busy" @click="finish">Skip</button>
+        <button v-else class="btn" @click="goTo(step - 1)">Back</button>
+        <button v-if="lastStep" class="btn primary" :disabled="game.busy" @click="finish">Hire Staff</button>
+        <button v-else class="btn primary" @click="goTo(step + 1)">Next</button>
+      </div>
+    </template>
   </ManagementFrame>
 </template>
 
 <style scoped>
 .team-settings { display: grid; gap: 12px; }
+.walking :deep(.guided) { scroll-margin-top: 128px; } /* clear of the pinned banner */
+.walk { display: flex; align-items: center; gap: 10px; max-width: 480px; height: 100%; margin: 0 auto; padding: 0 12px; }
+.where { flex: 1; min-width: 0; margin: 0; display: grid; gap: 2px; font-size: 13px; }
+.where span { font-size: 11px; opacity: 0.8; }
+.where strong { color: var(--accent); }
 .blurb { margin: 0 0 8px; opacity: 0.8; line-height: 1.4; }
 .reset { margin-top: 12px; }
 .hint { margin: 6px 0 0; font-size: 12px; opacity: 0.8; line-height: 1.4; }

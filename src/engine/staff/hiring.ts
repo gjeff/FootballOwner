@@ -1,3 +1,4 @@
+import { teamDirectionOf } from '../league/teamDirection'
 import { AI_HIRING, PROFILES, SALARY, SEVERANCE } from '@/data/staff'
 import type { GameState, PendingDecision, Phase } from '@/types/game'
 import type { Coach, CoachRole, Gm, StaffRole } from '@/types/people'
@@ -348,8 +349,9 @@ export function raiseStaffVacancies(s: GameState): GameState {
   return { ...s, decisions }
 }
 
-/** Whether the owner can fill this vacancy now: its prerequisite job is filled (§12). */
+/** Whether the owner can fill this vacancy now: his Team Settings are set (new games) and its prerequisite job is filled (§12). */
 export function canFill(s: GameState, d: PendingDecision): boolean {
+  if (teamDirectionOf(s)) return false
   const pre = prerequisiteOf(s, d.refs.role as StaffRole)
   return !pre || !!holderOf(s, String(d.refs.franchiseId), pre)
 }

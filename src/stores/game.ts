@@ -8,6 +8,7 @@ import type { Franchise, GameState } from '@/types/game'
 import type { NewGameConfig } from '@/types/newGame'
 import { createNewGame } from '@/engine/league/newGame'
 import { setTeamIdentity, type TeamIdentity } from '@/engine/league/existingLeague'
+import { confirmTeamDirection, raiseTeamDirection, teamDirectionOf } from '@/engine/league/teamDirection'
 import { advance as advanceEngine } from '@/engine/phases/advance'
 import { saveStorage } from '@/services/saveStorage'
 import { acknowledgeNews as acknowledge } from '@/engine/events/engine'
@@ -72,16 +73,16 @@ export const useGameStore = defineStore('game', () => {
 
   async function newGame(config: NewGameConfig, seed?: number) {
     lastOutcome.value = null
-    await commit(openingNews(createNewGame(config, seed)))
+    await commit(opening(createNewGame(config, seed)))
   }
 
-  /** A game opens with a real-life story on the ticker. */
-  const openingNews = (s: GameState) => tellRealLife(s, s.clock.date)
+  /** A game opens with a real-life story on the ticker, and Team Settings as the first decision. */
+  const opening = (s: GameState) => raiseTeamDirection(tellRealLife(s, s.clock.date))
 
   /** Continue an Existing League (Jeff, Dec 14): the prepared league with the player's franchise claimed. */
   async function startClaimed(claimed: GameState) {
     lastOutcome.value = null
-    await commit(openingNews(claimed))
+    await commit(opening(claimed))
   }
 
   /**
@@ -131,6 +132,9 @@ export const useGameStore = defineStore('game', () => {
   const leagueSettings = computed(() => (state.value ? leagueAverageSettings(state.value) : null))
   const setTeamSetting = (key: SliderKey, value: number) => update((s) => setSetting(s, s.userFranchiseId, key, value))
   const setTeamAllocation = (key: AllocationKey, value: number) => update((s) => setAllocation(s, s.userFranchiseId, key, value))
+  /** A new game's first step is still open: Team Settings before any hiring (Jeff, Dec 15). */
+  const settingUp = computed(() => !!state.value && !!teamDirectionOf(state.value))
+  const finishSetup = () => apply(confirmTeamDirection)
   const resetTeamSettings = (keys: (keyof TeamSettings)[]) => apply((s) => resetSettings(s, s.userFranchiseId, keys))
 
   // ---- Roster (Player Attributes §8): perceptions only ----
@@ -243,7 +247,7 @@ export const useGameStore = defineStore('game', () => {
     state, hasSave, busy, lastOutcome, isLoaded, game, userFranchise, checkSave, continueGame, newGame, startClaimed, advance, unload,
     news, innovationHistory, pendingDialog, ticker, readNews, acknowledgeNews, dismissDecision,
     update, apply, save, year, phase,
-    userTeamSettings, leagueSettings, setTeamSetting, setTeamAllocation, resetTeamSettings,
+    userTeamSettings, leagueSettings, setTeamSetting, setTeamAllocation, resetTeamSettings, settingUp, finishSetup,
     hasRoster, rosterFor, rosterEvaluators,
     userFinances, leagueProjection, userProjection, franchiseProjections, leaguePolicies,
     setFinancePolicy, resetFinancePolicies, respondToMedia, stadiumProject, sellStadiumNaming, setIdentity,

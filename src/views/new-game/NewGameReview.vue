@@ -36,7 +36,8 @@ async function onCreate() {
       )
     } else await game.newGame(config, draft.seed)
     draft.reset()
-    router.push({ name: 'game' })
+    // First his Team Settings, then the hiring (Jeff, Dec 15).
+    router.push({ name: 'team-settings' })
   } catch (e) {
     console.error(e)
     error.value = 'Could not save the new game. Please try again.'

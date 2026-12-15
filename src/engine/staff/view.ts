@@ -1,6 +1,7 @@
 import type { GameState, PendingDecision } from '@/types/game'
 import type { ConsensusValue, StaffRole } from '@/types/people'
 import { teamFullName } from '../league/teamNames'
+import { teamDirectionOf } from '../league/teamDirection'
 import { philosophyLocked } from '../league/teamSettings'
 import { canFill, demandDollars, hiringOpen, prerequisiteOf, recommenderOf, rolesFor, severanceFor } from './hiring'
 import { band, findEmployee, profileScore, fullName, holderOf, isGm, keyedRng, ROLE_TITLES, staffSalary, tenureYears, type Employee } from './staff'
@@ -130,7 +131,7 @@ export function staffSlots(s: GameState, teamId = s.userFranchiseId): StaffSlot[
     const p = holderOf(s, teamId, role)
     const d = s.decisions.find((x) => x.kind === 'staffVacancy' && x.refs.franchiseId === teamId && x.refs.role === role)
     const pre = prerequisiteOf(s, role)
-    const note = p ? null : d ? (canFill(s, d) ? null : `Hire your ${ROLE_TITLES[pre!].toLowerCase()} first.`) : hiringOpen(s) ? 'No candidates are available.' : 'Filled in the offseason, at the Start of League Year.'
+    const note = p ? null : d ? (canFill(s, d) ? null : teamDirectionOf(s) ? 'Set your Team Settings first.' : `Hire your ${ROLE_TITLES[pre!].toLowerCase()} first.`) : hiringOpen(s) ? 'No candidates are available.' : 'Filled in the offseason, at the Start of League Year.'
     return {
       role,
       title: ROLE_TITLES[role],
