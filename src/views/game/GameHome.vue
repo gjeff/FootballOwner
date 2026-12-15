@@ -19,6 +19,9 @@ import { ROLE_TITLES } from '@/engine/staff/staff'
 import { canFill } from '@/engine/staff/hiring'
 import { formatDate, formatPercent } from '@/utils/format'
 import { weekName, weeksWord } from '@/utils/weekLabel'
+import { useDevModeStore } from '@/stores/devMode'
+import { useAdvance } from './advanceFlow'
+import { gameToShow, WEEKLY_PHASES } from './watch'
 
 // The in-game home. At the Start of League Year it is the Draft 13 overview (previous
 // results, finances, fans, vacancies, opportunities, links to management screens); those
@@ -112,6 +115,8 @@ const weekGames = computed(() => {
       }
     })
 })
+// The latest Game Week's game, finished, with its box score and drives (Jeff, Dec 14).
+const detailsGame = computed(() => gameToShow(g.value, false))
 const stoppedFor = computed(() => (store.lastOutcome?.stop.reason === 'decision' ? store.lastOutcome.stop.decisionIds : []))
 
 // Required decisions first: the notice, and the Needs Your Attention section in view (Jeff, Dec 13).
@@ -124,24 +129,12 @@ onMounted(() => {
 })
 onBeforeUnmount(() => attention.clear())
 
-async function go(request: AdvanceRequest) {
-  if (g.value.decisions.some((d) => d.mandatory)) return attention.request()
-  attention.clear()
-  const before = g.value.season?.lastWeek?.key
-  const phase = clock.value.phase
-  const outcome = await store.advance(request)
-  if (outcome?.stop.reason === 'gameOver') return router.push({ name: 'entry' })
-  // Stopped by something new: show it.
-  if (outcome?.stop.reason === 'decision') showAttention()
-  // Play Week opens the owner's game (Simulate Week and multiweek advances skip the presentation).
-  const week = g.value.season?.lastWeek
-  const own = week && week.key !== before ? week.results.find((r) => r.homeId === g.value.userFranchiseId || r.awayId === g.value.userFranchiseId) : undefined
-  if (request.kind !== 'playWeek' || !week || week.key === before) return
-  // A playoff round or the championship game opens even without the owner's club in it, so it
-  // can be watched (Jeff, Dec 14).
-  const watch = own ?? (phase === 'Playoffs' || phase === 'Championship' ? week.results[0] : undefined)
-  if (watch) router.push({ name: 'game-day', params: { gameId: watch.gameId }, query: { autoplay: '1' } })
-}
+const advance = useAdvance()
+const go = (request: AdvanceRequest) => advance(request)
+// Simulating weeks is for development (Jeff, Dec 15): playing the season means playing its games.
+const dev = useDevModeStore()
+/** Moving on to the next phase waits until the season's games are played. */
+const canSkipAhead = computed(() => dev.on || weeksLeft.value === 0 || !WEEKLY_PHASES.includes(clock.value.phase))
 
 // What each decision asks, and where it is answered.
 const teamName = (id: unknown) => {
@@ -293,15 +286,17 @@ const reviewMedia = (d: PendingDecision) =>
     <section class="panel controls">
       <template v-if="weeksLeft > 0">
         <button class="btn primary" :disabled="store.busy" @click="go({ kind: 'playWeek' })">Play {{ thisWeek }}</button>
-        <button class="btn" :disabled="store.busy" @click="go({ kind: 'simWeek' })">Simulate {{ thisWeek }}</button>
-        <button v-if="weeksLeft > 1" class="btn" :disabled="store.busy" @click="go({ kind: 'weeks', count: weeksLeft })">
+        <button v-if="dev.on" class="btn" :disabled="store.busy" @click="go({ kind: 'simWeek' })">Simulate {{ thisWeek }}</button>
+        <button v-if="dev.on && weeksLeft > 1" class="btn" :disabled="store.busy" @click="go({ kind: 'weeks', count: weeksLeft })">
           Simulate {{ weeksLeft }} {{ weeksWord(clock.phase, weeksLeft) }}
         </button>
       </template>
+      <button v-if="g.review" class="btn" @click="router.push({ name: 'review' })">{{ g.review.title }}</button>
+      <button v-if="detailsGame" class="btn" @click="router.push({ name: 'game-day', params: { gameId: detailsGame } })">Game Details</button>
       <button v-if="inOffseason" class="btn primary" :disabled="store.busy" @click="go({ kind: 'throughOffseason' })">
         Advance Through Offseason
       </button>
-      <button class="btn" :disabled="store.busy" @click="go({ kind: 'endOfPhase' })">{{ nextLabel }}</button>
+      <button v-if="canSkipAhead" class="btn" :disabled="store.busy" @click="go({ kind: 'endOfPhase' })">{{ nextLabel }}</button>
     </section>
     <HireDialog :decision-id="hiringFor" @close="hiringFor = null" />
     <PersonnelDialog :decision-id="choosingFor" @close="choosingFor = null" />

@@ -22,6 +22,9 @@ export interface SimRules {
   forwardPass: boolean
   passingFreedom: number
   blockingFreedom: number
+  /** Contact safety rules (points) and protective equipment (level): catastrophic injuries fall with both. */
+  contactSafety: number
+  protectiveEquipment: number
   inGameCoaching: number
   /** 0-1 share of the field width the ball can be spotted across. */
   hashMarkWidth: number

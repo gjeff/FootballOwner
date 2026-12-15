@@ -1,0 +1,91 @@
+import { NEWS_UI, REAL_LIFE } from '@/data/news'
+import { REAL_LIFE_STORIES, type RealLifeStory } from '@/data/realLife'
+import type { NewsItem } from '@/types/events'
+import type { GameState } from '@/types/game'
+import { addDays, monthOf, yearOf } from '../calendar/dates'
+import { phaseKey } from '../events/engine'
+import { keyedRng } from '../staff/staff'
+
+// Real-life stories for the ticker (Jeff, Dec 15). At most one new story each time the game
+// advances: one dated to the time just covered if there is one; otherwise a light or undated
+// one, or a look back at earlier football history. None is told twice, and they never touch the
+// game: their random draws are their own.
+
+/** The first day a story can run: a month-only date waits for the end of its month, so it's never early. */
+const runsOn = (date: string) => (date.length === 7 ? `${date}-28` : date)
+
+const isLookBack = (x: RealLifeStory, year: number) => !x.grim && !!x.date && yearOf(x.date) < year
+const isUndated = (x: RealLifeStory, date: string) =>
+  x.light
+    ? (x.from ?? -Infinity) <= yearOf(date) && yearOf(date) <= (x.to ?? Infinity) && (!x.month || x.month === monthOf(date))
+    : x.date === date.slice(0, 4)
+
+const weight = (x: RealLifeStory) => (x.importance / 20) * (x.football ? REAL_LIFE.footballWeight : 1) * (x.grim ? REAL_LIFE.grimWeight : 1)
+
+/** The story to tell now, covering the time after `since`, or null. */
+export function pickRealLife(s: GameState, since: string): RealLifeStory | null {
+  const shown = new Set(s.events.realLifeShown ?? [])
+  const { date } = s.clock
+  const year = yearOf(date)
+  const rng = keyedRng(s.id, 'real-life', date, s.clock.phase)
+  const open = REAL_LIFE_STORIES.filter((x) => !shown.has(x.id))
+  const pick = (list: RealLifeStory[]) => (list.length ? rng.pickWeighted(list.map((x) => [x, weight(x)] as const)) : null)
+
+  const dated = pick(open.filter((x) => x.date && x.date.length > 4 && runsOn(x.date) > since && runsOn(x.date) <= date))
+  if (dated) return dated
+  const undated = pick(open.filter((x) => isUndated(x, date)))
+  // Football's past first; other history once that runs out.
+  const past = open.filter((x) => isLookBack(x, year))
+  const back = pick(past.filter((x) => x.football)) ?? pick(past)
+  return rng.next() < REAL_LIFE.undatedShare ? (undated ?? back) : (back ?? undated)
+}
+
+/** Add the next real-life story to the news and the ticker, replacing the oldest beyond the limit. */
+export function tellRealLife(s: GameState, since: string): GameState {
+  const x = pickRealLife(s, since)
+  if (!x) return s
+  const storyYear = x.date ? yearOf(x.date) : null
+  const year = yearOf(s.clock.date)
+  const item: NewsItem = {
+    id: `real-life-${x.id}`,
+    headline: x.headline,
+    description: [x.body, x.why].filter(Boolean).join('\n\n'),
+    category: 'world',
+    fromRealLife: true,
+    kind: 'REAL_LIFE',
+    ticker: x.football ? 'football' : 'life',
+    ...(storyYear && storyYear < year ? { lookBack: storyYear } : {}),
+    year: s.clock.leagueYear,
+    phase: s.clock.phase,
+    date: x.date ?? s.clock.date,
+    display: 'normal',
+    presentedIn: phaseKey(s.clock.leagueYear, s.clock.phase),
+    relevance: x.importance,
+    expires: addDays(s.clock.date, REAL_LIFE.days),
+  }
+  let waiting = 1
+  const older = s.events.news.map((n) => {
+    if (n.kind !== 'REAL_LIFE' || n.read || !n.expires || n.expires < s.clock.date) return n
+    return ++waiting > REAL_LIFE.maxOnTicker ? { ...n, expires: addDays(s.clock.date, -1) } : n
+  })
+  // The history keeps its usual length, plus any dialog still waiting.
+  const news = [item, ...older].filter((n, i) => i < NEWS_UI.recentRetention || s.events.dialogQueue.includes(n.id))
+  return { ...s, events: { ...s.events, news, realLifeShown: [...(s.events.realLifeShown ?? []), x.id] } }
+}
+
+/** Outside news that came up while advancing counts its days from when the player first sees it. */
+export function startTickerClock(s: GameState): GameState {
+  if (!s.events.news.some((n) => n.ticker && !n.expires)) return s
+  const expires = addDays(s.clock.date, REAL_LIFE.days)
+  return { ...s, events: { ...s.events, news: s.events.news.map((n) => (n.ticker && !n.expires ? { ...n, expires } : n)) } }
+}
+
+/** What the ticker shows: outside news not yet opened or expired, newest first. */
+export const tickerStories = (s: GameState): NewsItem[] =>
+  s.events.news.filter((n) => n.ticker && !n.read && !!n.expires && n.expires >= s.clock.date)
+
+/** The player opened a story: it leaves the ticker and stays in the news history. */
+export function readNews(s: GameState, id: string): GameState {
+  if (!s.events.news.some((n) => n.id === id && n.ticker && !n.read)) return s
+  return { ...s, events: { ...s.events, news: s.events.news.map((n) => (n.id === id ? { ...n, read: true } : n)) } }
+}

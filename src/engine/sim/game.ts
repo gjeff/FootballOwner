@@ -1,5 +1,5 @@
 import {
-  ACCUMULATED_PER_SNAP, ADAPTATION, CATASTROPHIC_DEATH_SHARE, CATASTROPHIC_PER_PLAYER_SNAP, COACHING_INFLUENCE, CROWD,
+  ACCUMULATED_PER_SNAP, ADAPTATION, CATASTROPHIC_DEATH_SHARE, CATASTROPHIC_PER_PLAYER_SNAP, CATASTROPHIC_SAFETY, COACHING_INFLUENCE, CROWD,
   DECISION_NOISE, DEFENSIVE_EMPHASIS, DEFENSIVE_LEAN, DISCIPLINARIAN_RANGE, DISCIPLINE_HALVING, DURABILITY_DOUBLING, ENGINE_VERSION,
   EXECUTION_SD, FATIGUE_FAST_SECONDS, FATIGUE_FAST_SHARE, FATIGUE_PER_PLAY, FATIGUE_SLOW_SECONDS, FUMBLE_CONTEXT,
   FUMBLE_FATIGUE, FUMBLE_RETAIN, HEAT, INJURY_EXPOSURE_NORMALIZER, PENALTY_FATIGUE, IMPAIRMENT, INFRACTION_SHARES, INJURY_DAMAGE, INJURY_ROLE_FACTOR, INJURY_STOPPAGE_SECONDS,
@@ -1366,6 +1366,15 @@ class Game {
     }
   }
 
+  /** Safer rules and equipment make catastrophic outcomes rarer, and less often fatal. */
+  get catastrophicSafety(): number {
+    const C = CATASTROPHIC_SAFETY
+    return 2 ** (-Math.max(0, this.r.contactSafety - 1) / C.contactSafetyHalving) * C.perEquipmentLevel ** Math.max(0, this.r.protectiveEquipment - 1)
+  }
+  get deathSafety(): number {
+    return CATASTROPHIC_SAFETY.deathPerEquipmentLevel ** Math.max(0, this.r.protectiveEquipment - 1)
+  }
+
   /** Exposure-based injuries for every participant of a play; returns injured player ids. */
   exposure(players: Live[], factor: number, playIndex: number): string[] {
     const out: string[] = []
@@ -1375,9 +1384,9 @@ class Game {
       const role = roleOf(l.defSlot && this.defenseTeam === this.teams[l.t] ? l.defSlot : l.offSlot)
       const dur = l.p.attributes.durability - l.imp * 30
       const exposure = INJURY_ROLE_FACTOR[role] * 2 ** ((60 - dur) / DURABILITY_DOUBLING) * fatigueInjuryFactor(this.fatigueOf(l)) * factor * mass * (l.imp > 0 ? 1.5 : 1)
-      const pCat = CATASTROPHIC_PER_PLAYER_SNAP * exposure
+      const pCat = CATASTROPHIC_PER_PLAYER_SNAP * this.catastrophicSafety * exposure
       if (this.rng.next() < pCat) {
-        this.injure(l, 'major', playIndex, this.rng.next() < CATASTROPHIC_DEATH_SHARE ? 'death' : 'disability')
+        this.injure(l, 'major', playIndex, this.rng.next() < CATASTROPHIC_DEATH_SHARE * this.deathSafety ? 'death' : 'disability')
         out.push(l.p.id)
         continue
       }

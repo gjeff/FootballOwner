@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import PixelDialog from '@/components/ui/PixelDialog.vue'
 import { useGameStore } from '@/stores/game'
 import { useNewGameStore } from '@/stores/newGame'
+import { useDevModeStore } from '@/stores/devMode'
 
 const router = useRouter()
 const game = useGameStore()
@@ -30,17 +31,35 @@ function startNew() {
 }
 
 const isDev = import.meta.env.DEV
+
+// Seven taps on the title turn the developer tools on or off, in any build (Jeff, Dec 15).
+const dev = useDevModeStore()
+const TAPS = 7
+let taps = 0
+let lastTap = 0
+const notice = ref('')
+function tapTitle() {
+  const now = Date.now()
+  taps = now - lastTap < 1000 ? taps + 1 : 1
+  lastTap = now
+  if (taps < TAPS) return
+  taps = 0
+  dev.toggle()
+  notice.value = `Developer tools are ${dev.on ? 'on' : 'off'}.`
+}
 </script>
 
 <template>
   <main class="entry">
-    <h1>Football Owner</h1>
+    <h1 @click="tapTitle">Football Owner</h1>
     <p class="tagline">Build a Dynasty</p>
 
     <button class="btn" @click="onNewGame">New Game</button>
     <button class="btn primary" :disabled="!game.hasSave" @click="onContinue">Continue</button>
 
     <router-link v-if="isDev" :to="{ name: 'dev-ui-kit' }" class="dev-link">UI kit</router-link>
+
+    <p v-if="notice" class="dev-notice" role="status">{{ notice }}</p>
 
     <PixelDialog :open="confirmOpen" title="Start a new game?" @close="confirmOpen = false">
       <p>This replaces your saved game.</p>
@@ -79,6 +98,8 @@ const isDev = import.meta.env.DEV
 .entry .btn {
   width: 100%;
 }
+
+.dev-notice { margin: 0; font-size: 12px; }
 
 .dev-link {
   margin-top: 48px;

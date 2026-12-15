@@ -251,7 +251,22 @@ export interface NewsItem {
   relevance: number
   /** The ticker drops the story after this date (ISO); it stays in the news history. */
   expires?: string
+  /** Which catalog event or story this was (definition id), for the review screen. */
+  kind?: string
+  /** A minor off-field story: at most one is shown per review (Jeff, Dec 15). */
+  light?: boolean
+  /**
+   * The ticker carries only the outside world (Jeff, Dec 15): real life, real-life football,
+   * changes to football, and world events. Absent: the story belongs to the review screen.
+   */
+  ticker?: TickerKind
+  /** The ticker label adds the year of a story looked back on ("In Real-Life Football, 1958"). */
+  lookBack?: number
+  /** Opened by the player: off the ticker for good. */
+  read?: boolean
 }
+
+export type TickerKind = 'life' | 'football' | 'changes' | 'world'
 
 export interface InnovationHistoryEntry {
   definitionId: string
@@ -282,4 +297,6 @@ export interface EventsState {
   /** Processing keys already run (year:phase:stage), to prevent duplicates. Current year only. */
   processed: string[]
   nextId: number
+  /** Real-life stories already used, by id: none is told twice. Absent in older saves. */
+  realLifeShown?: string[]
 }

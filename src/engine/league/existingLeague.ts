@@ -88,9 +88,22 @@ export function prepareExistingLeague(config: Omit<NewGameConfig, 'cityId'> & { 
     const r = results.get(f.id)
     return r ? { ...f, seasons: [...f.seasons, { ...r, year: priorYear }] } : f
   })
+  // Its player stats too (Jeff, Dec 15: leaders and career lines for that year). Only players of
+  // the league as it starts (the copy also signed and drafted new ones), each under the team he
+  // is on now, since the copy's in-season moves didn't happen in the league he takes over.
+  const onTeam = new Map(state.players.map((p) => [p.id, p.teamId]))
+  const statPlayers = { ...state.stats.players }
+  for (const [id, rows] of Object.entries(played.stats.players)) {
+    const r = rows.find((x) => x.year === year)
+    const teamId = onTeam.get(id)
+    if (!r || !teamId) continue
+    statPlayers[id] = [...(statPlayers[id] ?? []), { ...r, year: priorYear, teamId }]
+  }
+  const leagueTotals = played.stats.league.find((x) => x.year === year)
+  const stats = { players: statPlayers, league: leagueTotals ? [...state.stats.league, { ...leagueTotals, year: priorYear }] : state.stats.league }
   const champion = prior.find((p) => p.champion)
   return {
-    state: { ...state, franchises, champions: champion ? [...state.champions, { leagueYear: priorYear, franchiseId: champion.franchiseId }] : state.champions },
+    state: { ...state, franchises, stats, champions: champion ? [...state.champions, { leagueYear: priorYear, franchiseId: champion.franchiseId }] : state.champions },
     prior,
     priorYear,
   }

@@ -4,6 +4,7 @@ import PixelDialog from '@/components/ui/PixelDialog.vue'
 import { formatDate } from '@/utils/format'
 import type { NewsItem } from '@/types/events'
 import { useRouter } from 'vue-router'
+import { tickerLabel } from './labels'
 
 // The one way a complete News story is shown (Events & News §24.14): from the ticker, Recent
 // News, Innovations, or automatically for a modal event. Opening it never changes the phase.
@@ -13,6 +14,7 @@ const props = defineProps<{ item: NewsItem | null; open: boolean; acknowledge?: 
 const emit = defineEmits<{ close: []; next: [] }>()
 
 const when = computed(() => (props.item ? formatDate(props.item.date) : ''))
+const label = computed(() => (props.item?.ticker ? tickerLabel({ ...props.item, lookBack: undefined }) : props.item?.fromRealLife ? 'News from Real Life' : ''))
 const router = useRouter()
 /** Stories that point to a management screen (suggestions) can open it. */
 function openLink() {
@@ -25,8 +27,8 @@ function openLink() {
 <template>
   <PixelDialog :open="open && !!item" :title="item?.headline ?? ''" @close="emit('close')">
     <template v-if="item">
-      <p class="when">{{ when }}<span v-if="item.fromRealLife" class="real"> · News from Real Life</span></p>
-      <p>{{ item.description }}</p>
+      <p class="when"><span v-if="label" class="real">{{ label }} · </span>{{ when }}</p>
+      <p v-for="(t, i) in item.description.split('\n\n')" :key="i">{{ t }}</p>
       <p v-if="item.consequence" class="consequence">{{ item.consequence }}</p>
       <p v-if="item.historicalComment" class="history"><span class="label">In Real-Life:</span> {{ item.historicalComment }}</p>
     </template>

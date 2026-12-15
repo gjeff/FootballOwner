@@ -138,10 +138,13 @@ function open(autoplay: boolean) {
   skipped.value = !autoplay
   if (autoplay) play()
 }
+// After Play Week, or opened from the review, Done leads to the review (Jeff, Dec 15).
+const toReview = computed(() => route.query.review === '1' && !!g.value.review)
+const leave = () => router.push({ name: toReview.value ? 'review' : 'game' })
 function step(d: number) {
   const list = ordered.value
   if (list.length < 2) return
-  void router.replace({ name: 'game-day', params: { gameId: list[(index.value + d + list.length) % list.length]!.gameId } })
+  void router.replace({ name: 'game-day', params: { gameId: list[(index.value + d + list.length) % list.length]!.gameId }, query: toReview.value ? { review: '1' } : {} })
 }
 watch(() => result.value?.gameId, () => open(false))
 
@@ -160,6 +163,7 @@ onUnmounted(() => cancelAnimationFrame(raf))
     :nav-title="navTitle"
     :show-left-arrow="ordered.length > 1"
     :show-right-arrow="ordered.length > 1"
+    hold-dialogs
     @previous="step(-1)"
     @next="step(1)"
   >
@@ -168,7 +172,7 @@ onUnmounted(() => cancelAnimationFrame(raf))
         <div class="actions">
           <button class="btn small" @click="playing ? pause() : play()">{{ playing ? 'Pause' : frame.done ? 'Replay' : 'Play' }}</button>
           <!-- Once the game has been watched (or opened finished), leave from the top too (Jeff, Dec 12). -->
-          <button v-if="frame.done" class="btn small" @click="router.push({ name: 'game' })">Done</button>
+          <button v-if="frame.done" class="btn small" @click="leave">Done</button>
         </div>
         <div class="speeds">
           <button v-for="s in SPEEDS" :key="s" class="btn small" :class="{ active: speed === s }" :title="`About ${Math.round(gameMs(s) / 1000)} seconds`" @click="setSpeed(s)">{{ s }}x</button>
@@ -189,7 +193,7 @@ onUnmounted(() => cancelAnimationFrame(raf))
       <p>No games have been played this week.</p>
     </section>
 
-    <button class="btn" @click="router.push({ name: 'game' })">Done</button>
+    <button class="btn" @click="leave">Done</button>
   </MainScreen>
 </template>
 

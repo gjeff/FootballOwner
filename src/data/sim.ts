@@ -300,9 +300,19 @@ export const RETIREMENT_RISK = {
   factorLimits: [0.5, 2] as [number, number],
   max: 0.9,
 }
-/** Catastrophic incidents (death or severe permanent disability): rare, per player-snap, before exposure multipliers. */
+/** Catastrophic incidents (death or severe permanent disability): rare, per player-snap, before exposure multipliers. The 1890 game's rate. */
 export const CATASTROPHIC_PER_PLAYER_SNAP = 6e-7
 export const CATASTROPHIC_DEATH_SHARE = 0.4
+/**
+ * PROVISIONAL (Jeff, Dec 14: three deaths and a crippling in three seasons from 1983). Safer
+ * rules and better equipment make catastrophic outcomes rarer, and deaths a smaller share of
+ * them. The rate halves every `contactSafetyHalving` points of Contact Safety above 1 and falls
+ * by `perEquipmentLevel` per Protective Equipment level above 1; the death share falls by
+ * `deathPerEquipmentLevel` per level. Rule values 1890 / 1983 / 2026 (CS 1/45/85, PE 1/5/9) give
+ * rate × 1 / 0.19 / 0.04 and death share 40% / 33% / 27%: about one catastrophic injury in eight
+ * seasons of a 28-team league in 1983, one in thirty in 2026.
+ */
+export const CATASTROPHIC_SAFETY = { contactSafetyHalving: 25, perEquipmentLevel: 0.9, deathPerEquipmentLevel: 0.95 }
 
 // ---- Win probability, drama and highlights (§13, §15) ----
 

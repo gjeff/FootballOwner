@@ -29,6 +29,13 @@ describe('Continue an Existing League', () => {
       expect(f.seasons.at(-1)?.year).toBe(1889)
     }
     expect(prepared.state.champions.at(-1)?.leagueYear).toBe(1889)
+    // The 1889 player stats come too (Jeff, Dec 15), under each player's current team.
+    const onTeam = new Map(prepared.state.players.map((p) => [p.id, p.teamId]))
+    const lines = Object.entries(prepared.state.stats.players).flatMap(([id, rows]) => rows.filter((r) => r.year === 1889).map((r) => ({ id, ...r })))
+    expect(lines.length).toBeGreaterThan(30)
+    expect(lines.every((l) => onTeam.get(l.id) === l.teamId)).toBe(true)
+    expect(lines.some((l) => (l.regular.rushYds ?? 0) > 0)).toBe(true)
+    expect(prepared.state.stats.league.at(-1)?.year).toBe(1889)
 
     const pick = prepared.prior.at(-1)!.franchiseId
     const roster = prepared.state.players.filter((p) => p.teamId === pick).map((p) => p.id).sort()

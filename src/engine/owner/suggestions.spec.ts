@@ -57,7 +57,7 @@ describe('franchise management suggestions', () => {
       let s = start(seed)
       s = withSettings(s, { scoutingBudget: 0, coachingSupportBudget: 0 })
       s = finishYear(finishYear(s, SUPPORTED), SUPPORTED)
-      total += s.events.news.filter((n) => n.link).length
+      total += s.events.news.filter((n) => n.id.startsWith('news-suggestion-')).length
       expect(s.decisions.some((d) => String(d.kind).includes('suggest'))).toBe(false)
     }
     expect(total).toBeLessThanOrEqual(6 * 2 * 3)

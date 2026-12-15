@@ -2,6 +2,8 @@ export interface Settings {
   seenHelp: string[]
   /** Game presentation speed (1x, 2x or 4x), kept between games (Design §6, proposed). */
   gameSpeed: 1 | 2 | 4
+  /** Developer tools in the game, if chosen either way (stores/devMode). */
+  developerTools: boolean | null
 }
 
 const SPEEDS = [1, 2, 4] as const
@@ -15,12 +17,12 @@ export const settingsStorage = {
       const raw = localStorage.getItem(KEY)
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<Settings>
-        return { seenHelp: parsed.seenHelp ?? [], gameSpeed: SPEEDS.find((x) => x === parsed.gameSpeed) ?? 1 }
+        return { seenHelp: parsed.seenHelp ?? [], gameSpeed: SPEEDS.find((x) => x === parsed.gameSpeed) ?? 1, developerTools: parsed.developerTools ?? null }
       }
     } catch {
       /* fall through to defaults */
     }
-    return { seenHelp: [], gameSpeed: 1 }
+    return { seenHelp: [], gameSpeed: 1, developerTools: null }
   },
 
   /** Merges into what is stored, so each caller only writes its own settings. */

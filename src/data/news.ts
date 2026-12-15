@@ -53,22 +53,48 @@ export const MAX_SELECTION_ATTEMPTS = 6
 /** Presentation (§24). Implementation parameters, not player settings. */
 export const NEWS_UI = {
   recentRetention: 50,
-  tickerRotation: 15,
-  normalBetweenBreaking: 3,
   recentInnovations: 10,
   historicalImportanceThreshold: 60,
   /** Random stories at or above this relevance are always published. */
   alwaysDisplayRelevance: 90,
   /** Most routine random stories published per processing run. */
   routinePerRun: 6,
-  /** Pixels per second. */
-  tickerSpeed: 40,
-  /** A headline doesn't come back around until this long after it last started across. */
-  tickerRepeatSeconds: 60,
-  /** Times a headline crosses the ticker in total; after that it's only in the News screen. */
-  tickerMaxShows: 3,
-  /** Pixels between headlines. */
-  tickerGap: 12,
+  /** Seconds each headline stands on the ticker before the next. */
+  tickerHoldSeconds: 5,
+}
+
+/** Random off-field stories below this severity are light ones (NewsItem.light). */
+export const LIGHT_SEVERITY = 50
+
+/** Real-life stories on the ticker (Jeff, Dec 15): at most one new one each time the game advances. */
+export const REAL_LIFE = {
+  /** Most real-life stories waiting on the ticker; a new one replaces the oldest. */
+  maxOnTicker: 3,
+  /** An unopened ticker story leaves after this many days. */
+  days: 14,
+  /** With nothing dated to the moment: the chance of a light or undated story over a look back. */
+  undatedShare: 0.5,
+  /** Football is favored, and grim news kept rare. */
+  footballWeight: 2,
+  grimWeight: 0.3,
+}
+
+/** The review after a Game Week or phase. PROVISIONAL numbers. */
+export const REVIEW = {
+  /** Headlines besides the owner's game. */
+  weekHeadlines: 2,
+  /** With no game of his own, one more. */
+  weekHeadlinesIdle: 3,
+  phaseHeadlines: 3,
+  /** Most lines under each Around the League heading. */
+  groupItems: 10,
+  signings: 6,
+  draftPicks: 5,
+  retirements: 5,
+  /** Seasons a player needs for his retirement to be listed. */
+  retirementSeasons: 8,
+  /** The same storyline (a team's streak, say) waits this many reviews before it runs again. */
+  repeatAfter: 2,
 }
 
 /** Relevance (§24.3): how much a story matters to the owner. */

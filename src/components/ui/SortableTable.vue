@@ -27,7 +27,14 @@ const props = defineProps<{
   defaultSort?: string
   /** A row kept at the bottom whatever the sort, e.g. career totals. */
   footer?: T
+  /** Rows can be tapped (emits select). */
+  selectable?: boolean
+  /** Highlighted rows without the ★ before them (the highlight alone is enough on some screens). */
+  plainHighlight?: boolean
 }>()
+
+/** A row tapped, with the rows in their current order (e.g. to step through them on a card). */
+const emit = defineEmits<{ select: [row: T, inOrder: T[]] }>()
 
 const sortKey = ref(props.defaultSort ?? props.columns[0]?.key ?? '')
 const dir = ref<'asc' | 'desc'>(props.columns.find((c) => c.key === sortKey.value)?.initial ?? 'asc')
@@ -68,9 +75,10 @@ const ariaSort = (key: string) => (sortKey.value === key ? (dir.value === 'asc' 
         </tr>
       </thead>
       <tbody>
-        <tr v-for="row in sorted" :key="rowKey(row)" :class="{ mine: highlight?.(row) }">
+        <tr v-for="row in sorted" :key="rowKey(row)" :class="{ mine: highlight?.(row), starred: highlight?.(row) && !plainHighlight, pick: selectable }" @click="selectable && emit('select', row, sorted)">
           <td v-for="col in columns" :key="col.key" :class="[{ num: col.numeric }, col.cellClass?.(row) ?? '']">
-            {{ col.format ? col.format(row) : col.value(row) }}
+            <!-- A screen may draw a cell itself (e.g. a face beside a name): slot "cell-<key>". -->
+            <slot :name="`cell-${col.key}`" :row="row">{{ col.format ? col.format(row) : col.value(row) }}</slot>
           </td>
         </tr>
       </tbody>
@@ -101,8 +109,10 @@ th.on button { text-decoration: underline; }
 th:first-child, td:first-child { position: sticky; left: 0; background: var(--panel); z-index: 1; }
 tbody tr { border-top: 1px solid var(--shadow); }
 tfoot tr { border-top: 2px solid var(--accent); font-weight: bold; }
+tr.pick { cursor: pointer; }
+tr.pick:hover td { background: var(--shadow); }
 tr.mine td { color: var(--accent); font-weight: bold; }
-tr.mine td:first-child::before { content: '★ '; }
+tr.starred td:first-child::before { content: '★ '; }
 .bad { color: var(--bad); }
 .good { color: var(--good); }
 </style>

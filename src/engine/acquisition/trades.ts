@@ -145,6 +145,8 @@ function newsItem(s: GameState, t: TradeProposal): NewsItem {
     headline: `${name(t.a.teamId)} sends ${what(t.a)} to ${name(t.b.teamId)} for ${what(t.b)}`,
     description: `${name(t.a.teamId)} send ${what(t.a)} to ${name(t.b.teamId)} for ${what(t.b)}.`,
     category: 'league',
+    kind: 'TRADE',
+    teamId: t.b.teamId === s.userFranchiseId ? t.b.teamId : t.a.teamId,
     year: s.clock.leagueYear,
     phase: s.clock.phase as Phase,
     date: s.clock.date,

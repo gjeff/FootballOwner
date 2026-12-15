@@ -10,8 +10,8 @@ import { createNewGame } from '@/engine/league/newGame'
 import { setTeamIdentity, type TeamIdentity } from '@/engine/league/existingLeague'
 import { advance as advanceEngine } from '@/engine/phases/advance'
 import { saveStorage } from '@/services/saveStorage'
-import { acknowledgeNews as acknowledge, phaseKey } from '@/engine/events/engine'
-import { NEWS_UI } from '@/data/news'
+import { acknowledgeNews as acknowledge } from '@/engine/events/engine'
+import { readNews as markRead, tellRealLife, tickerStories } from '@/engine/news/realLife'
 import type { NewsItem } from '@/types/events'
 import type { PolicyKey } from '@/types/finance'
 import { projectFinances } from '@/engine/finance/projection'
@@ -72,13 +72,16 @@ export const useGameStore = defineStore('game', () => {
 
   async function newGame(config: NewGameConfig, seed?: number) {
     lastOutcome.value = null
-    await commit(createNewGame(config, seed))
+    await commit(openingNews(createNewGame(config, seed)))
   }
+
+  /** A game opens with a real-life story on the ticker. */
+  const openingNews = (s: GameState) => tellRealLife(s, s.clock.date)
 
   /** Continue an Existing League (Jeff, Dec 14): the prepared league with the player's franchise claimed. */
   async function startClaimed(claimed: GameState) {
     lastOutcome.value = null
-    await commit(claimed)
+    await commit(openingNews(claimed))
   }
 
   /**
@@ -213,17 +216,14 @@ export const useGameStore = defineStore('game', () => {
     const id = s?.events.dialogQueue[0]
     return (id && s?.events.news.find((n) => n.id === id)) || null
   })
-  /** Breaking News for this phase, and the recent headlines that rotate with it. */
-  const ticker = computed(() => {
+  /** Outside news for the ticker (Jeff, Dec 15): league news is on the review screen. */
+  const ticker = computed<NewsItem[]>(() => (state.value ? tickerStories(state.value) : []))
+  /** The player opened a story: it leaves the ticker. */
+  async function readNews(id: string) {
     const s = state.value
-    if (!s) return { breaking: [] as NewsItem[], normal: [] as NewsItem[] }
-    const key = phaseKey(s.clock.leagueYear, s.clock.phase)
-    // A game story only while its week is the latest one played.
-    const current = (n: NewsItem) => (!n.week || n.week === s.season?.lastWeek?.key) && (!n.expires || n.expires >= s.clock.date)
-    const breaking = s.events.news.filter((n) => n.display === 'breaking' && n.presentedIn === key && current(n))
-    const normal = s.events.news.filter((n) => !breaking.includes(n) && current(n)).slice(0, NEWS_UI.tickerRotation)
-    return { breaking, normal }
-  })
+    const next = s && markRead(s, id)
+    if (next && next !== s) await commit(next)
+  }
   /** Acknowledge an optional decision (e.g. a catastrophic injury) so it stops showing. */
   async function dismissDecision(id: string) {
     if (state.value) await commit({ ...state.value, decisions: state.value.decisions.filter((d) => d.id !== id) })
@@ -241,7 +241,7 @@ export const useGameStore = defineStore('game', () => {
 
   return {
     state, hasSave, busy, lastOutcome, isLoaded, game, userFranchise, checkSave, continueGame, newGame, startClaimed, advance, unload,
-    news, innovationHistory, pendingDialog, ticker, acknowledgeNews, dismissDecision,
+    news, innovationHistory, pendingDialog, ticker, readNews, acknowledgeNews, dismissDecision,
     update, apply, save, year, phase,
     userTeamSettings, leagueSettings, setTeamSetting, setTeamAllocation, resetTeamSettings,
     hasRoster, rosterFor, rosterEvaluators,

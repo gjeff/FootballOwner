@@ -97,6 +97,8 @@ export function offerProposal(s: GameState, rng = createRng(s.rngState)): GameSt
     description: `${describeChanges(changes, config)}.`,
     consequence: 'The commissioner can accept or reject it on the League Rules screen. Accepted changes take effect next March 1.',
     category: 'league',
+    kind: 'RULE_PROPOSAL',
+    link: { route: 'league-rules', label: 'League Rules' },
     tone: 'development',
     year: s.clock.leagueYear,
     phase: s.clock.phase,

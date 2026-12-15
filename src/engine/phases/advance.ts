@@ -3,6 +3,8 @@ import type { AdvanceOutcome, AdvanceRequest } from '@/types/calendar'
 import type { GameState, Phase } from '@/types/game'
 import { isoDate } from '../calendar/dates'
 import { nextPhase, weeksIn } from '../calendar/plan'
+import { tellRealLife, startTickerClock } from '../news/realLife'
+import { withReview } from '../news/review'
 import { AFTER_EVERY_PHASE, GAME_WEEK_STEPS, PHASE_HOOKS, runSteps } from './hooks'
 
 // Moving through the League Year (Draft 13 §6-7). The engine advances one unit at a time: a
@@ -63,7 +65,18 @@ function offseasonTarget(s: GameState): Phase {
   return plan(s).phases.Preseason.skipped ? 'RegularSeason' : 'Preseason'
 }
 
+/**
+ * Advance as asked, then report it: the review of what happened (headlines, league moves) and
+ * the ticker's outside news. Reporting only reads the game, and uses none of its random numbers.
+ */
 export function advance(start: GameState, request: AdvanceRequest): { state: GameState; outcome: AdvanceOutcome } {
+  const r = run(start, request)
+  const moved = r.state.clock !== start.clock && (r.state.clock.date !== start.clock.date || r.state.clock.phase !== start.clock.phase || r.state.clock.gameWeek !== start.clock.gameWeek)
+  if (!moved || r.state.gameOver) return r
+  return { ...r, state: tellRealLife(startTickerClock(withReview(start, r.state)), start.clock.date) }
+}
+
+function run(start: GameState, request: AdvanceRequest): { state: GameState; outcome: AdvanceOutcome } {
   const result = (state: GameState, stop: AdvanceOutcome['stop']) => ({ state, outcome: { stop, presentGameIds: [] } })
 
   if (start.gameOver) return result(start, { reason: 'gameOver' })

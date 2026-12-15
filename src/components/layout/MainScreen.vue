@@ -22,6 +22,8 @@ const props = withDefaults(
     showLeftArrow?: boolean
     showRightArrow?: boolean
     menuActions?: ScreenAction[]
+    /** Keep news dialogs waiting: they would give away the game being watched. */
+    holdDialogs?: boolean
   }>(),
   {
     showNav: false,
@@ -29,6 +31,7 @@ const props = withDefaults(
     showLeftArrow: false,
     showRightArrow: false,
     menuActions: () => [],
+    holdDialogs: false,
   },
 )
 
@@ -92,16 +95,18 @@ function handleMenuAction(action: string) {
 // event shows first; a headline the player taps shows on top of nothing else.
 const game = useGameStore()
 const opened = ref<NewsItem | null>(null)
-const dialogItem = computed(() => game.pendingDialog ?? opened.value)
-/** Next headline from the ticker's stories (Breaking News first), wrapping around. */
-const tickerStories = computed(() => [...game.ticker.breaking, ...game.ticker.normal])
+const pending = computed(() => (props.holdDialogs ? null : game.pendingDialog))
+const dialogItem = computed(() => pending.value ?? opened.value)
+/** Opening a story takes it off the ticker, so Next is simply the next one still there. */
+function openStory(item: NewsItem) {
+  opened.value = item
+  void game.readNews(item.id)
+}
 function nextNews() {
-  const list = tickerStories.value
-  const i = list.findIndex((n) => n.id === opened.value?.id)
-  if (list.length) opened.value = list[(i + 1) % list.length]!
+  if (game.ticker[0]) openStory(game.ticker[0])
 }
 function closeNews() {
-  if (game.pendingDialog) void game.acknowledgeNews(game.pendingDialog.id)
+  if (pending.value) void game.acknowledgeNews(pending.value.id)
   else opened.value = null
 }
 
@@ -117,6 +122,7 @@ function onAdvance() {
   <main
     ref="root"
     class="screen"
+    :class="{ 'no-ticker': !game.isLoaded || !game.ticker.length }"
     @touchstart.passive="onTouchStart"
     @touchend.passive="onTouchEnd"
     @touchcancel="touchStart = null"
@@ -177,12 +183,12 @@ function onAdvance() {
     </PixelDialog>
 
     <template v-if="game.isLoaded">
-      <NewsTicker @open="(item) => (opened = item)" />
+      <NewsTicker v-if="game.ticker.length" :stories="game.ticker" :paused="!!dialogItem" @open="openStory" />
       <NewsDialog
         :item="dialogItem"
         :open="!!dialogItem && !confirmOpen"
-        :acknowledge="!!game.pendingDialog"
-        :show-next="!game.pendingDialog && tickerStories.length > 1"
+        :acknowledge="!!pending"
+        :show-next="!pending && game.ticker.length > 0"
         @close="closeNews"
         @next="nextNews"
       />
@@ -192,7 +198,7 @@ function onAdvance() {
 
 <style scoped>
 .screen {
-  --ticker-height: 32px;
+  --ticker-height: 66px;
   /* Fill the screen so a swipe on empty space below short content still counts. The frame is
      a grid: without align-content its rows would stretch to share the extra height. */
   min-height: 100%;
@@ -200,6 +206,8 @@ function onAdvance() {
   /* Room for the ticker, which is fixed to the bottom and never covers content. */
   padding-bottom: calc(var(--ticker-height) + 8px + env(safe-area-inset-bottom, 0px));
 }
+/* With nothing to show, the ticker gives its space back. */
+.screen.no-ticker { --ticker-height: 0px; }
 /* Scrolls up with the page, then sticks at the very top of the physical screen. */
 .top-bar {
   position: sticky;

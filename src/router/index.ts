@@ -17,6 +17,7 @@ const routes: RouteRecordRaw[] = [
 
   { path: '/game', name: 'game', meta: { needsGame: true }, component: () => import('../views/game/GameHome.vue') },
   { path: '/game/day/:gameId?', name: 'game-day', meta: { needsGame: true }, component: () => import('../views/game/GameDay.vue') },
+  { path: '/game/review', name: 'review', meta: { needsGame: true }, component: () => import('../views/game/ReviewScreen.vue') },
   { path: '/game/team-settings', name: 'team-settings', meta: { needsGame: true }, component: () => import('../views/settings/TeamSettings.vue') },
   { path: '/game/staff', name: 'staff', meta: { needsGame: true }, component: () => import('../views/staff/StaffScreen.vue') },
   { path: '/game/roster', name: 'roster', meta: { needsGame: true }, component: () => import('../views/roster/RosterScreen.vue') },
@@ -24,6 +25,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/game/stadium', name: 'stadium', meta: { needsGame: true }, component: () => import('../views/stadium/StadiumScreen.vue') },
   { path: '/game/league-finances', name: 'league-finances', meta: { needsGame: true }, component: () => import('../views/finances/LeagueFinances.vue') },
   { path: '/game/league-rules', name: 'league-rules', meta: { needsGame: true }, component: () => import('../views/rules/LeagueRules.vue') },
+  { path: '/game/leaders', name: 'league-leaders', meta: { needsGame: true }, component: () => import('../views/league/LeagueLeaders.vue') },
   { path: '/game/standings', name: 'league-standings', meta: { needsGame: true }, component: () => import('../views/league/LeagueStandings.vue') },
   { path: '/game/expansion', name: 'league-expansion', meta: { needsGame: true }, component: () => import('../views/league/LeagueExpansion.vue') },
   { path: '/news', name: 'news', meta: { needsGame: true }, component: () => import('../views/news/NewsScreen.vue') },

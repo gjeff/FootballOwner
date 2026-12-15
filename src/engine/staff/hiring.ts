@@ -181,7 +181,7 @@ export function hire(s: GameState, teamId: string, role: StaffRole, personId: st
   if (from && team && from.teamId !== teamId) {
     const old = next.franchises.find((f) => f.id === from.teamId)
     next = fireEvent(next, 'COORDINATOR_PROMOTED', {
-      personName: fullName(p), teamName: teamFullName(team), oldTeamName: old ? teamFullName(old) : 'another club', oldRole: ROLE_TITLES[from.role!].toLowerCase(),
+      teamId: team.id, personName: fullName(p), teamName: teamFullName(team), oldTeamName: old ? teamFullName(old) : 'another club', oldRole: ROLE_TITLES[from.role!].toLowerCase(),
     })
   }
   return next
@@ -226,7 +226,7 @@ export function dismiss(s: GameState, personId: string): GameState {
   if (role === 'GM') next = rebuildStaffViews(next, teamId, 'gm')
   if (role === 'HC') next = rebuildStaffViews(next, teamId, 'coach')
   if (team && role && (p.seasons >= 3 || role === 'HC')) {
-    next = fireEvent(next, 'STAFF_DISMISSED', { personName: fullName(p), teamName: teamFullName(team), role: ROLE_TITLES[role].toLowerCase(), seasons: p.career.filter((c) => c.teamId === teamId).length })
+    next = fireEvent(next, 'STAFF_DISMISSED', { teamId, personName: fullName(p), teamName: teamFullName(team), role: ROLE_TITLES[role].toLowerCase(), seasons: p.career.filter((c) => c.teamId === teamId).length })
   }
   return next
 }

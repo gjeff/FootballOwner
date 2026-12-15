@@ -13,6 +13,7 @@
 //    small; transient data (plays, drives) is never saved.
 
 import type { AcquisitionState } from './acquisition'
+import type { Review } from './review'
 import type { ScoutingState } from './scouting'
 import type { YearPlan } from './calendar'
 import type { EconomyState, FranchiseDemographics, WorldEventsState, WorldState } from './world'
@@ -391,6 +392,8 @@ export interface GameState {
   rules: RulesState
   references: AnnualReferences | null
   decisions: PendingDecision[]
+  /** What happened in the latest Game Week or phase (types/review.ts). Absent before the first, and in older saves. */
+  review?: Review | null
 
   /** Overall Economy, updated each March 1. */
   economy: EconomyState

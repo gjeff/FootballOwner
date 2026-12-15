@@ -181,7 +181,7 @@ function staffMilestones(s: GameState, before: GameState): GameState {
     next = { ...next, league: { ...next.league, highestPaidCoachId: top.id } }
     if (top.seasons >= 3) {
       const tenure = top.career.filter((c) => c.teamId === top.teamId).length
-      next = fireEvent(next, 'HIGHEST_PAID_COACH', { lastName: top.lastName, personName: fullName(top), teamName: teamName(top.teamId), seasons: tenure, role: top.role === 'HC' ? 'Head Coach' : top.role === 'OC' ? 'Offensive Coordinator' : 'Defensive Coordinator' })
+      next = fireEvent(next, 'HIGHEST_PAID_COACH', { teamId: top.teamId, lastName: top.lastName, personName: fullName(top), teamName: teamName(top.teamId), seasons: tenure, role: top.role === 'HC' ? 'Head Coach' : top.role === 'OC' ? 'Offensive Coordinator' : 'Defensive Coordinator' })
     }
   }
   // Long service with one franchise.
@@ -189,7 +189,7 @@ function staffMilestones(s: GameState, before: GameState): GameState {
     if (!p.teamId) continue
     const tenure = p.career.filter((c) => c.teamId === p.teamId).length
     if (tenure === 20 || tenure === 25 || tenure === 30 || tenure === 40) {
-      next = fireEvent(next, 'STAFF_TENURE', { personName: fullName(p), teamName: teamName(p.teamId), seasons: tenure, role: isGm(p) ? 'general manager' : 'coach' })
+      next = fireEvent(next, 'STAFF_TENURE', { teamId: p.teamId, personName: fullName(p), teamName: teamName(p.teamId), seasons: tenure, role: isGm(p) ? 'general manager' : 'coach' })
     }
   }
   // Career head coaching wins record: news when someone new takes it.
@@ -202,7 +202,7 @@ function staffMilestones(s: GameState, before: GameState): GameState {
   const now = holder(s)
   const leader = now && s.coaches.find((c) => c.id === now.id && c.teamId)
   if (leader && prev && now.id !== prev.id && now.wins > prev.wins && prev.wins >= RECORD_NEWS_MIN_WINS) {
-    next = fireEvent(next, 'COACHING_WINS_RECORD', { personName: fullName(leader), teamName: teamName(leader.teamId), wins: now.wins })
+    next = fireEvent(next, 'COACHING_WINS_RECORD', { teamId: leader.teamId, personName: fullName(leader), teamName: teamName(leader.teamId), wins: now.wins })
   }
   return next
 }

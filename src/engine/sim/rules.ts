@@ -49,6 +49,8 @@ export function simRules(s: RulesView): SimRules {
     forwardPass: ruleValue(s, 'FORWARD_PASS_ALLOWED') === true,
     passingFreedom: n('PASSING_FREEDOM', 1),
     blockingFreedom: n('BLOCKING_FREEDOM', 8),
+    contactSafety: n('CONTACT_SAFETY', 1),
+    protectiveEquipment: n('PROTECTIVE_EQUIPMENT', 1),
     inGameCoaching: n('IN_GAME_COACHING_INFLUENCE', 1),
     hashMarkWidth: n('HASH_MARK_WIDTH', 100) / 100,
     points: {

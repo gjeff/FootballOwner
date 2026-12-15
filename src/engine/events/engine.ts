@@ -1,5 +1,5 @@
 import { EVENT_CATALOG, followersOf, getEventDefinition } from '@/data/events'
-import { NEWS_UI, RELEVANCE } from '@/data/news'
+import { NEWS_UI, RELEVANCE, LIGHT_SEVERITY } from '@/data/news'
 import { getWorldEvents } from '@/data/world'
 import type { EventDefinition, EventInstance, EventsState, Importance, NewsItem } from '@/types/events'
 import { PHASES, type GameState, type Phase } from '@/types/game'
@@ -473,6 +473,12 @@ function displayFor(importance: Importance, ownStory: boolean): NewsItem['displa
   }
 }
 
+/** Changes to football and world events go on the ticker, the rest on the review screen (Jeff, Dec 15). */
+function tickerOf(d: NewsDraft): Pick<NewsItem, 'ticker'> {
+  if (d.category === 'world' || getEventDefinition(d.definitionId)?.eventType === 'Cultural') return { ticker: 'world' }
+  return d.category === 'innovation' || d.tone === 'development' ? { ticker: 'changes' } : {}
+}
+
 function publish(ctx: EventContext, presentedIn: string) {
   const s = ctx.s
   const scored = ctx.news.map((d) => {
@@ -509,6 +515,9 @@ function publish(ctx: EventContext, presentedIn: string) {
     presentedIn,
     teamId: x.d.teamId,
     relevance: Math.round(x.relevance),
+    kind: x.d.definitionId,
+    ...(x.d.random && x.d.severity < LIGHT_SEVERITY ? { light: true } : {}),
+    ...tickerOf(x.d),
     // Game stories belong to the week just played.
     ...(x.d.definitionId.startsWith('GAME_') && s.season?.lastWeek ? { week: s.season.lastWeek.key } : {}),
   }))

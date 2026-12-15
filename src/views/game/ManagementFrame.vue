@@ -7,12 +7,14 @@ import { useHelpStore } from '@/stores/help'
 import { PHASE_TITLES } from '@/types/game'
 import { formatDate } from '@/utils/format'
 import { nextPhase } from '@/engine/calendar/plan'
-import { useAttentionStore } from '@/stores/attention'
+import { weekName } from '@/utils/weekLabel'
+import { useAdvance } from './advanceFlow'
+import { WEEKLY_PHASES } from './watch'
 
 // The frame for the in-game screens: phase title over the date, then a nav row naming the
 // screen, whose arrows cycle through the screens in order (and wrap around).
 
-export type ScreenId = 'game' | 'team-settings' | 'staff' | 'roster' | 'franchise-finances' | 'stadium' | 'league-finances' | 'league-rules' | 'league-standings'
+export type ScreenId = 'game' | 'team-settings' | 'staff' | 'roster' | 'franchise-finances' | 'stadium' | 'league-finances' | 'league-rules' | 'league-leaders' | 'league-standings'
 
 const ALL_SCREENS: { id: ScreenId; title: string }[] = [
   { id: 'game', title: 'Overview' },
@@ -26,6 +28,8 @@ const ALL_SCREENS: { id: ScreenId; title: string }[] = [
   // One permanent screen for the venue (Stadium & Facilities §8).
   { id: 'stadium', title: 'Stadium & Facilities' },
   { id: 'league-rules', title: 'League Rules' },
+  // Player and team stats for any season (Jeff, Dec 15).
+  { id: 'league-leaders', title: 'Leaders' },
   // Every phase (Jeff, Dec 12); last, so it's one step left of the Overview.
   { id: 'league-standings', title: 'Standings' },
 ]
@@ -46,13 +50,12 @@ const go = (step: number) => {
 
 // Continue to the next phase from any screen (Jeff, Dec 13). With required decisions open, it
 // goes to the Overview's Needs Your Attention section instead.
-const attention = useAttentionStore()
-// In the regular season the menu moves on one Game Week at a time (Jeff, Dec 14); otherwise it
-// goes to the next phase.
-const weekly = computed(() => clock.value.phase === 'RegularSeason' && clock.value.gameWeek !== null)
+// In the regular season and postseason the menu plays the next Game Week and opens the game
+// screen (Jeff, Dec 14); otherwise it goes on to the next phase.
+const weekly = computed(() => WEEKLY_PHASES.includes(clock.value.phase) && clock.value.gameWeek !== null)
 const continueLabel = computed(() => {
   const s = store.game
-  if (weekly.value) return `Simulate Week ${clock.value.gameWeek}`
+  if (weekly.value) return `Play ${weekName(clock.value.phase, clock.value.gameWeek)}`
   const next = s.yearPlan ? nextPhase(s.yearPlan, clock.value.phase) : null
   return next ? `Continue to ${PHASE_TITLES[next]}` : `Start the ${clock.value.leagueYear + 1} League Year`
 })
@@ -62,16 +65,10 @@ const menu = computed(() => [
   { action: 'help', label: 'Help' },
   { action: 'exit', label: 'Save & Exit' },
 ])
+const advance = useAdvance()
 async function continueOn() {
-  if (store.game.decisions.some((d) => d.mandatory)) {
-    attention.request()
-    if (props.screen !== 'game') router.push({ name: 'game' })
-    return
-  }
-  const outcome = await store.advance(weekly.value ? { kind: 'simWeek' } : { kind: 'endOfPhase' })
-  if (outcome?.stop.reason === 'gameOver') return router.push({ name: 'entry' })
-  if (outcome?.stop.reason === 'decision') attention.request('New things need your attention.')
-  if (props.screen !== 'game') router.push({ name: 'game' })
+  const started = await advance(weekly.value ? { kind: 'playWeek' } : { kind: 'endOfPhase' })
+  if (!started && props.screen !== 'game') void router.push({ name: 'game' })
 }
 function onMenu(action: string) {
   if (action === 'continue') void continueOn()

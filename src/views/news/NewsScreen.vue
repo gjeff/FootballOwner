@@ -17,7 +17,7 @@ const router = useRouter()
 
 const tab = ref<'news' | 'innovations'>('news')
 
-type Filter = 'all' | 'breaking' | 'mine' | 'others' | 'league' | 'world'
+type Filter = 'all' | 'breaking' | 'mine' | 'others' | 'league' | 'world' | 'real'
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'breaking', label: 'Breaking' },
@@ -25,6 +25,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'others', label: 'Other teams' },
   { id: 'league', label: 'League' },
   { id: 'world', label: 'World' },
+  { id: 'real', label: 'Real life' },
 ]
 const filter = ref<Filter>('all')
 const userTeamId = computed(() => game.state?.userFranchiseId)
@@ -35,7 +36,8 @@ function matches(n: NewsItem, f: Filter): boolean {
     case 'mine': return n.teamId === userTeamId.value
     case 'others': return !!n.teamId && n.teamId !== userTeamId.value
     case 'league': return n.category === 'league'
-    case 'world': return n.category === 'world' || n.category === 'innovation'
+    case 'world': return (n.category === 'world' && n.kind !== 'REAL_LIFE') || n.category === 'innovation'
+    case 'real': return n.kind === 'REAL_LIFE'
     default: return true
   }
 }
@@ -70,12 +72,18 @@ function innovationItem(h: InnovationHistoryEntry): NewsItem {
   }
 }
 
+/** Reading a story here takes it off the ticker too. */
+function open(n: NewsItem) {
+  opened.value = n
+  void game.readNews(n.id)
+}
+
 /** Next steps through the list on screen (filtered news, or the innovations shown), wrapping around. */
 const openList = computed<NewsItem[]>(() => (tab.value === 'news' ? stories.value : innovations.value.map(innovationItem)))
 function openNext() {
   const list = openList.value
   const i = list.findIndex((n) => n.id === opened.value?.id)
-  if (list.length) opened.value = list[(i + 1) % list.length]!
+  if (list.length) open(list[(i + 1) % list.length]!)
 }
 </script>
 
@@ -95,7 +103,7 @@ function openNext() {
       </div>
       <ul v-if="stories.length" class="list">
         <li v-for="n in stories" :key="n.id">
-          <button class="row" @click="opened = n">
+          <button class="row" @click="open(n)">
             <span class="headline"><span v-if="n.display !== 'normal'" class="flag">●</span> {{ n.headline }}</span>
             <span class="meta">{{ formatDate(n.date) }}</span>
           </button>
