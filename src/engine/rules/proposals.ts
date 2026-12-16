@@ -1,13 +1,14 @@
 import { PROPOSAL_TEMPLATES } from '@/data/rules/proposals'
-import { PROPONENTS, PROPOSALS } from '@/data/rules/proposalSettings'
+import { PROPOSALS } from '@/data/rules/proposalSettings'
 import { PROPOSAL_TEXT } from '@/data/rules/proposalText'
 import type { NewsItem } from '@/types/events'
-import type { GameState, PendingRuleChange, RuleId, RuleProposal, RuleValue } from '@/types/game'
+import type { GameState, PendingRuleChange, RuleId, RuleProposal, RuleValue, RuleVoice } from '@/types/game'
 import type { ProposalTemplate } from '@/types/rules'
 import { phaseKey } from '../events/engine'
 import { createRng } from '../util/rng'
 import { adoptedTemplates } from './effects'
 import { getRule, hasRule } from './rules'
+import { groupOf, voicesFor } from './voices'
 import { formatRuleValue, proposedRules, validatePending } from './validate'
 
 // Rule proposals (Draft 13 §8): about three a year, spread through the season, from the
@@ -121,6 +122,8 @@ function describeChanges(changes: { ruleId: RuleId; value: RuleValue }[], config
     .join('; ')
 }
 
+const quoted = ({ name, role, teamId, playerId }: RuleVoice): RuleVoice => ({ name, role, ...(teamId ? { teamId } : {}), ...(playerId ? { playerId } : {}) })
+
 /** Offer one proposal, if any can be offered. */
 export function offerProposal(s: GameState, rng = createRng(s.rngState)): GameState {
   const candidates = PROPOSAL_TEMPLATES.filter((t) => isOfferable(s, t))
@@ -131,13 +134,17 @@ export function offerProposal(s: GameState, rng = createRng(s.rngState)): GameSt
   const t = candidates.find((_, i) => (pick -= weights[i]!) < 0) ?? candidates.at(-1)!
   const config = proposedRules(s.rules.enacted, s.rules.pending)
   const changes = resolveChanges(t, config)!
-  const category = getRule(changes[0]!.ruleId).category
-  const proponent = rng.pick(PROPONENTS[category] ?? ['Sportswriters'])
   const id = `proposal-${s.clock.leagueYear}-${s.rules.history.length}-${s.rules.proposals.length}-${t.id}`
+  // The speakers come from their own stream. This draw used to pick who proposes; kept so a seed plays out as before.
+  rng.next()
+  const voices = voicesFor(s, id, t.id)
+  const proponent = groupOf(voices.for)
+  const text = PROPOSAL_TEXT[t.id]
+  const says = (v: RuleVoice, quote: string) => `"${quote}" ${v.name}, ${v.role}.`
   const news: NewsItem = {
     id: `news-${id}`,
     headline: `${proponent} Propose: ${proposalTitle(t)}`,
-    description: PROPOSAL_TEXT[t.id]?.means ?? `${describeChanges(changes, config)}.`,
+    description: text ? [text.means, `For: ${says(voices.for, text.for)}`, `Against: ${says(voices.against, text.against)}`].join('\n\n') : `${describeChanges(changes, config)}.`,
     consequence: 'League Rules shows what it might change. Accepted changes take effect next March 1.',
     category: 'league',
     kind: 'RULE_PROPOSAL',
@@ -150,7 +157,7 @@ export function offerProposal(s: GameState, rng = createRng(s.rngState)): GameSt
     presentedIn: phaseKey(s.clock.leagueYear, s.clock.phase),
     relevance: 60,
   }
-  const proposal: RuleProposal = { id, templateId: t.id, proponent, changes, offeredOn: s.clock.date, newsId: news.id }
+  const proposal: RuleProposal = { id, templateId: t.id, proponent, voices: { for: quoted(voices.for), against: quoted(voices.against) }, changes, offeredOn: s.clock.date, newsId: news.id }
   return {
     ...s,
     rngState: rng.state(),

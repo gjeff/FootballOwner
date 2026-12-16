@@ -102,6 +102,7 @@ describe('offering through the year', () => {
     const s = offerProposal(start())
     const p = s.rules.proposals[0]!
     expect(p.proponent).toBeTruthy()
+    expect(s.events.news.find((n) => n.id === p.newsId)?.description).toContain(p.voices!.for.name)
     expect(s.events.news.find((n) => n.id === p.newsId)?.headline).toMatch(/Propose/)
   })
 })

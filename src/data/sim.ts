@@ -7,7 +7,7 @@ import type { ClimateType } from '../types/world'
 // this one file so calibration has a single place to work.
 
 /** Bump whenever a change would make the same seed and inputs produce a different game. */
-export const ENGINE_VERSION = 8
+export const ENGINE_VERSION = 9
 
 type Weights = Partial<Record<keyof PlayerAttributes, number>>
 
@@ -245,6 +245,20 @@ export const DEFENSIVE_EMPHASIS = 0.12
  * in his own end becomes a punt and long field goals give way to punts. A candidate coach trait.
  */
 export const LAST_DOWN_LOSS_AVERSION = 4
+/**
+ * PROVISIONAL (Dec 16): a conversion play is defended in a small space. Runs gain this share of
+ * their usual yards (what the coach already expects near the goal) and passes are completed this
+ * share as often, so a modern two-point try works about half the time (the NFL: about 48%). Was
+ * played as an ordinary snap, which worked 72% of the time.
+ */
+export const CONVERSION_DEFENSE = { rushYards: 0.55, completion: 0.6 }
+/**
+ * PROVISIONAL: kick or play after a touchdown. The coach compares his chance of winning after
+ * each, over the scoring still to come: a drive about every `driveSeconds`, ending in a touchdown
+ * or a field goal this often (modern averages). Kicking is the custom, so going for it has to add
+ * at least `caution` to his chance of winning.
+ */
+export const CONVERSION_CHOICE = { driveSeconds: 165, touchdown: 0.22, fieldGoal: 0.15, caution: 0.02 }
 /** Game adaptation: plays needed before a coach trusts what he sees, and largest mix shift. */
 export const ADAPTATION = { minSamples: 8, maxShift: 0.15 }
 /** Noise among comparable final-down choices (points). */

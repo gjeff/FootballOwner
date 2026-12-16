@@ -1,4 +1,4 @@
-import { KICK_CURVE_WIDTH, KICK_POWER_YARDS_PER_POINT, LONG_YARDAGE_SHARE, PASS_DEPTH_MIX, PASS_SHARE, PASS_DEPTHS, RETURN_OPPORTUNITY, TURNOVER_RETURN_MEAN, WEATHER_EFFECTS } from '@/data/sim'
+import { CONVERSION_CHOICE, KICK_CURVE_WIDTH, KICK_POWER_YARDS_PER_POINT, LONG_YARDAGE_SHARE, PASS_DEPTH_MIX, PASS_SHARE, PASS_DEPTHS, RETURN_OPPORTUNITY, TURNOVER_RETURN_MEAN, WEATHER_EFFECTS } from '@/data/sim'
 import { createRng } from '../util/rng'
 import type { GameplayBaselines } from '@/data/gameplayBaselines'
 import type { SimRules, Weather } from './types'
@@ -184,4 +184,46 @@ export function kickGeometry(straight: number, lateral: number, widthFeet: numbe
 export function earlyKickEligibility(r: SimRules, b: GameplayBaselines): boolean {
   if (r.puntFormat === 'onside') return true
   return (b.RUSH_AVG_GAIN * r.downs) / Math.max(1, r.firstDownDistance) < 1.3
+}
+
+/** Chance of each change in the score (own minus theirs) over the drives still to come, each side having `drives` of them. */
+function scoringToCome(r: SimRules, drives: number): Map<number, number> {
+  const C = CONVERSION_CHOICE
+  const td = r.points.touchdown + r.points.kickConversion
+  let dist = new Map([[0, 1]])
+  const play = (sign: 1 | -1, share: number) => {
+    const next = new Map<number, number>()
+    const add = (d: number, p: number) => next.set(d, (next.get(d) ?? 0) + p)
+    for (const [d, p] of dist) {
+      add(d + sign * td, p * share * C.touchdown)
+      add(d + sign * r.points.fieldGoal, p * share * C.fieldGoal)
+      add(d, p * (1 - share * (C.touchdown + C.fieldGoal)))
+    }
+    dist = next
+  }
+  for (let left = drives; left > 0; left--) {
+    // The team that just scored kicks off, so the other side has the ball first.
+    play(-1, Math.min(1, left))
+    play(1, Math.min(1, left))
+  }
+  return dist
+}
+
+/**
+ * Whether to play for the conversion instead of kicking it: the coach's chance of winning after
+ * each, given his lead (after the touchdown) and the time left. Early in a game that is nearly the
+ * points each is worth; late it depends on the margin (down two, up one, up five).
+ */
+export function playForConversion(r: SimRules, lead: number, secondsLeft: number, kick: number, play: number): boolean {
+  if (r.points.playConversion <= 0) return false
+  const C = CONVERSION_CHOICE
+  const dist = scoringToCome(r, Math.max(0, secondsLeft) / C.driveSeconds / 2)
+  const wins = (margin: number) => {
+    let p = 0
+    for (const [d, q] of dist) p += margin + d > 0 ? q : margin + d === 0 ? q / 2 : 0
+    return p
+  }
+  const now = wins(lead)
+  const gain = (chance: number, points: number) => chance * (wins(lead + points) - now)
+  return gain(play, r.points.playConversion) - gain(kick, r.points.kickConversion) > C.caution
 }

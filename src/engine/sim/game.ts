@@ -16,6 +16,7 @@ import {
   SNAP_MARGIN,
   PLAY_CLOCK_START,
   COACH_PASS_EFFECT,
+  CONVERSION_DEFENSE,
 } from '@/data/sim'
 import { defenseRole, offenseRole } from '@/data/players'
 import type { GameplayBaselines } from '@/data/gameplayBaselines'
@@ -23,7 +24,7 @@ import { NEUTRAL_ADJUSTMENTS, type RuleAdjustments } from '@/data/rules/effects'
 import type { Position } from '@/types/people'
 import { createRng, type Rng } from '../util/rng'
 import { combinedFatigue, fatigueFactor, fatigueInjuryFactor, stageCapabilities, type Stage } from './capability'
-import { basePassShare, earlyKickEligibility, isLongYardage, kickChances, kickGeometry, kickSuccess, matchupLogistic, matchupMultiplier, neutralPass, passDepthMix } from './strategy'
+import { basePassShare, earlyKickEligibility, isLongYardage, kickChances, kickGeometry, kickSuccess, matchupLogistic, matchupMultiplier, neutralPass, passDepthMix, playForConversion } from './strategy'
 import { valueTable, type ValueTable } from './valueTable'
 import { selectHighlights } from './highlights'
 import { injuryRetirementRisk } from './injury'
@@ -1521,6 +1522,7 @@ class Game {
     const raw = rawRush(this.rng, b, rr, this.toGo, this.b.RUSH_SHORT_YARDAGE_EFFICIENCY)
     const avg = this.b.RUSH_AVG_GAIN
     let yards = Math.round(avg + (raw * this.rushScale - avg) * this.b.RUSH_GAIN_VARIABILITY)
+    if (conversion) yards = Math.round(yards * CONVERSION_DEFENSE.rushYards)
     yards = Math.min(yards, this.L - this.ballOn)
     // Ball security: same realized draw (carry noise) applied to security.
     const secDraw = carrier.cap.security + (carryDraw - carrier.cap.carry * this.perf(carrier))
@@ -1833,7 +1835,7 @@ class Game {
     const z = ((qbDraw + recDraw) / 2 - covDraw - this.center.pass * this.groupPerf([qb, target, ...coverers])) / STAGE_SCALE
     const wet = !this.input.weather.indoors && this.input.weather.precipitation !== 'none' ? this.onSurface(WEATHER_EFFECTS.passWet) : 1
     const passSd = PASS_MATCHUP_SD
-    let pComp = matchupLogistic(this.b.PASS_COMPLETION_RATE * depth.completion * wet, PASS_MATCHUP_BETA.completion * z, PASS_MATCHUP_BETA.completion * passSd)
+    let pComp = matchupLogistic(this.b.PASS_COMPLETION_RATE * depth.completion * wet * (conversion ? CONVERSION_DEFENSE.completion : 1), PASS_MATCHUP_BETA.completion * z, PASS_MATCHUP_BETA.completion * passSd)
     let pInt = this.b.PASS_INTERCEPTION_RATE * depth.interception * matchupMultiplier(-PASS_MATCHUP_BETA.interception * z, PASS_MATCHUP_BETA.interception * passSd)
     const sum = pComp + pInt
     if (sum > 0.95) { pComp *= 0.95 / sum; pInt *= 0.95 / sum }
@@ -2071,9 +2073,7 @@ class Game {
     const g = kickGeometry(straight, lateral, this.r.goalpostWidthFeet)
     const pKick = this.r.points.kickConversion > 0 ? kickSuccess(this.b, g.path, g.width, { power: view, accuracy: view }, { power: this.ref.kickPower, accuracy: this.ref.kickAccuracy }, this.input.weather) * (1 - this.b.KICK_BLOCK_RATE) : 0
     const pPlay = this.r.points.playConversion > 0 ? this.conversionChance(this.r.playConversionDistance, 1, true) : 0
-    const evKick = pKick * this.r.points.kickConversion
-    const evPlay = pPlay * this.r.points.playConversion
-    if (evPlay > evKick) {
+    if (playForConversion(this.r, this.leadOf(o.idx), this.gameSecondsLeft(), pKick, pPlay)) {
       this.ballOn = this.L - this.r.playConversionDistance
       this.down = 1
       this.target = this.L

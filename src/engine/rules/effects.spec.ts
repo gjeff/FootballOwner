@@ -13,6 +13,8 @@ import { effectiveBaselines, ruleAdjustments } from './effects'
 import { proposalImpact, withRuleChange } from './impact'
 import { acceptProposal, getProposalTemplate, inRulebook, isOfferable, resolveChanges } from './proposals'
 import { initialRules, isRuleId } from './rules'
+import { voicesFor } from './voices'
+import { createStaffedGame } from '../testSupport'
 
 const base = createNewGame(
   { startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'The League', teamCount: 6, options: buildOptions('normal', getEra(1890)) },
@@ -108,6 +110,26 @@ describe('what the owner reads', () => {
     const lines = proposalImpact(s, proposalFor(s, 'KICK_017')).map((l) => l.join(' '))
     expect(lines).toContain('Injuries to kick returners Fewer a little')
     expect(lines.some((l) => l.startsWith('Fair catches More'))).toBe(true)
+  })
+})
+
+describe('who argues', () => {
+  const staffed = createStaffedGame({ startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'The League', teamCount: 6, options: buildOptions('normal', getEra(1890)) }, 42)
+
+  it('names two different people for every proposal, real ones for coaches and players', () => {
+    for (const t of PROPOSAL_TEMPLATES) {
+      const v = voicesFor(staffed, `x-${t.id}`, t.id)
+      for (const side of [v.for, v.against]) expect(side.name && side.role, t.id).toBeTruthy()
+      expect(v.for.name, t.id).not.toBe(v.against.name)
+      if (v.for.playerId) expect(staffed.players.find((p) => p.id === v.for.playerId)!.teamId).toBe(v.for.teamId)
+    }
+    const coach = voicesFor(staffed, 'x-KICK_017', 'KICK_017').for
+    expect(staffed.coaches.some((c) => `${c.firstName} ${c.lastName}` === coach.name && c.teamId === coach.teamId && c.role === 'HC')).toBe(true)
+  })
+
+  it('works before anyone is hired or signed', () => {
+    const bare = { ...staffed, players: [], coaches: [], gms: [] }
+    for (const t of PROPOSAL_TEMPLATES) expect(voicesFor(bare, 'x', t.id).for.name).toBeTruthy()
   })
 })
 

@@ -208,6 +208,7 @@ export function buildGameInput(s: GameState, o: MatchupOptions): GameInput {
   const homeF = s.franchises.find((t) => t.id === o.homeId)
   const awayF = s.franchises.find((t) => t.id === o.awayId)
   if (!homeF || !awayF) throw new Error('Unknown franchise')
+  for (const f of [homeF, awayF]) if (!s.players.some((p) => p.teamId === f.id)) throw new Error(`${teamFullName(f)} has no players signed yet`)
   const miles = o.neutralSite ? 0 : tripMiles(s, homeF.cityId, awayF.cityId)
   const fin = s.finances[o.homeId]
   const tickets = fin ? estimateTickets(s, o.homeId, fin, fin.policies.ticketPricing) : null

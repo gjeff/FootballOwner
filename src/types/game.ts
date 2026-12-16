@@ -253,11 +253,21 @@ export interface PendingRuleChange {
   proposalIds?: string[]
 }
 
+/** Someone quoted on a rule proposal: a name, what he is, and his player card when he is a player. */
+export interface RuleVoice {
+  name: string
+  role: string
+  teamId?: string
+  playerId?: string
+}
+
 export interface RuleProposal {
   id: string
   templateId: string
   /** Who is pushing it: fans, players, coaches, owners, broadcasters, journalists, ... */
   proponent: string
+  /** Who argues for and against. Missing in older saves: picked when shown. */
+  voices?: { for: RuleVoice; against: RuleVoice }
   changes: { ruleId: RuleId; value: RuleValue }[]
   offeredOn: GameDate
   /** News story carrying the arguments; no hidden quality label is stored. */

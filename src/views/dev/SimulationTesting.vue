@@ -7,7 +7,7 @@ import CollapsibleSection from '@/components/ui/CollapsibleSection.vue'
 import { useGameStore } from '@/stores/game'
 import { buildOptions } from '@/engine/league/difficulty'
 import { createNewGame } from '@/engine/league/newGame'
-import { buildFoundingRosters } from '@/engine/testSupport'
+import { buildFoundingRosters, readyToPlay } from '@/engine/testSupport'
 import { teamFullName } from '@/engine/league/teamNames'
 import { METRIC_LABELS, runSeries, simulateOne, summarize, SUMMARY_METRICS, toCsv, type HarnessOptions, type HarnessSummary, type HarnessTeams } from '@/engine/sim/harness'
 import type { GameResult, StatLine } from '@/engine/sim/types'
@@ -93,34 +93,46 @@ const results = shallowRef<GameResult[]>([])
 const summary = shallowRef<HarnessSummary | null>(null)
 const elapsedMs = ref(0)
 let options: HarnessOptions | null = null
+/** The copy the last run was played on: a save whose rosters aren't filled yet gets them for the test. */
+const played = shallowRef<GameState | null>(null)
+const error = ref<string | null>(null)
 
 async function run() {
-  const s = league.value
-  if (!s || (matchups.value === 'pair' && (!home.value || !away.value || home.value === away.value))) return
+  const save = league.value
+  if (!save || (matchups.value === 'pair' && (!home.value || !away.value || home.value === away.value))) return
   options = { homeId: home.value, awayId: away.value, teams: matchups.value, games: Math.max(1, Math.min(5000, Math.round(games.value))), seed: Math.round(seed.value), alternateHome: alternate.value }
   running.value = true
+  error.value = null
   done.value = 0
   results.value = []
   summary.value = null
   trace.value = null
   const started = performance.now()
   const all: GameResult[] = []
-  for (const slice of runSeries(s, options, 20)) {
-    all.push(...slice)
-    done.value = all.length
-    await new Promise((r) => setTimeout(r, 0)) // keep the screen responsive
+  try {
+    await new Promise((r) => setTimeout(r, 0)) // show "Running" before any rosters are built
+    const s = (played.value = readyToPlay(save))
+    for (const slice of runSeries(s, options, 20)) {
+      all.push(...slice)
+      done.value = all.length
+      await new Promise((r) => setTimeout(r, 0)) // keep the screen responsive
+    }
+    elapsedMs.value = Math.round(performance.now() - started)
+    results.value = all
+    summary.value = summarize(all, options.homeId, options.awayId, options.teams !== 'pair')
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : String(e)
+    throw e // still in the console, with its trace
+  } finally {
+    running.value = false
   }
-  elapsedMs.value = Math.round(performance.now() - started)
-  results.value = all
-  summary.value = summarize(all, options.homeId, options.awayId, options.teams !== 'pair')
-  running.value = false
 }
 
 // ---- Detailed trace: replay one game alone from its seed ----
 const trace = shallowRef<GameResult | null>(null)
 const traceIndex = ref(0)
 function openTrace(i: number) {
-  const s = league.value
+  const s = played.value
   if (!s || !options) return
   traceIndex.value = i
   trace.value = simulateOne(s, options, i, true)
@@ -128,7 +140,7 @@ function openTrace(i: number) {
 
 const playerNames = computed(() => {
   const m = new Map<string, string>()
-  for (const p of league.value?.players ?? []) m.set(p.id, `${p.firstName} ${p.lastName}`)
+  for (const p of (played.value ?? league.value)?.players ?? []) m.set(p.id, `${p.firstName} ${p.lastName}`)
   return m
 })
 const teamOfPlayer = computed(() => {
@@ -224,6 +236,7 @@ const fmt = (v: number | undefined) => (v === undefined ? '' : Math.abs(v) >= 10
       <button class="btn small" :disabled="!results.length" @click="exportCsv">CSV</button>
       <button class="btn small" :disabled="!summary" @click="exportJson">JSON</button>
     </div>
+    <p v-if="error" class="error">The run stopped: {{ error }}. Details are in the console.</p>
     <div v-if="running" class="bar"><div :style="{ width: `${(100 * done) / Math.max(1, games)}%` }" /></div>
   </section>
 
@@ -323,6 +336,7 @@ const fmt = (v: number | undefined) => (v === undefined ? '' : Math.abs(v) >= 10
 </template>
 
 <style scoped>
+.error { color: var(--bad); font-size: 12px; }
 .title { margin: 0 0 4px; color: var(--accent); font-size: 14px; }
 .hint { font-size: 11px; opacity: 0.75; margin: 2px 0 8px; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; font-size: 12px; }

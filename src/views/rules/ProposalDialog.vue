@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import PixelDialog from '@/components/ui/PixelDialog.vue'
+import { usePlayerCardStore } from '@/stores/playerCard'
 import type { ImpactLine } from '@/data/rules/proposalText'
+import type { RuleVoice } from '@/types/game'
 
 // One rule proposal in full (Jeff, Dec 16): what it means, in today's football, what it would
 // change here, the case for and against, and real life. Later leaves it open.
@@ -15,12 +17,14 @@ export interface ProposalView {
   for: string
   against: string
   real: string | null
+  voices: { for: RuleVoice; against: RuleVoice }
   impact: ImpactLine[]
   /** Current and proposed values of rules the owner sees as values. */
   changes: { id: string; name: string; from: string; to: string }[]
 }
 
 defineProps<{ proposal: ProposalView | null }>()
+const card = usePlayerCardStore()
 const emit = defineEmits<{ close: []; accept: [id: string]; reject: [id: string] }>()
 const sized = ([, direction, size]: ImpactLine) => (size ? `${direction}, ${size}` : direction)
 </script>
@@ -53,8 +57,14 @@ const sized = ([, direction, size]: ImpactLine) => (size ? `${direction}, ${size
       <p v-else>Little or nothing you'd notice on the field.</p>
 
       <h3>The argument</h3>
-      <p><span class="side">For:</span> "{{ proposal.for }}"</p>
-      <p><span class="side">Against:</span> "{{ proposal.against }}"</p>
+      <div v-for="side in (['for', 'against'] as const)" :key="side" class="voice">
+        <p><span class="side">{{ side === 'for' ? 'For:' : 'Against:' }}</span> "{{ proposal[side] }}"</p>
+        <p class="who">
+          <!-- A player opens his Player Card -->
+          <button v-if="proposal.voices[side].playerId" class="name" @click="card.open(proposal.voices[side].playerId!)">{{ proposal.voices[side].name }}</button>
+          <span v-else>{{ proposal.voices[side].name }}</span>, {{ proposal.voices[side].role }}
+        </p>
+      </div>
 
       <template v-if="proposal.real">
         <h3>In real life</h3>
@@ -77,5 +87,8 @@ h3 { margin: 12px 0 4px; color: var(--accent); font-size: 12px; text-transform: 
 .impact { margin: 0; padding: 0; list-style: none; }
 .impact li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--panel-light); }
 .impact strong { text-align: right; flex-shrink: 0; max-width: 55%; }
+.voice { margin-bottom: 10px; }
+.who { font-size: 12px; opacity: 0.85; }
+.name { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
 .side { color: var(--accent); }
 </style>

@@ -12,6 +12,7 @@ import type { RuleId, RuleValue } from '@/types/game'
 import type { NumberRule, RuleDefinition, RuleRequirement } from '@/types/rules'
 import { getProposalTemplate, proposalTitle } from '@/engine/rules/proposals'
 import { proposalImpact } from '@/engine/rules/impact'
+import { voicesFor } from '@/engine/rules/voices'
 import { templateOf } from '@/engine/rules/effects'
 import { PROPOSAL_TEXT } from '@/data/rules/proposalText'
 import ProposalDialog, { type ProposalView } from './ProposalDialog.vue'
@@ -116,6 +117,7 @@ const proposals = computed<ProposalView[]>(() =>
     })
     return {
       id: p.id, title: t ? proposalTitle(t) : p.templateId, proponent: p.proponent, changes, impact: proposalImpact(s.value, p),
+      voices: p.voices ?? voicesFor(s.value, p.id, p.templateId),
       means: text?.means ?? '', today: text?.today ?? '', for: text?.for ?? '', against: text?.against ?? '', real: text?.real ?? null,
     }
   }),

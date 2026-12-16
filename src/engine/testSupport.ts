@@ -9,6 +9,7 @@ import { advance, closeDecision } from './phases/advance'
 import { canFill, hireFromShortlist } from './staff/hiring'
 import { createNewGame } from './league/newGame'
 import { ACQUISITION_DECISION, closeFreeAgency, openFreeAgency, resolveAcquisition } from './acquisition/market'
+import { isAvailable } from './league/availability'
 import { fillRosters } from './league/universe/acquisition'
 import { seedFoundingLabor } from './labor/yearSteps'
 import { CUT_DECISION, resolveCut } from './acquisition/cuts'
@@ -72,6 +73,19 @@ export function buildFoundingRosters(s: GameState): GameState {
   next = closeFreeAgency(followGm(next))
   next = fillRosters({ ...next, clock: { ...next.clock, phase: 'Preseason' } })
   return seedFoundingLabor({ ...next, clock })
+}
+
+/**
+ * A copy of a league that can play games today: a brand-new one gets its founding rosters, and any
+ * franchise short of players is filled as it would be before a game. Unchanged when nobody is short.
+ */
+export function readyToPlay(s: GameState): GameState {
+  const next = buildFoundingRosters(s)
+  const slots = Object.values(next.league.universe.roster).reduce((t, n) => t + (n ?? 0), 0)
+  const signed = new Map<string, number>()
+  for (const p of next.players) if (p.teamId && isAvailable(p, next.clock.date)) signed.set(p.teamId, (signed.get(p.teamId) ?? 0) + 1)
+  if (next.franchises.every((f) => (signed.get(f.id) ?? 0) >= slots)) return next
+  return { ...fillRosters({ ...next, clock: { ...next.clock, phase: 'Preseason' } }), clock: next.clock }
 }
 
 /** A new game with its founding rosters built (owner staff vacancies still open). */

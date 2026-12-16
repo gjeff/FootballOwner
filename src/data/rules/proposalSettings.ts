@@ -17,19 +17,3 @@ export const PROPOSALS = {
    */
   historical: { near: 6, nearYears: 5, after: 2, before: 0.25 },
 } as const
-
-/** Who pushes a proposal, by rule category: fans, players, coaches, owners, broadcasters, journalists, politicians, innovators. */
-export const PROPONENTS: Record<string, string[]> = {
-  'Field & Game Structure': ['Coaches', 'Fans', 'Sportswriters'],
-  'Possession & Advancement': ['Coaches', 'Fans', 'Sportswriters'],
-  'Offensive & Defensive Play': ['Coaches', 'Innovators', 'Fans', 'Sportswriters'],
-  Scoring: ['Fans', 'Coaches', 'Sportswriters'],
-  'Kicking & Special Teams': ['Coaches', 'Players', 'Fans'],
-  'Penalties & Officiating': ['Coaches', 'Sportswriters', 'Innovators', 'Broadcasters'],
-  'Player Safety & Equipment': ['Physicians', 'Players', 'Sportswriters', 'Politicians'],
-  'Rosters & Substitutions': ['Coaches', 'Players', 'Owners'],
-  'Player Acquisition & Contracts': ['Owners', 'Players'],
-  'Financial Rules': ['Owners', 'Players'],
-  'Schedule & Championship': ['Fans', 'Broadcasters', 'Owners'],
-  'Commercial & Media': ['Broadcasters', 'Owners', 'Fans'],
-}
