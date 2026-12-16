@@ -1,5 +1,6 @@
 import { POPULATION, REGIONAL_ECONOMY } from '@/data/economy'
-import { getWorldData } from '@/data/world'
+import { getCity } from '@/data/cities'
+import { allWorldData, getWorldData } from '@/data/world'
 import type { Franchise } from '@/types/game'
 import type {
   CityGeo,
@@ -14,7 +15,8 @@ import type {
 } from '@/types/world'
 import { GEO_HISTORY_FIELDS } from '@/types/world'
 import type { Rng } from '../util/rng'
-import { groupEntries, groupsOf } from './fans'
+import { groupEntries, groupsOf, marketPopulation } from './fans'
+import { distanceMiles } from '../league/geo'
 
 // Population, Regional Economy & Demographics (see "Detailed - Demographics").
 // The world is kept as non-overlapping groups: each city (metro), the rest of each market
@@ -240,6 +242,40 @@ function nationTotals(w: WorldState): Map<string, number> {
   return out
 }
 
+/** The climate of the nearest city that has one in the world data. */
+function nearestClimate(cityId: string): CityGeo['climateType'] {
+  const at = getCity(cityId)
+  let best: { miles: number; climate: CityGeo['climateType'] } | null = null
+  for (const c of allWorldData().flatMap((d) => d.cities)) {
+    if (!c.climateType) continue
+    const miles = distanceMiles(at, getCity(c.id))
+    if (!best || miles < best.miles) best = { miles, climate: c.climateType }
+  }
+  return best?.climate
+}
+
+/**
+ * A club can be placed anywhere when cities are standardized (Jeff, Dec 14), also in a city the
+ * start year has no data for: it gets the standard city in a standard market of its own, taken
+ * from the part of the nation outside its markets. `w` is already equalized.
+ */
+function addStandardCity(w: WorldState, cityId: string): WorldState {
+  const [city] = Object.values(w.cities)
+  const [model] = Object.entries(w.markets)
+  if (w.cities[cityId] || !city || !model) return w
+  const [modelId, market] = model
+  const size = marketPopulation(w, modelId)
+  const nation = w.nations[market.nationId]!
+  const marketId = `${cityId}-area`
+  const climateType = nearestClimate(cityId)
+  return {
+    ...w,
+    cities: { ...w.cities, [cityId]: { marketId, group: { ...city.group }, ...(climateType ? { climateType } : {}) } },
+    markets: { ...w.markets, [marketId]: { name: `${getCity(cityId).name} area`, nationId: market.nationId, rest: { ...market.rest, population: Math.max(0, size - city.group.population) } } },
+    nations: { ...w.nations, [market.nationId]: { ...nation, rest: { ...nation.rest, population: Math.max(0, nation.rest.population - size) } } },
+  }
+}
+
 /** A new game's world, from the start year's data file. History is added by the caller. */
 export function initWorld(startYear: number, standard = false, leagueCities: string[] = []): WorldState {
   const d = getWorldData(startYear)
@@ -252,7 +288,7 @@ export function initWorld(startYear: number, standard = false, leagueCities: str
   }
   for (const n of d.nations) nations[n.id] = { name: n.name, rest: restOf(n, d.markets.filter((m) => m.nationId === n.id), startYear) }
   const w: WorldState = { year: startYear, cities, markets, nations, history: [], ...(standard ? { standard: true } : {}) }
-  return setBiases(normalizeStrength(standard ? equalize(w, 'start', leagueCities) : w))
+  return setBiases(normalizeStrength(standard ? leagueCities.reduce(addStandardCity, equalize(w, 'start', leagueCities)) : w))
 }
 
 /** Starting fan percentages for a founding franchise. */

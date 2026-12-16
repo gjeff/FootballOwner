@@ -8,7 +8,7 @@ import { centroid, distanceMiles } from '@/engine/league/geo'
 import ComboBox from '@/components/ui/ComboBox.vue'
 import { TEAM_COLORS } from '@/data/teamNames'
 import { cleanAbbreviation, isValidAbbreviation } from '@/engine/league/teamNames'
-import { franchiseCityOptions, takeoverCities } from '@/engine/league/franchiseCities'
+import { canFoundIn, franchiseCityOptions, takeoverCities } from '@/engine/league/franchiseCities'
 
 const router = useRouter()
 const draft = useNewGameStore()
@@ -27,9 +27,10 @@ const teamsIn = computed(() => {
 })
 const center = computed(() => centroid(poolCities.value))
 
-// Everything not in the era's suggested pool, nearest first
+// Everything not in the era's suggested pool that a club can start in, nearest first. Without
+// standardized populations, that's only the cities the start year has data for.
 const otherCities = computed(() =>
-  CITIES.filter((c) => !poolIds.value.includes(c.id))
+  CITIES.filter((c) => !poolIds.value.includes(c.id) && canFoundIn(draft.startYear, c.id, draft.standardCities))
     .map((city) => ({ city, miles: Math.round(distanceMiles(center.value, city)) }))
     .sort((a, b) => a.miles - b.miles)
 )
@@ -110,7 +111,11 @@ const otherCityOptions = computed(() =>
     @select="onPickOther"
     />
 
-    <p v-if="pickedOutsidePool" class="note">
+    <p v-if="!draft.standardCities" class="note">
+        To play in any city, turn on Standardize city populations in the League step.
+    </p>
+
+    <p v-if="pickedOutsidePool && !draft.standardCities" class="note">
         This is outside the suggested area. Travel costs will reflect the distance.
     </p>
     </section>

@@ -33,6 +33,9 @@ export function getWorldData(startYear: number): WorldData {
   return data
 }
 
+/** Every start year's data file, for facts that don't change with the year (a city's climate). */
+export const allWorldData = (): WorldData[] => [...worlds.values()]
+
 export const getWorldEvents = (): WorldEventsData => events
 
 /** Replace a start year's world, e.g. from a downloaded update. Throws if it's invalid. */

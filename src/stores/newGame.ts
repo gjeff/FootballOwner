@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { cityAbbreviation } from '@/engine/league/teamNames'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { getEra, maxTeams } from '@/data/eras'
 import { getCity } from '@/data/cities'
 import { buildOptions, DEFAULT_INVOLVEMENT } from '@/engine/league/difficulty'
@@ -9,6 +9,7 @@ import type { NewGameConfig } from '@/types/newGame'
 import { TEAM_COLORS } from '@/data/teamNames'
 import { prepareExistingLeague, type PreparedLeague } from '@/engine/league/existingLeague'
 import { createNewGame } from '@/engine/league/newGame'
+import { canFoundIn } from '@/engine/league/franchiseCities'
 import { baseGameDemand } from '@/engine/finance/estimators'
 import { foundingOptions, type VenueOption } from '@/engine/stadium/stadium'
 import { teamColorsOf } from '@/engine/league/teamNames'
@@ -49,6 +50,14 @@ export const useNewGameStore = defineStore('newGame', () => {
   const working = ref(false)
   /** Standardized City Populations (Jeff, Dec 14): off by default; kept through difficulty changes. */
   const standardCities = ref(false)
+  // Turned off again: a city the era has no data for can't be used any more.
+  watch(standardCities, (on) => {
+    if (cityId.value && !canFoundIn(startYear.value, cityId.value, on)) {
+      cityId.value = null
+      teamLocationName.value = ''
+      abbreviation.value = ''
+    }
+  })
   /** A new league's own starting rules, where they differ from the era's (Jeff, Dec 14). */
   const startingRules = ref<Record<RuleId, RuleValue>>({})
 
@@ -110,6 +119,7 @@ export const useNewGameStore = defineStore('newGame', () => {
     if (!config) return
     const key = JSON.stringify([leagueKey(), config.cityId, config.teamLocationName, config.mascotName])
     if (key === venueKey && venueOptions.value.length) return
+    venueOptions.value = []
     working.value = true
     try {
       await paint()

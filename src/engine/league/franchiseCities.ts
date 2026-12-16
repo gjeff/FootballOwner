@@ -15,6 +15,13 @@ export interface FranchiseCities {
   userIndex: number
 }
 
+/**
+ * Whether a club can start in this city: the start year's world data has it, or cities are
+ * standardized and need no data of their own.
+ */
+export const canFoundIn = (year: number, cityId: string, standardCities: boolean): boolean =>
+  standardCities || getWorldData(year).cities.some((c) => c.id === cityId)
+
 type Metro = { marketId: string; leagueFans: number }
 
 function metros(year: number): Map<string, Metro> {

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { CITIES } from '@/data/cities'
 import { getEra } from '@/data/eras'
+import { canFoundIn } from '../league/franchiseCities'
 import { initWorld, growWorld } from './demographics'
 import { groupEntries, marketPopulation } from './fans'
 import { createRng } from '../util/rng'
@@ -40,4 +42,29 @@ describe('standardized city populations', () => {
     const costs = s.franchises.map((f) => estimateTravel(s, f.id))
     expect(Math.max(...costs) - Math.min(...costs)).toBeLessThanOrEqual(1)
   }, 120000)
+
+  it('lets a club start in any city, with or without data for the year, on the same terms', () => {
+    const start = (year: number, cityId: string) => {
+      const era = getEra(year)
+      const options = { ...buildOptions('normal', era), standardCities: true }
+      return createNewGame({ startYear: year, cityId, teamLocationName: 'Here', leagueName: 'L', teamCount: era.teams.default, leagueType: 'new', options }, 5)
+    }
+    const s = start(1890, 'el-paso-tx')
+    const cities = Object.values(s.world.cities)
+    expect(new Set(cities.map((c) => Math.round(c.group.population))).size).toBe(1)
+    const markets = Object.keys(s.world.markets).map((id) => Math.round(marketPopulation(s.world, id)))
+    expect(Math.max(...markets) - Math.min(...markets)).toBeLessThanOrEqual(2)
+    expect(Math.abs(total(s.world) - total(initWorld(1890))) / total(initWorld(1890))).toBeLessThan(0.001)
+    expect(s.world.cities['el-paso-tx']!.climateType).toBeDefined()
+    // Every city in the list, in every era that can be picked.
+    for (const year of [1890, 1920, 1933, 1966, 1983, 2026]) {
+      for (const c of CITIES) expect(initWorld(year, true, [c.id]).cities[c.id], `${c.id} ${year}`).toBeDefined()
+    }
+  }, 120000)
+
+  it('without it, offers only cities the year has data for', () => {
+    expect(canFoundIn(1890, 'el-paso-tx', false)).toBe(false)
+    expect(canFoundIn(1890, 'el-paso-tx', true)).toBe(true)
+    expect(new Set(CITIES.map((c) => c.id)).size).toBe(CITIES.length)
+  })
 })

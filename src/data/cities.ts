@@ -138,18 +138,14 @@ export const CITIES: City[] = [
   { id: 'green-bay-wi',     name: 'Green Bay',     state: 'WI', lat: 44.5133, lon: -88.0133 },
 
   // Other cities
-  { id: 'toledo-oh',        name: 'Toledo',        state: 'OH', lat: 41.6528, lon: -83.5379 },
   { id: 'cincinnati-oh',    name: 'Cincinnati',    state: 'OH', lat: 39.1031, lon: -84.5120 },
   { id: 'pittsburgh-pa',    name: 'Pittsburgh',    state: 'PA', lat: 40.4406, lon: -79.9959 },
   { id: 'buffalo-ny',       name: 'Buffalo',       state: 'NY', lat: 42.8864, lon: -78.8784 },  
 
   // Maryland
-  { id: 'baltimore-md',       name: 'Baltimore',       state: 'MD', lat: 39.2904, lon: -76.6122 },
   { id: 'annapolis-md',       name: 'Annapolis',       state: 'MD', lat: 38.9784, lon: -76.4922 },
 
   // Pennsylvania
-  { id: 'philadelphia-pa',    name: 'Philadelphia',    state: 'PA', lat: 39.9526, lon: -75.1652 },
-  { id: 'pittsburgh-pa',      name: 'Pittsburgh',      state: 'PA', lat: 40.4406, lon: -79.9959 },
   { id: 'bethlehem-pa',       name: 'Bethlehem',       state: 'PA', lat: 40.6259, lon: -75.3705 },
   { id: 'east-stroudsburg-pa',name: 'Easton',          state: 'PA', lat: 40.6884, lon: -75.2207 },
   { id: 'carlisle-pa',        name: 'Carlisle',        state: 'PA', lat: 40.2015, lon: -77.2003 },
@@ -160,7 +156,6 @@ export const CITIES: City[] = [
   { id: 'princeton-nj',       name: 'Princeton',       state: 'NJ', lat: 40.3573, lon: -74.6672 },
 
   // New York
-  { id: 'new-york-ny',        name: 'New York',        state: 'NY', lat: 40.7128, lon: -74.0060 },
   { id: 'west-point-ny',      name: 'West Point',      state: 'NY', lat: 41.3915, lon: -73.9559 },
   { id: 'ithaca-ny',          name: 'Ithaca',           state: 'NY', lat: 42.4430, lon: -76.5019 },
 
@@ -173,7 +168,6 @@ export const CITIES: City[] = [
   { id: 'providence-ri',     name: 'Providence',     state: 'RI', lat: 41.8240, lon: -71.4128 },
 
   // Massachusetts
-  { id: 'boston-ma',          name: 'Boston',          state: 'MA', lat: 42.3601, lon: -71.0589 },
   { id: 'cambridge-ma',       name: 'Cambridge',       state: 'MA', lat: 42.3736, lon: -71.1097 },
   { id: 'worcester-ma',       name: 'Worcester',       state: 'MA', lat: 42.2626, lon: -71.8023 },
 

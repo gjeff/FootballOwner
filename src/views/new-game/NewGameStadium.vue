@@ -46,7 +46,9 @@ const back = () => router.push({ name: draft.existing ? 'new-game-team' : 'new-g
           </button>
         </li>
       </ul>
-      <p v-if="!draft.venueOptions.length" class="note">Looking at the venues in town…</p>
+      <p v-if="!draft.venueOptions.length" class="note">
+        {{ draft.working ? 'Looking at the venues in town…' : "This league couldn't be set up. Go back and try another city." }}
+      </p>
     </section>
 
     <div class="row">
