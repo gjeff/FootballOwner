@@ -15,10 +15,22 @@ import { keyedRng } from '../staff/staff'
 const runsOn = (date: string) => (date.length === 7 ? `${date}-28` : date)
 
 const isLookBack = (x: RealLifeStory, year: number) => !x.grim && !!x.date && yearOf(x.date) < year
-const isUndated = (x: RealLifeStory, date: string) =>
-  x.light
-    ? (x.from ?? -Infinity) <= yearOf(date) && yearOf(date) <= (x.to ?? Infinity) && (!x.month || x.month === monthOf(date))
-    : x.date === date.slice(0, 4)
+const fits = (x: RealLifeStory, year: number) => (x.from ?? -Infinity) <= year && year <= (x.to ?? Infinity)
+const isUndated = (x: RealLifeStory, date: string) => (x.light ? !x.month && fits(x, yearOf(date)) : x.date === date.slice(0, 4))
+
+/**
+ * The month ("1945-12") a seasonal light story runs in, if the time after `since` touched it, or
+ * null. The calendar can jump from fall to March, so landing in the month isn't required.
+ */
+function seasonal(x: RealLifeStory, since: string, date: string): string | null {
+  if (!x.light || !x.month) return null
+  const last = yearOf(date) * 12 + monthOf(date) - 1
+  for (let m = yearOf(since) * 12 + monthOf(since) - 1; m <= last; m++) {
+    const year = Math.floor(m / 12)
+    if ((m % 12) + 1 === x.month && fits(x, year)) return `${year}-${String(x.month).padStart(2, '0')}`
+  }
+  return null
+}
 
 const weight = (x: RealLifeStory) => (x.importance / 20) * (x.football ? REAL_LIFE.footballWeight : 1) * (x.grim ? REAL_LIFE.grimWeight : 1)
 
@@ -31,7 +43,7 @@ export function pickRealLife(s: GameState, since: string): RealLifeStory | null 
   const open = REAL_LIFE_STORIES.filter((x) => !shown.has(x.id))
   const pick = (list: RealLifeStory[]) => (list.length ? rng.pickWeighted(list.map((x) => [x, weight(x)] as const)) : null)
 
-  const dated = pick(open.filter((x) => x.date && x.date.length > 4 && runsOn(x.date) > since && runsOn(x.date) <= date))
+  const dated = pick(open.filter((x) => (x.date ? x.date.length > 4 && runsOn(x.date) > since && runsOn(x.date) <= date : seasonal(x, since, date))))
   if (dated) return dated
   const undated = pick(open.filter((x) => isUndated(x, date)))
   // Football's past first; other history once that runs out.
@@ -57,7 +69,7 @@ export function tellRealLife(s: GameState, since: string): GameState {
     ...(storyYear && storyYear < year ? { lookBack: storyYear } : {}),
     year: s.clock.leagueYear,
     phase: s.clock.phase,
-    date: x.date ?? s.clock.date,
+    date: x.date ?? seasonal(x, since, s.clock.date) ?? s.clock.date,
     display: 'normal',
     presentedIn: phaseKey(s.clock.leagueYear, s.clock.phase),
     relevance: x.importance,

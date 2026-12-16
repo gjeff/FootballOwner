@@ -15,7 +15,7 @@ export interface RealLifeStory {
   importance: number
   /** Death and disaster: rarer, and never a look back. */
   grim?: boolean
-  /** Tied to no date; fits the years from..to, and `month` if the season matters. */
+  /** Tied to no date: any time in the years from..to, or only in `month` when it is seasonal. */
   light?: boolean
   from?: number
   to?: number

@@ -1,11 +1,13 @@
 import { PROPOSAL_TEMPLATES } from '@/data/rules/proposals'
 import { PROPONENTS, PROPOSALS } from '@/data/rules/proposalSettings'
+import { PROPOSAL_TEXT } from '@/data/rules/proposalText'
 import type { NewsItem } from '@/types/events'
 import type { GameState, PendingRuleChange, RuleId, RuleProposal, RuleValue } from '@/types/game'
 import type { ProposalTemplate } from '@/types/rules'
 import { phaseKey } from '../events/engine'
 import { createRng } from '../util/rng'
-import { getRule } from './rules'
+import { adoptedTemplates } from './effects'
+import { getRule, hasRule } from './rules'
 import { formatRuleValue, proposedRules, validatePending } from './validate'
 
 // Rule proposals (Draft 13 §8): about three a year, spread through the season, from the
@@ -16,6 +18,27 @@ import { formatRuleValue, proposedRules, validatePending } from './validate'
 
 const BY_ID = new Map(PROPOSAL_TEMPLATES.map((t) => [t.id, t]))
 export const getProposalTemplate = (id: string) => BY_ID.get(id)
+
+/**
+ * Whether what a proposal asks for is already in the rulebook: adopted since the league began and
+ * not undone by its opposite, or, for a later start, law in real life by then. Only for rules that
+ * move by rating: those that set a value (points, kickoff spots) compare the value itself.
+ */
+export function inRulebook(s: Pick<GameState, 'rules' | 'league'>, id: string): boolean {
+  const t = BY_ID.get(id)
+  if (!t || t.changes.some((c) => getRule(c.ruleId).control === 'direct')) return false
+  const text = PROPOSAL_TEXT[id]
+  const opposite = text?.undoes ?? PROPOSAL_TEMPLATES.find((x) => PROPOSAL_TEXT[x.id]?.undoes === id)?.id
+  const adopted = adoptedTemplates(s).map((x) => x.id)
+  const last = adopted.lastIndexOf(id)
+  const undone = opposite ? adopted.lastIndexOf(opposite) : -1
+  if (last >= 0 || undone >= 0) return last > undone
+  const [from, until] = text?.law ?? [t.historicalYear, null]
+  return from !== null && s.league.foundedYear >= from && (until === null || s.league.foundedYear < until)
+}
+
+/** The plain-language title, or the catalog's. */
+export const proposalTitle = (t: ProposalTemplate) => PROPOSAL_TEXT[t.id]?.title ?? t.title
 
 /** The concrete values a template would set, against the given configuration; null if it can't apply. */
 export function resolveChanges(t: ProposalTemplate, config: Record<RuleId, RuleValue>): { ruleId: RuleId; value: RuleValue }[] | null {
@@ -51,11 +74,31 @@ export function withProposal(s: GameState, proposalId: string, changes: { ruleId
   return pending
 }
 
+/** Whether the rule is where the proposal's wording assumes it is (ProposalText.from). */
+function fitsNow(t: ProposalTemplate, config: Record<RuleId, RuleValue>): boolean {
+  const from = PROPOSAL_TEXT[t.id]?.from
+  const c = t.changes[0]
+  if (!from || !c) return true
+  const now = config[c.ruleId]
+  if (Array.isArray(from)) return typeof now === 'string' && from.includes(now)
+  if (from === 'off') return !now
+  const to = 'set' in c ? c.set : 'target' in c ? c.target : null
+  if (typeof to !== 'number' || typeof now !== 'number') return true
+  return from === 'lower' ? now < to : now > to
+}
+
 /** Whether a template could be offered now: gates met, not open or cooling down, and valid next March 1. */
 export function isOfferable(s: GameState, t: ProposalTemplate): boolean {
   if (!t.requires.every((r) => s.events.completed[r.event])) return false
   if ((s.rules.cooldowns[t.id] ?? 0) > s.clock.leagueYear) return false
   if (s.rules.proposals.some((p) => p.templateId === t.id)) return false
+  // Nobody proposes what is already the rule, or undoing what never was.
+  if (inRulebook(s, t.id)) return false
+  const text = PROPOSAL_TEXT[t.id]
+  if (text?.undoes && !inRulebook(s, text.undoes)) return false
+  if (text?.passing && !hasRule(s, 'FORWARD_PASS_ALLOWED')) return false
+  if (text?.kicked && s.rules.enacted.KICKOFF_FORMAT === 'Rugby Style') return false
+  if (!fitsNow(t, proposedRules(s.rules.enacted, s.rules.pending))) return false
   const changes = resolveChanges(t, proposedRules(s.rules.enacted, s.rules.pending))
   if (!changes) return false
   const ids = new Set(changes.map((c) => c.ruleId))
@@ -93,9 +136,9 @@ export function offerProposal(s: GameState, rng = createRng(s.rngState)): GameSt
   const id = `proposal-${s.clock.leagueYear}-${s.rules.history.length}-${s.rules.proposals.length}-${t.id}`
   const news: NewsItem = {
     id: `news-${id}`,
-    headline: `${proponent} Propose: ${t.title}`,
-    description: `${describeChanges(changes, config)}.`,
-    consequence: 'The commissioner can accept or reject it on the League Rules screen. Accepted changes take effect next March 1.',
+    headline: `${proponent} Propose: ${proposalTitle(t)}`,
+    description: PROPOSAL_TEXT[t.id]?.means ?? `${describeChanges(changes, config)}.`,
+    consequence: 'League Rules shows what it might change. Accepted changes take effect next March 1.',
     category: 'league',
     kind: 'RULE_PROPOSAL',
     link: { route: 'league-rules', label: 'League Rules' },

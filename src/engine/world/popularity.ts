@@ -30,6 +30,7 @@ import { footballShareOf, mapGroups, orderPcts } from './demographics'
 import { affiliatedPct, exclusivePopulations, groupEntries, groupsByLevel, levelFor, reconcileFans, type GroupEntry } from './fans'
 import { interestFor } from './events'
 import { reachIn } from '../events/innovations'
+import { ruleAdjustments } from '../rules/effects'
 import { mediumAccessibility, TIER_REACH } from '../technology/media'
 import { STRIKE } from '@/data/labor'
 
@@ -56,12 +57,15 @@ export const soft = (ratio: number, tendency: number) => 1 / (1 + Math.exp(SATUR
  * Exposure from a franchise's media agreements, by the levels they reach (§18.2). Each
  * agreement counts in proportion to how many people can use its medium (T&I §5.8).
  */
-export function franchiseExposure(s: TechView, fin: FranchiseFinances | undefined, year: number): Record<FanLevel, number> {
+/** `blackout` is the share of local television a home blackout leaves in the home metro (1 = none). */
+export function franchiseExposure(s: TechView, fin: FranchiseFinances | undefined, year: number, blackout = 1): Record<FanLevel, number> {
   const out: Record<FanLevel, number> = { metro: 0, market: 0, national: 0 }
   if (!fin) return out
   for (const a of activeAgreements(fin, year)) {
     const exposure = MEDIA_EXPOSURE[a.popularity] * mediumAccessibility(s, a.category, year)
-    for (const level of TIER_REACH[a.reach]) out[level] += exposure
+    // A home blackout keeps a franchise's own televised games off screens in its own metro.
+    const dark = a.category === 'television' || a.category === 'cable' ? blackout : 1
+    for (const level of TIER_REACH[a.reach]) out[level] += exposure * (level === 'metro' ? dark : 1)
   }
   for (const level of LEVELS) out[level] = Math.min(MAX_EXPOSURE, out[level])
   return out
@@ -298,9 +302,10 @@ export function weekPopularity(state: GameState, enjoyment: number, weeks: numbe
 
   // 2. Casual franchise attrition, by this season's results so far.
   const standings = state.season?.year === year ? state.season.standings : {}
+  const blackout = ruleAdjustments(state).localTvExposure
   const work: TeamWork[] = state.franchises.map((team) => {
     const perf = inSeasonPerformance(team, standings[team.id], year)
-    const exposure = franchiseExposure(state, state.finances[team.id], year)
+    const exposure = franchiseExposure(state, state.finances[team.id], year, blackout)
     const fans = { metro: { ...team.fans.metro }, market: { ...team.fans.market }, national: { ...team.fans.national } }
     for (const level of LEVELS) {
       const yearly = clamp(

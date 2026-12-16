@@ -1,5 +1,7 @@
 import type { GameState, RuleEnactment, RuleId, RuleValue } from '@/types/game'
 import type { NewsItem } from '@/types/events'
+import { templateOf } from './effects'
+import { proposalTitle } from './proposals'
 import { getRule } from './rules'
 import { effectiveYear, formatRuleValue, proposedRules, validatePending } from './validate'
 import { phaseKey } from '../events/engine'
@@ -68,14 +70,19 @@ export function enactPendingRules(s: GameState): GameState {
 
 function reportEnactments(s: GameState, enacted: RuleEnactment[], dropped: RuleId[]): GameState {
   if (!enacted.length && !dropped.length) return s
-  const lines = enacted.map((e) => {
+  // Ratings that only move through proposals are hidden: name the proposals instead.
+  const proposals = (e: RuleEnactment) => (getRule(e.ruleId).control === 'direct' ? [] : (e.proposalIds ?? []).map(templateOf).filter((t) => !!t).map(proposalTitle))
+  const titles = new Set(enacted.flatMap(proposals))
+  const values = enacted.filter((e) => !proposals(e).length)
+  const lines = [...[...titles].map((t) => `${t}.`), ...values.map((e) => {
     const def = getRule(e.ruleId)
     return `${def.name}: ${formatRuleValue(def, e.from)} to ${formatRuleValue(def, e.to)}.`
-  })
+  })]
+  const single = titles.size + values.length === 1 ? ([...titles][0] ?? getRule(values[0]!.ruleId).name) : null
   if (dropped.length) lines.push(`Not enacted (no longer valid): ${dropped.map((id) => getRule(id).name).join(', ')}.`)
   const item: NewsItem = {
     id: `news-rules-${s.clock.leagueYear}`,
-    headline: enacted.length === 1 ? `New Rule: ${getRule(enacted[0]!.ruleId).name}` : `New Rules Take Effect for ${s.clock.leagueYear}`,
+    headline: single ? `New Rule: ${single}` : `New Rules Take Effect for ${s.clock.leagueYear}`,
     description: lines.join(' '),
     category: 'league',
     year: s.clock.leagueYear,

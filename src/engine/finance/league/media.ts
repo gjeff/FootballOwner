@@ -4,6 +4,7 @@ import type { MediaCategory } from '@/types/finance'
 import type { LeagueFinances, LeagueMediaAgreement, LeagueMediaOpportunity, LeagueMediaProposal } from '@/types/league'
 import { hasInnovation } from '../../events/innovations'
 import type { Rng } from '../../util/rng'
+import { ruleAdjustments } from '../../rules/effects'
 import { nationalAudience, nominal, spendingFactor } from '../economy'
 import { leaguePopularity, sportPopularity } from '../../world/popularity'
 
@@ -24,11 +25,14 @@ export function exclusiveCategories(lf: LeagueFinances | null, year: number): Se
   return new Set(activeLeagueAgreements(lf, year).filter((a) => a.exclusive).map((a) => a.category))
 }
 
+/** Media that show the game, so commercial breaks add to what they pay. */
+export const TELEVISED: ReadonlySet<MediaCategory> = new Set(['television', 'cable', 'streaming'])
+
 /** A typical league deal's annual value for a media type: the nation's football fans, their spending power, the league's size and appeal. */
 export function typicalLeagueAmount(s: GameState, category: MediaCategory): number {
   const def = MEDIA_CATEGORIES.find((c) => c.id === category)
   if (!def?.league) return 0
-  return nominal(s, s.clock.leagueYear, def.league.typicalPerTeam * nationalAudience(s), spendingFactor(s, 100)) * s.franchises.length * leagueAppeal(s)
+  return nominal(s, s.clock.leagueYear, def.league.typicalPerTeam * nationalAudience(s), spendingFactor(s, 100)) * s.franchises.length * leagueAppeal(s) * (TELEVISED.has(category) ? ruleAdjustments(s).tvValue : 1)
 }
 
 /** Proposal shapes: exclusive and richer, or open and smaller (keeps local deals available). */

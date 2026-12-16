@@ -10,15 +10,19 @@ import { getRule, isActive, isOptionAvailable, meets } from '@/engine/rules/rule
 import { effectiveYear, formatRuleValue, isDirectlyEditable, numberBounds, proposedRules } from '@/engine/rules/validate'
 import type { RuleId, RuleValue } from '@/types/game'
 import type { NumberRule, RuleDefinition, RuleRequirement } from '@/types/rules'
-import { getProposalTemplate } from '@/engine/rules/proposals'
+import { getProposalTemplate, proposalTitle } from '@/engine/rules/proposals'
+import { proposalImpact } from '@/engine/rules/impact'
+import { templateOf } from '@/engine/rules/effects'
+import { PROPOSAL_TEXT } from '@/data/rules/proposalText'
+import ProposalDialog, { type ProposalView } from './ProposalDialog.vue'
 import { canOfferPackage, packageIssues, packagePreview, strikeRules } from '@/engine/labor/strikes'
 import type { PendingRuleChange } from '@/types/game'
 import { formatDate } from '@/utils/format'
 
 // League Rules (Rules & Innovations §8): collapsible categories with current and pending
 // values, limits and why a rule is unavailable. Changes wait in a pending batch, validated
-// together, and take effect next March 1. Rules that move only through proposals are shown
-// read-only until proposals exist.
+// together, and take effect next March 1. Proposals are a short list; each opens in a dialog with
+// what it means and what it might change.
 
 const game = useGameStore()
 const s = computed(() => game.state!)
@@ -102,16 +106,29 @@ function whyUnavailable(d: RuleDefinition): string {
 
 // ---- Proposals ----
 
-const proposals = computed(() =>
+const proposals = computed<ProposalView[]>(() =>
   s.value.rules.proposals.map((p) => {
     const t = getProposalTemplate(p.templateId)
+    const text = PROPOSAL_TEXT[p.templateId]
     const changes = p.changes.filter((c) => visible(getRule(c.ruleId))).map((c) => {
       const d = getRule(c.ruleId)
-      return { id: c.ruleId, name: d.name, from: fmt(d, config.value[c.ruleId]), to: fmt(d, c.value), effects: d.effects }
+      return { id: c.ruleId, name: d.name, from: fmt(d, config.value[c.ruleId]), to: fmt(d, c.value) }
     })
-    return { id: p.id, title: t?.title ?? p.templateId, proponent: p.proponent, changes, history: t?.historicalNote ?? null, year: t?.historicalYear ?? null }
+    return {
+      id: p.id, title: t ? proposalTitle(t) : p.templateId, proponent: p.proponent, changes, impact: proposalImpact(s.value, p),
+      means: text?.means ?? '', today: text?.today ?? '', for: text?.for ?? '', against: text?.against ?? '', real: text?.real ?? null,
+    }
   }),
 )
+/** The row's hint: the biggest thing it would change. */
+const headlineImpact = (p: ProposalView) => (p.impact[0] ? `${p.impact[0][0]}: ${p.impact[0].slice(1).filter(Boolean).join(', ').toLowerCase()}` : 'Little effect on the field')
+const openId = ref<string | null>(null)
+const opened = computed(() => proposals.value.find((p) => p.id === openId.value) ?? null)
+function answer(id: string, accept: boolean) {
+  openId.value = null
+  if (accept) game.acceptProposal(id)
+  else game.rejectProposal(id)
+}
 
 // ---- Strike negotiation (Rules §6) ----
 // The package is a draft on this screen only: editing or dropping it changes nothing until it
@@ -155,6 +172,10 @@ const pendingSummary = computed(() =>
     return { id: p.ruleId, name: d.name, from: fmt(d, current(d)), to: fmt(d, p.value) }
   }),
 )
+/** Accepted proposals that move a hidden rating: listed by name, since there is no value to show. */
+const pendingProposals = computed(() => [
+  ...new Set(s.value.rules.pending.filter((p) => !visible(getRule(p.ruleId))).flatMap((p) => (p.proposalIds ?? []).map(templateOf)).filter((t) => !!t).map(proposalTitle)),
+])
 </script>
 
 <template>
@@ -198,13 +219,14 @@ const pendingSummary = computed(() =>
       <p v-else-if="!canOfferPackage(s)" class="hint">You've made an offer this week. You can make another next week.</p>
     </section>
 
-    <section v-if="pendingSummary.length || issues.length" class="panel">
+    <section v-if="pendingSummary.length || pendingProposals.length || issues.length" class="panel">
       <h2>Pending changes</h2>
       <ul class="details">
         <li v-for="p in pendingSummary" :key="p.id">
           <span>{{ p.name }}</span>
           <span>{{ p.from }} → <strong>{{ p.to }}</strong></span>
         </li>
+        <li v-for="title in pendingProposals" :key="title"><span>{{ title }}</span><strong>Accepted</strong></li>
       </ul>
       <ul v-if="issues.length" class="issues">
         <li v-for="(i, n) in issues" :key="n">{{ getRule(i.ruleId).name }}: {{ i.message }}</li>
@@ -217,26 +239,17 @@ const pendingSummary = computed(() =>
 
     <section v-if="proposals.length" class="panel">
       <h2>Proposals</h2>
-      <article v-for="p in proposals" :key="p.id" class="proposal">
-        <header>
+      <button v-for="p in proposals" :key="p.id" class="proposal" @click="openId = p.id">
+        <span>
           <span class="name">{{ p.title }}</span>
-          <span class="tag">{{ p.proponent }}</span>
-        </header>
-        <ul v-if="p.changes.length" class="details">
-          <li v-for="c in p.changes" :key="c.id">
-            <span>{{ c.name }}</span>
-            <span>{{ c.from }} → <strong>{{ c.to }}</strong></span>
-          </li>
-        </ul>
-        <p v-for="c in p.changes" :key="`e-${c.id}`" class="hint">{{ c.effects }}</p>
-        <p v-if="p.history" class="hint history"><span class="real">In real life<template v-if="p.year">, {{ p.year }}</template>:</span> {{ p.history }}</p>
-        <div class="choices">
-          <button class="btn small" @click="game.acceptProposal(p.id)">Accept</button>
-          <button class="btn small" @click="game.rejectProposal(p.id)">Reject</button>
-        </div>
-      </article>
-      <p class="hint">Accepted proposals join the pending changes for next March 1. Leaving one unanswered keeps it open for now.</p>
+          <span class="hint">{{ p.proponent }}. {{ headlineImpact(p) }}</span>
+        </span>
+        <span class="open" aria-hidden="true">›</span>
+      </button>
+      <p class="hint">Tap one to see what it might change. Accepted proposals take effect next March 1.</p>
     </section>
+
+    <ProposalDialog :proposal="opened" @close="openId = null" @accept="(id) => answer(id, true)" @reject="(id) => answer(id, false)" />
 
     <button v-if="categories.length" class="btn" @click="showAdvanced = !showAdvanced">Advanced options {{ showAdvanced ? '▴' : '▾' }}</button>
 
@@ -325,11 +338,10 @@ h2 { margin: 0 0 8px; color: var(--accent); font-size: 15px; text-transform: upp
 .link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
 .about { margin-top: 4px; font-size: 12px; }
 .strike-panel h2 { color: var(--bad); }
-.proposal { padding: 8px 0; border-top: 1px solid var(--panel-light); }
+.proposal { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 10px 0; border: 0; border-top: 1px solid var(--panel-light); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .proposal:first-of-type { border-top: 0; padding-top: 0; }
-.proposal header { display: flex; justify-content: space-between; gap: 8px; }
-.history { font-style: italic; }
-.real { color: var(--accent); font-style: normal; }
+.proposal .name, .proposal .hint { display: block; }
+.open { color: var(--accent); font-size: 20px; }
 .about summary { cursor: pointer; opacity: 0.75; }
 .about p { margin: 4px 0; line-height: 1.4; }
 </style>

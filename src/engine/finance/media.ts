@@ -5,8 +5,9 @@ import type { GameState } from '@/types/game'
 import type { FranchiseFinances, MediaAgreement, MediaOffer, MediaOpportunity } from '@/types/finance'
 import { hasInnovation } from '../events/innovations'
 import type { Rng } from '../util/rng'
+import { ruleAdjustments } from '../rules/effects'
 import { localAudience, nominal } from './economy'
-import { exclusiveCategories } from './league/media'
+import { exclusiveCategories, TELEVISED } from './league/media'
 
 export const agreementEnds = (a: MediaAgreement) => a.startYear + a.duration - 1
 
@@ -19,7 +20,10 @@ export const getMediaCategory = (id: string) => MEDIA_CATEGORIES.find((c) => c.i
 export function typicalLocalAmount(s: GameState, teamId: string, def: MediaCategoryDef): number {
   const team = s.franchises.find((t) => t.id === teamId)
   const audience = team ? localAudience(s, team.cityId) : { thousands: 0, valueFactor: 0 }
-  return nominal(s, s.clock.leagueYear, def.typicalAmount * audience.thousands, audience.valueFactor)
+  // Commercial breaks make televised football worth more; a home blackout makes local television worth less.
+  const rules = ruleAdjustments(s)
+  const value = (TELEVISED.has(def.id) ? rules.tvValue : 1) * (def.id === 'television' || def.id === 'cable' ? rules.localTvValue : 1)
+  return nominal(s, s.clock.leagueYear, def.typicalAmount * audience.thousands, audience.valueFactor) * value
 }
 
 function makeOffers(s: GameState, teamId: string, def: MediaCategoryDef, rng: Rng, idBase: string): MediaOffer[] {

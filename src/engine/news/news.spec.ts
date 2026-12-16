@@ -10,7 +10,7 @@ import { createNewGame } from '../league/newGame'
 import { advance } from '../phases/advance'
 import { answerMediaOffers, resolveDecisions, supportFinances } from '../testSupport'
 import { rankedGames } from './headlines'
-import { readNews, startTickerClock, tellRealLife, tickerStories } from './realLife'
+import { pickRealLife, readNews, startTickerClock, tellRealLife, tickerStories } from './realLife'
 
 // The review screen and the real-life ticker (Jeff, Dec 15).
 
@@ -88,9 +88,10 @@ describe('the real-life ticker', () => {
   }, 300_000)
 
   it('a later start looks back at earlier football, without the grim stories', () => {
-    let s = start(1983, 28, 'denver-co')
+    // A fixed id: it seeds the choice of stories. Light stories share the ticker, so about half look back.
+    let s = { ...start(1983, 28, 'denver-co'), id: 'look-back' }
     const back: NewsItem[] = []
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 24; i++) {
       const since = s.clock.date
       s = tellRealLife({ ...s, clock: { ...s.clock, date: addDays(since, 7) } }, since)
       back.push(...realLife(s).slice(0, 1).filter((n) => n.lookBack))
@@ -113,6 +114,18 @@ describe('the real-life ticker', () => {
     expect(tickerStories(read).map((n) => n.id)).toEqual(up.slice(1).map((n) => n.id))
     expect(read.events.news.some((n) => n.id === up[0]!.id)).toBe(true)
     expect(tickerStories(on(s, 4 + REAL_LIFE.days + 1))).toHaveLength(0)
+  })
+
+  it('a seasonal light story runs only when its month has come, even if the calendar jumps over it', () => {
+    const base = start(1966, 24, 'atlanta-ga')
+    const story = REAL_LIFE_STORIES.find((x) => x.light && x.month === 12 && x.from === 1975)!
+    // Everything else already told.
+    const only = { ...base, events: { ...base.events, realLifeShown: REAL_LIFE_STORIES.filter((x) => x.id !== story.id).map((x) => x.id) } }
+    const at = (date: string): GameState => ({ ...only, clock: { ...only.clock, date } })
+    expect(pickRealLife(at('1975-07-28'), '1975-07-01')).toBeNull()
+    expect(pickRealLife(at('1976-03-01'), '1975-11-20')?.id).toBe(story.id)
+    expect(realLife(tellRealLife(at('1976-03-01'), '1975-11-20'))[0]!.date).toBe('1975-12')
+    expect(pickRealLife(at('1977-03-01'), '1976-11-20')).toBeNull()
   })
 
   it('outside changes get their two weeks from when the player sees them', () => {

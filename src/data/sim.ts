@@ -7,7 +7,7 @@ import type { ClimateType } from '../types/world'
 // this one file so calibration has a single place to work.
 
 /** Bump whenever a change would make the same seed and inputs produce a different game. */
-export const ENGINE_VERSION = 7
+export const ENGINE_VERSION = 8
 
 type Weights = Partial<Record<keyof PlayerAttributes, number>>
 
@@ -266,6 +266,8 @@ export const INJURY_ROLE_FACTOR: Record<keyof typeof WORKLOAD, number> = {
  * so the 1890 league's realized rate sits near the baseline.
  */
 export const INJURY_EXPOSURE_NORMALIZER = 1.6
+/** Return yards per level of Return Protection above or below 4, at the level the league started with. */
+export const RETURN_PROTECTION_YARDS = { reference: 4, perLevel: 0.03 }
 /** Returns carry elevated risk. */
 export const RETURN_INJURY_FACTOR = 1.6
 /** Durability: every this many points below 60 doubles the rate. */

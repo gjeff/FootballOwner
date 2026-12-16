@@ -1,4 +1,5 @@
 import type { GameplayBaselines } from '@/data/gameplayBaselines'
+import type { RuleAdjustments } from '@/data/rules/effects'
 import type { PlayerAttributes, Position } from '@/types/people'
 
 // Football Simulation Engine contract (Detail - Football Simulation Engine §1). The engine is
@@ -43,7 +44,6 @@ export interface SimRules {
   puntFormat: 'onside' | 'traditional' | 'prohibited'
   /** Where the defense takes over after a missed (not blocked) field goal (MISSED_FG_POSSESSION). */
   missedFieldGoal: 'touchback' | 'lineOfScrimmage' | 'spotOfKick'
-  returnProtection: number
   possessionRecovery: 'none' | 'onside' | 'scrimmage' | 'both'
   officials: number
   replay: 'none' | 'officialReview' | 'coachChallenges'
@@ -55,7 +55,6 @@ export interface SimRules {
   playClock: number | null
   timeoutsPerHalf: number
   halftimeMinutes: number
-  commercialBreaks: number
 }
 
 export interface SimPlayer {
@@ -136,6 +135,8 @@ export interface GameInput {
   neutralSite: boolean
   rules: SimRules
   baselines: GameplayBaselines
+  /** What rule changes move outside the baselines (fair catches, commercials...). Missing = nothing. */
+  adjustments?: RuleAdjustments
   reference: LeagueReference
   weather: Weather
   /** Playing surface (Stadium & Facilities §7). Missing = natural grass. */

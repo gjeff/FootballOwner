@@ -10,7 +10,8 @@ import { estimateTickets } from '../finance/estimators'
 import { lookRng, perceptionOf, viewFor } from '../scouting/perception'
 import { ageThresholds } from '../talent/thresholds'
 import { stageCapabilities } from './capability'
-import { simBaselines, simRules } from './rules'
+import { effectiveBaselines, ruleAdjustments } from '../rules/effects'
+import { simRules } from './rules'
 import type { GameInput, LeagueReference, SimCoach, SimPlayer, SimTeam, Weather } from './types'
 import { STAND_IN_COACH } from '@/data/staff'
 import { effective, tendencies, unitSkill } from '../staff/effects'
@@ -217,7 +218,8 @@ export function buildGameInput(s: GameState, o: MatchupOptions): GameInput {
     away: simTeam(s, o.awayId, date, miles, o.freshCondition),
     neutralSite: o.neutralSite ?? false,
     rules: simRules(s),
-    baselines: simBaselines(s.league.foundedYear),
+    baselines: effectiveBaselines(s),
+    adjustments: ruleAdjustments(s),
     reference: leagueReference(s),
     weather: gameWeather(s, o.homeId, date, o.seed),
     // A neutral championship site is assumed to be grass.

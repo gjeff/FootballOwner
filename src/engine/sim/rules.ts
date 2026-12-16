@@ -71,7 +71,6 @@ export function simRules(s: RulesView): SimRules {
     kickoffFormat: option(s, 'KICKOFF_FORMAT', { 'Rugby Style': 'rugby', Traditional: 'traditional', Protected: 'protected', 'No Kickoff': 'none' }, 'rugby'),
     missedFieldGoal: option(s, 'MISSED_FG_POSSESSION', { Touchback: 'touchback', 'Line of Scrimmage': 'lineOfScrimmage', 'Spot of Kick': 'spotOfKick' }, 'touchback'),
     puntFormat: option(s, 'PUNT_FORMAT', { 'Onside Recovery Permitted': 'onside', Traditional: 'traditional', Prohibited: 'prohibited' }, 'onside'),
-    returnProtection: n('RETURN_PROTECTION', 4),
     possessionRecovery: hasRule(s, 'POSSESSION_RECOVERY_FORMAT')
       ? option(s, 'POSSESSION_RECOVERY_FORMAT', { None: 'none', 'Onside Kick': 'onside', 'Scrimmage Attempt': 'scrimmage', Both: 'both' }, 'none')
       : 'none',
@@ -84,15 +83,14 @@ export function simRules(s: RulesView): SimRules {
     playClock: nullable('PLAY_CLOCK_DURATION'),
     timeoutsPerHalf: n('TEAM_TIMEOUTS', 0),
     halftimeMinutes: n('HALFTIME_DURATION', 10),
-    commercialBreaks: hasRule(s, 'COMMERCIAL_BREAKS') ? n('COMMERCIAL_BREAKS', 1) : 1,
   }
 }
 
 /**
- * Effective Gameplay Baselines. STAND-IN: the latest catalog column at or before the league's start
- * year (1890, 1920, 1966, 1983 or 2026) until the innovation and rule-effect mappings (Master Gameplay Baselines Rule Effects /
- * Innovation Effects tabs) are implemented with the Gameplay Baselines port. Rule geometry
- * (field, downs, kickoff format) already reaches the engine directly through simRules.
+ * The Gameplay Baselines a league starts with: the latest catalog column at or before its start
+ * year. Rule changes since then move them (engine/rules/effects.ts, effectiveBaselines). STAND-IN:
+ * innovations (the catalog's Innovation Effects tab) don't yet. Rule geometry (field, downs,
+ * kickoff format) reaches the engine directly through simRules.
  */
 export function simBaselines(startYear = 1890): GameplayBaselines {
   let column = BASELINE_COLUMNS[0]![1]

@@ -74,10 +74,10 @@ describe('accepting and rejecting', () => {
 
   it("can't undo an adopted proposal within its window, but can go further", () => {
     let s = enactPendingRules(acceptProposal(offered(start(), 'BAN_INTERLOCKED_BLOCKING'), 'p-BAN_INTERLOCKED_BLOCKING'))
-    expect(isOfferable(s, T('ALLOW_EXTENDED_HANDS'))).toBe(false) // back up, within 5 years
+    expect(isOfferable(s, T('ALLOW_DOWNFIELD_BLOCKING'))).toBe(false) // back up, within 5 years
     expect(isOfferable(s, T('RESTRICT_CLIPPING'))).toBe(true) // further down
     s = { ...s, clock: { ...s.clock, leagueYear: 1895 } }
-    expect(isOfferable(s, T('ALLOW_EXTENDED_HANDS'))).toBe(true)
+    expect(isOfferable(s, T('ALLOW_DOWNFIELD_BLOCKING'))).toBe(true)
   })
 })
 

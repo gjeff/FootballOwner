@@ -21,6 +21,7 @@ import { attendancePropensity, travelCostIndexFor } from '../technology/transpor
 import { ATTENDANCE_ECONOMY, ATTENDANCE_IMPORTANCE, CHAMPIONSHIP_GATE_SHARE, IMPORTANCE } from '@/data/season'
 import { NORMAL_ECONOMY } from '@/data/economy'
 import { interpolate } from '../util/interpolate'
+import { ruleAdjustments } from '../rules/effects'
 import { activeAgreements } from './media'
 
 // Full-year estimates for one franchise. Several of these are STUBS standing in for
@@ -127,7 +128,7 @@ export function estimateTickets(s: GameState, teamId: string, fin: FranchiseFina
   const marketPrice = team ? nominal(s, year, BASE.ticketPrice, homeSpending(s, team.cityId)) : 0
   const mult = priceMultiplier(ticketPricing)
   const lit = fin.stadium.lights ? LIGHTS.attendance : 1
-  const demand = team ? Math.round(baseGameDemand(s, team) * economyDemand(s) * lit * mult ** -BASE.priceElasticity) : 0
+  const demand = team ? Math.round(baseGameDemand(s, team) * economyDemand(s) * lit * ruleAdjustments(s).attendance * mult ** -BASE.priceElasticity) : 0
   const crowdAt = (importance: number) => gameCrowd(demand, fin.stadium.capacity, importance)
   const I = IMPORTANCE
   const samples = [0, 0.25, 0.5, 0.75, 1].map((x) => crowdAt(I.regularStart + x * (I.regularEnd - I.regularStart)))

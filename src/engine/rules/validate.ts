@@ -1,6 +1,7 @@
 import { RULE_CATALOG } from '@/data/rules/catalog'
 import type { PendingRuleChange, RuleEnactment, RuleId, RuleValue } from '@/types/game'
 import type { NumberRule, RuleDefinition } from '@/types/rules'
+import { templateOf } from './effects'
 import { getRule, isActive, isOptionAvailable, resolveBound, type RulesView } from './rules'
 import { divisionCount } from '../league/alignment'
 
@@ -98,6 +99,11 @@ function proposalLockedUntil(s: ValidationView, def: RuleDefinition, to: RuleVal
   return frees.length ? Math.max(...frees) : null
 }
 
+/** The biggest single step an accepted proposal in this change makes: a proposal as written is one change, whatever the yearly limit. */
+function largestStep(change: PendingRuleChange): number {
+  return Math.max(0, ...(change.proposalIds ?? []).map((id) => Math.abs(templateOf(id)?.changes.reduce((t, c) => t + (c.ruleId === change.ruleId && 'delta' in c ? c.delta : 0), 0) ?? 0)))
+}
+
 function checkChange(s: ValidationView, change: PendingRuleChange, config: Record<RuleId, RuleValue>, strike = false, founding = false): string[] {
   const def = getRule(change.ruleId)
   // A new league's starting rulebook (Jeff, Dec 14) is set from scratch: no yearly limits, windows
@@ -129,7 +135,9 @@ function checkChange(s: ValidationView, change: PendingRuleChange, config: Recor
         if (!isMultiple(v - min, def.step)) out.push(`Set in steps of ${formatRuleValue(def, def.step)}.`)
       } else if (typeof from === 'number') {
         if (!isMultiple(v - from, def.step)) out.push(`Changes in steps of ${formatRuleValue(def, def.step)}.`)
-        if (!strike && def.annualLimit !== null && Math.abs(v - from) > def.annualLimit + EPS) {
+        // Introducing something from nothing (timeouts, the two-point try) by proposal is one change.
+        const introduced = from === 0 && !!change.proposalIds?.length
+        if (!strike && !introduced && def.annualLimit !== null && Math.abs(v - from) > Math.max(def.annualLimit, largestStep(change)) + EPS) {
           out.push(`Can change by at most ${formatRuleValue(def, def.annualLimit)} a year.`)
         }
       }

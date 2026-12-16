@@ -3,7 +3,7 @@ import {
   DECISION_NOISE, DEFENSIVE_EMPHASIS, DEFENSIVE_LEAN, DISCIPLINARIAN_RANGE, DISCIPLINE_HALVING, DURABILITY_DOUBLING, ENGINE_VERSION,
   EXECUTION_SD, FATIGUE_FAST_SECONDS, FATIGUE_FAST_SHARE, FATIGUE_PER_PLAY, FATIGUE_SLOW_SECONDS, FUMBLE_CONTEXT,
   FUMBLE_FATIGUE, FUMBLE_RETAIN, HEAT, INJURY_EXPOSURE_NORMALIZER, PENALTY_FATIGUE, IMPAIRMENT, INFRACTION_SHARES, INJURY_DAMAGE, INJURY_ROLE_FACTOR, INJURY_STOPPAGE_SECONDS,
-  KICKOFF_OUT_OF_BOUNDS, KICKOFF_SD, KICK_FATIGUE_SENSITIVITY, KICK_SETBACK, MASS_MOMENTUM_INJURY, MINOR_LEAVES, MOTIVATOR, OTHER_DUTY_FACTOR,
+  KICKOFF_OUT_OF_BOUNDS, KICKOFF_SD, KICK_FATIGUE_SENSITIVITY, KICK_SETBACK, MINOR_LEAVES, MOTIVATOR, OTHER_DUTY_FACTOR,
   OUT_OF_BOUNDS, PASS_DEPTHS, PASS_MATCHUP_BETA, PENALTY_TABLE, PERIOD_BREAK_SECONDS, PLAY_DURATION_BY_TYPE,
   PLAY_SECONDS_PER_YARD, PRE_SNAP_SHARE, PUNT_OUTCOMES, PUNT_SD, RETURN_INJURY_FACTOR, RETURN_OPPORTUNITY,
   REPLAY_ERROR_REVIEW_SHARE, RETURN_SD_SHARE, RUGBY_KICKOFF, RUNNER_BUCKET_SHIFT, RUN_BLOCK_RANK_DECAY, RUSH_BUCKETS, RUSH_SHAPES, RUSH_TAIL_MEAN,
@@ -19,6 +19,7 @@ import {
 } from '@/data/sim'
 import { defenseRole, offenseRole } from '@/data/players'
 import type { GameplayBaselines } from '@/data/gameplayBaselines'
+import { NEUTRAL_ADJUSTMENTS, type RuleAdjustments } from '@/data/rules/effects'
 import type { Position } from '@/types/people'
 import { createRng, type Rng } from '../util/rng'
 import { combinedFatigue, fatigueFactor, fatigueInjuryFactor, stageCapabilities, type Stage } from './capability'
@@ -214,6 +215,7 @@ function emptyTotals(periods: number): TeamTotals {
 class Game {
   readonly r: SimRules
   readonly b: GameplayBaselines
+  readonly adj: RuleAdjustments
   readonly ref: LeagueReference
   readonly rng: Rng
   readonly L: number
@@ -279,6 +281,7 @@ class Game {
   constructor(readonly input: GameInput) {
     this.r = input.rules
     this.b = input.baselines
+    this.adj = input.adjustments ?? NEUTRAL_ADJUSTMENTS
     this.ref = input.reference
     this.L = this.r.fieldLength
     this.rng = createRng(input.seed)
@@ -1376,14 +1379,14 @@ class Game {
   }
 
   /** Exposure-based injuries for every participant of a play; returns injured player ids. */
-  exposure(players: Live[], factor: number, playIndex: number): string[] {
+  exposure(players: Live[], factor: number, playIndex: number, passer: Live | null = null): string[] {
     const out: string[] = []
-    const mass = Math.max(0.3, 1 + (this.r.blockingFreedom - MASS_MOMENTUM_INJURY.reference) * MASS_MOMENTUM_INJURY.perLevel) / INJURY_EXPOSURE_NORMALIZER
+    const mass = this.adj.massInjury / INJURY_EXPOSURE_NORMALIZER
     for (const l of players) {
       if (l.state === 'out') continue
       const role = roleOf(l.defSlot && this.defenseTeam === this.teams[l.t] ? l.defSlot : l.offSlot)
       const dur = l.p.attributes.durability - l.imp * 30
-      const exposure = INJURY_ROLE_FACTOR[role] * 2 ** ((60 - dur) / DURABILITY_DOUBLING) * fatigueInjuryFactor(this.fatigueOf(l)) * factor * mass * (l.imp > 0 ? 1.5 : 1)
+      const exposure = INJURY_ROLE_FACTOR[role] * 2 ** ((60 - dur) / DURABILITY_DOUBLING) * fatigueInjuryFactor(this.fatigueOf(l)) * factor * mass * (l.imp > 0 ? 1.5 : 1) * (l === passer ? this.adj.qbInjury : 1)
       const pCat = CATASTROPHIC_PER_PLAYER_SNAP * this.catastrophicSafety * exposure
       if (this.rng.next() < pCat) {
         this.injure(l, 'major', playIndex, this.rng.next() < CATASTROPHIC_DEATH_SHARE * this.deathSafety ? 'death' : 'disability')
@@ -1790,7 +1793,7 @@ class Game {
     // Random spread of the sack matchup: execution noise of the average rusher against the average protector.
     const sackSd = (PASS_MATCHUP_BETA.sack * EXECUTION_SD * Math.hypot(1 / Math.sqrt(Math.max(1, rDraws.length)), 1 / Math.sqrt(Math.max(1, pDraws.length)))) / STAGE_SCALE
     const pSack = clamp(this.b.PASS_SACK_RATE * depth.sack * matchupMultiplier(PASS_MATCHUP_BETA.sack * zSack, sackSd), 0.005, 0.5)
-    const injured = this.exposure([...off, ...def], 0.9, rec.index)
+    const injured = this.exposure([...off, ...def], 0.9, rec.index, qb)
     if (injured.length) rec.injuries = injured
     if (this.rng.next() < pSack && !conversion) {
       const loss = Math.max(1, Math.round(this.rng.normal(this.b.PASS_SACK_LOSS, 3)))
@@ -2165,7 +2168,7 @@ class Game {
     const inside20 = theirs <= 20 ? { puntsInside20: 1 } : {}
     const u = this.rng.next()
     const onside = this.r.puntFormat === 'onside' ? PUNT_OUTCOMES.onsideRecovery : 0
-    const fair = PUNT_OUTCOMES.fairCatch * (pin ? 1.3 : 1)
+    const fair = Math.min(0.6, PUNT_OUTCOMES.fairCatch * this.adj.fairCatch) * (pin ? 1.3 : 1)
     const oob = PUNT_OUTCOMES.outOfBounds * (pin ? 2 : 1)
     const downed = PUNT_OUTCOMES.downed * (pin ? 2 : 1)
     if (u < onside) {
@@ -2218,13 +2221,13 @@ class Game {
     if (!returner) return { yards: 0, fumbleLost: false }
     const retDraw = this.draw(returner, 'returner')
     const cov = coverage.length ? coverage.reduce((t, l) => t + this.draw(l, 'tackle'), 0) / coverage.length : this.ref.tackle
-    const factor = 2 ** ((retDraw - cov - (this.ref.returner - this.ref.tackle)) / 30) * (1 + (this.r.returnProtection - 4) * 0.03)
+    const factor = 2 ** ((retDraw - cov - (this.ref.returner - this.ref.tackle)) / 30) * this.adj.returnYards
     let yards = Math.round(this.rng.normal(mean * factor, mean * RETURN_SD_SHARE))
     if (this.rng.next() < 0.04) yards += Math.round(-Math.log(1 - this.rng.next()) * 25)
     yards = clamp(yards, -3, this.L - start)
     yards = this.returnFoul(team, coverage, start, yards)
     this.participate([returner], 'st')
-    const exposed = this.exposure([returner], RETURN_INJURY_FACTOR, this.plays.length - 1)
+    const exposed = this.exposure([returner], RETURN_INJURY_FACTOR * this.adj.returnerInjury * (context === 'kickoffReturn' ? this.adj.kickoffInjury : 1), this.plays.length - 1)
     if (exposed.length) {
       const rec = this.plays[this.plays.length - 1]
       if (rec) rec.injuries = [...(rec.injuries ?? []), ...exposed]
@@ -2311,6 +2314,10 @@ class Game {
       if (l.snaps > 0) this.write(l, 'gp', 1)
       if (l.started) this.write(l, 'gs', 1)
     }
+    // Commercial breaks beyond the start year's: more (or less) dead time, no effect on play.
+    const commercials = Math.max(this.live - this.elapsed, this.adj.commercialSeconds)
+    this.elapsed += commercials
+    this.interruption += commercials
     const highlights = selectHighlights(this.plays, this.injuries, this.input, this.L)
     for (const [i, tag] of highlights) this.plays[i]!.highlight = tag
     const winnerWp = winner === null ? 0.5 : winner === 0 ? this.pregameWp : 1 - this.pregameWp

@@ -4,8 +4,9 @@
 
 The first workbook is the Historical Notes (sheet CurrentList). Any others hold light stories:
 a first row of column names, then one story a row. Columns used (others are ignored):
-    Ticker Headline | Summary | Why It Is Important (optional)
-    Earliest Year | Latest Year   the years it fits; blank = no limit
+    Ticker Headline | News Article (or Summary, or Description) | Why It Is Important (optional)
+    Date                          only its year counts: the story can run any time that year
+    Earliest Year | Latest Year   instead of Date, the years it fits; blank = no limit
     Month (optional)              1-12, only when the season matters
     Football (optional)           yes = "In Real-Life Football", else "In Real Life"
     ID (optional)                 stable id; made from the headline when blank
@@ -64,6 +65,14 @@ def when(row, text):
     return f"{d.year}-{d.month:02d}"
 
 
+def year_of(v):
+    """The year of a Date cell: a date, "01/05/1891" (Excel has no dates before 1900) or a plain year."""
+    if hasattr(v, "year"):
+        return v.year
+    m = re.search(r"\b(1[89]\d\d|20\d\d)\b", clean(v))
+    return int(m[1]) if m else None
+
+
 def slug(text):
     return re.sub(r"[^A-Z0-9]+", "_", text.upper()).strip("_")[:60]
 
@@ -96,10 +105,12 @@ def main():
             if not head:
                 continue
             num = lambda v: int(float(v)) if clean(v) else None
+            year = year_of(col(r, "Date"))
+            body = col(r, "News Article") or col(r, "Summary") or col(r, "Description")
             add({
-                "id": clean(r.get("ID")) or "LIGHT_" + slug(head), "light": True, "headline": head,
-                "body": clean(col(r, "Summary")), "why": clean(col(r, "Why It Is")),
-                "from": num(col(r, "Earliest")), "to": num(col(r, "Latest")), "month": num(col(r, "Month")),
+                "id": clean(r.get("ID")) or "LIGHT_" + (f"{year}_" if year else "") + slug(head), "light": True, "headline": head,
+                "body": clean(body), "why": clean(col(r, "Why It Is")),
+                "from": num(col(r, "Earliest")) or year, "to": num(col(r, "Latest")) or year, "month": num(col(r, "Month")),
                 "football": clean(col(r, "Football")).lower() in ("yes", "y", "true", "1", "x"), "importance": 20,
             })
     OUT.parent.mkdir(parents=True, exist_ok=True)

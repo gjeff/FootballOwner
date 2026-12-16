@@ -3958,7 +3958,7 @@ export interface RealLifeStory {
   importance: number
   /** Death and disaster: rarer, and never a look back. */
   grim?: boolean
-  /** Tied to no date; fits the years from..to, and `month` if the season matters. */
+  /** Tied to no date: any time in the years from..to, or only in `month` when it is seasonal. */
   light?: boolean
   from?: number
   to?: number
@@ -14680,95 +14680,6 @@ describe('crowning the champion', () => {
 })
 </file>
 
-<file path="src/engine/league/franchiseCities.ts">
-import type { Era } from '@/data/eras'
-import { MARKET_SHARING_FACTOR } from '@/data/league'
-import { getWorldData } from '@/data/world'
-
-// Which metros hold the league's franchises at New Game (Into the Future §2.1). A founding era
-// takes its cities in priority order. A takeover era starts from the established league's slots:
-// below the slot count the weakest slots drop out, above it the strongest candidates join, one
-// at a time and recalculated after each change, so teams spread across markets instead of piling
-// into one. The owner's city is always in.
-
-export interface FranchiseCities {
-  /** One entry per franchise; a metro may appear more than once. */
-  cityIds: string[]
-  /** Index of the owner's franchise in cityIds. */
-  userIndex: number
-}
-
-type Metro = { marketId: string; leagueFans: number }
-
-function metros(year: number): Map<string, Metro> {
-  const d = getWorldData(year)
-  return new Map(d.cities.map((c) => [c.id, { marketId: c.marketId, leagueFans: c.population * c.leagueFanPct }]))
-}
-
-/** A metro's score with `others` franchises already in its market. */
-export const metroScore = (leagueFans: number, others: number) => leagueFans * MARKET_SHARING_FACTOR ** others
-
-function inMarket(list: string[], marketId: string, info: Map<string, Metro>) {
-  return list.filter((id) => info.get(id)?.marketId === marketId).length
-}
-
-/** The takeover league's franchise metros for `count` teams, keeping `keep` (the owner's city) in. */
-export function takeoverCities(era: Era, count: number, keep: string | null = null): string[] {
-  const setup = era.takeover
-  if (!setup) throw new Error(`Era ${era.year} is not a takeover era`)
-  const info = metros(era.year)
-  const list = [...setup.slots]
-  if (keep && !list.includes(keep)) list.push(keep)
-  const score = (i: number) => {
-    const m = info.get(list[i]!)!
-    return metroScore(m.leagueFans, inMarket(list, m.marketId, info) - 1)
-  }
-
-  while (list.length > count) {
-    let worst = -1
-    for (let i = 0; i < list.length; i++) {
-      // The owner's franchise stays (its first slot, if its metro has two).
-      if (list[i] === keep && list.indexOf(keep) === i) continue
-      if (worst < 0 || score(i) < score(worst)) worst = i
-    }
-    if (worst < 0) break
-    list.splice(worst, 1)
-  }
-
-  while (list.length < count) {
-    let best: string | null = null
-    let bestScore = -Infinity
-    for (const id of setup.candidates) {
-      if (list.includes(id)) continue
-      const m = info.get(id)
-      if (!m) continue
-      const sc = metroScore(m.leagueFans, inMarket(list, m.marketId, info))
-      if (sc > bestScore) [best, bestScore] = [id, sc]
-    }
-    if (!best) break
-    list.push(best)
-  }
-  return list
-}
-
-/** The metros the owner can pick from for a league of `count` teams (each once). */
-export function franchiseCityOptions(era: Era, count: number): string[] {
-  return era.takeover ? [...new Set(takeoverCities(era, count))] : era.cityIds
-}
-
-/** Every franchise's metro for a new league, the owner's last (as founding has always done). */
-export function franchiseCities(era: Era, userCityId: string, count: number): FranchiseCities {
-  if (!era.takeover) {
-    const ai = era.cityIds.filter((id) => id !== userCityId).slice(0, count - 1)
-    return { cityIds: [...ai, userCityId], userIndex: ai.length }
-  }
-  const list = takeoverCities(era, count, userCityId)
-  const i = list.indexOf(userCityId)
-  const ai = [...list.slice(0, i), ...list.slice(i + 1)]
-  return { cityIds: [...ai, userCityId], userIndex: ai.length }
-}
-</file>
-
 <file path="src/engine/league/geo.ts">
 const EARTH_RADIUS_MILES = 3958.8
 const rad = (deg: number) => (deg * Math.PI) / 180
@@ -15547,7 +15458,7 @@ import { createNewGame } from '../league/newGame'
 import { advance } from '../phases/advance'
 import { answerMediaOffers, resolveDecisions, supportFinances } from '../testSupport'
 import { rankedGames } from './headlines'
-import { readNews, startTickerClock, tellRealLife, tickerStories } from './realLife'
+import { pickRealLife, readNews, startTickerClock, tellRealLife, tickerStories } from './realLife'
 
 // The review screen and the real-life ticker (Jeff, Dec 15).
 
@@ -15625,9 +15536,10 @@ describe('the real-life ticker', () => {
   }, 300_000)
 
   it('a later start looks back at earlier football, without the grim stories', () => {
-    let s = start(1983, 28, 'denver-co')
+    // A fixed id: it seeds the choice of stories. Light stories share the ticker, so about half look back.
+    let s = { ...start(1983, 28, 'denver-co'), id: 'look-back' }
     const back: NewsItem[] = []
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 24; i++) {
       const since = s.clock.date
       s = tellRealLife({ ...s, clock: { ...s.clock, date: addDays(since, 7) } }, since)
       back.push(...realLife(s).slice(0, 1).filter((n) => n.lookBack))
@@ -15650,6 +15562,18 @@ describe('the real-life ticker', () => {
     expect(tickerStories(read).map((n) => n.id)).toEqual(up.slice(1).map((n) => n.id))
     expect(read.events.news.some((n) => n.id === up[0]!.id)).toBe(true)
     expect(tickerStories(on(s, 4 + REAL_LIFE.days + 1))).toHaveLength(0)
+  })
+
+  it('a seasonal light story runs only when its month has come, even if the calendar jumps over it', () => {
+    const base = start(1966, 24, 'atlanta-ga')
+    const story = REAL_LIFE_STORIES.find((x) => x.light && x.month === 12 && x.from === 1975)!
+    // Everything else already told.
+    const only = { ...base, events: { ...base.events, realLifeShown: REAL_LIFE_STORIES.filter((x) => x.id !== story.id).map((x) => x.id) } }
+    const at = (date: string): GameState => ({ ...only, clock: { ...only.clock, date } })
+    expect(pickRealLife(at('1975-07-28'), '1975-07-01')).toBeNull()
+    expect(pickRealLife(at('1976-03-01'), '1975-11-20')?.id).toBe(story.id)
+    expect(realLife(tellRealLife(at('1976-03-01'), '1975-11-20'))[0]!.date).toBe('1975-12')
+    expect(pickRealLife(at('1977-03-01'), '1976-11-20')).toBeNull()
   })
 
   it('outside changes get their two weeks from when the player sees them', () => {
@@ -15679,10 +15603,22 @@ import { keyedRng } from '../staff/staff'
 const runsOn = (date: string) => (date.length === 7 ? `${date}-28` : date)
 
 const isLookBack = (x: RealLifeStory, year: number) => !x.grim && !!x.date && yearOf(x.date) < year
-const isUndated = (x: RealLifeStory, date: string) =>
-  x.light
-    ? (x.from ?? -Infinity) <= yearOf(date) && yearOf(date) <= (x.to ?? Infinity) && (!x.month || x.month === monthOf(date))
-    : x.date === date.slice(0, 4)
+const fits = (x: RealLifeStory, year: number) => (x.from ?? -Infinity) <= year && year <= (x.to ?? Infinity)
+const isUndated = (x: RealLifeStory, date: string) => (x.light ? !x.month && fits(x, yearOf(date)) : x.date === date.slice(0, 4))
+
+/**
+ * The month ("1945-12") a seasonal light story runs in, if the time after `since` touched it, or
+ * null. The calendar can jump from fall to March, so landing in the month isn't required.
+ */
+function seasonal(x: RealLifeStory, since: string, date: string): string | null {
+  if (!x.light || !x.month) return null
+  const last = yearOf(date) * 12 + monthOf(date) - 1
+  for (let m = yearOf(since) * 12 + monthOf(since) - 1; m <= last; m++) {
+    const year = Math.floor(m / 12)
+    if ((m % 12) + 1 === x.month && fits(x, year)) return `${year}-${String(x.month).padStart(2, '0')}`
+  }
+  return null
+}
 
 const weight = (x: RealLifeStory) => (x.importance / 20) * (x.football ? REAL_LIFE.footballWeight : 1) * (x.grim ? REAL_LIFE.grimWeight : 1)
 
@@ -15695,7 +15631,7 @@ export function pickRealLife(s: GameState, since: string): RealLifeStory | null 
   const open = REAL_LIFE_STORIES.filter((x) => !shown.has(x.id))
   const pick = (list: RealLifeStory[]) => (list.length ? rng.pickWeighted(list.map((x) => [x, weight(x)] as const)) : null)
 
-  const dated = pick(open.filter((x) => x.date && x.date.length > 4 && runsOn(x.date) > since && runsOn(x.date) <= date))
+  const dated = pick(open.filter((x) => (x.date ? x.date.length > 4 && runsOn(x.date) > since && runsOn(x.date) <= date : seasonal(x, since, date))))
   if (dated) return dated
   const undated = pick(open.filter((x) => isUndated(x, date)))
   // Football's past first; other history once that runs out.
@@ -15721,7 +15657,7 @@ export function tellRealLife(s: GameState, since: string): GameState {
     ...(storyYear && storyYear < year ? { lookBack: storyYear } : {}),
     year: s.clock.leagueYear,
     phase: s.clock.phase,
-    date: x.date ?? s.clock.date,
+    date: x.date ?? seasonal(x, since, s.clock.date) ?? s.clock.date,
     display: 'normal',
     presentedIn: phaseKey(s.clock.leagueYear, s.clock.phase),
     relevance: x.importance,
@@ -19712,52 +19648,6 @@ describe('fan history (Jeff, Dec 14)', () => {
 })
 </file>
 
-<file path="src/engine/world/standardCities.spec.ts">
-import { describe, expect, it } from 'vitest'
-import { getEra } from '@/data/eras'
-import { initWorld, growWorld } from './demographics'
-import { groupEntries, marketPopulation } from './fans'
-import { createRng } from '../util/rng'
-import { buildOptions } from '../league/difficulty'
-import { createNewGame } from '../league/newGame'
-import { estimateTravel } from '../finance/estimators'
-
-// Standardized City Populations (Jeff, Dec 14).
-
-const total = (w: ReturnType<typeof initWorld>) => groupEntries(w).reduce((t, e) => t + e.group.population, 0)
-
-describe('standardized city populations', () => {
-  it('gives every city the same population and interest, every market the same size, and keeps the nation total', () => {
-    for (const year of [1890, 2026]) {
-      const real = initWorld(year)
-      const w = initWorld(year, true)
-      const cities = Object.values(w.cities).map((c) => c.group)
-      expect(new Set(cities.map((g) => Math.round(g.population))).size).toBe(1)
-      expect(new Set(cities.map((g) => g.leagueFanPct.toFixed(6))).size).toBe(1)
-      const markets = Object.keys(w.markets).map((id) => Math.round(marketPopulation(w, id)))
-      expect(Math.max(...markets) - Math.min(...markets)).toBeLessThanOrEqual(2)
-      // The nation's total is kept (the rest of the nation outside its markets makes up the difference).
-      expect(Math.abs(total(w) - total(real)) / total(real)).toBeLessThan(0.001)
-    }
-  })
-
-  it('stays even as the years go by', () => {
-    let w = initWorld(1890, true)
-    const rng = createRng(9)
-    for (let y = 1891; y <= 1900; y++) w = growWorld(w, y, rng)
-    const pops = Object.values(w.cities).map((c) => c.group.population)
-    expect(Math.max(...pops) - Math.min(...pops)).toBeLessThanOrEqual(1)
-  })
-
-  it('charges every club the same travel', () => {
-    const options = { ...buildOptions('normal', getEra(1890)), standardCities: true }
-    const s = createNewGame({ startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'L', teamCount: 6, options }, 5)
-    const costs = s.franchises.map((f) => estimateTravel(s, f.id))
-    expect(Math.max(...costs) - Math.min(...costs)).toBeLessThanOrEqual(1)
-  }, 120000)
-})
-</file>
-
 <file path="src/engine/world/takeover.ts">
 import { TAKEOVER_FAN_SHARES } from '@/data/popularity'
 import type { Franchise } from '@/types/game'
@@ -21269,74 +21159,6 @@ const resetAll = () => (draft.startingRules = {})
 </style>
 </file>
 
-<file path="src/views/new-game/NewGameStadium.vue">
-<script setup lang="ts">
-import { computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
-import { useNewGameStore } from '@/stores/newGame'
-import { formatMoney, formatNumber } from '@/utils/format'
-import type { Stadium } from '@/types/finance'
-
-// The stadium step, every new game (Jeff, Dec 14; Stadium & Facilities §5). A new league's club
-// chooses from generated options: local grounds, a larger rental, or its own grounds. A club in
-// an existing league always inherits its venue.
-
-const router = useRouter()
-const draft = useNewGameStore()
-
-onMounted(() => {
-  if (!draft.existing) draft.loadVenueOptions()
-})
-
-const inherited = computed<Stadium | null>(() => (draft.existing && draft.teamId ? (draft.prepared?.state.finances[draft.teamId]?.stadium ?? null) : null))
-const ROOF = { outdoor: 'Open air', enclosed: 'Dome', retractable: 'Retractable roof' } as const
-const describe = (v: Stadium) =>
-  `${formatNumber(v.capacity)} seats · ${v.ownership === 'owned' ? 'owned' : `rent ${formatMoney(v.annualRent)} a year`} · ${ROOF[v.roof]}${v.surface === 'turf' ? ', turf' : ''}${v.lights ? ', lights' : ''}`
-const back = () => router.push({ name: draft.existing ? 'new-game-team' : 'new-game-options' })
-</script>
-
-<template>
-  <main class="screen">
-    <h2>Your stadium</h2>
-
-    <section v-if="inherited" class="panel">
-      <h2>{{ inherited.name }}</h2>
-      <p class="line">{{ describe(inherited) }}</p>
-      <p class="line">Built {{ inherited.yearBuilt }} · condition {{ inherited.condition }} · facilities quality {{ inherited.quality }}</p>
-      <p class="note">The club's home comes with it. Renovations, expansion or a new venue can be planned at any Start of League Year.</p>
-    </section>
-
-    <section v-else class="panel">
-      <h2>Where will you play?</h2>
-      <ul class="options">
-        <li v-for="o in draft.venueOptions" :key="o.id">
-          <button class="btn option" :class="{ primary: draft.stadiumOption === o.id }" @click="draft.stadiumOption = o.id">
-            <strong>{{ o.label }}</strong>
-            <span class="line">{{ o.stadium.name }} · {{ describe(o.stadium) }}</span>
-            <span v-if="o.cost" class="line">Costs {{ formatMoney(o.cost) }} to build: paid from your starting money, borrowing the rest.</span>
-            <span class="blurb">{{ o.blurb }}</span>
-          </button>
-        </li>
-      </ul>
-      <p v-if="!draft.venueOptions.length" class="note">Looking at the venues in town…</p>
-    </section>
-
-    <div class="row">
-      <button class="btn" :disabled="draft.working" @click="back">Back</button>
-      <button class="btn primary" :disabled="draft.working || (!inherited && !draft.venueOptions.length)" @click="router.push({ name: 'new-game-review' })">Next</button>
-    </div>
-  </main>
-</template>
-
-<style scoped>
-.options { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.option { width: 100%; display: grid; gap: 3px; text-align: left; }
-.line { font-size: 12px; opacity: 0.9; }
-.blurb { font-size: 12px; opacity: 0.75; line-height: 1.35; }
-.note { margin: 8px 0 0; font-size: 12px; opacity: 0.8; line-height: 1.4; }
-</style>
-</file>
-
 <file path="src/views/new-game/NewGameTeams.vue">
 <script setup lang="ts">
 import { onMounted } from 'vue'
@@ -22100,8 +21922,9 @@ print(len(templates), 'templates; skipped:', ', '.join(skipped))
 
 The first workbook is the Historical Notes (sheet CurrentList). Any others hold light stories:
 a first row of column names, then one story a row. Columns used (others are ignored):
-    Ticker Headline | Summary | Why It Is Important (optional)
-    Earliest Year | Latest Year   the years it fits; blank = no limit
+    Ticker Headline | News Article (or Summary, or Description) | Why It Is Important (optional)
+    Date                          only its year counts: the story can run any time that year
+    Earliest Year | Latest Year   instead of Date, the years it fits; blank = no limit
     Month (optional)              1-12, only when the season matters
     Football (optional)           yes = "In Real-Life Football", else "In Real Life"
     ID (optional)                 stable id; made from the headline when blank
@@ -22160,6 +21983,14 @@ def when(row, text):
     return f"{d.year}-{d.month:02d}"
 
 
+def year_of(v):
+    """The year of a Date cell: a date, "01/05/1891" (Excel has no dates before 1900) or a plain year."""
+    if hasattr(v, "year"):
+        return v.year
+    m = re.search(r"\b(1[89]\d\d|20\d\d)\b", clean(v))
+    return int(m[1]) if m else None
+
+
 def slug(text):
     return re.sub(r"[^A-Z0-9]+", "_", text.upper()).strip("_")[:60]
 
@@ -22192,10 +22023,12 @@ def main():
             if not head:
                 continue
             num = lambda v: int(float(v)) if clean(v) else None
+            year = year_of(col(r, "Date"))
+            body = col(r, "News Article") or col(r, "Summary") or col(r, "Description")
             add({
-                "id": clean(r.get("ID")) or "LIGHT_" + slug(head), "light": True, "headline": head,
-                "body": clean(col(r, "Summary")), "why": clean(col(r, "Why It Is")),
-                "from": num(col(r, "Earliest")), "to": num(col(r, "Latest")), "month": num(col(r, "Month")),
+                "id": clean(r.get("ID")) or "LIGHT_" + (f"{year}_" if year else "") + slug(head), "light": True, "headline": head,
+                "body": clean(body), "why": clean(col(r, "Why It Is")),
+                "from": num(col(r, "Earliest")) or year, "to": num(col(r, "Latest")) or year, "month": num(col(r, "Month")),
                 "football": clean(col(r, "Football")).lower() in ("yes", "y", "true", "1", "x"), "importance": 20,
             })
     OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -22985,7 +22818,7 @@ __screenshots__/
 </file>
 
 <file path=".repomixignore">
-# The real-life stories are generated data (tools/gen_real_life.py), about 470 KB.
+# The real-life stories are generated data (tools/gen_real_life.py), about 750 KB.
 src/data/realLife/stories.json
 </file>
 
@@ -34109,6 +33942,102 @@ export function realign(prev: Alignment, teams: Team[], structure: string): Alig
 const ids = (ps: Point[]) => ps.map((p) => p.id)
 </file>
 
+<file path="src/engine/league/franchiseCities.ts">
+import type { Era } from '@/data/eras'
+import { MARKET_SHARING_FACTOR } from '@/data/league'
+import { getWorldData } from '@/data/world'
+
+// Which metros hold the league's franchises at New Game (Into the Future §2.1). A founding era
+// takes its cities in priority order. A takeover era starts from the established league's slots:
+// below the slot count the weakest slots drop out, above it the strongest candidates join, one
+// at a time and recalculated after each change, so teams spread across markets instead of piling
+// into one. The owner's city is always in.
+
+export interface FranchiseCities {
+  /** One entry per franchise; a metro may appear more than once. */
+  cityIds: string[]
+  /** Index of the owner's franchise in cityIds. */
+  userIndex: number
+}
+
+/**
+ * Whether a club can start in this city: the start year's world data has it, or cities are
+ * standardized and need no data of their own.
+ */
+export const canFoundIn = (year: number, cityId: string, standardCities: boolean): boolean =>
+  standardCities || getWorldData(year).cities.some((c) => c.id === cityId)
+
+type Metro = { marketId: string; leagueFans: number }
+
+function metros(year: number): Map<string, Metro> {
+  const d = getWorldData(year)
+  return new Map(d.cities.map((c) => [c.id, { marketId: c.marketId, leagueFans: c.population * c.leagueFanPct }]))
+}
+
+/** A metro's score with `others` franchises already in its market. */
+export const metroScore = (leagueFans: number, others: number) => leagueFans * MARKET_SHARING_FACTOR ** others
+
+function inMarket(list: string[], marketId: string, info: Map<string, Metro>) {
+  return list.filter((id) => info.get(id)?.marketId === marketId).length
+}
+
+/** The takeover league's franchise metros for `count` teams, keeping `keep` (the owner's city) in. */
+export function takeoverCities(era: Era, count: number, keep: string | null = null): string[] {
+  const setup = era.takeover
+  if (!setup) throw new Error(`Era ${era.year} is not a takeover era`)
+  const info = metros(era.year)
+  const list = [...setup.slots]
+  if (keep && !list.includes(keep)) list.push(keep)
+  const score = (i: number) => {
+    const m = info.get(list[i]!)!
+    return metroScore(m.leagueFans, inMarket(list, m.marketId, info) - 1)
+  }
+
+  while (list.length > count) {
+    let worst = -1
+    for (let i = 0; i < list.length; i++) {
+      // The owner's franchise stays (its first slot, if its metro has two).
+      if (list[i] === keep && list.indexOf(keep) === i) continue
+      if (worst < 0 || score(i) < score(worst)) worst = i
+    }
+    if (worst < 0) break
+    list.splice(worst, 1)
+  }
+
+  while (list.length < count) {
+    let best: string | null = null
+    let bestScore = -Infinity
+    for (const id of setup.candidates) {
+      if (list.includes(id)) continue
+      const m = info.get(id)
+      if (!m) continue
+      const sc = metroScore(m.leagueFans, inMarket(list, m.marketId, info))
+      if (sc > bestScore) [best, bestScore] = [id, sc]
+    }
+    if (!best) break
+    list.push(best)
+  }
+  return list
+}
+
+/** The metros the owner can pick from for a league of `count` teams (each once). */
+export function franchiseCityOptions(era: Era, count: number): string[] {
+  return era.takeover ? [...new Set(takeoverCities(era, count))] : era.cityIds
+}
+
+/** Every franchise's metro for a new league, the owner's last (as founding has always done). */
+export function franchiseCities(era: Era, userCityId: string, count: number): FranchiseCities {
+  if (!era.takeover) {
+    const ai = era.cityIds.filter((id) => id !== userCityId).slice(0, count - 1)
+    return { cityIds: [...ai, userCityId], userIndex: ai.length }
+  }
+  const list = takeoverCities(era, count, userCityId)
+  const i = list.indexOf(userCityId)
+  const ai = [...list.slice(0, i), ...list.slice(i + 1)]
+  return { cityIds: [...ai, userCityId], userIndex: ai.length }
+}
+</file>
+
 <file path="src/engine/league/leagueType.spec.ts">
 import { describe, expect, it } from 'vitest'
 import { getEra } from '@/data/eras'
@@ -36689,296 +36618,6 @@ export function attendancePropensity(s: EventsView, year: number = s.clock.leagu
 }
 </file>
 
-<file path="src/engine/world/demographics.ts">
-import { POPULATION, REGIONAL_ECONOMY } from '@/data/economy'
-import { getWorldData } from '@/data/world'
-import type { Franchise } from '@/types/game'
-import type {
-  CityGeo,
-  DemographicsRecord,
-  FranchiseDemographics,
-  GeoDemographicsData,
-  GeoGroup,
-  GeoHistoryRow,
-  MarketGeo,
-  NationGeo,
-  WorldState,
-} from '@/types/world'
-import { GEO_HISTORY_FIELDS } from '@/types/world'
-import type { Rng } from '../util/rng'
-import { groupEntries, groupsOf } from './fans'
-
-// Population, Regional Economy & Demographics (see "Detailed - Demographics").
-// The world is kept as non-overlapping groups: each city (metro), the rest of each market
-// outside its cities, and the rest of each nation outside its markets. Each grows on its own,
-// and inclusive totals are always sums of groups, so the hierarchy can never be inconsistent.
-
-const clamp = (v: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, v))
-const r5 = (v: number) => Math.round(v * 100000) / 100000
-const r2 = (v: number) => Math.round(v * 100) / 100
-
-function groupFrom(d: GeoDemographicsData, year: number): GeoGroup {
-  const baselineGrowth = year >= POPULATION.commonBaselineFrom ? POPULATION.commonBaselineGrowth : d.baselineGrowth
-  return {
-    population: d.population,
-    baselineGrowth,
-    growth: baselineGrowth,
-    momentum: 0,
-    economicStrength: d.economicStrength,
-    sportsFanPct: d.sportsFanPct,
-    footballFanPct: d.footballFanPct,
-    leagueFanPct: d.leagueFanPct,
-    sportsBias: 1, // set against the nation once the whole world is built
-    footballBias: 1,
-  }
-}
-
-/** Keep 0 <= league <= football <= sports <= 1. */
-export function orderPcts(g: GeoGroup): GeoGroup {
-  const sports = clamp(g.sportsFanPct, [0, 1])
-  const football = clamp(g.footballFanPct, [0, sports])
-  return { ...g, sportsFanPct: sports, footballFanPct: football, leagueFanPct: clamp(g.leagueFanPct, [0, football]) }
-}
-
-/**
- * The part of an inclusive area outside its listed children: its population, and per-person
- * values worked out so that the children plus the rest add back up to the area's totals.
- */
-function restOf(parent: GeoDemographicsData, children: GeoDemographicsData[], year: number): GeoGroup {
-  const childPop = children.reduce((t, c) => t + c.population, 0)
-  const pop = Math.max(0, parent.population - childPop)
-  const per = (f: (g: GeoDemographicsData) => number, fallback: number) => {
-    if (pop <= 0) return fallback
-    return (parent.population * f(parent) - children.reduce((t, c) => t + c.population * f(c), 0)) / pop
-  }
-  // Growth that makes the whole area grow at its own baseline next year.
-  const growth = per((g) => g.baselineGrowth, parent.baselineGrowth)
-  const group = groupFrom(
-    {
-      population: pop,
-      baselineGrowth: r5(clamp(growth, POPULATION.growthLimits)),
-      economicStrength: r2(clamp(per((g) => g.economicStrength, 100), REGIONAL_ECONOMY.limits)),
-      sportsFanPct: r5(per((g) => g.sportsFanPct, 0)),
-      footballFanPct: r5(per((g) => g.footballFanPct, 0)),
-      leagueFanPct: r5(per((g) => g.leagueFanPct, 0)),
-    },
-    year,
-  )
-  return orderPcts(group)
-}
-
-/** Each nation's population-weighted Relative Economic Strength is 100 by definition. */
-function normalizeStrength(w: WorldState): WorldState {
-  const totals = new Map<string, { pop: number; weighted: number }>()
-  for (const { nationId, group } of groupEntries(w)) {
-    const t = totals.get(nationId) ?? { pop: 0, weighted: 0 }
-    t.pop += group.population
-    t.weighted += group.population * group.economicStrength
-    totals.set(nationId, t)
-  }
-  const factor = (nationId: string) => {
-    const t = totals.get(nationId)
-    return t && t.weighted > 0 ? (100 * t.pop) / t.weighted : 1
-  }
-  const fix = (g: GeoGroup, nationId: string) => ({ ...g, economicStrength: r2(g.economicStrength * factor(nationId)) })
-  return mapGroups(w, fix)
-}
-
-export function mapGroups(w: WorldState, f: (g: GeoGroup, nationId: string) => GeoGroup): WorldState {
-  const cities: Record<string, CityGeo> = {}
-  const markets: Record<string, MarketGeo> = {}
-  const nations: Record<string, NationGeo> = {}
-  for (const [id, m] of Object.entries(w.markets)) markets[id] = { ...m, rest: f(m.rest, m.nationId) }
-  for (const [id, c] of Object.entries(w.cities)) cities[id] = { ...c, group: f(c.group, w.markets[c.marketId]!.nationId) }
-  for (const [id, n] of Object.entries(w.nations)) nations[id] = { ...n, rest: f(n.rest, id) }
-  return { ...w, cities, markets, nations }
-}
-
-const roundGroup = (g: GeoGroup): GeoGroup => ({
-  population: Math.round(g.population),
-  baselineGrowth: r5(g.baselineGrowth),
-  growth: r5(g.growth),
-  momentum: r5(g.momentum),
-  economicStrength: r2(g.economicStrength),
-  sportsFanPct: r5(g.sportsFanPct),
-  footballFanPct: r5(g.footballFanPct),
-  leagueFanPct: r5(g.leagueFanPct),
-  sportsBias: r5(g.sportsBias),
-  footballBias: r5(g.footballBias),
-})
-
-/** Football fans as a share of sports fans. */
-export const footballShareOf = (g: Pick<GeoGroup, 'sportsFanPct' | 'footballFanPct'>) =>
-  g.sportsFanPct > 0 ? g.footballFanPct / g.sportsFanPct : 0
-
-/** Population-weighted sports and football interest of each nation, inclusive of every group in it. */
-function nationalInterest(w: WorldState): Record<string, { sports: number; football: number }> {
-  const t: Record<string, { pop: number; sports: number; football: number }> = {}
-  for (const { nationId, group: g } of groupEntries(w)) {
-    const n = (t[nationId] ??= { pop: 0, sports: 0, football: 0 })
-    n.pop += g.population
-    n.sports += g.population * g.sportsFanPct
-    n.football += g.population * g.footballFanPct
-  }
-  return Object.fromEntries(Object.entries(t).map(([id, n]) => [id, n.pop > 0 ? { sports: n.sports / n.pop, football: n.football / n.pop } : { sports: 0, football: 0 }]))
-}
-
-/** Each area's starting gap from its nation, which its interest keeps pulling toward. */
-function setBiases(w: WorldState): WorldState {
-  const nat = nationalInterest(w)
-  return mapGroups(w, (g, nationId) => {
-    const n = nat[nationId]!
-    const nShare = n.sports > 0 ? n.football / n.sports : 0
-    return {
-      ...g,
-      sportsBias: r5(n.sports > 0 ? g.sportsFanPct / n.sports : 1),
-      footballBias: r5(nShare > 0 ? footballShareOf(g) / nShare : 1),
-    }
-  })
-}
-
-/** This year's populations and every franchise's fans, with the areas they belonged to. */
-export function demographicsRecord(w: WorldState, teams: Franchise[]): DemographicsRecord {
-  const groups: Record<string, GeoHistoryRow> = {}
-  for (const { key, group } of groupEntries(w)) {
-    const g = roundGroup(group)
-    groups[key] = GEO_HISTORY_FIELDS.map((f) => g[f]) as GeoHistoryRow
-  }
-  const franchises = teams.map((t) => {
-    const { marketId, nationId } = groupsOf(w, t.cityId)
-    return { franchiseId: t.id, cityId: t.cityId, marketId, nationId, fans: t.fans }
-  })
-  return { year: w.year, groups, franchises }
-}
-
-// ---- Standardized City Populations (Jeff, Dec 14) ----
-// A New Game option that takes away the big-market / small-market advantage the owner can't
-// control: every city has the same population, and every market the same size, so a club can be
-// placed anywhere and have a chance. At the start the cities also share the same interest in
-// sports, football and the league and the same regional economy; from then on fans are earned
-// (a winning club's city still grows its fan base), but populations and the regional economy are
-// evened out again every year. Each nation's total population is kept: the difference goes to,
-// or comes from, the part of the nation outside its markets.
-
-type Equal = 'start' | 'year'
-
-/**
- * `league`: at the start, the league's own cities set the standard (their average size, their
- * average market around them, their interest), so the game keeps the scale of its era. Every
- * other city is made the same too: relocation and expansion have no edge either. Each year
- * after that, populations are simply evened out at their average.
- */
-function equalize(w: WorldState, when: Equal, league: string[] = []): WorldState {
-  const before = nationTotals(w)
-  const all = Object.values(w.cities).map((c) => c.group)
-  const mine = league.map((id) => w.cities[id]?.group).filter((g): g is GeoGroup => !!g)
-  const cities = when === 'start' && mine.length ? mine : all
-  const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
-  const weighted = (gs: GeoGroup[], f: (g: GeoGroup) => number) => {
-    const pop = gs.reduce((t, g) => t + g.population, 0)
-    return pop > 0 ? gs.reduce((t, g) => t + g.population * f(g), 0) / pop : mean(gs.map(f))
-  }
-  const evenOut = (gs: GeoGroup[]) => {
-    const shared: Partial<GeoGroup> = {
-      economicStrength: weighted(gs, (g) => g.economicStrength),
-      baselineGrowth: mean(gs.map((g) => g.baselineGrowth)),
-      growth: mean(gs.map((g) => g.growth)),
-      momentum: when === 'start' ? 0 : mean(gs.map((g) => g.momentum)),
-    }
-    if (when === 'start') {
-      shared.sportsFanPct = weighted(gs, (g) => g.sportsFanPct)
-      shared.footballFanPct = weighted(gs, (g) => g.footballFanPct)
-      shared.leagueFanPct = weighted(gs, (g) => g.leagueFanPct)
-    }
-    return shared
-  }
-
-  const cityPop = mean(cities.map((g) => g.population))
-  const cityShared = evenOut(cities)
-  const nextCities: Record<string, CityGeo> = {}
-  for (const [id, c] of Object.entries(w.cities)) nextCities[id] = { ...c, group: orderPcts({ ...c.group, ...cityShared, population: cityPop }) }
-
-  // Markets: the same total size, cities included, so a market with two cities has less around them.
-  const inMarket = (marketId: string) => Object.values(nextCities).filter((c) => c.marketId === marketId).length * cityPop
-  const marketIds = Object.keys(w.markets)
-  // At least big enough for the market with the most cities, so no market's rest goes negative
-  // and every club's market (its market outside its own city) is exactly the same size.
-  const mostCities = Math.max(0, ...marketIds.map((id) => inMarket(id) / (cityPop || 1)))
-  const marketOf = (id: string) => w.markets[id]!.rest.population + Object.values(w.cities).filter((c) => c.marketId === id).reduce((t, c) => t + c.group.population, 0)
-  // The market around a club's city: its market less its own city, averaged over the league's clubs.
-  const around = when === 'start' && mine.length
-    ? mean(league.filter((id) => w.cities[id]).map((id) => marketOf(w.cities[id]!.marketId) - w.cities[id]!.group.population))
-    : mean(marketIds.map(marketOf)) - cityPop
-  const marketSize = Math.max(mostCities * cityPop, cityPop + Math.max(0, around))
-  const marketShared = evenOut(marketIds.map((id) => w.markets[id]!.rest))
-  const nextMarkets: Record<string, MarketGeo> = {}
-  for (const id of marketIds) {
-    const m = w.markets[id]!
-    nextMarkets[id] = { ...m, rest: orderPcts({ ...m.rest, ...marketShared, population: Math.max(0, marketSize - inMarket(id)) }) }
-  }
-
-  const mid: WorldState = { ...w, cities: nextCities, markets: nextMarkets }
-  const after = nationTotals(mid)
-  const nations: Record<string, NationGeo> = {}
-  for (const [id, n] of Object.entries(w.nations)) {
-    nations[id] = { ...n, rest: { ...n.rest, population: Math.max(0, n.rest.population + (before.get(id) ?? 0) - (after.get(id) ?? 0)) } }
-  }
-  return { ...mid, nations }
-}
-
-function nationTotals(w: WorldState): Map<string, number> {
-  const out = new Map<string, number>()
-  for (const { nationId, group } of groupEntries(w)) out.set(nationId, (out.get(nationId) ?? 0) + group.population)
-  return out
-}
-
-/** A new game's world, from the start year's data file. History is added by the caller. */
-export function initWorld(startYear: number, standard = false, leagueCities: string[] = []): WorldState {
-  const d = getWorldData(startYear)
-  const cities: Record<string, CityGeo> = {}
-  const markets: Record<string, MarketGeo> = {}
-  const nations: Record<string, NationGeo> = {}
-  for (const c of d.cities) cities[c.id] = { marketId: c.marketId, group: orderPcts(groupFrom(c, startYear)), ...(c.climateType ? { climateType: c.climateType } : {}) }
-  for (const m of d.markets) {
-    markets[m.id] = { name: m.name, nationId: m.nationId, rest: restOf(m, d.cities.filter((c) => c.marketId === m.id), startYear) }
-  }
-  for (const n of d.nations) nations[n.id] = { name: n.name, rest: restOf(n, d.markets.filter((m) => m.nationId === n.id), startYear) }
-  const w: WorldState = { year: startYear, cities, markets, nations, history: [], ...(standard ? { standard: true } : {}) }
-  return setBiases(normalizeStrength(standard ? equalize(w, 'start', leagueCities) : w))
-}
-
-/** Starting fan percentages for a founding franchise. */
-export const foundingFans = (startYear: number): FranchiseDemographics => structuredClone(getWorldData(startYear).franchiseFans)
-
-function grow(g: GeoGroup, year: number, rng: Rng): GeoGroup {
-  // From 2025 every area shares one modest baseline; populations themselves are kept as they are.
-  const baselineGrowth = year >= POPULATION.commonBaselineFrom ? POPULATION.commonBaselineGrowth : g.baselineGrowth
-  const momentum = POPULATION.momentumPersistence * g.momentum + rng.normal(0, POPULATION.momentumVolatility)
-  const growth = clamp(baselineGrowth + momentum, POPULATION.growthLimits)
-  const e = REGIONAL_ECONOMY
-  const economicStrength = clamp(g.economicStrength + e.reversion * (100 - g.economicStrength) + rng.normal(0, e.volatility), e.limits)
-  return orderPcts({ ...g, population: g.population * (1 + growth), baselineGrowth, growth, momentum, economicStrength })
-}
-
-/**
- * Start of League Year, first part: population and regional economy move to `year` for every
- * area, franchise or not. Fan percentages are left to the Popularity step, so population
- * growth grows fan bases. Does nothing if already at `year`. Nothing is recorded here.
- */
-export function growWorld(w: WorldState, year: number, rng: Rng): WorldState {
-  if (w.year >= year) return w
-  const grown = mapGroups({ ...w, year }, (g) => grow(g, year, rng))
-  const next = w.standard ? equalize(grown, 'year') : grown
-  return mapGroups(normalizeStrength(next), roundGroup)
-}
-
-/** Close the year's demographics: round, then add the annual history record. */
-export function recordWorld(w: WorldState, teams: Franchise[]): WorldState {
-  const rounded = mapGroups(w, roundGroup)
-  return { ...rounded, history: [...w.history, demographicsRecord(rounded, teams)] }
-}
-</file>
-
 <file path="src/engine/world/events.ts">
 import { EVENT_ADJUSTMENT_LIMITS, FICTIONAL_EVENTS } from '@/data/economy'
 import type { EventSource } from '@/types/game'
@@ -37506,6 +37145,79 @@ describe('stub seasons and fame', () => {
     const fame = start().players.map((p) => p.fame)
     expect(fame.every((f) => f >= 0 && f <= 100)).toBe(true)
     expect(fame.filter((f) => f <= 15).length).toBeGreaterThan(fame.length * 0.8)
+  })
+})
+</file>
+
+<file path="src/engine/world/standardCities.spec.ts">
+import { describe, expect, it } from 'vitest'
+import { CITIES } from '@/data/cities'
+import { getEra } from '@/data/eras'
+import { canFoundIn } from '../league/franchiseCities'
+import { initWorld, growWorld } from './demographics'
+import { groupEntries, marketPopulation } from './fans'
+import { createRng } from '../util/rng'
+import { buildOptions } from '../league/difficulty'
+import { createNewGame } from '../league/newGame'
+import { estimateTravel } from '../finance/estimators'
+
+// Standardized City Populations (Jeff, Dec 14).
+
+const total = (w: ReturnType<typeof initWorld>) => groupEntries(w).reduce((t, e) => t + e.group.population, 0)
+
+describe('standardized city populations', () => {
+  it('gives every city the same population and interest, every market the same size, and keeps the nation total', () => {
+    for (const year of [1890, 2026]) {
+      const real = initWorld(year)
+      const w = initWorld(year, true)
+      const cities = Object.values(w.cities).map((c) => c.group)
+      expect(new Set(cities.map((g) => Math.round(g.population))).size).toBe(1)
+      expect(new Set(cities.map((g) => g.leagueFanPct.toFixed(6))).size).toBe(1)
+      const markets = Object.keys(w.markets).map((id) => Math.round(marketPopulation(w, id)))
+      expect(Math.max(...markets) - Math.min(...markets)).toBeLessThanOrEqual(2)
+      // The nation's total is kept (the rest of the nation outside its markets makes up the difference).
+      expect(Math.abs(total(w) - total(real)) / total(real)).toBeLessThan(0.001)
+    }
+  })
+
+  it('stays even as the years go by', () => {
+    let w = initWorld(1890, true)
+    const rng = createRng(9)
+    for (let y = 1891; y <= 1900; y++) w = growWorld(w, y, rng)
+    const pops = Object.values(w.cities).map((c) => c.group.population)
+    expect(Math.max(...pops) - Math.min(...pops)).toBeLessThanOrEqual(1)
+  })
+
+  it('charges every club the same travel', () => {
+    const options = { ...buildOptions('normal', getEra(1890)), standardCities: true }
+    const s = createNewGame({ startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'L', teamCount: 6, options }, 5)
+    const costs = s.franchises.map((f) => estimateTravel(s, f.id))
+    expect(Math.max(...costs) - Math.min(...costs)).toBeLessThanOrEqual(1)
+  }, 120000)
+
+  it('lets a club start in any city, with or without data for the year, on the same terms', () => {
+    const start = (year: number, cityId: string) => {
+      const era = getEra(year)
+      const options = { ...buildOptions('normal', era), standardCities: true }
+      return createNewGame({ startYear: year, cityId, teamLocationName: 'Here', leagueName: 'L', teamCount: era.teams.default, leagueType: 'new', options }, 5)
+    }
+    const s = start(1890, 'el-paso-tx')
+    const cities = Object.values(s.world.cities)
+    expect(new Set(cities.map((c) => Math.round(c.group.population))).size).toBe(1)
+    const markets = Object.keys(s.world.markets).map((id) => Math.round(marketPopulation(s.world, id)))
+    expect(Math.max(...markets) - Math.min(...markets)).toBeLessThanOrEqual(2)
+    expect(Math.abs(total(s.world) - total(initWorld(1890))) / total(initWorld(1890))).toBeLessThan(0.001)
+    expect(s.world.cities['el-paso-tx']!.climateType).toBeDefined()
+    // Every city in the list, in every era that can be picked.
+    for (const year of [1890, 1920, 1933, 1966, 1983, 2026]) {
+      for (const c of CITIES) expect(initWorld(year, true, [c.id]).cities[c.id], `${c.id} ${year}`).toBeDefined()
+    }
+  }, 120000)
+
+  it('without it, offers only cities the year has data for', () => {
+    expect(canFoundIn(1890, 'el-paso-tx', false)).toBe(false)
+    expect(canFoundIn(1890, 'el-paso-tx', true)).toBe(true)
+    expect(new Set(CITIES.map((c) => c.id)).size).toBe(CITIES.length)
   })
 })
 </file>
@@ -38655,6 +38367,76 @@ select.chip option { background: var(--panel); color: var(--ink); }
 .conference { margin: 4px 0 -4px; font-size: 14px; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; }
 .group-name { margin: 0 0 4px; font-size: 13px; }
 .note { margin: 0; opacity: 0.8; font-size: 12px; }
+</style>
+</file>
+
+<file path="src/views/new-game/NewGameStadium.vue">
+<script setup lang="ts">
+import { computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { useNewGameStore } from '@/stores/newGame'
+import { formatMoney, formatNumber } from '@/utils/format'
+import type { Stadium } from '@/types/finance'
+
+// The stadium step, every new game (Jeff, Dec 14; Stadium & Facilities §5). A new league's club
+// chooses from generated options: local grounds, a larger rental, or its own grounds. A club in
+// an existing league always inherits its venue.
+
+const router = useRouter()
+const draft = useNewGameStore()
+
+onMounted(() => {
+  if (!draft.existing) draft.loadVenueOptions()
+})
+
+const inherited = computed<Stadium | null>(() => (draft.existing && draft.teamId ? (draft.prepared?.state.finances[draft.teamId]?.stadium ?? null) : null))
+const ROOF = { outdoor: 'Open air', enclosed: 'Dome', retractable: 'Retractable roof' } as const
+const describe = (v: Stadium) =>
+  `${formatNumber(v.capacity)} seats · ${v.ownership === 'owned' ? 'owned' : `rent ${formatMoney(v.annualRent)} a year`} · ${ROOF[v.roof]}${v.surface === 'turf' ? ', turf' : ''}${v.lights ? ', lights' : ''}`
+const back = () => router.push({ name: draft.existing ? 'new-game-team' : 'new-game-options' })
+</script>
+
+<template>
+  <main class="screen">
+    <h2>Your stadium</h2>
+
+    <section v-if="inherited" class="panel">
+      <h2>{{ inherited.name }}</h2>
+      <p class="line">{{ describe(inherited) }}</p>
+      <p class="line">Built {{ inherited.yearBuilt }} · condition {{ inherited.condition }} · facilities quality {{ inherited.quality }}</p>
+      <p class="note">The club's home comes with it. Renovations, expansion or a new venue can be planned at any Start of League Year.</p>
+    </section>
+
+    <section v-else class="panel">
+      <h2>Where will you play?</h2>
+      <ul class="options">
+        <li v-for="o in draft.venueOptions" :key="o.id">
+          <button class="btn option" :class="{ primary: draft.stadiumOption === o.id }" @click="draft.stadiumOption = o.id">
+            <strong>{{ o.label }}</strong>
+            <span class="line">{{ o.stadium.name }} · {{ describe(o.stadium) }}</span>
+            <span v-if="o.cost" class="line">Costs {{ formatMoney(o.cost) }} to build: paid from your starting money, borrowing the rest.</span>
+            <span class="blurb">{{ o.blurb }}</span>
+          </button>
+        </li>
+      </ul>
+      <p v-if="!draft.venueOptions.length" class="note">
+        {{ draft.working ? 'Looking at the venues in town…' : "This league couldn't be set up. Go back and try another city." }}
+      </p>
+    </section>
+
+    <div class="row">
+      <button class="btn" :disabled="draft.working" @click="back">Back</button>
+      <button class="btn primary" :disabled="draft.working || (!inherited && !draft.venueOptions.length)" @click="router.push({ name: 'new-game-review' })">Next</button>
+    </div>
+  </main>
+</template>
+
+<style scoped>
+.options { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.option { width: 100%; display: grid; gap: 3px; text-align: left; }
+.line { font-size: 12px; opacity: 0.9; }
+.blurb { font-size: 12px; opacity: 0.75; line-height: 1.35; }
+.note { margin: 8px 0 0; font-size: 12px; opacity: 0.8; line-height: 1.4; }
 </style>
 </file>
 
@@ -44151,6 +43933,332 @@ function candidatePitch(s: GameState, teamId: string, role: StaffRole, p: Employ
   if (widest >= 15 && widest >= typicalWidth + 3) facts.push(pick(p.id, 'unknown', ['Little is known about him yet, which cuts both ways.', 'He is largely unproven, so the estimates could be well off in either direction.']))
   else if (widest <= 8 && widest <= typicalWidth - 3) facts.push(pick(p.id, 'known', ['After years in the league, what you see is what you get.', 'His long record means the industry knows him well.']))
   return facts.length ? `${lead} ${facts[0]}` : lead
+}
+</file>
+
+<file path="src/engine/world/demographics.ts">
+import { POPULATION, REGIONAL_ECONOMY } from '@/data/economy'
+import { getCity } from '@/data/cities'
+import { allWorldData, getWorldData } from '@/data/world'
+import type { Franchise } from '@/types/game'
+import type {
+  CityGeo,
+  DemographicsRecord,
+  FranchiseDemographics,
+  GeoDemographicsData,
+  GeoGroup,
+  GeoHistoryRow,
+  MarketGeo,
+  NationGeo,
+  WorldState,
+} from '@/types/world'
+import { GEO_HISTORY_FIELDS } from '@/types/world'
+import type { Rng } from '../util/rng'
+import { groupEntries, groupsOf, marketPopulation } from './fans'
+import { distanceMiles } from '../league/geo'
+
+// Population, Regional Economy & Demographics (see "Detailed - Demographics").
+// The world is kept as non-overlapping groups: each city (metro), the rest of each market
+// outside its cities, and the rest of each nation outside its markets. Each grows on its own,
+// and inclusive totals are always sums of groups, so the hierarchy can never be inconsistent.
+
+const clamp = (v: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, v))
+const r5 = (v: number) => Math.round(v * 100000) / 100000
+const r2 = (v: number) => Math.round(v * 100) / 100
+
+function groupFrom(d: GeoDemographicsData, year: number): GeoGroup {
+  const baselineGrowth = year >= POPULATION.commonBaselineFrom ? POPULATION.commonBaselineGrowth : d.baselineGrowth
+  return {
+    population: d.population,
+    baselineGrowth,
+    growth: baselineGrowth,
+    momentum: 0,
+    economicStrength: d.economicStrength,
+    sportsFanPct: d.sportsFanPct,
+    footballFanPct: d.footballFanPct,
+    leagueFanPct: d.leagueFanPct,
+    sportsBias: 1, // set against the nation once the whole world is built
+    footballBias: 1,
+  }
+}
+
+/** Keep 0 <= league <= football <= sports <= 1. */
+export function orderPcts(g: GeoGroup): GeoGroup {
+  const sports = clamp(g.sportsFanPct, [0, 1])
+  const football = clamp(g.footballFanPct, [0, sports])
+  return { ...g, sportsFanPct: sports, footballFanPct: football, leagueFanPct: clamp(g.leagueFanPct, [0, football]) }
+}
+
+/**
+ * The part of an inclusive area outside its listed children: its population, and per-person
+ * values worked out so that the children plus the rest add back up to the area's totals.
+ */
+function restOf(parent: GeoDemographicsData, children: GeoDemographicsData[], year: number): GeoGroup {
+  const childPop = children.reduce((t, c) => t + c.population, 0)
+  const pop = Math.max(0, parent.population - childPop)
+  const per = (f: (g: GeoDemographicsData) => number, fallback: number) => {
+    if (pop <= 0) return fallback
+    return (parent.population * f(parent) - children.reduce((t, c) => t + c.population * f(c), 0)) / pop
+  }
+  // Growth that makes the whole area grow at its own baseline next year.
+  const growth = per((g) => g.baselineGrowth, parent.baselineGrowth)
+  const group = groupFrom(
+    {
+      population: pop,
+      baselineGrowth: r5(clamp(growth, POPULATION.growthLimits)),
+      economicStrength: r2(clamp(per((g) => g.economicStrength, 100), REGIONAL_ECONOMY.limits)),
+      sportsFanPct: r5(per((g) => g.sportsFanPct, 0)),
+      footballFanPct: r5(per((g) => g.footballFanPct, 0)),
+      leagueFanPct: r5(per((g) => g.leagueFanPct, 0)),
+    },
+    year,
+  )
+  return orderPcts(group)
+}
+
+/** Each nation's population-weighted Relative Economic Strength is 100 by definition. */
+function normalizeStrength(w: WorldState): WorldState {
+  const totals = new Map<string, { pop: number; weighted: number }>()
+  for (const { nationId, group } of groupEntries(w)) {
+    const t = totals.get(nationId) ?? { pop: 0, weighted: 0 }
+    t.pop += group.population
+    t.weighted += group.population * group.economicStrength
+    totals.set(nationId, t)
+  }
+  const factor = (nationId: string) => {
+    const t = totals.get(nationId)
+    return t && t.weighted > 0 ? (100 * t.pop) / t.weighted : 1
+  }
+  const fix = (g: GeoGroup, nationId: string) => ({ ...g, economicStrength: r2(g.economicStrength * factor(nationId)) })
+  return mapGroups(w, fix)
+}
+
+export function mapGroups(w: WorldState, f: (g: GeoGroup, nationId: string) => GeoGroup): WorldState {
+  const cities: Record<string, CityGeo> = {}
+  const markets: Record<string, MarketGeo> = {}
+  const nations: Record<string, NationGeo> = {}
+  for (const [id, m] of Object.entries(w.markets)) markets[id] = { ...m, rest: f(m.rest, m.nationId) }
+  for (const [id, c] of Object.entries(w.cities)) cities[id] = { ...c, group: f(c.group, w.markets[c.marketId]!.nationId) }
+  for (const [id, n] of Object.entries(w.nations)) nations[id] = { ...n, rest: f(n.rest, id) }
+  return { ...w, cities, markets, nations }
+}
+
+const roundGroup = (g: GeoGroup): GeoGroup => ({
+  population: Math.round(g.population),
+  baselineGrowth: r5(g.baselineGrowth),
+  growth: r5(g.growth),
+  momentum: r5(g.momentum),
+  economicStrength: r2(g.economicStrength),
+  sportsFanPct: r5(g.sportsFanPct),
+  footballFanPct: r5(g.footballFanPct),
+  leagueFanPct: r5(g.leagueFanPct),
+  sportsBias: r5(g.sportsBias),
+  footballBias: r5(g.footballBias),
+})
+
+/** Football fans as a share of sports fans. */
+export const footballShareOf = (g: Pick<GeoGroup, 'sportsFanPct' | 'footballFanPct'>) =>
+  g.sportsFanPct > 0 ? g.footballFanPct / g.sportsFanPct : 0
+
+/** Population-weighted sports and football interest of each nation, inclusive of every group in it. */
+function nationalInterest(w: WorldState): Record<string, { sports: number; football: number }> {
+  const t: Record<string, { pop: number; sports: number; football: number }> = {}
+  for (const { nationId, group: g } of groupEntries(w)) {
+    const n = (t[nationId] ??= { pop: 0, sports: 0, football: 0 })
+    n.pop += g.population
+    n.sports += g.population * g.sportsFanPct
+    n.football += g.population * g.footballFanPct
+  }
+  return Object.fromEntries(Object.entries(t).map(([id, n]) => [id, n.pop > 0 ? { sports: n.sports / n.pop, football: n.football / n.pop } : { sports: 0, football: 0 }]))
+}
+
+/** Each area's starting gap from its nation, which its interest keeps pulling toward. */
+function setBiases(w: WorldState): WorldState {
+  const nat = nationalInterest(w)
+  return mapGroups(w, (g, nationId) => {
+    const n = nat[nationId]!
+    const nShare = n.sports > 0 ? n.football / n.sports : 0
+    return {
+      ...g,
+      sportsBias: r5(n.sports > 0 ? g.sportsFanPct / n.sports : 1),
+      footballBias: r5(nShare > 0 ? footballShareOf(g) / nShare : 1),
+    }
+  })
+}
+
+/** This year's populations and every franchise's fans, with the areas they belonged to. */
+export function demographicsRecord(w: WorldState, teams: Franchise[]): DemographicsRecord {
+  const groups: Record<string, GeoHistoryRow> = {}
+  for (const { key, group } of groupEntries(w)) {
+    const g = roundGroup(group)
+    groups[key] = GEO_HISTORY_FIELDS.map((f) => g[f]) as GeoHistoryRow
+  }
+  const franchises = teams.map((t) => {
+    const { marketId, nationId } = groupsOf(w, t.cityId)
+    return { franchiseId: t.id, cityId: t.cityId, marketId, nationId, fans: t.fans }
+  })
+  return { year: w.year, groups, franchises }
+}
+
+// ---- Standardized City Populations (Jeff, Dec 14) ----
+// A New Game option that takes away the big-market / small-market advantage the owner can't
+// control: every city has the same population, and every market the same size, so a club can be
+// placed anywhere and have a chance. At the start the cities also share the same interest in
+// sports, football and the league and the same regional economy; from then on fans are earned
+// (a winning club's city still grows its fan base), but populations and the regional economy are
+// evened out again every year. Each nation's total population is kept: the difference goes to,
+// or comes from, the part of the nation outside its markets.
+
+type Equal = 'start' | 'year'
+
+/**
+ * `league`: at the start, the league's own cities set the standard (their average size, their
+ * average market around them, their interest), so the game keeps the scale of its era. Every
+ * other city is made the same too: relocation and expansion have no edge either. Each year
+ * after that, populations are simply evened out at their average.
+ */
+function equalize(w: WorldState, when: Equal, league: string[] = []): WorldState {
+  const before = nationTotals(w)
+  const all = Object.values(w.cities).map((c) => c.group)
+  const mine = league.map((id) => w.cities[id]?.group).filter((g): g is GeoGroup => !!g)
+  const cities = when === 'start' && mine.length ? mine : all
+  const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
+  const weighted = (gs: GeoGroup[], f: (g: GeoGroup) => number) => {
+    const pop = gs.reduce((t, g) => t + g.population, 0)
+    return pop > 0 ? gs.reduce((t, g) => t + g.population * f(g), 0) / pop : mean(gs.map(f))
+  }
+  const evenOut = (gs: GeoGroup[]) => {
+    const shared: Partial<GeoGroup> = {
+      economicStrength: weighted(gs, (g) => g.economicStrength),
+      baselineGrowth: mean(gs.map((g) => g.baselineGrowth)),
+      growth: mean(gs.map((g) => g.growth)),
+      momentum: when === 'start' ? 0 : mean(gs.map((g) => g.momentum)),
+    }
+    if (when === 'start') {
+      shared.sportsFanPct = weighted(gs, (g) => g.sportsFanPct)
+      shared.footballFanPct = weighted(gs, (g) => g.footballFanPct)
+      shared.leagueFanPct = weighted(gs, (g) => g.leagueFanPct)
+    }
+    return shared
+  }
+
+  const cityPop = mean(cities.map((g) => g.population))
+  const cityShared = evenOut(cities)
+  const nextCities: Record<string, CityGeo> = {}
+  for (const [id, c] of Object.entries(w.cities)) nextCities[id] = { ...c, group: orderPcts({ ...c.group, ...cityShared, population: cityPop }) }
+
+  // Markets: the same total size, cities included, so a market with two cities has less around them.
+  const inMarket = (marketId: string) => Object.values(nextCities).filter((c) => c.marketId === marketId).length * cityPop
+  const marketIds = Object.keys(w.markets)
+  // At least big enough for the market with the most cities, so no market's rest goes negative
+  // and every club's market (its market outside its own city) is exactly the same size.
+  const mostCities = Math.max(0, ...marketIds.map((id) => inMarket(id) / (cityPop || 1)))
+  const marketOf = (id: string) => w.markets[id]!.rest.population + Object.values(w.cities).filter((c) => c.marketId === id).reduce((t, c) => t + c.group.population, 0)
+  // The market around a club's city: its market less its own city, averaged over the league's clubs.
+  const around = when === 'start' && mine.length
+    ? mean(league.filter((id) => w.cities[id]).map((id) => marketOf(w.cities[id]!.marketId) - w.cities[id]!.group.population))
+    : mean(marketIds.map(marketOf)) - cityPop
+  const marketSize = Math.max(mostCities * cityPop, cityPop + Math.max(0, around))
+  const marketShared = evenOut(marketIds.map((id) => w.markets[id]!.rest))
+  const nextMarkets: Record<string, MarketGeo> = {}
+  for (const id of marketIds) {
+    const m = w.markets[id]!
+    nextMarkets[id] = { ...m, rest: orderPcts({ ...m.rest, ...marketShared, population: Math.max(0, marketSize - inMarket(id)) }) }
+  }
+
+  const mid: WorldState = { ...w, cities: nextCities, markets: nextMarkets }
+  const after = nationTotals(mid)
+  const nations: Record<string, NationGeo> = {}
+  for (const [id, n] of Object.entries(w.nations)) {
+    nations[id] = { ...n, rest: { ...n.rest, population: Math.max(0, n.rest.population + (before.get(id) ?? 0) - (after.get(id) ?? 0)) } }
+  }
+  return { ...mid, nations }
+}
+
+function nationTotals(w: WorldState): Map<string, number> {
+  const out = new Map<string, number>()
+  for (const { nationId, group } of groupEntries(w)) out.set(nationId, (out.get(nationId) ?? 0) + group.population)
+  return out
+}
+
+/** The climate of the nearest city that has one in the world data. */
+function nearestClimate(cityId: string): CityGeo['climateType'] {
+  const at = getCity(cityId)
+  let best: { miles: number; climate: CityGeo['climateType'] } | null = null
+  for (const c of allWorldData().flatMap((d) => d.cities)) {
+    if (!c.climateType) continue
+    const miles = distanceMiles(at, getCity(c.id))
+    if (!best || miles < best.miles) best = { miles, climate: c.climateType }
+  }
+  return best?.climate
+}
+
+/**
+ * A club can be placed anywhere when cities are standardized (Jeff, Dec 14), also in a city the
+ * start year has no data for: it gets the standard city in a standard market of its own, taken
+ * from the part of the nation outside its markets. `w` is already equalized.
+ */
+function addStandardCity(w: WorldState, cityId: string): WorldState {
+  const [city] = Object.values(w.cities)
+  const [model] = Object.entries(w.markets)
+  if (w.cities[cityId] || !city || !model) return w
+  const [modelId, market] = model
+  const size = marketPopulation(w, modelId)
+  const nation = w.nations[market.nationId]!
+  const marketId = `${cityId}-area`
+  const climateType = nearestClimate(cityId)
+  return {
+    ...w,
+    cities: { ...w.cities, [cityId]: { marketId, group: { ...city.group }, ...(climateType ? { climateType } : {}) } },
+    markets: { ...w.markets, [marketId]: { name: `${getCity(cityId).name} area`, nationId: market.nationId, rest: { ...market.rest, population: Math.max(0, size - city.group.population) } } },
+    nations: { ...w.nations, [market.nationId]: { ...nation, rest: { ...nation.rest, population: Math.max(0, nation.rest.population - size) } } },
+  }
+}
+
+/** A new game's world, from the start year's data file. History is added by the caller. */
+export function initWorld(startYear: number, standard = false, leagueCities: string[] = []): WorldState {
+  const d = getWorldData(startYear)
+  const cities: Record<string, CityGeo> = {}
+  const markets: Record<string, MarketGeo> = {}
+  const nations: Record<string, NationGeo> = {}
+  for (const c of d.cities) cities[c.id] = { marketId: c.marketId, group: orderPcts(groupFrom(c, startYear)), ...(c.climateType ? { climateType: c.climateType } : {}) }
+  for (const m of d.markets) {
+    markets[m.id] = { name: m.name, nationId: m.nationId, rest: restOf(m, d.cities.filter((c) => c.marketId === m.id), startYear) }
+  }
+  for (const n of d.nations) nations[n.id] = { name: n.name, rest: restOf(n, d.markets.filter((m) => m.nationId === n.id), startYear) }
+  const w: WorldState = { year: startYear, cities, markets, nations, history: [], ...(standard ? { standard: true } : {}) }
+  return setBiases(normalizeStrength(standard ? leagueCities.reduce(addStandardCity, equalize(w, 'start', leagueCities)) : w))
+}
+
+/** Starting fan percentages for a founding franchise. */
+export const foundingFans = (startYear: number): FranchiseDemographics => structuredClone(getWorldData(startYear).franchiseFans)
+
+function grow(g: GeoGroup, year: number, rng: Rng): GeoGroup {
+  // From 2025 every area shares one modest baseline; populations themselves are kept as they are.
+  const baselineGrowth = year >= POPULATION.commonBaselineFrom ? POPULATION.commonBaselineGrowth : g.baselineGrowth
+  const momentum = POPULATION.momentumPersistence * g.momentum + rng.normal(0, POPULATION.momentumVolatility)
+  const growth = clamp(baselineGrowth + momentum, POPULATION.growthLimits)
+  const e = REGIONAL_ECONOMY
+  const economicStrength = clamp(g.economicStrength + e.reversion * (100 - g.economicStrength) + rng.normal(0, e.volatility), e.limits)
+  return orderPcts({ ...g, population: g.population * (1 + growth), baselineGrowth, growth, momentum, economicStrength })
+}
+
+/**
+ * Start of League Year, first part: population and regional economy move to `year` for every
+ * area, franchise or not. Fan percentages are left to the Popularity step, so population
+ * growth grows fan bases. Does nothing if already at `year`. Nothing is recorded here.
+ */
+export function growWorld(w: WorldState, year: number, rng: Rng): WorldState {
+  if (w.year >= year) return w
+  const grown = mapGroups({ ...w, year }, (g) => grow(g, year, rng))
+  const next = w.standard ? equalize(grown, 'year') : grown
+  return mapGroups(normalizeStrength(next), roundGroup)
+}
+
+/** Close the year's demographics: round, then add the annual history record. */
+export function recordWorld(w: WorldState, teams: Franchise[]): WorldState {
+  const rounded = mapGroups(w, roundGroup)
+  return { ...rounded, history: [...w.history, demographicsRecord(rounded, teams)] }
 }
 </file>
 
@@ -50387,310 +50495,6 @@ h2 { margin: 0 0 8px; color: var(--accent); font-size: 15px; text-transform: upp
 }
 </file>
 
-<file path="src/data/world/index.ts">
-import { CITIES } from '../cities'
-import type { GeoDemographicsData, WorldData, WorldEventsData } from '@/types/world'
-import world1890 from './1890.json'
-import world1920 from './1920.json'
-import world1933 from './1933.json'
-import world1966 from './1966.json'
-import world1983 from './1983.json'
-import world2026 from './2026.json'
-import worldEvents from './events.json'
-
-// The one way the engine reads world data. Everything comes from the bundled JSON today.
-// Later, a web service can fetch newer files at app start and pass them to the set*
-// functions before any game is created; the getters stay synchronous and nothing else changes.
-// A game copies what it needs into its save, so updates only ever affect new games.
-
-export const WORLD_SCHEMA_VERSION = 1
-
-const worlds = new Map<number, WorldData>([
-  [1890, world1890 as WorldData],
-  [1920, world1920 as WorldData],
-  [1933, world1933 as WorldData],
-  [1966, world1966 as WorldData],
-  [1983, world1983 as WorldData],
-  [2026, world2026 as WorldData],
-])
-let events = worldEvents as WorldEventsData
-
-export const hasWorldData = (startYear: number) => worlds.has(startYear)
-
-export function getWorldData(startYear: number): WorldData {
-  const data = worlds.get(startYear)
-  if (!data) throw new Error(`No world data for ${startYear}`)
-  return data
-}
-
-export const getWorldEvents = (): WorldEventsData => events
-
-/** Replace a start year's world, e.g. from a downloaded update. Throws if it's invalid. */
-export function setWorldData(data: WorldData) {
-  const problems = validateWorldData(data)
-  if (problems.length) throw new Error(`Invalid world data for ${data.startYear}:\n${problems.join('\n')}`)
-  worlds.set(data.startYear, data)
-}
-
-export function setWorldEvents(data: WorldEventsData) {
-  const problems = validateWorldEvents(data)
-  if (problems.length) throw new Error(`Invalid world events:\n${problems.join('\n')}`)
-  events = data
-}
-
-const pctOk = (d: GeoDemographicsData) =>
-  d.leagueFanPct >= 0 && d.leagueFanPct <= d.footballFanPct && d.footballFanPct <= d.sportsFanPct && d.sportsFanPct <= 1
-
-/** Hierarchy and range checks. Returns a list of problems; empty means valid. */
-export function validateWorldData(d: WorldData): string[] {
-  const out: string[] = []
-  if (d.schemaVersion !== WORLD_SCHEMA_VERSION) out.push(`schemaVersion ${d.schemaVersion}, expected ${WORLD_SCHEMA_VERSION}`)
-  const known = new Set(CITIES.map((c) => c.id))
-  const nations = new Map(d.nations.map((n) => [n.id, n]))
-  const markets = new Map(d.markets.map((m) => [m.id, m]))
-  const seen = new Set<string>()
-
-  const check = (label: string, g: GeoDemographicsData) => {
-    if (!(g.population > 0)) out.push(`${label}: population must be positive`)
-    if (!(g.economicStrength > 0)) out.push(`${label}: economicStrength must be positive`)
-    if (!pctOk(g)) out.push(`${label}: needs 0 <= league <= football <= sports <= 1`)
-  }
-
-  if (!(d.economy.nationalEarnings > 0)) out.push('economy: nationalEarnings must be positive')
-  for (const n of d.nations) check(`nation ${n.id}`, n)
-  for (const m of d.markets) {
-    check(`market ${m.id}`, m)
-    if (!nations.has(m.nationId)) out.push(`market ${m.id}: unknown nation ${m.nationId}`)
-  }
-  for (const c of d.cities) {
-    check(`city ${c.id}`, c)
-    if (seen.has(c.id)) out.push(`city ${c.id}: listed twice`)
-    seen.add(c.id)
-    if (!known.has(c.id)) out.push(`city ${c.id}: not in data/cities.ts`)
-    if (!markets.has(c.marketId)) out.push(`city ${c.id}: unknown market ${c.marketId}`)
-  }
-
-  // Subordinate areas must fit inside their parent, people and fans alike.
-  const within = (label: string, parent: GeoDemographicsData, children: GeoDemographicsData[]) => {
-    const sum = (f: (g: GeoDemographicsData) => number) => children.reduce((t, g) => t + g.population * f(g), 0)
-    if (sum(() => 1) > parent.population) out.push(`${label}: subordinate populations exceed it`)
-    for (const k of ['sportsFanPct', 'footballFanPct', 'leagueFanPct'] as const) {
-      if (sum((g) => g[k]) > parent.population * parent[k] + 1) out.push(`${label}: subordinate ${k} fans exceed it`)
-    }
-  }
-  for (const m of d.markets) within(`market ${m.id}`, m, d.cities.filter((c) => c.marketId === m.id))
-  for (const n of d.nations) within(`nation ${n.id}`, n, d.markets.filter((m) => m.nationId === n.id))
-  return out
-}
-
-export function validateWorldEvents(d: WorldEventsData): string[] {
-  const out: string[] = []
-  if (d.schemaVersion !== WORLD_SCHEMA_VERSION) out.push(`schemaVersion ${d.schemaVersion}, expected ${WORLD_SCHEMA_VERSION}`)
-  const types = new Set(d.types.map((t) => t.id))
-  const ids = new Set<string>()
-  for (const e of d.historical.events) {
-    if (ids.has(e.id)) out.push(`event ${e.id}: listed twice`)
-    ids.add(e.id)
-    if (!types.has(e.type)) out.push(`event ${e.id}: unknown type ${e.type}`)
-    if (!(e.duration >= 1)) out.push(`event ${e.id}: duration must be at least 1`)
-    if (e.profile && e.profile.length !== e.duration) out.push(`event ${e.id}: profile length must equal duration`)
-  }
-  return out
-}
-</file>
-
-<file path="src/data/cities.ts">
-export interface City {
-  id: string
-  name: string
-  state: string
-  lat: number
-  lon: number
-  /** Usual team abbreviation when it isn't the default (first three letters, or initials of a multi-word name). */
-  abbr?: string
-}
-
-// Sample entries; this is where the real cities DB grows.
-export const CITIES: City[] = [
-  { id: 'canton-oh',     name: 'Canton',     state: 'OH', lat: 40.7989, lon: -81.3784 },
-  { id: 'portsmouth-oh', name: 'Portsmouth', state: 'OH', lat: 38.7317, lon: -82.9977 },
-  { id: 'massillon-oh',  name: 'Massillon',  state: 'OH', lat: 40.7967, lon: -81.5215 },
-  { id: 'akron-oh',      name: 'Akron',      state: 'OH', lat: 41.0814, lon: -81.5190 },
-  { id: 'cleveland-oh',  name: 'Cleveland',  state: 'OH', lat: 41.4993, lon: -81.6944 },
-  { id: 'youngstown-oh', name: 'Youngstown', state: 'OH', lat: 41.0998, lon: -80.6495 },
-  { id: 'columbus-oh',   name: 'Columbus',   state: 'OH', lat: 39.9612, lon: -82.9988 },
-  { id: 'toledo-oh',     name: 'Toledo',     state: 'OH', lat: 41.6528, lon: -83.5379 },
-  { id: 'dayton-oh',     name: 'Dayton',     state: 'OH', lat: 39.7589, lon: -84.1916 },
-  // 1920 Start of the NFL cities (APFA clubs and early joiners) not listed elsewhere.
-  { id: 'rochester-ny',   name: 'Rochester',   state: 'NY', lat: 43.1566, lon: -77.6088 },
-  { id: 'hammond-in',     name: 'Hammond',     state: 'IN', lat: 41.5834, lon: -87.5000 },
-  { id: 'decatur-il',     name: 'Decatur',     state: 'IL', lat: 39.8403, lon: -88.9548 },
-  { id: 'rock-island-il', name: 'Rock Island', state: 'IL', lat: 41.5095, lon: -90.5787 },
-  { id: 'muncie-in',      name: 'Muncie',      state: 'IN', lat: 40.1934, lon: -85.3864 },
-  { id: 'evansville-in',  name: 'Evansville',  state: 'IN', lat: 37.9716, lon: -87.5711 },
-
-
-  { id: 'new-york-ny',       name: 'New York',       state: 'NY', lat: 40.7128, lon: -74.0060 },
-  { id: 'los-angeles-ca',    name: 'Los Angeles',    state: 'CA', lat: 34.0522, lon: -118.2437 },
-  { id: 'chicago-il',       name: 'Chicago',        state: 'IL', lat: 41.8781, lon: -87.6298 },
-  { id: 'houston-tx',        name: 'Houston',        state: 'TX', lat: 29.7604, lon: -95.3698 },
-  { id: 'phoenix-az',        name: 'Phoenix',        state: 'AZ', abbr: 'PHX', lat: 33.4484, lon: -112.0740 },
-  { id: 'philadelphia-pa',  name: 'Philadelphia',   state: 'PA', lat: 39.9526, lon: -75.1652 },
-  { id: 'san-antonio-tx',    name: 'San Antonio',    state: 'TX', lat: 29.4241, lon: -98.4936 },
-  { id: 'san-diego-ca',      name: 'San Diego',      state: 'CA', lat: 32.7157, lon: -117.1611 },
-  { id: 'dallas-tx',         name: 'Dallas',         state: 'TX', lat: 32.7767, lon: -96.7970 },
-  { id: 'fort-worth-tx',    name: 'Fort Worth',     state: 'TX', lat: 32.7555, lon: -97.3308 },
-  { id: 'jacksonville-fl',  name: 'Jacksonville',   state: 'FL', abbr: 'JAX', lat: 30.3322, lon: -81.6557 },
-  { id: 'austin-tx',         name: 'Austin',         state: 'TX', lat: 30.2672, lon: -97.7431 },
-  { id: 'san-jose-ca',       name: 'San Jose',       state: 'CA', lat: 37.3382, lon: -121.8863 },
-  { id: 'charlotte-nc',      name: 'Charlotte',      state: 'NC', lat: 35.2271, lon: -80.8431 },
-  { id: 'indianapolis-in',   name: 'Indianapolis',   state: 'IN', lat: 39.7684, lon: -86.1581 },
-  { id: 'san-francisco-ca',  name: 'San Francisco',  state: 'CA', lat: 37.7749, lon: -122.4194 },
-  { id: 'seattle-wa',        name: 'Seattle',        state: 'WA', lat: 47.6062, lon: -122.3321 },
-  { id: 'denver-co',         name: 'Denver',         state: 'CO', lat: 39.7392, lon: -104.9903 },
-  { id: 'nashville-tn',      name: 'Nashville',      state: 'TN', lat: 36.1627, lon: -86.7816 },
-  { id: 'oklahoma-city-ok',  name: 'Oklahoma City',  state: 'OK', abbr: 'OKC', lat: 35.4676, lon: -97.5164 },
-  { id: 'washington-dc',     name: 'Washington',     state: 'DC', lat: 38.9072, lon: -77.0369 },
-  { id: 'el-paso-tx',        name: 'El Paso',        state: 'TX', lat: 31.7619, lon: -106.4850 },
-  { id: 'las-vegas-nv',      name: 'Las Vegas',      state: 'NV', lat: 36.1699, lon: -115.1398 },
-  { id: 'boston-ma',         name: 'Boston',         state: 'MA', lat: 42.3601, lon: -71.0589 },
-  { id: 'detroit-mi',        name: 'Detroit',        state: 'MI', lat: 42.3314, lon: -83.0458 },
-  { id: 'louisville-ky',     name: 'Louisville',     state: 'KY', lat: 38.2527, lon: -85.7585 },
-  { id: 'portland-or',       name: 'Portland',       state: 'OR', lat: 45.5152, lon: -122.6784 },
-  { id: 'memphis-tn',        name: 'Memphis',        state: 'TN', lat: 35.1495, lon: -90.0490 },
-  { id: 'baltimore-md',      name: 'Baltimore',      state: 'MD', lat: 39.2904, lon: -76.6122 },
-  { id: 'milwaukee-wi',      name: 'Milwaukee',      state: 'WI', lat: 43.0389, lon: -87.9065 },
-  { id: 'albuquerque-nm',    name: 'Albuquerque',    state: 'NM', abbr: 'ABQ', lat: 35.0844, lon: -106.6504 },
-  { id: 'fresno-ca',         name: 'Fresno',         state: 'CA', lat: 36.7378, lon: -119.7871 },
-  { id: 'tucson-az',         name: 'Tucson',         state: 'AZ', lat: 32.2226, lon: -110.9747 },
-  { id: 'sacramento-ca',     name: 'Sacramento',     state: 'CA', lat: 38.5816, lon: -121.4944 },
-  { id: 'atlanta-ga',        name: 'Atlanta',        state: 'GA', lat: 33.7490, lon: -84.3880 },
-  { id: 'kansas-city-mo',    name: 'Kansas City',    state: 'MO', lat: 39.0997, lon: -94.5786 },
-  { id: 'mesa-az',           name: 'Mesa',           state: 'AZ', lat: 33.4152, lon: -111.8315 },
-  { id: 'raleigh-nc',        name: 'Raleigh',        state: 'NC', lat: 35.7796, lon: -78.6382 },
-  { id: 'colorado-springs-co', name: 'Colorado Springs', state: 'CO', lat: 38.8339, lon: -104.8214 },
-  { id: 'miami-fl',          name: 'Miami',          state: 'FL', lat: 25.7617, lon: -80.1918 },
-  { id: 'omaha-ne',          name: 'Omaha',          state: 'NE', lat: 41.2565, lon: -95.9345 },
-  { id: 'virginia-beach-va', name: 'Virginia Beach', state: 'VA', lat: 36.8529, lon: -75.9780 },
-  { id: 'long-beach-ca',     name: 'Long Beach',     state: 'CA', lat: 33.7701, lon: -118.1937 },
-  { id: 'oakland-ca',        name: 'Oakland',        state: 'CA', lat: 37.8044, lon: -122.2712 },
-  { id: 'minneapolis-mn',    name: 'Minneapolis',    state: 'MN', lat: 44.9778, lon: -93.2650 },
-  { id: 'bakersfield-ca',    name: 'Bakersfield',    state: 'CA', lat: 35.3733, lon: -119.0187 },
-  { id: 'tulsa-ok',          name: 'Tulsa',          state: 'OK', lat: 36.1540, lon: -95.9928 },
-  { id: 'tampa-fl',          name: 'Tampa',          state: 'FL', abbr: 'TB', lat: 27.9506, lon: -82.4572 },
-  { id: 'aurora-co',         name: 'Aurora',         state: 'CO', lat: 39.7294, lon: -104.8319 },
-  { id: 'new-orleans-la',    name: 'New Orleans',    state: 'LA', abbr: 'NO', lat: 29.9511, lon: -90.0715 },
-  { id: 'st-louis-mo',       name: 'St. Louis',      state: 'MO', abbr: 'STL', lat: 38.6270, lon: -90.1994 },
-  { id: 'orlando-fl',        name: 'Orlando',        state: 'FL', lat: 28.5383, lon: -81.3792 },
-  { id: 'birmingham-al',     name: 'Birmingham',     state: 'AL', lat: 33.5186, lon: -86.8104 },
-  { id: 'riverside-ca',      name: 'Riverside',      state: 'CA', lat: 33.9806, lon: -117.3755 },
-
-  // South Dakota
-  { id: 'sioux-falls-sd',   name: 'Sioux Falls',   state: 'SD', lat: 43.5446, lon: -96.7311 },
-  { id: 'rapid-city-sd',    name: 'Rapid City',    state: 'SD', lat: 44.0805, lon: -103.2310 },
-  { id: 'aberdeen-sd',      name: 'Aberdeen',      state: 'SD', lat: 45.4647, lon: -98.4865 },
-  { id: 'brookings-sd',     name: 'Brookings',     state: 'SD', lat: 44.3114, lon: -96.7984 },
-  { id: 'watertown-sd',     name: 'Watertown',     state: 'SD', lat: 44.8994, lon: -97.1151 },
-  { id: 'mitchell-sd',      name: 'Mitchell',      state: 'SD', lat: 43.7094, lon: -98.0298 },
-  { id: 'yankton-sd',       name: 'Yankton',       state: 'SD', lat: 42.8711, lon: -97.3973 },
-  { id: 'pierre-sd',        name: 'Pierre',        state: 'SD', lat: 44.3683, lon: -100.3510 },
-
-  // North Dakota
-  { id: 'fargo-nd',         name: 'Fargo',         state: 'ND', lat: 46.8772, lon: -96.7898 },
-  { id: 'bismarck-nd',      name: 'Bismarck',      state: 'ND', lat: 46.8083, lon: -100.7837 },
-  { id: 'grand-forks-nd',   name: 'Grand Forks',   state: 'ND', lat: 47.9253, lon: -97.0329 },
-  { id: 'minot-nd',         name: 'Minot',         state: 'ND', lat: 48.2325, lon: -101.2963 },
-  { id: 'williston-nd',     name: 'Williston',     state: 'ND', lat: 48.1470, lon: -103.6180 },
-  { id: 'dickinson-nd',     name: 'Dickinson',     state: 'ND', lat: 46.8792, lon: -102.7896 },
-  { id: 'jamestown-nd',     name: 'Jamestown',     state: 'ND', lat: 46.9105, lon: -98.7084 },
-
-  // Montana
-  { id: 'billings-mt',      name: 'Billings',      state: 'MT', lat: 45.7833, lon: -108.5007 },
-  { id: 'missoula-mt',      name: 'Missoula',      state: 'MT', lat: 46.8721, lon: -113.9940 },
-  { id: 'great-falls-mt',   name: 'Great Falls',   state: 'MT', lat: 47.5053, lon: -111.3008 },
-  { id: 'bozeman-mt',       name: 'Bozeman',       state: 'MT', lat: 45.6770, lon: -111.0429 },
-  { id: 'helena-mt',        name: 'Helena',        state: 'MT', lat: 46.5891, lon: -112.0391 },
-
-  // Wyoming
-  { id: 'cheyenne-wy',      name: 'Cheyenne',      state: 'WY', lat: 41.1400, lon: -104.8202 },
-  { id: 'casper-wy',        name: 'Casper',        state: 'WY', lat: 42.8501, lon: -106.3252 },
-  { id: 'laramie-wy',       name: 'Laramie',       state: 'WY', lat: 41.3114, lon: -105.5911 },
-
-  // Idaho
-  { id: 'boise-id',         name: 'Boise',         state: 'ID', lat: 43.6150, lon: -116.2023 },
-  { id: 'idaho-falls-id',   name: 'Idaho Falls',   state: 'ID', lat: 43.4917, lon: -112.0339 },
-  { id: 'pocatello-id',     name: 'Pocatello',     state: 'ID', lat: 42.8713, lon: -112.4455 },
-
-  // Utah
-  { id: 'salt-lake-city-ut', name: 'Salt Lake City', state: 'UT', lat: 40.7608, lon: -111.8910 },
-  { id: 'provo-ut',         name: 'Provo',         state: 'UT', lat: 40.2338, lon: -111.6585 },
-  { id: 'ogden-ut',         name: 'Ogden',         state: 'UT', lat: 41.2230, lon: -111.9738 },
-
-  // Nebraska and Kansas
-  { id: 'lincoln-ne',       name: 'Lincoln',       state: 'NE', lat: 40.8136, lon: -96.7026 },
-  { id: 'wichita-ks',       name: 'Wichita',       state: 'KS', lat: 37.6872, lon: -97.3301 },
-
-  // Iowa
-  { id: 'des-moines-ia',    name: 'Des Moines',    state: 'IA', lat: 41.5868, lon: -93.6250 },
-  { id: 'sioux-city-ia',    name: 'Sioux City',    state: 'IA', lat: 42.4999, lon: -96.4003 },
-  { id: 'cedar-rapids-ia',  name: 'Cedar Rapids',  state: 'IA', lat: 41.9779, lon: -91.6656 },
-
-  // Wisconsin
-  { id: 'madison-wi',       name: 'Madison',       state: 'WI', lat: 43.0731, lon: -89.4012 },
-  { id: 'green-bay-wi',     name: 'Green Bay',     state: 'WI', lat: 44.5133, lon: -88.0133 },
-
-  // Other cities
-  { id: 'toledo-oh',        name: 'Toledo',        state: 'OH', lat: 41.6528, lon: -83.5379 },
-  { id: 'cincinnati-oh',    name: 'Cincinnati',    state: 'OH', lat: 39.1031, lon: -84.5120 },
-  { id: 'pittsburgh-pa',    name: 'Pittsburgh',    state: 'PA', lat: 40.4406, lon: -79.9959 },
-  { id: 'buffalo-ny',       name: 'Buffalo',       state: 'NY', lat: 42.8864, lon: -78.8784 },  
-
-  // Maryland
-  { id: 'baltimore-md',       name: 'Baltimore',       state: 'MD', lat: 39.2904, lon: -76.6122 },
-  { id: 'annapolis-md',       name: 'Annapolis',       state: 'MD', lat: 38.9784, lon: -76.4922 },
-
-  // Pennsylvania
-  { id: 'philadelphia-pa',    name: 'Philadelphia',    state: 'PA', lat: 39.9526, lon: -75.1652 },
-  { id: 'pittsburgh-pa',      name: 'Pittsburgh',      state: 'PA', lat: 40.4406, lon: -79.9959 },
-  { id: 'bethlehem-pa',       name: 'Bethlehem',       state: 'PA', lat: 40.6259, lon: -75.3705 },
-  { id: 'east-stroudsburg-pa',name: 'Easton',          state: 'PA', lat: 40.6884, lon: -75.2207 },
-  { id: 'carlisle-pa',        name: 'Carlisle',        state: 'PA', lat: 40.2015, lon: -77.2003 },
-
-  // New Jersey
-  { id: 'newark-nj',          name: 'Newark',          state: 'NJ', lat: 40.7357, lon: -74.1724 },
-  { id: 'new-brunswick-nj',   name: 'New Brunswick',   state: 'NJ', lat: 40.4862, lon: -74.4518 },
-  { id: 'princeton-nj',       name: 'Princeton',       state: 'NJ', lat: 40.3573, lon: -74.6672 },
-
-  // New York
-  { id: 'new-york-ny',        name: 'New York',        state: 'NY', lat: 40.7128, lon: -74.0060 },
-  { id: 'west-point-ny',      name: 'West Point',      state: 'NY', lat: 41.3915, lon: -73.9559 },
-  { id: 'ithaca-ny',          name: 'Ithaca',           state: 'NY', lat: 42.4430, lon: -76.5019 },
-
-  // Connecticut
-  { id: 'new-haven-ct',       name: 'New Haven',       state: 'CT', lat: 41.3083, lon: -72.9279 },
-  { id: 'middletown-ct',      name: 'Middletown',      state: 'CT', lat: 41.5623, lon: -72.6506 },
-  { id: 'hartford-ct',        name: 'Hartford',        state: 'CT', lat: 41.7658, lon: -72.6734 },
-
-  // Rhode Island
-  { id: 'providence-ri',     name: 'Providence',     state: 'RI', lat: 41.8240, lon: -71.4128 },
-
-  // Massachusetts
-  { id: 'boston-ma',          name: 'Boston',          state: 'MA', lat: 42.3601, lon: -71.0589 },
-  { id: 'cambridge-ma',       name: 'Cambridge',       state: 'MA', lat: 42.3736, lon: -71.1097 },
-  { id: 'worcester-ma',       name: 'Worcester',       state: 'MA', lat: 42.2626, lon: -71.8023 },
-
-
-]
-
-const byId = new Map(CITIES.map((c) => [c.id, c]))
-export function getCity(id: string): City {
-     
-  const city = byId.get(id)
-  if (!city) throw new Error(`Unknown city: ${id}`)
-  return city
-}
-</file>
-
 <file path="src/data/scouting.ts">
 import type { Position } from '../types/people'
 
@@ -53954,6 +53758,307 @@ function onAdvance() {
 </style>
 </file>
 
+<file path="src/data/world/index.ts">
+import { CITIES } from '../cities'
+import type { GeoDemographicsData, WorldData, WorldEventsData } from '@/types/world'
+import world1890 from './1890.json'
+import world1920 from './1920.json'
+import world1933 from './1933.json'
+import world1966 from './1966.json'
+import world1983 from './1983.json'
+import world2026 from './2026.json'
+import worldEvents from './events.json'
+
+// The one way the engine reads world data. Everything comes from the bundled JSON today.
+// Later, a web service can fetch newer files at app start and pass them to the set*
+// functions before any game is created; the getters stay synchronous and nothing else changes.
+// A game copies what it needs into its save, so updates only ever affect new games.
+
+export const WORLD_SCHEMA_VERSION = 1
+
+const worlds = new Map<number, WorldData>([
+  [1890, world1890 as WorldData],
+  [1920, world1920 as WorldData],
+  [1933, world1933 as WorldData],
+  [1966, world1966 as WorldData],
+  [1983, world1983 as WorldData],
+  [2026, world2026 as WorldData],
+])
+let events = worldEvents as WorldEventsData
+
+export const hasWorldData = (startYear: number) => worlds.has(startYear)
+
+export function getWorldData(startYear: number): WorldData {
+  const data = worlds.get(startYear)
+  if (!data) throw new Error(`No world data for ${startYear}`)
+  return data
+}
+
+/** Every start year's data file, for facts that don't change with the year (a city's climate). */
+export const allWorldData = (): WorldData[] => [...worlds.values()]
+
+export const getWorldEvents = (): WorldEventsData => events
+
+/** Replace a start year's world, e.g. from a downloaded update. Throws if it's invalid. */
+export function setWorldData(data: WorldData) {
+  const problems = validateWorldData(data)
+  if (problems.length) throw new Error(`Invalid world data for ${data.startYear}:\n${problems.join('\n')}`)
+  worlds.set(data.startYear, data)
+}
+
+export function setWorldEvents(data: WorldEventsData) {
+  const problems = validateWorldEvents(data)
+  if (problems.length) throw new Error(`Invalid world events:\n${problems.join('\n')}`)
+  events = data
+}
+
+const pctOk = (d: GeoDemographicsData) =>
+  d.leagueFanPct >= 0 && d.leagueFanPct <= d.footballFanPct && d.footballFanPct <= d.sportsFanPct && d.sportsFanPct <= 1
+
+/** Hierarchy and range checks. Returns a list of problems; empty means valid. */
+export function validateWorldData(d: WorldData): string[] {
+  const out: string[] = []
+  if (d.schemaVersion !== WORLD_SCHEMA_VERSION) out.push(`schemaVersion ${d.schemaVersion}, expected ${WORLD_SCHEMA_VERSION}`)
+  const known = new Set(CITIES.map((c) => c.id))
+  const nations = new Map(d.nations.map((n) => [n.id, n]))
+  const markets = new Map(d.markets.map((m) => [m.id, m]))
+  const seen = new Set<string>()
+
+  const check = (label: string, g: GeoDemographicsData) => {
+    if (!(g.population > 0)) out.push(`${label}: population must be positive`)
+    if (!(g.economicStrength > 0)) out.push(`${label}: economicStrength must be positive`)
+    if (!pctOk(g)) out.push(`${label}: needs 0 <= league <= football <= sports <= 1`)
+  }
+
+  if (!(d.economy.nationalEarnings > 0)) out.push('economy: nationalEarnings must be positive')
+  for (const n of d.nations) check(`nation ${n.id}`, n)
+  for (const m of d.markets) {
+    check(`market ${m.id}`, m)
+    if (!nations.has(m.nationId)) out.push(`market ${m.id}: unknown nation ${m.nationId}`)
+  }
+  for (const c of d.cities) {
+    check(`city ${c.id}`, c)
+    if (seen.has(c.id)) out.push(`city ${c.id}: listed twice`)
+    seen.add(c.id)
+    if (!known.has(c.id)) out.push(`city ${c.id}: not in data/cities.ts`)
+    if (!markets.has(c.marketId)) out.push(`city ${c.id}: unknown market ${c.marketId}`)
+  }
+
+  // Subordinate areas must fit inside their parent, people and fans alike.
+  const within = (label: string, parent: GeoDemographicsData, children: GeoDemographicsData[]) => {
+    const sum = (f: (g: GeoDemographicsData) => number) => children.reduce((t, g) => t + g.population * f(g), 0)
+    if (sum(() => 1) > parent.population) out.push(`${label}: subordinate populations exceed it`)
+    for (const k of ['sportsFanPct', 'footballFanPct', 'leagueFanPct'] as const) {
+      if (sum((g) => g[k]) > parent.population * parent[k] + 1) out.push(`${label}: subordinate ${k} fans exceed it`)
+    }
+  }
+  for (const m of d.markets) within(`market ${m.id}`, m, d.cities.filter((c) => c.marketId === m.id))
+  for (const n of d.nations) within(`nation ${n.id}`, n, d.markets.filter((m) => m.nationId === n.id))
+  return out
+}
+
+export function validateWorldEvents(d: WorldEventsData): string[] {
+  const out: string[] = []
+  if (d.schemaVersion !== WORLD_SCHEMA_VERSION) out.push(`schemaVersion ${d.schemaVersion}, expected ${WORLD_SCHEMA_VERSION}`)
+  const types = new Set(d.types.map((t) => t.id))
+  const ids = new Set<string>()
+  for (const e of d.historical.events) {
+    if (ids.has(e.id)) out.push(`event ${e.id}: listed twice`)
+    ids.add(e.id)
+    if (!types.has(e.type)) out.push(`event ${e.id}: unknown type ${e.type}`)
+    if (!(e.duration >= 1)) out.push(`event ${e.id}: duration must be at least 1`)
+    if (e.profile && e.profile.length !== e.duration) out.push(`event ${e.id}: profile length must equal duration`)
+  }
+  return out
+}
+</file>
+
+<file path="src/data/cities.ts">
+export interface City {
+  id: string
+  name: string
+  state: string
+  lat: number
+  lon: number
+  /** Usual team abbreviation when it isn't the default (first three letters, or initials of a multi-word name). */
+  abbr?: string
+}
+
+// Sample entries; this is where the real cities DB grows.
+export const CITIES: City[] = [
+  { id: 'canton-oh',     name: 'Canton',     state: 'OH', lat: 40.7989, lon: -81.3784 },
+  { id: 'portsmouth-oh', name: 'Portsmouth', state: 'OH', lat: 38.7317, lon: -82.9977 },
+  { id: 'massillon-oh',  name: 'Massillon',  state: 'OH', lat: 40.7967, lon: -81.5215 },
+  { id: 'akron-oh',      name: 'Akron',      state: 'OH', lat: 41.0814, lon: -81.5190 },
+  { id: 'cleveland-oh',  name: 'Cleveland',  state: 'OH', lat: 41.4993, lon: -81.6944 },
+  { id: 'youngstown-oh', name: 'Youngstown', state: 'OH', lat: 41.0998, lon: -80.6495 },
+  { id: 'columbus-oh',   name: 'Columbus',   state: 'OH', lat: 39.9612, lon: -82.9988 },
+  { id: 'toledo-oh',     name: 'Toledo',     state: 'OH', lat: 41.6528, lon: -83.5379 },
+  { id: 'dayton-oh',     name: 'Dayton',     state: 'OH', lat: 39.7589, lon: -84.1916 },
+  // 1920 Start of the NFL cities (APFA clubs and early joiners) not listed elsewhere.
+  { id: 'rochester-ny',   name: 'Rochester',   state: 'NY', lat: 43.1566, lon: -77.6088 },
+  { id: 'hammond-in',     name: 'Hammond',     state: 'IN', lat: 41.5834, lon: -87.5000 },
+  { id: 'decatur-il',     name: 'Decatur',     state: 'IL', lat: 39.8403, lon: -88.9548 },
+  { id: 'rock-island-il', name: 'Rock Island', state: 'IL', lat: 41.5095, lon: -90.5787 },
+  { id: 'muncie-in',      name: 'Muncie',      state: 'IN', lat: 40.1934, lon: -85.3864 },
+  { id: 'evansville-in',  name: 'Evansville',  state: 'IN', lat: 37.9716, lon: -87.5711 },
+
+
+  { id: 'new-york-ny',       name: 'New York',       state: 'NY', lat: 40.7128, lon: -74.0060 },
+  { id: 'los-angeles-ca',    name: 'Los Angeles',    state: 'CA', lat: 34.0522, lon: -118.2437 },
+  { id: 'chicago-il',       name: 'Chicago',        state: 'IL', lat: 41.8781, lon: -87.6298 },
+  { id: 'houston-tx',        name: 'Houston',        state: 'TX', lat: 29.7604, lon: -95.3698 },
+  { id: 'phoenix-az',        name: 'Phoenix',        state: 'AZ', abbr: 'PHX', lat: 33.4484, lon: -112.0740 },
+  { id: 'philadelphia-pa',  name: 'Philadelphia',   state: 'PA', lat: 39.9526, lon: -75.1652 },
+  { id: 'san-antonio-tx',    name: 'San Antonio',    state: 'TX', lat: 29.4241, lon: -98.4936 },
+  { id: 'san-diego-ca',      name: 'San Diego',      state: 'CA', lat: 32.7157, lon: -117.1611 },
+  { id: 'dallas-tx',         name: 'Dallas',         state: 'TX', lat: 32.7767, lon: -96.7970 },
+  { id: 'fort-worth-tx',    name: 'Fort Worth',     state: 'TX', lat: 32.7555, lon: -97.3308 },
+  { id: 'jacksonville-fl',  name: 'Jacksonville',   state: 'FL', abbr: 'JAX', lat: 30.3322, lon: -81.6557 },
+  { id: 'austin-tx',         name: 'Austin',         state: 'TX', lat: 30.2672, lon: -97.7431 },
+  { id: 'san-jose-ca',       name: 'San Jose',       state: 'CA', lat: 37.3382, lon: -121.8863 },
+  { id: 'charlotte-nc',      name: 'Charlotte',      state: 'NC', lat: 35.2271, lon: -80.8431 },
+  { id: 'indianapolis-in',   name: 'Indianapolis',   state: 'IN', lat: 39.7684, lon: -86.1581 },
+  { id: 'san-francisco-ca',  name: 'San Francisco',  state: 'CA', lat: 37.7749, lon: -122.4194 },
+  { id: 'seattle-wa',        name: 'Seattle',        state: 'WA', lat: 47.6062, lon: -122.3321 },
+  { id: 'denver-co',         name: 'Denver',         state: 'CO', lat: 39.7392, lon: -104.9903 },
+  { id: 'nashville-tn',      name: 'Nashville',      state: 'TN', lat: 36.1627, lon: -86.7816 },
+  { id: 'oklahoma-city-ok',  name: 'Oklahoma City',  state: 'OK', abbr: 'OKC', lat: 35.4676, lon: -97.5164 },
+  { id: 'washington-dc',     name: 'Washington',     state: 'DC', lat: 38.9072, lon: -77.0369 },
+  { id: 'el-paso-tx',        name: 'El Paso',        state: 'TX', lat: 31.7619, lon: -106.4850 },
+  { id: 'las-vegas-nv',      name: 'Las Vegas',      state: 'NV', lat: 36.1699, lon: -115.1398 },
+  { id: 'boston-ma',         name: 'Boston',         state: 'MA', lat: 42.3601, lon: -71.0589 },
+  { id: 'detroit-mi',        name: 'Detroit',        state: 'MI', lat: 42.3314, lon: -83.0458 },
+  { id: 'louisville-ky',     name: 'Louisville',     state: 'KY', lat: 38.2527, lon: -85.7585 },
+  { id: 'portland-or',       name: 'Portland',       state: 'OR', lat: 45.5152, lon: -122.6784 },
+  { id: 'memphis-tn',        name: 'Memphis',        state: 'TN', lat: 35.1495, lon: -90.0490 },
+  { id: 'baltimore-md',      name: 'Baltimore',      state: 'MD', lat: 39.2904, lon: -76.6122 },
+  { id: 'milwaukee-wi',      name: 'Milwaukee',      state: 'WI', lat: 43.0389, lon: -87.9065 },
+  { id: 'albuquerque-nm',    name: 'Albuquerque',    state: 'NM', abbr: 'ABQ', lat: 35.0844, lon: -106.6504 },
+  { id: 'fresno-ca',         name: 'Fresno',         state: 'CA', lat: 36.7378, lon: -119.7871 },
+  { id: 'tucson-az',         name: 'Tucson',         state: 'AZ', lat: 32.2226, lon: -110.9747 },
+  { id: 'sacramento-ca',     name: 'Sacramento',     state: 'CA', lat: 38.5816, lon: -121.4944 },
+  { id: 'atlanta-ga',        name: 'Atlanta',        state: 'GA', lat: 33.7490, lon: -84.3880 },
+  { id: 'kansas-city-mo',    name: 'Kansas City',    state: 'MO', lat: 39.0997, lon: -94.5786 },
+  { id: 'mesa-az',           name: 'Mesa',           state: 'AZ', lat: 33.4152, lon: -111.8315 },
+  { id: 'raleigh-nc',        name: 'Raleigh',        state: 'NC', lat: 35.7796, lon: -78.6382 },
+  { id: 'colorado-springs-co', name: 'Colorado Springs', state: 'CO', lat: 38.8339, lon: -104.8214 },
+  { id: 'miami-fl',          name: 'Miami',          state: 'FL', lat: 25.7617, lon: -80.1918 },
+  { id: 'omaha-ne',          name: 'Omaha',          state: 'NE', lat: 41.2565, lon: -95.9345 },
+  { id: 'virginia-beach-va', name: 'Virginia Beach', state: 'VA', lat: 36.8529, lon: -75.9780 },
+  { id: 'long-beach-ca',     name: 'Long Beach',     state: 'CA', lat: 33.7701, lon: -118.1937 },
+  { id: 'oakland-ca',        name: 'Oakland',        state: 'CA', lat: 37.8044, lon: -122.2712 },
+  { id: 'minneapolis-mn',    name: 'Minneapolis',    state: 'MN', lat: 44.9778, lon: -93.2650 },
+  { id: 'bakersfield-ca',    name: 'Bakersfield',    state: 'CA', lat: 35.3733, lon: -119.0187 },
+  { id: 'tulsa-ok',          name: 'Tulsa',          state: 'OK', lat: 36.1540, lon: -95.9928 },
+  { id: 'tampa-fl',          name: 'Tampa',          state: 'FL', abbr: 'TB', lat: 27.9506, lon: -82.4572 },
+  { id: 'aurora-co',         name: 'Aurora',         state: 'CO', lat: 39.7294, lon: -104.8319 },
+  { id: 'new-orleans-la',    name: 'New Orleans',    state: 'LA', abbr: 'NO', lat: 29.9511, lon: -90.0715 },
+  { id: 'st-louis-mo',       name: 'St. Louis',      state: 'MO', abbr: 'STL', lat: 38.6270, lon: -90.1994 },
+  { id: 'orlando-fl',        name: 'Orlando',        state: 'FL', lat: 28.5383, lon: -81.3792 },
+  { id: 'birmingham-al',     name: 'Birmingham',     state: 'AL', lat: 33.5186, lon: -86.8104 },
+  { id: 'riverside-ca',      name: 'Riverside',      state: 'CA', lat: 33.9806, lon: -117.3755 },
+
+  // South Dakota
+  { id: 'sioux-falls-sd',   name: 'Sioux Falls',   state: 'SD', lat: 43.5446, lon: -96.7311 },
+  { id: 'rapid-city-sd',    name: 'Rapid City',    state: 'SD', lat: 44.0805, lon: -103.2310 },
+  { id: 'aberdeen-sd',      name: 'Aberdeen',      state: 'SD', lat: 45.4647, lon: -98.4865 },
+  { id: 'brookings-sd',     name: 'Brookings',     state: 'SD', lat: 44.3114, lon: -96.7984 },
+  { id: 'watertown-sd',     name: 'Watertown',     state: 'SD', lat: 44.8994, lon: -97.1151 },
+  { id: 'mitchell-sd',      name: 'Mitchell',      state: 'SD', lat: 43.7094, lon: -98.0298 },
+  { id: 'yankton-sd',       name: 'Yankton',       state: 'SD', lat: 42.8711, lon: -97.3973 },
+  { id: 'pierre-sd',        name: 'Pierre',        state: 'SD', lat: 44.3683, lon: -100.3510 },
+
+  // North Dakota
+  { id: 'fargo-nd',         name: 'Fargo',         state: 'ND', lat: 46.8772, lon: -96.7898 },
+  { id: 'bismarck-nd',      name: 'Bismarck',      state: 'ND', lat: 46.8083, lon: -100.7837 },
+  { id: 'grand-forks-nd',   name: 'Grand Forks',   state: 'ND', lat: 47.9253, lon: -97.0329 },
+  { id: 'minot-nd',         name: 'Minot',         state: 'ND', lat: 48.2325, lon: -101.2963 },
+  { id: 'williston-nd',     name: 'Williston',     state: 'ND', lat: 48.1470, lon: -103.6180 },
+  { id: 'dickinson-nd',     name: 'Dickinson',     state: 'ND', lat: 46.8792, lon: -102.7896 },
+  { id: 'jamestown-nd',     name: 'Jamestown',     state: 'ND', lat: 46.9105, lon: -98.7084 },
+
+  // Montana
+  { id: 'billings-mt',      name: 'Billings',      state: 'MT', lat: 45.7833, lon: -108.5007 },
+  { id: 'missoula-mt',      name: 'Missoula',      state: 'MT', lat: 46.8721, lon: -113.9940 },
+  { id: 'great-falls-mt',   name: 'Great Falls',   state: 'MT', lat: 47.5053, lon: -111.3008 },
+  { id: 'bozeman-mt',       name: 'Bozeman',       state: 'MT', lat: 45.6770, lon: -111.0429 },
+  { id: 'helena-mt',        name: 'Helena',        state: 'MT', lat: 46.5891, lon: -112.0391 },
+
+  // Wyoming
+  { id: 'cheyenne-wy',      name: 'Cheyenne',      state: 'WY', lat: 41.1400, lon: -104.8202 },
+  { id: 'casper-wy',        name: 'Casper',        state: 'WY', lat: 42.8501, lon: -106.3252 },
+  { id: 'laramie-wy',       name: 'Laramie',       state: 'WY', lat: 41.3114, lon: -105.5911 },
+
+  // Idaho
+  { id: 'boise-id',         name: 'Boise',         state: 'ID', lat: 43.6150, lon: -116.2023 },
+  { id: 'idaho-falls-id',   name: 'Idaho Falls',   state: 'ID', lat: 43.4917, lon: -112.0339 },
+  { id: 'pocatello-id',     name: 'Pocatello',     state: 'ID', lat: 42.8713, lon: -112.4455 },
+
+  // Utah
+  { id: 'salt-lake-city-ut', name: 'Salt Lake City', state: 'UT', lat: 40.7608, lon: -111.8910 },
+  { id: 'provo-ut',         name: 'Provo',         state: 'UT', lat: 40.2338, lon: -111.6585 },
+  { id: 'ogden-ut',         name: 'Ogden',         state: 'UT', lat: 41.2230, lon: -111.9738 },
+
+  // Nebraska and Kansas
+  { id: 'lincoln-ne',       name: 'Lincoln',       state: 'NE', lat: 40.8136, lon: -96.7026 },
+  { id: 'wichita-ks',       name: 'Wichita',       state: 'KS', lat: 37.6872, lon: -97.3301 },
+
+  // Iowa
+  { id: 'des-moines-ia',    name: 'Des Moines',    state: 'IA', lat: 41.5868, lon: -93.6250 },
+  { id: 'sioux-city-ia',    name: 'Sioux City',    state: 'IA', lat: 42.4999, lon: -96.4003 },
+  { id: 'cedar-rapids-ia',  name: 'Cedar Rapids',  state: 'IA', lat: 41.9779, lon: -91.6656 },
+
+  // Wisconsin
+  { id: 'madison-wi',       name: 'Madison',       state: 'WI', lat: 43.0731, lon: -89.4012 },
+  { id: 'green-bay-wi',     name: 'Green Bay',     state: 'WI', lat: 44.5133, lon: -88.0133 },
+
+  // Other cities
+  { id: 'cincinnati-oh',    name: 'Cincinnati',    state: 'OH', lat: 39.1031, lon: -84.5120 },
+  { id: 'pittsburgh-pa',    name: 'Pittsburgh',    state: 'PA', lat: 40.4406, lon: -79.9959 },
+  { id: 'buffalo-ny',       name: 'Buffalo',       state: 'NY', lat: 42.8864, lon: -78.8784 },  
+
+  // Maryland
+  { id: 'annapolis-md',       name: 'Annapolis',       state: 'MD', lat: 38.9784, lon: -76.4922 },
+
+  // Pennsylvania
+  { id: 'bethlehem-pa',       name: 'Bethlehem',       state: 'PA', lat: 40.6259, lon: -75.3705 },
+  { id: 'east-stroudsburg-pa',name: 'Easton',          state: 'PA', lat: 40.6884, lon: -75.2207 },
+  { id: 'carlisle-pa',        name: 'Carlisle',        state: 'PA', lat: 40.2015, lon: -77.2003 },
+
+  // New Jersey
+  { id: 'newark-nj',          name: 'Newark',          state: 'NJ', lat: 40.7357, lon: -74.1724 },
+  { id: 'new-brunswick-nj',   name: 'New Brunswick',   state: 'NJ', lat: 40.4862, lon: -74.4518 },
+  { id: 'princeton-nj',       name: 'Princeton',       state: 'NJ', lat: 40.3573, lon: -74.6672 },
+
+  // New York
+  { id: 'west-point-ny',      name: 'West Point',      state: 'NY', lat: 41.3915, lon: -73.9559 },
+  { id: 'ithaca-ny',          name: 'Ithaca',           state: 'NY', lat: 42.4430, lon: -76.5019 },
+
+  // Connecticut
+  { id: 'new-haven-ct',       name: 'New Haven',       state: 'CT', lat: 41.3083, lon: -72.9279 },
+  { id: 'middletown-ct',      name: 'Middletown',      state: 'CT', lat: 41.5623, lon: -72.6506 },
+  { id: 'hartford-ct',        name: 'Hartford',        state: 'CT', lat: 41.7658, lon: -72.6734 },
+
+  // Rhode Island
+  { id: 'providence-ri',     name: 'Providence',     state: 'RI', lat: 41.8240, lon: -71.4128 },
+
+  // Massachusetts
+  { id: 'cambridge-ma',       name: 'Cambridge',       state: 'MA', lat: 42.3736, lon: -71.1097 },
+  { id: 'worcester-ma',       name: 'Worcester',       state: 'MA', lat: 42.2626, lon: -71.8023 },
+
+
+]
+
+const byId = new Map(CITIES.map((c) => [c.id, c]))
+export function getCity(id: string): City {
+     
+  const city = byId.get(id)
+  if (!city) throw new Error(`Unknown city: ${id}`)
+  return city
+}
+</file>
+
 <file path="src/engine/events/engine.ts">
 import { EVENT_CATALOG, followersOf, getEventDefinition } from '@/data/events'
 import { NEWS_UI, RELEVANCE, LIGHT_SEVERITY } from '@/data/news'
@@ -56261,190 +56366,6 @@ export interface Gm extends Staff {
   consensus: Record<GmAttribute, ConsensusValue>
   consensusAtHire: Record<GmAttribute, ConsensusValue> | null
 }
-</file>
-
-<file path="src/views/new-game/NewGameCity.vue">
-<script setup lang="ts">
-import { computed } from 'vue'
-import { useRouter } from 'vue-router'
-import { useNewGameStore } from '@/stores/newGame'
-import ColorField from '@/components/ui/ColorField.vue'
-import { CITIES, getCity } from '@/data/cities'
-import { centroid, distanceMiles } from '@/engine/league/geo'
-import ComboBox from '@/components/ui/ComboBox.vue'
-import { TEAM_COLORS } from '@/data/teamNames'
-import { cleanAbbreviation, isValidAbbreviation } from '@/engine/league/teamNames'
-import { franchiseCityOptions, takeoverCities } from '@/engine/league/franchiseCities'
-
-const router = useRouter()
-const draft = useNewGameStore()
-
-// A takeover league's franchise cities for the chosen team count (Into the Future §2.1); otherwise the era's pool.
-// Only an existing league's franchises are taken over; this screen is the new-league path, so a
-// takeover era's cities are just the suggestions (Jeff, Dec 14).
-const takeover = computed(() => !!draft.era.takeover && draft.existing)
-const poolIds = computed(() => franchiseCityOptions(draft.era, draft.teamCount))
-const poolCities = computed(() => poolIds.value.map(getCity))
-/** Franchises in each takeover city (New York and Los Angeles have two). */
-const teamsIn = computed(() => {
-  const counts = new Map<string, number>()
-  if (takeover.value) for (const id of takeoverCities(draft.era, draft.teamCount)) counts.set(id, (counts.get(id) ?? 0) + 1)
-  return counts
-})
-const center = computed(() => centroid(poolCities.value))
-
-// Everything not in the era's suggested pool, nearest first
-const otherCities = computed(() =>
-  CITIES.filter((c) => !poolIds.value.includes(c.id))
-    .map((city) => ({ city, miles: Math.round(distanceMiles(center.value, city)) }))
-    .sort((a, b) => a.miles - b.miles)
-)
-
-const pickedOutsidePool = computed(
-  () => draft.cityId !== null && !poolIds.value.includes(draft.cityId)
-)
-const otherValue = computed(() => (pickedOutsidePool.value ? draft.cityId! : ''))
-const canContinue = computed(() => draft.cityId !== null && draft.teamLocationName.trim().length > 0 && isValidAbbreviation(draft.abbreviation))
-const shuffleColors = () => {
-  const others = TEAM_COLORS.filter((c) => c.primary !== draft.colors.primary)
-  draft.colors = { ...others[Math.floor(Math.random() * others.length)]! }
-}
-const onAbbreviation = (e: Event) => (draft.abbreviation = cleanAbbreviation((e.target as HTMLInputElement).value))
-
-// function onPickOther(e: Event) {
-//   const id = (e.target as HTMLSelectElement).value
-//   if (id) draft.setCity(id)
-// }
-
-function onPickOther(cityId: string) {
-  if (cityId) {
-    draft.setCity(cityId)
-  }
-}
-
-const otherCityOptions = computed(() =>
-  otherCities.value.map(o => ({
-    value: o.city.id,
-    label: `${o.city.name}, ${o.city.state}`,
-    description: `${o.miles} mi away`
-  }))
-)
-
-</script>
-
-<template>
-  <main class="screen">
-    <h2>{{ takeover ? 'Choose your franchise' : 'Choose your city' }}</h2>
-
-    <section class="panel">
-      <h2>{{ takeover ? `The league's ${draft.teamCount} franchises` : `Suggested for ${draft.startYear}` }}</h2>
-      <p v-if="takeover" class="note">You take over an established franchise. Where a city has two teams, you take one of them.</p>
-      <div class="city-list">
-        <button
-          v-for="city in poolCities"
-          :key="city.id"
-          class="btn"
-          :class="{ primary: draft.cityId === city.id }"
-          @click="draft.setCity(city.id)"
-        >
-          {{ city.name }}, {{ city.state }}<span v-if="(teamsIn.get(city.id) ?? 0) > 1"> (2 teams)</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- <section v-if="otherCities.length" class="panel">
-      <h2>Somewhere else</h2>
-      <select class="city-select" :value="otherValue" @change="onPickOther">
-        <option value="">Choose another city…</option>
-        <option v-for="o in otherCities" :key="o.city.id" :value="o.city.id">
-          {{ o.city.name }}, {{ o.city.state }} · {{ o.miles }} mi away
-        </option>
-      </select>
-      <p v-if="pickedOutsidePool" class="note">
-        This is outside the suggested area. Travel costs will reflect the distance.
-      </p>
-    </section> -->
-
-
-    <section v-if="!takeover && otherCities.length" class="panel">
-    <h2>Somewhere else</h2>
-
-    <ComboBox
-    v-model="otherValue"
-    :options="otherCityOptions"
-    placeholder="Search for another city..."
-    @select="onPickOther"
-    />
-
-    <p v-if="pickedOutsidePool" class="note">
-        This is outside the suggested area. Travel costs will reflect the distance.
-    </p>
-    </section>
-
-
-    <section class="panel">
-      <h2>Location Name</h2>
-      <input
-        v-model="draft.teamLocationName"
-        class="text-input"
-        type="text"
-        maxlength="30"
-        placeholder="Team name"
-      />
-      <h2 class="field-heading">Mascot</h2>
-      <input
-        v-model="draft.mascotName"
-        class="text-input"
-        type="text"
-        maxlength="30"
-        placeholder="Mascot"
-      />
-      <p v-if="takeover" class="note">Leave blank to keep the franchise's own mascot; you'll meet it when the league starts.</p>
-      <h2 class="field-heading">Team Colors</h2>
-      <div class="colors">
-        <ColorField v-model="draft.colors.primary" label="Main" />
-        <ColorField v-model="draft.colors.accent" label="Accent" />
-        <span class="preview" :style="{ background: draft.colors.primary, color: draft.colors.accent, borderColor: draft.colors.accent }">
-          {{ draft.abbreviation || 'ABC' }}
-        </span>
-        <button type="button" class="btn small" @click="shuffleColors">Shuffle</button>
-      </div>
-      <h2 class="field-heading">Abbreviation</h2>
-      <input
-        :value="draft.abbreviation"
-        class="text-input abbr"
-        type="text"
-        maxlength="3"
-        placeholder="CLE"
-        autocapitalize="characters"
-        @input="onAbbreviation"
-      />
-      <p class="note">Two or three letters, used in game summaries. Other teams get their city's code.</p>
-    </section>
-
-
-    <div class="row">
-      <button class="btn" @click="router.push({ name: 'new-game-league' })">Back</button>
-      <button class="btn primary" :disabled="!canContinue" @click="router.push({ name: 'new-game-options' })">
-        Next
-      </button>
-    </div>
-  </main>
-</template>
-
-<style scoped>
-.city-list { display: grid; gap: 8px; }
-/* Scrolls inside the panel, showing about four and a half cities so the longer list below is obvious. */
-.city-list { max-height: calc(4.5 * 46px + 4 * 8px); overflow-y: auto; padding: 4px 6px 4px 4px; overscroll-behavior: contain; }
-.city-select,
-.note { margin: 8px 0 0; opacity: 0.8; font-size: 12px; }
-.abbr { max-width: 6em; text-transform: uppercase; }
-
-.colors { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.swatch-field { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
-.swatch-field input[type='color'] { width: 36px; height: 28px; padding: 0; border: 1px solid var(--panel-light); background: none; cursor: pointer; }
-.preview { display: inline-grid; place-items: center; min-width: 44px; height: 28px; padding: 0 6px; border: 2px solid; font-weight: bold; letter-spacing: 1px; }
-</style>
 </file>
 
 <file path="src/views/new-game/NewGameReview.vue">
@@ -61424,232 +61345,193 @@ export const demandDollars = (s: GameState, p: Employee, role: StaffRole) => sal
 export type { Gm }
 </file>
 
-<file path="src/stores/newGame.ts">
-import { defineStore } from 'pinia'
-import { cityAbbreviation } from '@/engine/league/teamNames'
-import { computed, ref, shallowRef } from 'vue'
-import { getEra, maxTeams } from '@/data/eras'
-import { getCity } from '@/data/cities'
-import { buildOptions, DEFAULT_INVOLVEMENT } from '@/engine/league/difficulty'
-import type { Difficulty, GameOptions, PersonnelInvolvement } from '@/types/game'
-import type { NewGameConfig } from '@/types/newGame'
+<file path="src/views/new-game/NewGameCity.vue">
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { useNewGameStore } from '@/stores/newGame'
+import ColorField from '@/components/ui/ColorField.vue'
+import { CITIES, getCity } from '@/data/cities'
+import { centroid, distanceMiles } from '@/engine/league/geo'
+import ComboBox from '@/components/ui/ComboBox.vue'
 import { TEAM_COLORS } from '@/data/teamNames'
-import { prepareExistingLeague, type PreparedLeague } from '@/engine/league/existingLeague'
-import { createNewGame } from '@/engine/league/newGame'
-import { baseGameDemand } from '@/engine/finance/estimators'
-import { foundingOptions, type VenueOption } from '@/engine/stadium/stadium'
-import { teamColorsOf } from '@/engine/league/teamNames'
-import type { GameState, RuleId, RuleValue } from '@/types/game'
+import { cleanAbbreviation, isValidAbbreviation } from '@/engine/league/teamNames'
+import { canFoundIn, franchiseCityOptions, takeoverCities } from '@/engine/league/franchiseCities'
 
-const randomColors = () => ({ ...TEAM_COLORS[Math.floor(Math.random() * TEAM_COLORS.length)]! })
+const router = useRouter()
+const draft = useNewGameStore()
 
-const DEFAULT_YEAR = 1890
-
-export const useNewGameStore = defineStore('newGame', () => {
-  const startYear = ref(DEFAULT_YEAR)
-  const cityId = ref<string | null>(null)
-  const teamLocationName = ref('')
-  const mascotName = ref('')
-  const abbreviation = ref('')
-  /** Team colors (Jeff, Dec 14): main and accent. Start from one of the standard pairs. */
-  const colors = ref(randomColors())
-  const leagueName = ref(getEra(DEFAULT_YEAR).leagueName)
-  const teamCount = ref(getEra(DEFAULT_YEAR).teams.default)
-  const difficulty = ref<Difficulty>('normal')
-  const options = ref<GameOptions>(buildOptions('normal', getEra(DEFAULT_YEAR)))
-
-  const era = computed(() => getEra(startYear.value))
-
-  // ---- League type, stadium and the existing league to pick from (Jeff, Dec 14) ----
-
-  /** Start a new league or continue the era's existing one. No default: the player has to choose (Jeff, Dec 15). */
-  const leagueType = ref<'new' | 'existing' | null>(null)
-  /** One seed for the whole setup, so what the player is shown is what he gets. */
-  const seed = ref(Date.now() >>> 0)
-  /** Founding venue choice (Start New League). */
-  const stadiumOption = ref<string>('local')
-  /** An existing league, generated and played for a season (Continue an Existing League). Not saved. */
-  const prepared = shallowRef<PreparedLeague | null>(null)
-  let preparedKey = ''
-  /** The franchise he takes over in an existing league. */
-  const teamId = ref<string | null>(null)
-  const working = ref(false)
-  /** Standardized City Populations (Jeff, Dec 14): off by default; kept through difficulty changes. */
-  const standardCities = ref(false)
-  /** A new league's own starting rules, where they differ from the era's (Jeff, Dec 14). */
-  const startingRules = ref<Record<RuleId, RuleValue>>({})
-
-  const existing = computed(() => leagueType.value === 'existing')
-
-  function setStartingRule(id: RuleId, value: RuleValue) {
-    startingRules.value = { ...startingRules.value, [id]: value }
-  }
-  function resetStartingRule(id: RuleId) {
-    const { [id]: _gone, ...rest } = startingRules.value
-    startingRules.value = rest
-  }
-
-  function setLeagueType(type: 'new' | 'existing') {
-    leagueType.value = type
-    teamId.value = null
-  }
-
-  /** What generating the league depends on: changing any of it means generating again. */
-  const leagueKey = () => JSON.stringify([startYear.value, teamCount.value, leagueName.value, options.value, standardCities.value, seed.value])
-
-  const paint = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
-
-  /** Generate the existing league and play its prior season (a few seconds to a minute). */
-  async function prepare() {
-    const key = leagueKey()
-    if (prepared.value && key === preparedKey) return
-    working.value = true
-    try {
-      await paint()
-      prepared.value = prepareExistingLeague(
-        { startYear: startYear.value, teamLocationName: '', leagueName: leagueName.value.trim(), teamCount: teamCount.value, options: { ...options.value, standardCities: standardCities.value }, leagueType: 'existing' },
-        seed.value,
-      )
-      preparedKey = key
-      teamId.value = null
-    } finally {
-      working.value = false
-    }
-  }
-
-  /** Pick a franchise of the prepared league; its own name, mascot, code and colors fill in. */
-  function pickTeam(id: string) {
-    const f = prepared.value?.state.franchises.find((x) => x.id === id)
-    if (!f) return
-    teamId.value = id
-    cityId.value = f.cityId
-    teamLocationName.value = f.name
-    mascotName.value = f.mascot
-    abbreviation.value = f.abbreviation
-    colors.value = { ...teamColorsOf(f) }
-  }
-
-  /** The founding venue options for a new league's franchise, from a preview of the league. */
-  const venueOptions = shallowRef<VenueOption[]>([])
-  let venueKey = ''
-  async function loadVenueOptions() {
-    const config = toConfig()
-    if (!config) return
-    const key = JSON.stringify([leagueKey(), config.cityId, config.teamLocationName, config.mascotName])
-    if (key === venueKey && venueOptions.value.length) return
-    working.value = true
-    try {
-      await paint()
-      const preview: GameState = createNewGame(config, seed.value)
-      const team = preview.franchises.find((f) => f.id === preview.userFranchiseId)!
-      venueOptions.value = foundingOptions(preview, team, preview.clock.leagueYear, baseGameDemand(preview, team))
-      venueKey = key
-      if (!venueOptions.value.some((o) => o.id === stadiumOption.value)) stadiumOption.value = venueOptions.value[0]?.id ?? 'local'
-    } finally {
-      working.value = false
-    }
-  }
-
-  /** The prepared league's franchise he picked, its stadium included. */
-  const pickedState = computed(() => (prepared.value && teamId.value ? prepared.value.state : null))
-
-  function setYear(year: number) {
-    startYear.value = year
-    leagueName.value = era.value.leagueName
-    teamCount.value = era.value.teams.default
-    cityId.value = null // the city pool depends on the era
-    leagueType.value = null
-    teamId.value = null
-    startingRules.value = {} // each era has its own rulebook
-    rebuildOptions()
-  }
-
-  /** As the first draft: a new era re-derives the options (capital is in that era's dollars). */
-  function rebuildOptions() {
-    const preset = difficulty.value === 'custom' ? 'normal' : difficulty.value
-    options.value = buildOptions(preset, era.value, options.value.personnelInvolvement)
-  }
-
-  function setCity(id: string) {
-    teamLocationName.value = getCity(id).name
-    abbreviation.value = cityAbbreviation(getCity(id))
-    cityId.value = id
-  }
-
-  function setDifficulty(d: Exclude<Difficulty, 'custom'>) {
-    difficulty.value = d
-    options.value = buildOptions(d, era.value, options.value.personnelInvolvement)
-  }
-
-  function setTeamCount(n: number) {
-    teamCount.value = Math.min(Math.max(Math.round(n), era.value.teams.min), maxTeams(era.value))
-  }
-
-  type SimpleOptionKey = Exclude<keyof GameOptions, 'difficulty' | 'personnelInvolvement' | 'finances'>
-
-  /** Changing a difficulty-driven option makes the game Custom. */
-  function setOption<K extends SimpleOptionKey>(key: K, value: GameOptions[K]) {
-    difficulty.value = 'custom'
-    options.value = { ...options.value, [key]: value, difficulty: 'custom' }
-  }
-
-  function setFinance<K extends keyof GameOptions['finances']>(key: K, value: GameOptions['finances'][K]) {
-    difficulty.value = 'custom'
-    options.value = { ...options.value, difficulty: 'custom', finances: { ...options.value.finances, [key]: value } }
-  }
-
-  /** Not a difficulty setting, so the preset is kept. */
-  function setInvolvement(window: keyof GameOptions['personnelInvolvement'], value: PersonnelInvolvement) {
-    options.value = { ...options.value, personnelInvolvement: { ...options.value.personnelInvolvement, [window]: value } }
-  }
-
-  function reset() {
-    startYear.value = DEFAULT_YEAR
-    cityId.value = null
-    teamLocationName.value = ''
-    mascotName.value = ''
-    abbreviation.value = ''
-    colors.value = randomColors()
-    leagueType.value = null
-    seed.value = Date.now() >>> 0
-    stadiumOption.value = 'local'
-    standardCities.value = false
-    startingRules.value = {}
-    prepared.value = null
-    preparedKey = ''
-    teamId.value = null
-    venueOptions.value = []
-    venueKey = ''
-    leagueName.value = getEra(DEFAULT_YEAR).leagueName
-    teamCount.value = getEra(DEFAULT_YEAR).teams.default
-    difficulty.value = 'normal'
-    options.value = buildOptions('normal', getEra(DEFAULT_YEAR), DEFAULT_INVOLVEMENT)
-  }
-
-  function toConfig(): NewGameConfig | null {
-    if (!leagueType.value || !cityId.value || !teamLocationName.value.trim() || !leagueName.value.trim()) return null
-    return {
-      leagueType: leagueType.value,
-      startYear: startYear.value,
-      cityId: cityId.value,
-      teamLocationName: teamLocationName.value.trim(),
-      mascotName: mascotName.value.trim(),
-      abbreviation: abbreviation.value,
-      colors: { ...colors.value },
-      leagueName: leagueName.value.trim(),
-      teamCount: teamCount.value,
-      options: { ...options.value, stadiumOption: stadiumOption.value, standardCities: standardCities.value },
-      ...(leagueType.value === 'new' && Object.keys(startingRules.value).length ? { startingRules: { ...startingRules.value } } : {}),
-    }
-  }
-
-  return {
-    startYear, cityId, teamLocationName, leagueName, teamCount, mascotName, abbreviation, colors, difficulty, options, era,
-    leagueType, existing, seed, stadiumOption, prepared, teamId, working, venueOptions, pickedState,
-    setYear, setCity, setDifficulty, setTeamCount, setOption, setFinance, setInvolvement, reset, toConfig,
-    setLeagueType, prepare, pickTeam, loadVenueOptions, standardCities, startingRules, setStartingRule, resetStartingRule,
-  }
+// A takeover league's franchise cities for the chosen team count (Into the Future §2.1); otherwise the era's pool.
+// Only an existing league's franchises are taken over; this screen is the new-league path, so a
+// takeover era's cities are just the suggestions (Jeff, Dec 14).
+const takeover = computed(() => !!draft.era.takeover && draft.existing)
+const poolIds = computed(() => franchiseCityOptions(draft.era, draft.teamCount))
+const poolCities = computed(() => poolIds.value.map(getCity))
+/** Franchises in each takeover city (New York and Los Angeles have two). */
+const teamsIn = computed(() => {
+  const counts = new Map<string, number>()
+  if (takeover.value) for (const id of takeoverCities(draft.era, draft.teamCount)) counts.set(id, (counts.get(id) ?? 0) + 1)
+  return counts
 })
+const center = computed(() => centroid(poolCities.value))
+
+// Everything not in the era's suggested pool that a club can start in, nearest first. Without
+// standardized populations, that's only the cities the start year has data for.
+const otherCities = computed(() =>
+  CITIES.filter((c) => !poolIds.value.includes(c.id) && canFoundIn(draft.startYear, c.id, draft.standardCities))
+    .map((city) => ({ city, miles: Math.round(distanceMiles(center.value, city)) }))
+    .sort((a, b) => a.miles - b.miles)
+)
+
+const pickedOutsidePool = computed(
+  () => draft.cityId !== null && !poolIds.value.includes(draft.cityId)
+)
+const otherValue = computed(() => (pickedOutsidePool.value ? draft.cityId! : ''))
+const canContinue = computed(() => draft.cityId !== null && draft.teamLocationName.trim().length > 0 && isValidAbbreviation(draft.abbreviation))
+const shuffleColors = () => {
+  const others = TEAM_COLORS.filter((c) => c.primary !== draft.colors.primary)
+  draft.colors = { ...others[Math.floor(Math.random() * others.length)]! }
+}
+const onAbbreviation = (e: Event) => (draft.abbreviation = cleanAbbreviation((e.target as HTMLInputElement).value))
+
+// function onPickOther(e: Event) {
+//   const id = (e.target as HTMLSelectElement).value
+//   if (id) draft.setCity(id)
+// }
+
+function onPickOther(cityId: string) {
+  if (cityId) {
+    draft.setCity(cityId)
+  }
+}
+
+const otherCityOptions = computed(() =>
+  otherCities.value.map(o => ({
+    value: o.city.id,
+    label: `${o.city.name}, ${o.city.state}`,
+    description: `${o.miles} mi away`
+  }))
+)
+
+</script>
+
+<template>
+  <main class="screen">
+    <h2>{{ takeover ? 'Choose your franchise' : 'Choose your city' }}</h2>
+
+    <section class="panel">
+      <h2>{{ takeover ? `The league's ${draft.teamCount} franchises` : `Suggested for ${draft.startYear}` }}</h2>
+      <p v-if="takeover" class="note">You take over an established franchise. Where a city has two teams, you take one of them.</p>
+      <div class="city-list">
+        <button
+          v-for="city in poolCities"
+          :key="city.id"
+          class="btn"
+          :class="{ primary: draft.cityId === city.id }"
+          @click="draft.setCity(city.id)"
+        >
+          {{ city.name }}, {{ city.state }}<span v-if="(teamsIn.get(city.id) ?? 0) > 1"> (2 teams)</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- <section v-if="otherCities.length" class="panel">
+      <h2>Somewhere else</h2>
+      <select class="city-select" :value="otherValue" @change="onPickOther">
+        <option value="">Choose another city…</option>
+        <option v-for="o in otherCities" :key="o.city.id" :value="o.city.id">
+          {{ o.city.name }}, {{ o.city.state }} · {{ o.miles }} mi away
+        </option>
+      </select>
+      <p v-if="pickedOutsidePool" class="note">
+        This is outside the suggested area. Travel costs will reflect the distance.
+      </p>
+    </section> -->
+
+
+    <section v-if="!takeover && otherCities.length" class="panel">
+    <h2>Somewhere else</h2>
+
+    <ComboBox
+    v-model="otherValue"
+    :options="otherCityOptions"
+    placeholder="Search for another city..."
+    @select="onPickOther"
+    />
+
+    <p v-if="!draft.standardCities" class="note">
+        To play in any city, turn on Standardize city populations in the League step.
+    </p>
+
+    <p v-if="pickedOutsidePool && !draft.standardCities" class="note">
+        This is outside the suggested area. Travel costs will reflect the distance.
+    </p>
+    </section>
+
+
+    <section class="panel">
+      <h2>Location Name</h2>
+      <input
+        v-model="draft.teamLocationName"
+        class="text-input"
+        type="text"
+        maxlength="30"
+        placeholder="Team name"
+      />
+      <h2 class="field-heading">Mascot</h2>
+      <input
+        v-model="draft.mascotName"
+        class="text-input"
+        type="text"
+        maxlength="30"
+        placeholder="Mascot"
+      />
+      <p v-if="takeover" class="note">Leave blank to keep the franchise's own mascot; you'll meet it when the league starts.</p>
+      <h2 class="field-heading">Team Colors</h2>
+      <div class="colors">
+        <ColorField v-model="draft.colors.primary" label="Main" />
+        <ColorField v-model="draft.colors.accent" label="Accent" />
+        <span class="preview" :style="{ background: draft.colors.primary, color: draft.colors.accent, borderColor: draft.colors.accent }">
+          {{ draft.abbreviation || 'ABC' }}
+        </span>
+        <button type="button" class="btn small" @click="shuffleColors">Shuffle</button>
+      </div>
+      <h2 class="field-heading">Abbreviation</h2>
+      <input
+        :value="draft.abbreviation"
+        class="text-input abbr"
+        type="text"
+        maxlength="3"
+        placeholder="CLE"
+        autocapitalize="characters"
+        @input="onAbbreviation"
+      />
+      <p class="note">Two or three letters, used in game summaries. Other teams get their city's code.</p>
+    </section>
+
+
+    <div class="row">
+      <button class="btn" @click="router.push({ name: 'new-game-league' })">Back</button>
+      <button class="btn primary" :disabled="!canContinue" @click="router.push({ name: 'new-game-options' })">
+        Next
+      </button>
+    </div>
+  </main>
+</template>
+
+<style scoped>
+.city-list { display: grid; gap: 8px; }
+/* Scrolls inside the panel, showing about four and a half cities so the longer list below is obvious. */
+.city-list { max-height: calc(4.5 * 46px + 4 * 8px); overflow-y: auto; padding: 4px 6px 4px 4px; overscroll-behavior: contain; }
+.city-select,
+.note { margin: 8px 0 0; opacity: 0.8; font-size: 12px; }
+.abbr { max-width: 6em; text-transform: uppercase; }
+
+.colors { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.swatch-field { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.swatch-field input[type='color'] { width: 36px; height: 28px; padding: 0; border: 1px solid var(--panel-light); background: none; cursor: pointer; }
+.preview { display: inline-grid; place-items: center; min-width: 44px; height: 28px; padding: 0 6px; border: 2px solid; font-weight: bold; letter-spacing: 1px; }
+</style>
 </file>
 
 <file path="src/views/settings/TeamSettings.vue">
@@ -65732,6 +65614,244 @@ function erf(x: number): number {
 export function simulateGame(input: GameInput): GameResult {
   return new Game(input).run()
 }
+</file>
+
+<file path="src/stores/newGame.ts">
+import { defineStore } from 'pinia'
+import { cityAbbreviation } from '@/engine/league/teamNames'
+import { computed, ref, shallowRef, watch } from 'vue'
+import { getEra, maxTeams } from '@/data/eras'
+import { getCity } from '@/data/cities'
+import { buildOptions, DEFAULT_INVOLVEMENT } from '@/engine/league/difficulty'
+import type { Difficulty, GameOptions, PersonnelInvolvement } from '@/types/game'
+import type { NewGameConfig } from '@/types/newGame'
+import { TEAM_COLORS } from '@/data/teamNames'
+import { prepareExistingLeague, type PreparedLeague } from '@/engine/league/existingLeague'
+import { createNewGame } from '@/engine/league/newGame'
+import { canFoundIn } from '@/engine/league/franchiseCities'
+import { baseGameDemand } from '@/engine/finance/estimators'
+import { foundingOptions, type VenueOption } from '@/engine/stadium/stadium'
+import { teamColorsOf } from '@/engine/league/teamNames'
+import type { GameState, RuleId, RuleValue } from '@/types/game'
+
+const randomColors = () => ({ ...TEAM_COLORS[Math.floor(Math.random() * TEAM_COLORS.length)]! })
+
+const DEFAULT_YEAR = 1890
+
+export const useNewGameStore = defineStore('newGame', () => {
+  const startYear = ref(DEFAULT_YEAR)
+  const cityId = ref<string | null>(null)
+  const teamLocationName = ref('')
+  const mascotName = ref('')
+  const abbreviation = ref('')
+  /** Team colors (Jeff, Dec 14): main and accent. Start from one of the standard pairs. */
+  const colors = ref(randomColors())
+  const leagueName = ref(getEra(DEFAULT_YEAR).leagueName)
+  const teamCount = ref(getEra(DEFAULT_YEAR).teams.default)
+  const difficulty = ref<Difficulty>('normal')
+  const options = ref<GameOptions>(buildOptions('normal', getEra(DEFAULT_YEAR)))
+
+  const era = computed(() => getEra(startYear.value))
+
+  // ---- League type, stadium and the existing league to pick from (Jeff, Dec 14) ----
+
+  /** Start a new league or continue the era's existing one. No default: the player has to choose (Jeff, Dec 15). */
+  const leagueType = ref<'new' | 'existing' | null>(null)
+  /** One seed for the whole setup, so what the player is shown is what he gets. */
+  const seed = ref(Date.now() >>> 0)
+  /** Founding venue choice (Start New League). */
+  const stadiumOption = ref<string>('local')
+  /** An existing league, generated and played for a season (Continue an Existing League). Not saved. */
+  const prepared = shallowRef<PreparedLeague | null>(null)
+  let preparedKey = ''
+  /** The franchise he takes over in an existing league. */
+  const teamId = ref<string | null>(null)
+  const working = ref(false)
+  /** Standardized City Populations (Jeff, Dec 14): off by default; kept through difficulty changes. */
+  const standardCities = ref(false)
+  // Turned off again: a city the era has no data for can't be used any more.
+  watch(standardCities, (on) => {
+    if (cityId.value && !canFoundIn(startYear.value, cityId.value, on)) {
+      cityId.value = null
+      teamLocationName.value = ''
+      abbreviation.value = ''
+    }
+  })
+  /** A new league's own starting rules, where they differ from the era's (Jeff, Dec 14). */
+  const startingRules = ref<Record<RuleId, RuleValue>>({})
+
+  const existing = computed(() => leagueType.value === 'existing')
+
+  function setStartingRule(id: RuleId, value: RuleValue) {
+    startingRules.value = { ...startingRules.value, [id]: value }
+  }
+  function resetStartingRule(id: RuleId) {
+    const { [id]: _gone, ...rest } = startingRules.value
+    startingRules.value = rest
+  }
+
+  function setLeagueType(type: 'new' | 'existing') {
+    leagueType.value = type
+    teamId.value = null
+  }
+
+  /** What generating the league depends on: changing any of it means generating again. */
+  const leagueKey = () => JSON.stringify([startYear.value, teamCount.value, leagueName.value, options.value, standardCities.value, seed.value])
+
+  const paint = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
+
+  /** Generate the existing league and play its prior season (a few seconds to a minute). */
+  async function prepare() {
+    const key = leagueKey()
+    if (prepared.value && key === preparedKey) return
+    working.value = true
+    try {
+      await paint()
+      prepared.value = prepareExistingLeague(
+        { startYear: startYear.value, teamLocationName: '', leagueName: leagueName.value.trim(), teamCount: teamCount.value, options: { ...options.value, standardCities: standardCities.value }, leagueType: 'existing' },
+        seed.value,
+      )
+      preparedKey = key
+      teamId.value = null
+    } finally {
+      working.value = false
+    }
+  }
+
+  /** Pick a franchise of the prepared league; its own name, mascot, code and colors fill in. */
+  function pickTeam(id: string) {
+    const f = prepared.value?.state.franchises.find((x) => x.id === id)
+    if (!f) return
+    teamId.value = id
+    cityId.value = f.cityId
+    teamLocationName.value = f.name
+    mascotName.value = f.mascot
+    abbreviation.value = f.abbreviation
+    colors.value = { ...teamColorsOf(f) }
+  }
+
+  /** The founding venue options for a new league's franchise, from a preview of the league. */
+  const venueOptions = shallowRef<VenueOption[]>([])
+  let venueKey = ''
+  async function loadVenueOptions() {
+    const config = toConfig()
+    if (!config) return
+    const key = JSON.stringify([leagueKey(), config.cityId, config.teamLocationName, config.mascotName])
+    if (key === venueKey && venueOptions.value.length) return
+    venueOptions.value = []
+    working.value = true
+    try {
+      await paint()
+      const preview: GameState = createNewGame(config, seed.value)
+      const team = preview.franchises.find((f) => f.id === preview.userFranchiseId)!
+      venueOptions.value = foundingOptions(preview, team, preview.clock.leagueYear, baseGameDemand(preview, team))
+      venueKey = key
+      if (!venueOptions.value.some((o) => o.id === stadiumOption.value)) stadiumOption.value = venueOptions.value[0]?.id ?? 'local'
+    } finally {
+      working.value = false
+    }
+  }
+
+  /** The prepared league's franchise he picked, its stadium included. */
+  const pickedState = computed(() => (prepared.value && teamId.value ? prepared.value.state : null))
+
+  function setYear(year: number) {
+    startYear.value = year
+    leagueName.value = era.value.leagueName
+    teamCount.value = era.value.teams.default
+    cityId.value = null // the city pool depends on the era
+    leagueType.value = null
+    teamId.value = null
+    startingRules.value = {} // each era has its own rulebook
+    rebuildOptions()
+  }
+
+  /** As the first draft: a new era re-derives the options (capital is in that era's dollars). */
+  function rebuildOptions() {
+    const preset = difficulty.value === 'custom' ? 'normal' : difficulty.value
+    options.value = buildOptions(preset, era.value, options.value.personnelInvolvement)
+  }
+
+  function setCity(id: string) {
+    teamLocationName.value = getCity(id).name
+    abbreviation.value = cityAbbreviation(getCity(id))
+    cityId.value = id
+  }
+
+  function setDifficulty(d: Exclude<Difficulty, 'custom'>) {
+    difficulty.value = d
+    options.value = buildOptions(d, era.value, options.value.personnelInvolvement)
+  }
+
+  function setTeamCount(n: number) {
+    teamCount.value = Math.min(Math.max(Math.round(n), era.value.teams.min), maxTeams(era.value))
+  }
+
+  type SimpleOptionKey = Exclude<keyof GameOptions, 'difficulty' | 'personnelInvolvement' | 'finances'>
+
+  /** Changing a difficulty-driven option makes the game Custom. */
+  function setOption<K extends SimpleOptionKey>(key: K, value: GameOptions[K]) {
+    difficulty.value = 'custom'
+    options.value = { ...options.value, [key]: value, difficulty: 'custom' }
+  }
+
+  function setFinance<K extends keyof GameOptions['finances']>(key: K, value: GameOptions['finances'][K]) {
+    difficulty.value = 'custom'
+    options.value = { ...options.value, difficulty: 'custom', finances: { ...options.value.finances, [key]: value } }
+  }
+
+  /** Not a difficulty setting, so the preset is kept. */
+  function setInvolvement(window: keyof GameOptions['personnelInvolvement'], value: PersonnelInvolvement) {
+    options.value = { ...options.value, personnelInvolvement: { ...options.value.personnelInvolvement, [window]: value } }
+  }
+
+  function reset() {
+    startYear.value = DEFAULT_YEAR
+    cityId.value = null
+    teamLocationName.value = ''
+    mascotName.value = ''
+    abbreviation.value = ''
+    colors.value = randomColors()
+    leagueType.value = null
+    seed.value = Date.now() >>> 0
+    stadiumOption.value = 'local'
+    standardCities.value = false
+    startingRules.value = {}
+    prepared.value = null
+    preparedKey = ''
+    teamId.value = null
+    venueOptions.value = []
+    venueKey = ''
+    leagueName.value = getEra(DEFAULT_YEAR).leagueName
+    teamCount.value = getEra(DEFAULT_YEAR).teams.default
+    difficulty.value = 'normal'
+    options.value = buildOptions('normal', getEra(DEFAULT_YEAR), DEFAULT_INVOLVEMENT)
+  }
+
+  function toConfig(): NewGameConfig | null {
+    if (!leagueType.value || !cityId.value || !teamLocationName.value.trim() || !leagueName.value.trim()) return null
+    return {
+      leagueType: leagueType.value,
+      startYear: startYear.value,
+      cityId: cityId.value,
+      teamLocationName: teamLocationName.value.trim(),
+      mascotName: mascotName.value.trim(),
+      abbreviation: abbreviation.value,
+      colors: { ...colors.value },
+      leagueName: leagueName.value.trim(),
+      teamCount: teamCount.value,
+      options: { ...options.value, stadiumOption: stadiumOption.value, standardCities: standardCities.value },
+      ...(leagueType.value === 'new' && Object.keys(startingRules.value).length ? { startingRules: { ...startingRules.value } } : {}),
+    }
+  }
+
+  return {
+    startYear, cityId, teamLocationName, leagueName, teamCount, mascotName, abbreviation, colors, difficulty, options, era,
+    leagueType, existing, seed, stadiumOption, prepared, teamId, working, venueOptions, pickedState,
+    setYear, setCity, setDifficulty, setTeamCount, setOption, setFinance, setInvolvement, reset, toConfig,
+    setLeagueType, prepare, pickTeam, loadVenueOptions, standardCities, startingRules, setStartingRule, resetStartingRule,
+  }
+})
 </file>
 
 <file path="src/views/roster/RosterScreen.vue">
