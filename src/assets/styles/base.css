@@ -1,4 +1,5 @@
-* { box-sizing: border-box; }
+/* touch-action: scrolling only, so iOS does not zoom on a double tap or pinch. */
+* { box-sizing: border-box; touch-action: pan-x pan-y; }
 
 html, body, #app { height: 100%; margin: 0; }
 
