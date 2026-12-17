@@ -98,9 +98,10 @@ export interface AcquisitionState {
   used: { freeAgency: number; cuts: number }
   /**
    * A brand-new league's first rosters (§9): foundational picks the owner has made, and whether
-   * he is done (two picks, then a third or Auto-fill).
+   * he is done (two picks, then a third or Auto-fill). `turn` is the franchises that have signed
+   * someone this turn, so it carries on where it stopped after the owner chooses.
    */
-  founding: { picks: number; done: boolean } | null
+  founding: { picks: number; done: boolean; turn?: string[] } | null
   /** Firm terms behind each open owner decision, by decision id. */
   offers: Record<string, AcquisitionOption[]>
   /** Players the owner turned down this year: his GM doesn't pursue them again. */

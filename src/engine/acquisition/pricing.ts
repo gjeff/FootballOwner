@@ -1,4 +1,4 @@
-import { ACCEPTANCE, OFFER_UTILITY, PAYROLL_TARGET, SELF_WORTH, VALUATION } from '@/data/acquisition'
+import { ACCEPTANCE, FOUNDING_MARKET, OFFER_UTILITY, PAYROLL_TARGET, SELF_WORTH, VALUATION } from '@/data/acquisition'
 import type { GameState } from '@/types/game'
 import type { Player, Position } from '@/types/people'
 import type { OrganizationView } from '@/types/scouting'
@@ -9,7 +9,7 @@ import { isAvailable, today } from '../league/availability'
 import { deciderOf, organizationalValue, perceptionOf, startersFor, viewFor } from '../scouting/perception'
 import { gmOf, keyedRng } from '../staff/staff'
 import { ageThresholds } from '../talent/thresholds'
-import { applySalaryLimits, committedPayroll, positionsOf, regularTemplate, salaryCap } from './contracts'
+import { acquisitionFor, applySalaryLimits, committedPayroll, positionsOf, regularTemplate, salaryCap } from './contracts'
 
 // Prices (Player Acquisition §2-§4). Two sides that never share information:
 //  - the player knows his own worth from his ACTUAL attributes (with a modest upward bias) and
@@ -164,6 +164,12 @@ export function maxOffer(s: GameState, pr: Pricing, book: TeamBook, p: Player, a
   return { max: Math.round(Math.min(max, book.cap - book.committed)), role, value }
 }
 
+/** Whether a brand-new league is still signing its first rosters (§9). */
+export function inFoundingMarket(s: GameState): boolean {
+  const a = acquisitionFor(s)
+  return !!a.founding && !a.closed
+}
+
 /**
  * A year of a player to a franchise, in money: the league's price for the quality it perceives,
  * by his role there, scaled by its owner's Player Compensation (starters only: no premiums for
@@ -172,7 +178,9 @@ export function maxOffer(s: GameState, pr: Pricing, book: TeamBook, p: Player, a
 export function annualWorth(s: GameState, pr: Pricing, teamId: string, value: number, role: 0 | 1 | 2): number {
   const V = VALUATION
   const comp = s.finances[teamId]?.policies.playerCompensation ?? 50
-  const philosophy = 0.7 + (0.6 * comp) / 100
+  // 0.7 to 1.3 by Player Compensation, less in a brand-new league's first market.
+  const usual = 0.7 + (0.6 * comp) / 100
+  const philosophy = inFoundingMarket(s) ? 1 + (usual - 1) * FOUNDING_MARKET.compensationWeight : usual
   const roleFactor = role === 0 ? V.role.starter : role === 1 ? V.role.backup : V.role.deep
   const price = (pr.average * relativeOf(pr, value)) / pr.ctx.meanValue
   return price * roleFactor * (role === 0 ? philosophy : Math.min(V.depthPhilosophyCap, philosophy))

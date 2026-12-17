@@ -105,6 +105,14 @@ export const IMPORTANCE = {
  */
 export const FOUNDING_PICKS = { required: 2, options: 3 }
 
+/**
+ * PROVISIONAL (Jeff, Dec 17): a brand-new league's first market, where every player is free at
+ * once. Franchises sign in turns, and Player Compensation moves an offer this share of its usual
+ * amount. Without these the most generous owners win nearly every star
+ * (claude/New League Balance - Findings and Options.md).
+ */
+export const FOUNDING_MARKET = { compensationWeight: 0.5 }
+
 /** Comparable Market Value from actual contracts (Labor §9): signed within this many years, at least this many. */
 export const COMPARABLES = { years: 2, minimum: 10 }
 

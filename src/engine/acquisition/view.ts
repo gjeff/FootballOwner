@@ -87,7 +87,7 @@ function baseView(s: GameState, d: PendingDecision): BaseView | null {
     const pick = Number(d.refs.founding)
     return {
       title: `Foundation player ${pick}`,
-      intro: 'Every franchise is building its first roster. These players would sign with you at these terms, after the other offers.'
+      intro: 'Every franchise is building its first roster, signing one player each in turn. These players would sign with you at these terms, after the other offers.'
         + (d.refs.canSkip === 'yes' ? ' Keep choosing, or let your GM fill out the roster.' : ''),
       cards, skip: d.refs.canSkip === 'yes' ? 'Fill out the Roster' : null, skipNote: 'Your GM completes the roster from here.', action: 'Sign',
     }

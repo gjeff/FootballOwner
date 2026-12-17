@@ -11,6 +11,7 @@ import { ageThresholds } from '../talent/thresholds'
 import { createStaffedGame, followGm, hireStaffAsSuggested, nextPhase, SUPPORTED } from '../testSupport'
 import { contractYears, maxContractYears, offseasonTemplate, positionsOf, regularTemplate, releasePlayer, releaseTotal } from './contracts'
 import { resolveAcquisition, runMarket } from './market'
+import { annualWorth, pricing } from './pricing'
 import { draftOrder, isProspect } from './draft'
 import { chartPoints, pickOwner, pickPoints } from './picks'
 import { executeTrade, tradesOpen, tradeValid, tradeWindow } from './trades'
@@ -69,6 +70,30 @@ describe('a brand-new league (§9)', () => {
     // Founding picks are not part of the Free Agency allowance.
     expect(s.acquisition.used.freeAgency).toBe(0)
     expect(roster(s, s.userFranchiseId).length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('signs in turns, so no club runs ahead while the owner chooses (Jeff, Dec 17)', () => {
+    let s = atFirstFreeAgency()
+    for (let i = 0; i < 8; i++) {
+      const d = s.decisions.find((x) => x.kind === 'personnelAcquisition' && x.refs.founding)!
+      expect(d.refs.founding).toBe(String(i + 1))
+      const counts = s.franchises.filter((f) => f.id !== s.userFranchiseId).map((f) => roster(s, f.id).length)
+      expect(roster(s, s.userFranchiseId)).toHaveLength(i)
+      expect(Math.max(...counts)).toBeLessThanOrEqual(i + 1)
+      s = resolveAcquisition(s, d.id, String(d.refs.suggestedId))
+    }
+  })
+
+  it('softens Player Compensation in the first market only', () => {
+    const s = atFirstFreeAgency()
+    const id = s.franchises[0]!.id
+    const worth = (state: GameState, comp: number) => {
+      const fin = state.finances[id]!
+      return annualWorth({ ...state, finances: { ...state.finances, [id]: { ...fin, policies: { ...fin.policies, playerCompensation: comp } } } }, pricing(state), id, 50, 0)
+    }
+    const later = { ...s, acquisition: { ...s.acquisition, closed: true } }
+    expect(worth(s, 100) / worth(s, 50)).toBeCloseTo(1.15)
+    expect(worth(later, 100) / worth(later, 50)).toBeCloseTo(1.3)
   })
 
   it('gives the same choice every time from the same state (no rerolls)', () => {

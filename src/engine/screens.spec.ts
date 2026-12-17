@@ -7,7 +7,7 @@ import { baselineTeamSettings } from './league/defaults'
 import { budgetCosts, estimateStaff } from './finance/estimators'
 import { dropSettledMediaDecisions, mediaDecisionId, raiseMediaDecisions } from './finance/decisions'
 import { respondToMediaOpportunity } from './finance/edit'
-import { finishYear, SUPPORTED, createStaffedGame } from './testSupport'
+import { finishYear, hireStaffAsSuggested, SUPPORTED, createStaffedGame } from './testSupport'
 
 // Step 6b: what the management screens call — Team Settings edits and expiring media offers.
 
@@ -86,7 +86,8 @@ describe('expiring media offers', () => {
   })
 
   it("doesn't block advancement, and lapses with the Start of League Year", () => {
-    const s = withOffers()
+    // A staff job left vacant over the winter does block it, so fill any first.
+    const s = hireStaffAsSuggested(withOffers())
     expect(s.clock.phase).toBe('StartOfLeagueYear')
     const next = advance(s, { kind: 'endOfPhase' }).state
     expect(next.clock.phase).not.toBe('StartOfLeagueYear')

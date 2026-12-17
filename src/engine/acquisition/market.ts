@@ -12,7 +12,7 @@ import {
   acquisitionFor, applySalaryLimits, contractYears, coversYear, FREE_AGENCY_SERVICE, guaranteeRule, positionsOf, signPlayer, targetTemplate,
 } from './contracts'
 import {
-  acceptableSalary, addToBook, haveAt, maxOffer, negotiatedSalary, offerAppeal, openBook, payrollTargets, pricing, relativeOf, room, selfWorth,
+  acceptableSalary, addToBook, haveAt, inFoundingMarket, maxOffer, negotiatedSalary, offerAppeal, openBook, payrollTargets, pricing, relativeOf, room, selfWorth,
   certaintyOf, valueOf, viewOf, withoutValue, type Pricing, type TeamBook,
 } from './pricing'
 
@@ -104,6 +104,8 @@ interface Round {
   /** Free agents still unsigned at the start of the round, by position. */
   pool: Map<Position, Player[]>
   held: Set<string>
+  /** Franchises that wait for the others to sign someone (a brand-new league signs in turns, §9). */
+  waiting: Set<string>
   /** Signed during this round (the pool lists are a snapshot). */
   taken: Set<string>
   rounds: number
@@ -125,6 +127,7 @@ function bidsFor(s: GameState, r: Round, p: Player, floor: number, opts: { exclu
   const a = acquisitionFor(s)
   const bids: Bid[] = []
   for (const book of r.books.values()) {
+    if (r.waiting.has(book.teamId)) continue
     if (p.reservedBy && p.reservedBy !== book.teamId) continue
     if (opts.excludeOwner && book.teamId === s.userFranchiseId) continue
     if (book.teamId === s.userFranchiseId && a.passed.includes(p.id)) continue
@@ -249,26 +252,31 @@ function startRound(s: GameState, appraisals: Appraisals): Round {
     book.reserve = picksHeld(s, f.id) * pr.average * DRAFT.reservePerPick
     return [f.id, book] as const
   }))
-  return { pr, books, pool, held, taken: new Set(), rounds: a.round }
+  return { pr, books, pool, held, waiting: new Set(inFoundingMarket(s) ? a.founding?.turn : []), taken: new Set(), rounds: a.round }
 }
 
 /**
  * The owner's alternatives (§4, §9): free agents at positions he still needs whom his franchise
  * would actually sign at negotiated terms after the competing offers, best value first, at most
  * two per position. Never invented; fewer when fewer are viable.
+ *
+ * Building a brand-new league's rosters he has one signing a turn, so his alternatives are the
+ * next players in the market's own order (`next`), the ones the other franchises are choosing
+ * from. Picking them by his staff's opinion instead would offer him its biggest mistakes.
  */
-function ownerAlternatives(s: GameState, r: Round, first: Player, count: number, important: boolean): { options: AcquisitionOption[]; suggested: string } {
+function ownerAlternatives(s: GameState, r: Round, first: Player, count: number, important: boolean, next?: Player[]): { options: AcquisitionOption[]; suggested: string } {
   const book = r.books.get(s.userFranchiseId)!
   const wanted = needs(s, book)
   const a = acquisitionFor(s)
-  const candidates = [...wanted.keys()]
-    .flatMap((pos) => r.pool.get(pos) ?? [])
-    .filter((p) => !r.taken.has(p.id) && !r.held.has(p.id) && !a.passed.includes(p.id) && (!p.reservedBy || p.reservedBy === s.userFranchiseId))
-    .sort((x, y) => valueOf(s, book, y) - valueOf(s, book, x))
-    .slice(0, 16)
+  const eligible = (p: Player) =>
+    !r.taken.has(p.id) && !r.held.has(p.id) && !a.passed.includes(p.id) && (!p.reservedBy || p.reservedBy === s.userFranchiseId)
+  const candidates = next
+    ? next.filter((p) => wanted.has(p.position) && eligible(p))
+    : [...wanted.keys()].flatMap((pos) => r.pool.get(pos) ?? []).filter(eligible).sort((x, y) => valueOf(s, book, y) - valueOf(s, book, x)).slice(0, 16)
   if (!candidates.includes(first)) candidates.unshift(first)
   const viable: { p: Player; salary: number; years: number; limit: number; role: number; score: number }[] = []
   for (const p of candidates) {
+    if (next && viable.length >= count) break
     const floor = acceptableSalary(s, r.pr, p, { rounds: r.rounds })
     const result = outcome(s, p, floor, bidsFor(s, r, p, floor))
     if (!result || result.win.teamId !== s.userFranchiseId) continue
@@ -278,9 +286,11 @@ function ownerAlternatives(s: GameState, r: Round, first: Player, count: number,
     const years = contractYears(s, s.userFranchiseId, p, relativeOf(r.pr, win.value), certaintyOf(s, book, p))
     // The GM's preference: value for the money, starters first.
     const score = win.value * (win.role === 0 ? 1 : 0.8) * (win.limit / Math.max(1, salary)) ** 0.5
+    if (next && viable.filter((v) => v.p.position === p.position).length >= 2) continue
     viable.push({ p, salary, years, limit: win.limit, role: win.role, score })
   }
-  viable.sort((x, y) => y.score - x.score)
+  // A first roster needs starters before anyone's backup, however good.
+  viable.sort((x, y) => (next ? Math.min(1, x.role) - Math.min(1, y.role) : 0) || y.score - x.score)
   const perPosition = new Map<Position, number>()
   const chosen = viable.filter((v) => {
     const n = perPosition.get(v.p.position) ?? 0
@@ -295,14 +305,27 @@ function ownerAlternatives(s: GameState, r: Round, first: Player, count: number,
   return { options, suggested: chosen[0]?.p.id ?? '' }
 }
 
-/** One market round. Players move in order of what they believe they're worth, stars first. */
+/**
+ * One market round. Players move in order of what they believe they're worth, stars first. In a
+ * brand-new league's first market a franchise that signs someone waits until every other has too,
+ * or has nobody left it can sign, so no owner sweeps the stars (Jeff, Dec 17).
+ */
 function marketRound(s: GameState, delegated: boolean, appraisals: Appraisals): { state: GameState; paused: boolean; signed: number } {
   const r = startRound(s, appraisals)
   const owner = s.userFranchiseId
   const order = [...r.pool.values()].flat().map((p) => ({ p, worth: selfWorth(s, r.pr, p) })).sort((x, y) => y.worth - x.worth)
+  const turns = inFoundingMarket(s)
   let signed = 0
-  for (const { p: p0 } of order) {
-    const p = s.players.find((x) => x.id === p0.id)!
+  for (let i = 0, turnStart = 0, fresh = !r.waiting.size; ; i++) {
+    if (i >= order.length) {
+      // The turn is over. Nobody signed in a full one: the round is too.
+      if (!turns || !order.length || (fresh && signed === turnStart)) break
+      r.waiting.clear()
+      i = 0
+      turnStart = signed
+      fresh = true
+    }
+    const p = s.players.find((x) => x.id === order[i]!.p.id)!
     if (p.teamId) continue
     const floor = acceptableSalary(s, r.pr, p, { rounds: r.rounds })
     const result = outcome(s, p, floor, bidsFor(s, r, p, floor))
@@ -314,17 +337,22 @@ function marketRound(s: GameState, delegated: boolean, appraisals: Appraisals): 
       const important = !a.founding && a.used.freeAgency < ownerLimit(s) && isImportant(r.pr, p, win.role, salary)
       if (founding || important) {
         const count = founding ? FOUNDING_PICKS.options : IMPORTANCE.maxOptions
-        const { options, suggested } = ownerAlternatives(s, r, p, count, !founding)
+        const { options, suggested } = ownerAlternatives(s, r, p, count, !founding, founding ? order.slice(i).map((o) => o.p) : undefined)
         if (options.length >= (founding ? 1 : IMPORTANCE.minOptions)) {
           const pick = founding ? a.founding!.picks + 1 : a.used.freeAgency + 1
           const id = `acq-${s.clock.leagueYear}-${founding ? 'found' : 'fa'}-${pick}`
           const refs: PendingDecision['refs'] = { suggestedId: suggested, ...(founding ? { founding: String(pick), canSkip: pick > FOUNDING_PICKS.required ? 'yes' : 'no' } : {}) }
+          if (turns) s = withAcq(s, { ...a, founding: { ...a.founding!, turn: [...r.waiting] } })
           return { state: raiseDecision(s, id, options, refs), paused: true, signed }
         }
       }
     }
     s = close(s, r, p, win, salary)
     signed++
+    if (turns) {
+      r.waiting.add(win.teamId)
+      if (r.waiting.size === r.books.size) i = order.length // everyone has signed: next turn
+    }
   }
   return { state: s, paused: false, signed }
 }
@@ -348,7 +376,8 @@ export function runMarket(s: GameState, opts: { delegated?: boolean } = {}): Gam
     if (a.closed || a.round >= MARKET_ROUNDS) break
     const r = marketRound(s, delegated, appraisals)
     if (r.paused) return r.state
-    s = withAcq(r.state, { ...acquisitionFor(r.state), round: a.round + 1 })
+    const b = acquisitionFor(r.state)
+    s = withAcq(r.state, { ...b, round: a.round + 1, founding: b.founding && { ...b.founding, turn: [] } })
   }
   const a = acquisitionFor(s)
   // A brand-new league's foundational picks are over once the market is (§9).
@@ -399,7 +428,7 @@ export function resolveAcquisition(s: GameState, decisionId: string, playerId: s
   const passed = chosen ? b.passed : [...b.passed, ...options.map((o) => o.playerId)]
   const foundingState = founding && b.founding
     // He keeps choosing until he asks his GM to fill out the roster (Jeff, Dec 13).
-    ? { picks: b.founding.picks + (chosen ? 1 : 0), done: !chosen }
+    ? { ...b.founding, picks: b.founding.picks + (chosen ? 1 : 0), done: !chosen, turn: [...(b.founding.turn ?? []), ...(chosen ? [s.userFranchiseId] : [])] }
     : b.founding
   next = withAcq(next, { ...b, passed: founding ? b.passed : passed, founding: foundingState, used: founding ? b.used : { ...b.used, freeAgency: b.used.freeAgency + 1 } })
   return runMarket(next)
