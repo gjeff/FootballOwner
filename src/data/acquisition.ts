@@ -71,6 +71,8 @@ export const VALUATION = {
   negotiation: 0.25,
   /** With no competing offer the GM still pays this share of the way from the floor to his own limit. */
   uncontested: 0.2,
+  /** PROVISIONAL (Jeff, Dec 18): replacing a starter by less than this many value points is tagged a small upgrade, not "Would start". */
+  smallUpgrade: 3,
 }
 
 /** Soft payroll target (§4): operating money for players × this, by Player Compensation 0-100. */

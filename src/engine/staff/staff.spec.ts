@@ -10,7 +10,7 @@ import { aiHire, canFill, dismissForUser, eligible, hireFromShortlist, raiseStaf
 import { replenishUniverse } from '../league/universe/replenish'
 import { adjustSalaries, startStaffYear } from './yearSteps'
 import { unitSkill } from './effects'
-import { coordinatorOf, gmOf, headCoachOf, playCalling, profileScore, salaryDemand, sideFactor, staffSalary } from './staff'
+import { coordinatorOf, gmOf, headCoachOf, playCalling, defenseCalling, profileScore, salaryDemand, sideFactor, staffSalary } from './staff'
 import { simCoach } from '../sim/adapter'
 import { teamFullName } from '../league/teamNames'
 
@@ -131,6 +131,22 @@ describe('an offensive coordinator shortlist (Jeff, Dec 17)', () => {
       }
       expect(listed).toHaveLength(4)
       expect(ids(d)[0]).toBe(shortlist(s, s.userFranchiseId, 'OC', others)[0])
+    }
+  })
+
+  it('a defensive coordinator list always has the best pass-stopping and the best run-stopping candidate (Jeff, Dec 18)', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const s = modern(seed)
+      const d = vacancies(s).find((x) => x.refs.role === 'DC')!
+      const listed = ids(d).map((id) => coach(s, id))
+      const others = new Set(vacancies(s).filter((x) => x.refs.role !== 'DC').flatMap(ids))
+      const pool = eligible(s, s.userFranchiseId, 'DC', others)
+      for (const side of ['pass', 'run'] as const) {
+        const top = pool.filter((p) => defenseCalling(p) === side).sort((a, b) => profileScore(b, 'DC') - profileScore(a, 'DC'))[0]
+        if (top) expect(listed.map((c) => c.id), `${side}, seed ${seed}`).toContain(top.id)
+        else expect(listed.some((c) => (side === 'pass' ? c.defenseTendency > 50 : c.defenseTendency < 50)), `${side}, seed ${seed}`).toBe(true)
+      }
+      expect(listed).toHaveLength(4)
     }
   })
 

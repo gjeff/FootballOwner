@@ -130,6 +130,10 @@ const PLAY_CALLING = { run: 38, pass: 62 }
 export const playCalling = (p: Employee): 'pass' | 'run' | null =>
   isGm(p) ? null : p.passTendency >= PLAY_CALLING.pass ? 'pass' : p.passTendency <= PLAY_CALLING.run ? 'run' : null
 
+/** A defensive coordinator's lean, on the same thresholds: stopping the pass or the run first. */
+export const defenseCalling = (p: Employee): 'pass' | 'run' | null =>
+  isGm(p) ? null : p.defenseTendency >= PLAY_CALLING.pass ? 'pass' : p.defenseTendency <= PLAY_CALLING.run ? 'run' : null
+
 // ---- Salary (§11) ----
 
 /** Firm annual demand, real: league economics (via the year's pay), role and Consensus, never hidden ability. */

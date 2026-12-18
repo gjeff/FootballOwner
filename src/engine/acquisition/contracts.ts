@@ -207,3 +207,12 @@ export function stampSeasonRosters(s: GameState): GameState {
 }
 
 export const FREE_AGENCY_SERVICE = (s: GameState) => numberRule(s, 'FREE_AGENCY_SERVICE_YEARS', 4)
+/**
+ * What the owner's choices were built on: his Team Settings and Player Compensation. Stamped on
+ * each Free Agency and Draft decision so its options can be built again if he changes them before
+ * choosing (Jeff, Dec 18), and only then: reopening alone never rerolls a list.
+ */
+export function ownerSettingsKey(s: GameState): string {
+  const f = s.franchises.find((x) => x.id === s.userFranchiseId)
+  return JSON.stringify([f?.settings ?? null, s.finances[s.userFranchiseId]?.policies.playerCompensation ?? null])
+}

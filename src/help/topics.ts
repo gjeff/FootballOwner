@@ -1,6 +1,6 @@
 import type { HelpPage, HelpTopic } from './types'
 
-// Ids: 'welcome', 'help' (the Overview's menu), 'screen:<ScreenId>' and 'hiring' / 'personnel'
+// Ids: 'welcome', 'help' (the Overview's menu), 'screen:<ScreenId>' and 'hiring' / 'players'
 // (the choice popups). Each opens by itself the first time its screen or popup does, once per
 // device; a screen's menu opens it again. Screens without a topic show 'help'.
 
@@ -147,14 +147,35 @@ export const HELP_TOPICS: Record<string, HelpTopic> = {
       },
     ],
   },
-  personnel: {
+  // Renamed from 'personnel' (Jeff, Dec 18) so it shows once more on devices that saw the old one-pager.
+  players: {
     title: 'Choosing players',
     pages: [
       {
+        title: 'Your GM brings you the big ones',
         body: [
-          'Your GM handles the routine moves and brings the big decisions to you. The terms shown are final, and his favorite is marked.',
-          'The numbered dot is your GM\'s rating, the colored marks are what others on your staff think, and the wide bar shows how unsure he is. Tap a name to see the player\'s card.',
+          'Your GM handles the routine signings and brings the important choices to you. Each player here has already agreed to the terms shown: choose him and he signs.',
+          'The player marked GM\'s pick is the one your GM would sign. You don\'t have to agree with him.',
         ],
+      },
+      {
+        title: 'Reading the value line',
+        body: [
+          'The yellow dot is your GM\'s rating of what the player is worth to your team, not just how good he is. The same player can be worth more to a team that needs him.',
+          'The pale yellow band is how unsure your GM is. A wide band means he hasn\'t seen much of the player: he could be a lot better or a lot worse.',
+          'The colored marks are what your scouts and coach think. When they disagree with your GM, that is worth a second look.',
+        ],
+      },
+      {
+        title: 'Tags and needs',
+        body: [
+          'Green tags are reasons to like a player, red ones are concerns. "Would start" means he would start at his position on your roster as your GM sees it today.',
+          'Team needs and strengths at the top are your GM\'s view of your roster. Tap a player\'s name for his full card.',
+        ],
+      },
+      {
+        title: 'Opinions, not facts',
+        body: 'Everything here is your staff\'s opinion. Nobody knows a player\'s true ability, and your people will sometimes be wrong. Better scouting and a better GM make them wrong less often.',
       },
     ],
   },

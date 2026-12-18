@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import ConsensusBand from './ConsensusBand.vue'
 import SpectrumBar from './SpectrumBar.vue'
 import { useGameStore } from '@/stores/game'
-import { careerRows, employeeSummary, findEmployee } from '@/engine/staff/view'
+import { careerRows, coordinatorTraits, employeeSummary, findEmployee } from '@/engine/staff/view'
 import type { StaffRole } from '@/types/people'
 
 // Everything the owner may know about an employee or candidate (General Management & Coaching
@@ -18,11 +18,9 @@ const summary = computed(() => (person.value ? employeeSummary(game.game, person
 const career = computed(() => (person.value ? careerRows(game.game, person.value) : []))
 const hasHire = computed(() => !!summary.value?.bands.some((b) => b.atHire))
 // A coordinator works one side of the ball, so which side he leans to says nothing more (Jeff,
-// Dec 14): it is already in his overall for the job.
-const spectra = computed(() => {
-  const role = props.forRole ?? summary.value?.role
-  return (summary.value?.spectra ?? []).filter((x) => !(x.label === 'Specialty' && (role === 'OC' || role === 'DC')))
-})
+// Dec 14): it is already in his overall for the job. Nor does the other side's tendency: an
+// offensive coordinator doesn't run the defense (Jeff, Dec 18).
+const spectra = computed(() => coordinatorTraits(summary.value?.spectra ?? [], props.forRole ?? summary.value?.role ?? null))
 </script>
 
 <template>

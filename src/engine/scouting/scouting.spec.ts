@@ -201,7 +201,7 @@ describe('roster view (§8)', () => {
     const s = start()
     const coach = rosterRows(s, s.userFranchiseId, 'coach')
     const scout = rosterRows(s, s.userFranchiseId, 'scout')
-    expect(coach).toHaveLength(16)
+    expect(coach.length).toBeGreaterThanOrEqual(16) // the regular roster; a hands-off GM may carry a spare into the preseason
     // Depth chart: the 1890 starting eleven, by the evaluator's own values.
     expect(coach.filter((r) => r.starter)).toHaveLength(11)
     for (const r of coach) {

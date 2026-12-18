@@ -4,7 +4,7 @@ import ConsensusBand from './ConsensusBand.vue'
 import SpectrumBar from './SpectrumBar.vue'
 import { useGameStore } from '@/stores/game'
 import { useEmployeeCardStore } from '@/stores/employeeCard'
-import { careerRows, employeeSummary, findEmployee } from '@/engine/staff/view'
+import { careerRows, coordinatorTraits, employeeSummary, findEmployee } from '@/engine/staff/view'
 import { formatMoney } from '@/utils/format'
 
 // The Employee Card (General Management & Coaching §7): who he is, his salary and tenure, the
@@ -20,8 +20,8 @@ watch(() => card.personId, () => (tab.value = 'summary'))
 
 const person = computed(() => (game.state && card.personId ? (findEmployee(game.state, card.personId) ?? null) : null))
 const summary = computed(() => (game.state && person.value ? employeeSummary(game.state, person.value) : null))
-// A coordinator's side-of-the-ball lean says nothing new about him (Jeff, Dec 14).
-const traits = computed(() => (summary.value?.spectra ?? []).filter((x) => !(x.label === 'Specialty' && (summary.value?.role === 'OC' || summary.value?.role === 'DC'))))
+// A coordinator's side-of-the-ball lean says nothing new about him (Jeff, Dec 14), nor does the other side's tendency (Dec 18).
+const traits = computed(() => coordinatorTraits(summary.value?.spectra ?? [], summary.value?.role ?? null))
 const career = computed(() => (game.state && person.value ? careerRows(game.state, person.value) : []))
 const hasHire = computed(() => !!summary.value?.bands.some((b) => b.atHire))
 

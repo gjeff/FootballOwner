@@ -3,6 +3,8 @@ import { optionRule } from '../rules/rules'
 import { EVIDENCE, GAME_EVIDENCE, MEDICAL, ORG_VALUE, SCOUTING, SCOUTING_TECH, STARTERS, STARTERS_TWO_PLATOON } from '@/data/scouting'
 import { GM_EFFECTS, STAFF_LOOK } from '@/data/staff'
 import { keyedRng, sideFactor, sideOfPosition } from '../staff/staff'
+import { isOnePlatoon } from '../league/positions'
+import { TEAM_SETTINGS_DEFAULTS } from '@/data/teamSettings'
 import { unitSkill } from '../staff/effects'
 import type { GameState } from '@/types/game'
 import type { Player, PlayerAttributes } from '@/types/people'
@@ -296,12 +298,70 @@ export function viewFor(s: GameState, views: Record<string, OrganizationView>, t
 /** The perception to use for an evaluator, falling back to the scouting report. */
 export const perceptionOf = (v: OrganizationView, who: Evaluator): Perception => v[who] ?? v.gm ?? v.coach ?? v.scout!
 
-/** Weight of passing in this franchise's priorities: roster philosophy, nothing while passing is illegal. */
-export function passWeight(s: GameState, teamId: string): number {
+/**
+ * Weight of passing in this franchise's priorities: roster philosophy, nothing while passing is
+ * illegal. Each side has its own (Jeff, Dec 18): an offensive player by the offensive philosophy,
+ * a defender by the defensive one. Kickers, one-platoon players and the scouting department's
+ * overall priorities (no position) use both.
+ */
+export function passWeight(s: GameState, teamId: string, position?: Player['position']): number {
   if (philosophyLocked(s)) return 0
   const t = s.franchises.find((f) => f.id === teamId)?.settings
   if (!t) return 0.4
-  return lerp(ORG_VALUE.passWeight, (t.offensivePhilosophy + t.defensivePhilosophy) / 200)
+  const side = position && !isOnePlatoon(s) ? sideOfPosition(position) : null
+  const lean = side === 'offense' ? t.offensivePhilosophy : side === 'defense' ? t.defensivePhilosophy : (t.offensivePhilosophy + t.defensivePhilosophy) / 2
+  return lerp(ORG_VALUE.passWeight, lean / 100)
+}
+
+/**
+ * Team Philosophy (Offense / Defense / Special Teams) as a strong soft priority (Jeff, Dec 18;
+ * Player Acquisition §2): a multiplier on a player's football value by his unit's share against
+ * the league default. One-platoon players play both ways, so only kickers are weighed then.
+ */
+export function unitWeight(s: GameState, teamId: string, position: Player['position']): number {
+  const t = s.franchises.find((f) => f.id === teamId)?.settings
+  if (!t) return 1
+  const side = sideOfPosition(position)
+  if (side && isOnePlatoon(s)) return 1
+  const key = side === 'offense' ? 'offense' : side === 'defense' ? 'defense' : 'specialTeams'
+  const share = t.allocation[key]
+  const base = TEAM_SETTINGS_DEFAULTS.allocation[key]
+  const { min, max } = ORG_VALUE.unitWeight
+  return share <= base ? lerp([min, 1], base > 0 ? share / base : 1) : lerp([1, max], (share - base) / Math.max(1, 100 - base))
+}
+
+/**
+ * The typical player at each position (mean and spread of actual Pass and Run): a statistical
+ * prior, nobody's rating. Formed once per League Year (cached on the league, which outlives the
+ * many player arrays a market run makes); a year's signings don't change what is typical.
+ */
+const priors = new WeakMap<object, Map<string, { pass: number; run: number; sd: number }>>()
+function positionPrior(s: GameState, position: Player['position']) {
+  const byPos = priors.get(s.league) ?? new Map<string, { pass: number; run: number; sd: number }>()
+  priors.set(s.league, byPos)
+  const key = `${s.clock.leagueYear}:${position}`
+  const hit = byPos.get(key)
+  if (hit) return hit
+  const xs = s.players.filter((p) => p.position === position).map(actualPassRun)
+  const n = Math.max(1, xs.length)
+  const pass = xs.reduce((t, x) => t + x.pass, 0) / n
+  const run = xs.reduce((t, x) => t + x.run, 0) / n
+  const variance = xs.reduce((t, x) => t + ((x.pass - pass) ** 2 + (x.run - run) ** 2) / 2, 0) / n
+  const out = { pass, run, sd: Math.max(1, Math.sqrt(variance)) }
+  byPos.set(key, out)
+  return out
+}
+
+/**
+ * What the evaluator expects of a player (Player Acquisition §2: expected outcomes): his
+ * perception pulled toward the typical player at the position by how unsure it is. Uncertain
+ * players above the norm come down and those below it come up; well-known players barely move.
+ */
+export function expectedPerception(s: GameState, p: Player, perc: Perception): { pass: number; run: number; weight: number } {
+  const prior = positionPrior(s, p.position)
+  const err = errorSd(s, perc.certainty)
+  const weight = Math.max(ORG_VALUE.shrinkMinWeight, prior.sd ** 2 / (prior.sd ** 2 + err ** 2))
+  return { pass: prior.pass + weight * (perc.pass - prior.pass), run: prior.run + weight * (perc.run - prior.run), weight }
 }
 
 /** Perceived football capability under the franchise's pass/run priorities. */
@@ -329,20 +389,65 @@ export function gmPositionalView(s: GameState, teamId: string, position: Player[
  * Not ability, not salary. `depth` is his rank at the position (0 = best) when known.
  */
 export function organizationalValue(s: GameState, teamId: string, p: Player, v: OrganizationView, who: Evaluator, depth?: number): number {
+  return valueParts(s, teamId, p, v, who, depth).total
+}
+
+/** Organizational Value taken apart, for the Roster Lab (dev): every term that goes into it, and their sum. */
+export interface ValueParts {
+  pass: number
+  run: number
+  certainty: number
+  /** Share of the perception kept after pulling it toward the typical player (1 = taken as seen). */
+  expect: number
+  /** Weight of Pass in the capability blend. */
+  passWeight: number
+  /** Expected capability under that blend. */
+  capability: number
+  /** League positional importance × the GM's own positional view. */
+  position: number
+  /** Team Philosophy weight for his unit. */
+  unit: number
+  /** capability × position × unit. */
+  football: number
+  depth: number
+  age: number
+  durability: number
+  character: number
+  fame: number
+  total: number
+}
+
+export function valueParts(s: GameState, teamId: string, p: Player, v: OrganizationView, who: Evaluator, depth?: number): ValueParts {
   const O = ORG_VALUE
   const perc = perceptionOf(v, who)
-  let value = perceivedCapability(perc, passWeight(s, teamId)) * O.importance[p.position] * (who === 'gm' ? gmPositionalView(s, teamId, p.position) : 1)
+  const pw = passWeight(s, teamId, p.position)
+  const expected = expectedPerception(s, p, perc)
+  const capability = perceivedCapability({ ...perc, pass: expected.pass, run: expected.run }, pw)
+  const position = O.importance[p.position] * (who === 'gm' ? gmPositionalView(s, teamId, p.position) : 1)
+  const unit = unitWeight(s, teamId, p.position)
+  const football = capability * position * unit
   const starters = startersFor(s)[p.position]
-  if (depth !== undefined) value += depth < starters ? 0 : depth < starters * 2 ? O.backup : O.deep
-  const age = s.clock.leagueYear - p.birthYear
+  const depthAdj = depth === undefined ? 0 : depth < starters ? 0 : depth < starters * 2 ? O.backup : O.deep
+  const years = s.clock.leagueYear - p.birthYear
   const th = ageThresholds(s, p.position)
   const future = ((s.franchises.find((f) => f.id === teamId)?.settings.winNowVsFuture ?? 50) - 50) / 50
-  if (age < th.peak) value += (th.peak - age) * O.youthPerYear * future
-  if (age > th.decline) value += (age - th.decline) * O.agePerYear
-  value += (v.durability - O.durabilityNeutral) * O.durabilityPerPoint
-  value += (perc.character - O.characterNeutral) * O.characterPerPoint
-  value += p.fame * O.famePerPoint
-  return value
+  const youth = years < th.peak ? (th.peak - years) * O.youthPerYear * future : 0
+  const old = years > th.decline ? (years - th.decline) * O.agePerYear : 0
+  const durability = (v.durability - O.durabilityNeutral) * O.durabilityPerPoint
+  const character = (perc.character - O.characterNeutral) * O.characterPerPoint
+  const fame = p.fame * O.famePerPoint
+  // Summed in the original order, so values are unchanged to the last bit.
+  let total = football
+  if (depth !== undefined) total += depthAdj
+  if (youth) total += youth
+  if (old) total += old
+  total += durability
+  total += character
+  total += fame
+  return {
+    pass: perc.pass, run: perc.run, certainty: perc.certainty, expect: expected.weight, passWeight: pw, capability, position, unit, football,
+    depth: depthAdj, age: youth + old, durability, character, fame, total,
+  }
 }
 
 /** Value of every player at a position on a roster, with depth, best first. Recalculated on demand (§3). */

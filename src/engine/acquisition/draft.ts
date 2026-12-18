@@ -13,9 +13,9 @@ import { teamNeeds } from './view'
 import { pruneViews, viewFor } from '../scouting/perception'
 import { keyedRng } from '../staff/staff'
 import { ageThresholds } from '../talent/thresholds'
-import { acquisitionFor, applySalaryLimits, contractYears, guaranteeRule, minimumSalary, positionsOf, signPlayer, targetTemplate } from './contracts'
+import { acquisitionFor, applySalaryLimits, contractYears, guaranteeRule, minimumSalary, ownerSettingsKey, positionsOf, signPlayer, targetTemplate } from './contracts'
 import {
-  acceptableSalary, addToBook, certaintyOf, haveAt, openBook, pricing, relativeOf, roleOf, valueOf, viewOf, type Pricing, type TeamBook,
+  acceptableSalary, addToBook, certaintyOf, haveAt, marginalUse, openBook, pricing, relativeOf, roleOf, valueOf, viewOf, type Pricing, type TeamBook,
 } from './pricing'
 
 // The Draft (Player Acquisition §6): a sequential draft under DRAFT_FORMAT and DRAFT_ROUNDS.
@@ -119,7 +119,9 @@ function ranked(s: GameState, pr: Pricing, book: TeamBook, prospects: Player[], 
       const comparable = (byPosition.get(p.position) ?? []).filter((v) => v !== value && Math.abs(v - value) <= VALUATION.comparable).length
       // Roughly one comparable prospect is taken per selection before ours comes round again.
       const later = comparable > picksUntilNext / Math.max(1, byPosition.size) ? DRAFT.laterDiscount : 1
-      const score = relativeOf(pr, value) * (r === 0 ? role.starter : r === 1 ? role.backup : role.deep) * later * (needed || r < 2 ? 1 : 0.5)
+      // What he adds to this roster, not his value alone (Jeff, Dec 18): a small upgrade on a starter counts little more than a backup.
+      const adds = value > 0 ? marginalUse(s, p.position, book.depth.get(p.position) ?? [], value) / value : r === 0 ? role.starter : r === 1 ? role.backup : role.deep
+      const score = relativeOf(pr, value) * adds * later * (needed || r < 2 ? 1 : 0.5)
       return { p, value, role: r, needed, score }
     })
     .sort((a, b) => b.score - a.score)
@@ -242,7 +244,7 @@ export function runDraft(s: GameState, opts: { delegated?: boolean } = {}): Game
       const id = `draft-${s.clock.leagueYear}-${d.next + 1}`
       const decision: PendingDecision = {
         id, kind: KIND, mandatory: true, createdOn: today(s),
-        refs: { franchiseId: teamId, suggestedId: open[0]!.p.id, draftPick: String(d.next + 1), round: String(round), canSkip: 'yes' },
+        refs: { franchiseId: teamId, settingsKey: ownerSettingsKey(s), suggestedId: open[0]!.p.id, draftPick: String(d.next + 1), round: String(round), canSkip: 'yes' },
       }
       return { ...s, decisions: [...s.decisions, decision], acquisition: { ...a, offers: { ...a.offers, [id]: options } } }
     }

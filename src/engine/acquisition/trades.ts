@@ -10,7 +10,7 @@ import { keyedRng } from '../staff/staff'
 import { ageThresholds } from '../talent/thresholds'
 import { weeksIn } from '../calendar/plan'
 import { acquisitionFor, committedPayroll, coversYear, positionsOf, regularTemplate, releaseTotal, salaryCap, seasonPayLeft } from './contracts'
-import { annualWorth, certaintyOf, openBook, pricing, roleOf, valueOf, type Pricing, type TeamBook } from './pricing'
+import { certaintyOf, marginalWorth, openBook, pricing, roleOf, valueOf, type Pricing, type TeamBook } from './pricing'
 import { pickPoints, picksOf, samePick, transferPicks } from './picks'
 import { isProspect } from './draft'
 import { positionLabel } from '../league/positions'
@@ -58,8 +58,7 @@ function bookOf(s: GameState, ctx: TradeCtx, teamId: string): TeamBook {
 function surplus(s: GameState, ctx: TradeCtx, teamId: string, p: Player, depth: number[]): number {
   const book = bookOf(s, ctx, teamId)
   const value = tradeValueOf(s, ctx, book, p)
-  const role = roleOf(s, p.position, depth, value)
-  const worth = annualWorth(s, ctx.pr, teamId, value, role)
+  const { worth } = marginalWorth(s, ctx.pr, teamId, p.position, depth, value)
   const year = s.clock.leagueYear
   const c = p.contract
   if (!c || !coversYear(c, year)) return 0
@@ -255,18 +254,35 @@ export function bestPackage(s: GameState, ctx: TradeCtx, buyer: string, seller: 
 
 // ---- Needs ----
 
-/** A franchise's weakest starting spot (its own view): the position and that starter's value. */
+/**
+ * A franchise's weakest starting spot (its own view): the position, that starter's value and how
+ * far it sits below the typical starter at the same position elsewhere, all through its own eyes
+ * (Jeff, Dec 18: it compared every position with the average of all of them, so the punter was
+ * always weakest). Values carry the franchise's positional and Team Philosophy weights, so a
+ * position it cares little about shows a smaller gap.
+ */
 function weakestStart(s: GameState, ctx: TradeCtx, teamId: string): { position: Position; value: number; gap: number } | null {
   const book = bookOf(s, ctx, teamId)
   const starters = startersFor(s)
+  const at = today(s)
+  // Every other franchise's players by position, valued by this one.
+  const elsewhere = new Map<string, Map<Position, number[]>>()
+  for (const p of s.players) {
+    if (!p.teamId || p.teamId === teamId || !isAvailable(p, at)) continue
+    const byPos = elsewhere.get(p.teamId) ?? new Map<Position, number[]>()
+    elsewhere.set(p.teamId, byPos)
+    const list = byPos.get(p.position) ?? []
+    list.push(tradeValueOf(s, ctx, book, p))
+    byPos.set(p.position, list)
+  }
   let worst: { position: Position; value: number; gap: number } | null = null
-  const all: number[] = []
-  for (const [pos] of positionsOf(regularTemplate(s))) all.push(...(book.depth.get(pos) ?? []).slice(0, starters[pos]))
-  const typical = all.length ? all.reduce((a, b) => a + b, 0) / all.length : 0
   for (const [pos] of positionsOf(regularTemplate(s))) {
+    const n = starters[pos]
     const list = book.depth.get(pos) ?? []
-    const value = list[Math.max(0, Math.min(list.length, starters[pos]) - 1)] ?? 0
-    const gap = typical - value
+    const value = list[Math.max(0, Math.min(list.length, n) - 1)] ?? 0
+    const lasts = [...elsewhere.values()].map((byPos) => (byPos.get(pos) ?? []).sort((a, b) => b - a)[n - 1]).filter((v): v is number => v !== undefined).sort((a, b) => a - b)
+    if (!lasts.length) continue
+    const gap = lasts[Math.floor(lasts.length / 2)]! - value
     if (!worst || gap > worst.gap) worst = { position: pos, value, gap }
   }
   return worst

@@ -91,6 +91,19 @@ export const ORG_VALUE = {
   characterPerPoint: 0.04,
   characterNeutral: 55,
   famePerPoint: 0.02,
+  /**
+   * PROVISIONAL (Jeff, Dec 18): Team Philosophy as a strong soft priority. A unit's players are
+   * worth this much at a 0 share and at 100, and 1 at the league-default share between (linear on
+   * each side). At 0 Special Teams a kicker is still worth signing, just economically.
+   */
+  unitWeight: { min: 0.7, max: 1.3 },
+  /**
+   * PROVISIONAL (Jeff, Dec 18): what an evaluator expects, not what he saw. A perception is pulled
+   * toward the typical player at the position by how unsure it is (precision-weighted), so the
+   * players a noisy first look happens to overrate don't crowd the top of every list. Never pulled
+   * more than to this share of the way (keeps a first look meaningful).
+   */
+  shrinkMinWeight: 0.35,
 }
 
 /** Starters per primary position (1890 one-platoon: QB 1, RB 3, TE 2, OL 5). PLACEHOLDER until the engine lineup feeds depth. */

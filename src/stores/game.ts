@@ -30,7 +30,7 @@ import { acceptProposal as acceptRuleProposal, rejectProposal as rejectRulePropo
 import { offerPackage } from '@/engine/labor/strikes'
 import type { PendingRuleChange } from '@/types/game'
 import { dismissForUser, hireFromShortlist } from '@/engine/staff/hiring'
-import { resolveAcquisition } from '@/engine/acquisition/market'
+import { refreshAcquisitionDecision, resolveAcquisition } from '@/engine/acquisition/market'
 import { resolveCut } from '@/engine/acquisition/cuts'
 import { acceptDeal as acceptDealIn, type Deal } from '@/engine/acquisition/requests'
 import { resolveTrade } from '@/engine/acquisition/trades'
@@ -201,6 +201,13 @@ export const useGameStore = defineStore('game', () => {
   const choosePlayer = (decisionId: string, playerId: string | null) =>
     apply((s) => (s.decisions.find((d) => d.id === decisionId)?.kind === 'importantRelease' ? (playerId ? resolveCut(s, decisionId, playerId) : s) : resolveAcquisition(s, decisionId, playerId)))
 
+  /** Rebuild a Free Agency or Draft choice if the owner changed his Team Settings since it was raised (Jeff, Dec 18). */
+  async function refreshDecision(decisionId: string) {
+    if (!state.value || busy.value) return
+    if (refreshAcquisitionDecision(state.value, decisionId) === state.value) return
+    await apply((s) => refreshAcquisitionDecision(s, decisionId))
+  }
+
   /** Accept a deal from an owner request at its terms; false if it can no longer be made. */
   async function acceptDeal(deal: Deal): Promise<boolean> {
     if (!state.value) return false
@@ -252,7 +259,7 @@ export const useGameStore = defineStore('game', () => {
     userFinances, leagueProjection, userProjection, franchiseProjections, leaguePolicies,
     setFinancePolicy, resetFinancePolicies, respondToMedia, stadiumProject, sellStadiumNaming, setIdentity,
     leagueFinances, setLeagueMarketingBudget, setFootballEducation, respondToLeagueMediaOffer, resolveFailure,
-    hireStaff, dismissStaff, choosePlayer, acceptDeal, chooseTrade,
+    hireStaff, dismissStaff, choosePlayer, refreshDecision, acceptDeal, chooseTrade,
     ruleIssues, setPendingRule, cancelPendingRule, clearPendingRules, acceptProposal, rejectProposal, offerStrikePackage,
   }
 })

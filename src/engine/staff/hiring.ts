@@ -17,6 +17,7 @@ import {
   holderOf,
   isGm,
   playCalling,
+  defenseCalling,
   profileScore,
   ROLE_TITLES,
   salaryDemand,
@@ -80,7 +81,7 @@ const salaryBase = (role: StaffRole) => SALARY.base[role]
 const closeDecision = (s: GameState, id: string): GameState => ({ ...s, decisions: s.decisions.filter((d) => d.id !== id) })
 
 /** Why a candidate made a shortlist. */
-export type ShortlistReason = 'best' | 'alternative' | 'value' | 'young' | 'pass' | 'run'
+export type ShortlistReason = 'best' | 'alternative' | 'value' | 'young' | 'pass' | 'run' | 'stopPass' | 'stopRun'
 export interface ShortlistPick { id: string; why: ShortlistReason }
 
 /** Candidates on a shortlist, before any added suggestion. */
@@ -93,7 +94,8 @@ const SHORTLIST_SIZE = 4
  * An offensive coordinator decides how the team plays, so once passing is legal his list always
  * has the best pass-first and the best run-first candidate available (Jeff, Dec 17); the best
  * overall fills one of those places when he leans that way. With nobody clearly on one side,
- * the one who leans furthest toward it stands in.
+ * the one who leans furthest toward it stands in. A defensive coordinator's list does the same
+ * with the best pass-stopping and the best run-stopping candidates (Jeff, Dec 18).
  */
 export function shortlistPicks(s: GameState, teamId: string, role: StaffRole, exclude: Set<string> = new Set()): ShortlistPick[] {
   const pool = eligible(s, teamId, role, exclude)
@@ -107,6 +109,8 @@ export function shortlistPicks(s: GameState, teamId: string, role: StaffRole, ex
     // Anyone who clearly leans that way, by ability; otherwise by how far he leans.
     pass: (p) => leaning(p, 'pass', best),
     run: (p) => leaning(p, 'run', best),
+    stopPass: (p) => defensiveLeaning(p, 'pass', best),
+    stopRun: (p) => defensiveLeaning(p, 'run', best),
   }
   const chosen: ShortlistPick[] = []
   const add = (why: ShortlistReason) => {
@@ -126,6 +130,10 @@ export function shortlistPicks(s: GameState, teamId: string, role: StaffRole, ex
     const lean = first ? playCalling(first) : null
     order.splice(0, 1, ...(['pass', 'run'] as const).filter((side) => side !== lean))
   }
+  if (role === 'DC' && !philosophyLocked(s)) {
+    const lean = first ? defenseCalling(first) : null
+    order.splice(0, 1, ...(['pass', 'run'] as const).filter((side) => side !== lean).map((side) => (side === 'pass' ? 'stopPass' : 'stopRun') as ShortlistReason))
+  }
   for (const why of order) if (chosen.length < SHORTLIST_SIZE) add(why)
   return chosen
 }
@@ -134,6 +142,12 @@ function leaning(p: Employee, side: 'pass' | 'run', ability: (p: Employee) => nu
   if (isGm(p)) return -Infinity
   if (playCalling(p) === side) return 1000 + ability(p)
   return side === 'pass' ? p.passTendency : 100 - p.passTendency
+}
+
+function defensiveLeaning(p: Employee, side: 'pass' | 'run', ability: (p: Employee) => number): number {
+  if (isGm(p)) return -Infinity
+  if (defenseCalling(p) === side) return 1000 + ability(p)
+  return side === 'pass' ? p.defenseTendency : 100 - p.defenseTendency
 }
 
 export const shortlist = (...args: Parameters<typeof shortlistPicks>): string[] => shortlistPicks(...args).map((c) => c.id)

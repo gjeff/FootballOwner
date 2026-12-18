@@ -32,7 +32,9 @@ const decision = computed(() => {
 const view = computed(() => (decision.value ? decisionView(store.game, decision.value) : null))
 
 const help = useHelpStore()
-watch(() => !!view.value, (open) => { if (open) void help.showOnce('personnel') }, { immediate: true })
+watch(() => !!view.value, (open) => { if (open) void help.showOnce('players') }, { immediate: true })
+// Built on his Team Settings: if he has changed them since, his GM builds the choice again (Jeff, Dec 18).
+watch(() => decision.value?.id, (id) => { if (id) void store.refreshDecision(id) }, { immediate: true })
 
 const terms = (c: DecisionCard) =>
   c.kind === 'release'

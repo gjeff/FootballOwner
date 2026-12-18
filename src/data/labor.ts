@@ -88,6 +88,17 @@ export const HAPPINESS = {
 /** Perceived Market Value = reference × weight + comparable × weight (§9.8). */
 export const MARKET_VALUE = { referenceWeight: 0.7, comparableWeight: 0.3 } as const
 
+/**
+ * PROVISIONAL (Jeff, Dec 18): what a position pays, relative to the others, once football is
+ * two-platoon (unlimited substitution): roughly the NFL's pay for starters by position, so a
+ * top punter never asks more than a starting quarterback. Normalized over the league's roster
+ * template, so the salary pool is unchanged; it only moves money between positions. One-platoon
+ * football pays everyone on ability alone.
+ */
+export const POSITION_PAY: Record<string, number> = {
+  QB: 1.8, EDGE: 1.25, WR: 1.15, OL: 1.05, DL: 1.05, DB: 1, LB: 0.9, TE: 0.85, RB: 0.85, K: 0.45, P: 0.4,
+}
+
 // ---- Strikes and Lost Trust (Labor Relations §14-23, Rules §6) ----
 // PLACEHOLDERS (Jeff, Dec 9: start with placeholder numbers). Every value is to be calibrated.
 

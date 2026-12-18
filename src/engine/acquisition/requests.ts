@@ -6,7 +6,7 @@ import { isAvailable, today } from '../league/availability'
 import { startersFor } from '../scouting/perception'
 import { applySalaryLimits, contractYears, coversYear, guaranteeRule, signPlayer } from './contracts'
 import { freeAgentTerms } from './market'
-import { acceptableSalary, annualWorth, certaintyOf, negotiatedSalary, openBook, pricing, relativeOf, roleOf, valueOf } from './pricing'
+import { acceptableSalary, certaintyOf, marginalWorth, negotiatedSalary, openBook, pricing, relativeOf, valueOf } from './pricing'
 import { bestPackage, executeTrade, tradeCtx, tradeNet, tradesOpen, tradeValid } from './trades'
 
 // The owner's requests (Player Acquisition §7): Explore Trade Offers and Explore Contract
@@ -59,11 +59,10 @@ export function exploreExtension(s: GameState, playerId: string): RequestResult 
   const book = openBook(s, owner(s), Infinity)
   const value = valueOf(s, book, p)
   const depth = (book.depth.get(p.position) ?? []).filter((v) => v !== value)
-  const role = roleOf(s, p.position, depth, value)
   const years = contractYears(s, owner(s), p, relativeOf(pr, value), certaintyOf(s, book, p))
   const left = p.contract!.endYear - year + 1
   if (years <= left) return { deals: [], none: `Your GM wouldn't sign him for longer than the ${left} season${left === 1 ? '' : 's'} he has left.` }
-  const limit = annualWorth(s, pr, owner(s), value, role)
+  const limit = marginalWorth(s, pr, owner(s), p.position, depth, value).worth
   const floor = Math.max(p.contract!.salary, acceptableSalary(s, pr, p, { staying: true }))
   if (limit < floor) return { deals: [], none: 'He wants more than your GM thinks he is worth to you.' }
   const salary = applySalaryLimits(s, negotiatedSalary(s, owner(s), floor, limit, null))
@@ -84,7 +83,7 @@ export function exploreUpgrades(s: GameState, position: Position): RequestResult
   const free = s.players.filter((p) => !p.teamId && p.position === position && isAvailable(p, at) && valueOf(s, book, p) > bar + 1)
   const deals: Deal[] = freeAgentTerms(s, owner(s), free).map((x) => ({
     kind: 'sign', playerId: x.p.id, salary: x.salary, years: x.years, role: x.role,
-    net: (annualWorth(s, ctx.pr, owner(s), valueOf(s, book, x.p), 0) - x.salary) / ctx.pr.average,
+    net: (marginalWorth(s, ctx.pr, owner(s), position, mine, valueOf(s, book, x.p)).worth - x.salary) / ctx.pr.average,
   }))
   if (tradesOpen(s)) {
     const elsewhere = s.players

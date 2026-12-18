@@ -4,7 +4,7 @@ import { teamFullName } from '../league/teamNames'
 import { teamDirectionOf } from '../league/teamDirection'
 import { philosophyLocked } from '../league/teamSettings'
 import { canFill, demandDollars, hiringOpen, prerequisiteOf, recommenderOf, rolesFor, severanceFor, type ShortlistReason } from './hiring'
-import { band, findEmployee, profileScore, fullName, holderOf, isGm, keyedRng, playCalling, ROLE_TITLES, staffSalary, tenureYears, type Employee } from './staff'
+import { band, defenseCalling, findEmployee, profileScore, fullName, holderOf, isGm, keyedRng, playCalling, ROLE_TITLES, staffSalary, tenureYears, type Employee } from './staff'
 
 // What the owner sees of his employees and candidates (General Management & Coaching §7, §14):
 // Industry Consensus bands, known specialties and tendencies, salary, tenure and career results.
@@ -74,6 +74,7 @@ const lean = (v: number, left: string, right: string) =>
   v >= 70 ? `${right} specialist` : v >= 56 ? `Leans ${right.toLowerCase()}` : v <= 30 ? `${left} specialist` : v <= 44 ? `Leans ${left.toLowerCase()}` : 'Balanced'
 
 const CALLS = { pass: 'Pass-first', run: 'Run-first', balanced: 'Balanced' }
+const DEFENSE_CALLS = { pass: 'Stops the pass first', run: 'Stops the run first' }
 
 /** Known characteristics (§4.5, §5.6, §5.7). Tendencies only once passing is legal. */
 function spectra(s: GameState, p: Employee): Spectrum[] {
@@ -84,6 +85,17 @@ function spectra(s: GameState, p: Employee): Spectrum[] {
     out.push({ label: 'Defense', value: p.defenseTendency, left: 'Stop the run', right: 'Stop the pass', reading: t(p.defenseTendency, 'Run-stopping', 'Pass-stopping') })
   }
   return out
+}
+
+/**
+ * The traits worth showing for a job: a coordinator's offense/defense specialty is already in his
+ * overall, and an offensive coordinator's defensive tendency (or a defensive coordinator's play
+ * calling) doesn't bear on the job. Everyone else shows everything.
+ */
+export function coordinatorTraits(spectra: Spectrum[], role: StaffRole | null): Spectrum[] {
+  if (role === 'OC') return spectra.filter((x) => x.label !== 'Specialty' && x.label !== 'Defense')
+  if (role === 'DC') return spectra.filter((x) => x.label !== 'Specialty' && x.label !== 'Play calling')
+  return spectra
 }
 
 const recordOf = (p: Employee, filter: (c: Employee['career'][number]) => boolean = () => true) => {
@@ -185,7 +197,10 @@ export function shortlistView(s: GameState, d: PendingDecision): { role: StaffRo
       suggested: d.refs.suggestedId === id,
       currentJob,
       internal,
-      calls: role === 'OC' && !philosophyLocked(s) ? playCalling(p) && CALLS[playCalling(p)!] : null,
+      calls: philosophyLocked(s) ? null
+        : role === 'OC' ? playCalling(p) && CALLS[playCalling(p)!]
+        : role === 'DC' ? defenseCalling(p) && DEFENSE_CALLS[defenseCalling(p)!]
+        : null,
       pitch: '',
       overall: Math.round(profileScore(p, role, 'best')),
       recommenderOverall: by ? Math.round(profileScore(p, role, 'best', by.id)) : null,
@@ -275,6 +290,14 @@ function candidatePitch(s: GameState, teamId: string, role: StaffRole, p: Employ
       `If you want to run the ball, he is the best of the coaches who lean that way.`,
       `The top candidate who likes to run.`,
     ],
+    stopPass: [
+      `If shutting down passing games matters most to you, he is the best of the coaches built that way.`,
+      `The top candidate whose defenses are built to stop the pass.`,
+    ],
+    stopRun: [
+      `If you want a defense that stops the run first, he is the best of the coaches built that way.`,
+      `The top candidate whose defenses are built to stop the run.`,
+    ],
   }
   const lead = c.suggested
     ? pick(p.id, 'suggest', [
@@ -302,6 +325,9 @@ function candidatePitch(s: GameState, teamId: string, role: StaffRole, p: Employ
     }
     if (!philosophyLocked(s) && role !== 'DC' && Math.abs(settings.offensivePhilosophy - 50) >= 12 && Math.abs(p.passTendency - 50) >= 12 && Math.sign(settings.offensivePhilosophy - 50) === Math.sign(p.passTendency - 50)) {
       facts.push(`His ${p.passTendency > 50 ? 'pass-first' : 'run-first'} play calling suits the roster you are building.`)
+    }
+    if (!philosophyLocked(s) && role === 'DC' && Math.abs(settings.defensivePhilosophy - 50) >= 12 && Math.abs(p.defenseTendency - 50) >= 12 && Math.sign(settings.defensivePhilosophy - 50) === Math.sign(p.defenseTendency - 50)) {
+      facts.push(`His focus on stopping the ${p.defenseTendency > 50 ? 'pass' : 'run'} suits the defense you are building.`)
     }
   }
   // How well known he is, only when it sets him apart from the rest of the list.

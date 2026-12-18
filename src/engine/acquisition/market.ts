@@ -1,5 +1,5 @@
 import { DRAFT, FOUNDING_PICKS, IMPORTANCE, MARKET_ROUNDS, VALUATION } from '@/data/acquisition'
-import { isProspect, picksHeld, resolveDraftPick } from './draft'
+import { isProspect, picksHeld, resolveDraftPick, runDraft } from './draft'
 import type { AcquisitionOption, AcquisitionState } from '@/types/acquisition'
 import type { GameState, PendingDecision } from '@/types/game'
 import type { Player, Position } from '@/types/people'
@@ -9,10 +9,10 @@ import { deciderOf, perceptionOf } from '../scouting/perception'
 import { ageThresholds } from '../talent/thresholds'
 import { optionRule } from '../rules/rules'
 import {
-  acquisitionFor, applySalaryLimits, contractYears, coversYear, FREE_AGENCY_SERVICE, guaranteeRule, positionsOf, signPlayer, targetTemplate,
+  acquisitionFor, applySalaryLimits, contractYears, coversYear, FREE_AGENCY_SERVICE, guaranteeRule, ownerSettingsKey, positionsOf, signPlayer, targetTemplate,
 } from './contracts'
 import {
-  acceptableSalary, addToBook, haveAt, inFoundingMarket, maxOffer, negotiatedSalary, offerAppeal, openBook, payrollTargets, pricing, relativeOf, room, selfWorth,
+  acceptableSalary, addToBook, displacedStarter, haveAt, inFoundingMarket, marginalUse, maxOffer, negotiatedSalary, offerAppeal, openBook, payrollTargets, pricing, relativeOf, room, selfWorth,
   certaintyOf, valueOf, viewOf, withoutValue, type Pricing, type TeamBook,
 } from './pricing'
 
@@ -67,7 +67,10 @@ function assess(s: GameState, pr: Pricing, book: TeamBook, p: Player, o: { role:
   const th = ageThresholds(s, p.position)
   const pros: string[] = []
   const cons: string[] = []
-  if (o.role === 0) pros.push('Would start')
+  // "Would start" only for a real gain: a small upgrade on his starter says so (Jeff, Dec 18).
+  const displaced = o.role === 0 ? displacedStarter(s, p.position, withoutValue(book, p.position, valueOf(s, book, p)), valueOf(s, book, p)) : null
+  if (o.role === 0 && displaced !== null && valueOf(s, book, p) - displaced < VALUATION.smallUpgrade) cons.push('Small upgrade on your starter')
+  else if (o.role === 0) pros.push(displaced === null ? 'Would start' : 'Would start (an upgrade)')
   else cons.push(o.role === 1 ? 'Backup role' : 'Depth only')
   if (perc.certainty >= 65) pros.push('Well known to us')
   if (perc.certainty < 40) cons.push('Uncertain evaluation')
@@ -84,7 +87,7 @@ function assess(s: GameState, pr: Pricing, book: TeamBook, p: Player, o: { role:
 
 function raiseDecision(s: GameState, id: string, options: AcquisitionOption[], refs: PendingDecision['refs']): GameState {
   const a = acquisitionFor(s)
-  const decision: PendingDecision = { id, kind: KIND, mandatory: true, createdOn: today(s), refs: { franchiseId: s.userFranchiseId, ...refs } }
+  const decision: PendingDecision = { id, kind: KIND, mandatory: true, createdOn: today(s), refs: { franchiseId: s.userFranchiseId, settingsKey: ownerSettingsKey(s), ...refs } }
   return withAcq({ ...s, decisions: [...s.decisions, decision] }, { ...a, offers: { ...a.offers, [id]: options } })
 }
 
@@ -172,9 +175,15 @@ function close(s: GameState, r: Round, p: Player, win: Bid, salary: number): Gam
   }
   const book = r.books.get(teamId)!
   const years = contractYears(s, teamId, p, relativeOf(r.pr, bid.value), certaintyOf(s, book, p))
-  addToBook(book, p.position, bid.value, salary)
   r.taken.add(p.id)
-  return signPlayer(s, p.id, teamId, { salary, years })
+  const next = signPlayer(s, p.id, teamId, { salary, years })
+  // On the roster he is valued as his new staff see him, as a book opened afresh would (Jeff,
+  // Dec 18: the same market gave different terms when resumed from a save).
+  const signed = next.players.find((x) => x.id === p.id)!
+  const own = next.scouting.views[teamId]?.[p.id]
+  if (own) book.views[p.id] = own
+  addToBook(book, p.position, valueOf(next, book, signed), salary)
+  return next
 }
 
 // ---- Retention (§5) ----
@@ -243,7 +252,8 @@ function startRound(s: GameState, appraisals: Appraisals): Round {
     list.push(p)
     pool.set(p.position, list)
   }
-  const pr = pricing(s)
+  // Resuming the round the owner's choice paused: the same prices it started with.
+  const pr = a.roundPricing && a.roundPricing.round === a.round ? a.roundPricing : pricing(s)
   const books = new Map(s.franchises.map((f) => {
     const values = appraisals.get(f.id) ?? new Map<string, number>()
     appraisals.set(f.id, values)
@@ -264,23 +274,30 @@ function startRound(s: GameState, appraisals: Appraisals): Round {
  * would actually sign at negotiated terms after the competing offers, best value first, at most
  * two per position. Never invented; fewer when fewer are viable.
  *
- * Building a brand-new league's rosters he has one signing a turn, so his alternatives are the
- * next players in the market's own order (`next`), the ones the other franchises are choosing
- * from. Picking them by his staff's opinion instead would offer him its biggest mistakes.
+ * Building a brand-new league's rosters he has one signing a turn (`founding`). His alternatives
+ * are his GM's best fits for the roster that he could sign this turn, by what each adds (Jeff,
+ * Dec 18). They used to be the next players in the market's own order, which ignores position
+ * (a top punter came up beside the stars); expected values (perception.ts) now keep his staff's
+ * biggest mistakes from topping the list, which is why the market order was used.
  */
-function ownerAlternatives(s: GameState, r: Round, first: Player, count: number, important: boolean, next?: Player[]): { options: AcquisitionOption[]; suggested: string } {
+function ownerAlternatives(s: GameState, r: Round, first: Player, count: number, important: boolean, founding = false): { options: AcquisitionOption[]; suggested: string } {
   const book = r.books.get(s.userFranchiseId)!
   const wanted = needs(s, book)
   const a = acquisitionFor(s)
   const eligible = (p: Player) =>
     !r.taken.has(p.id) && !r.held.has(p.id) && !a.passed.includes(p.id) && (!p.reservedBy || p.reservedBy === s.userFranchiseId)
-  const candidates = next
-    ? next.filter((p) => wanted.has(p.position) && eligible(p))
+  const adds = (p: Player) => marginalUse(s, p.position, book.depth.get(p.position) ?? [], valueOf(s, book, p))
+  const candidates = founding
+    ? [...wanted.keys()].flatMap((pos) => r.pool.get(pos) ?? []).filter(eligible).sort((x, y) => adds(y) - adds(x)).slice(0, 40)
     : [...wanted.keys()].flatMap((pos) => r.pool.get(pos) ?? []).filter(eligible).sort((x, y) => valueOf(s, book, y) - valueOf(s, book, x)).slice(0, 16)
-  if (!candidates.includes(first)) candidates.unshift(first)
+  // An important signing is the market's next player: he is always one of the choices. A founding
+  // turn has no such player; the market only stopped because it is his turn.
+  if (!founding && !candidates.includes(first)) candidates.unshift(first)
+  // A founding turn still always has a choice: the player the market reached, as a last resort.
+  if (founding && !candidates.includes(first)) candidates.push(first)
   const viable: { p: Player; salary: number; years: number; limit: number; role: number; score: number }[] = []
   for (const p of candidates) {
-    if (next && viable.length >= count) break
+    if (founding && viable.length >= count) break
     const floor = acceptableSalary(s, r.pr, p, { rounds: r.rounds })
     const result = outcome(s, p, floor, bidsFor(s, r, p, floor))
     if (!result || result.win.teamId !== s.userFranchiseId) continue
@@ -288,13 +305,13 @@ function ownerAlternatives(s: GameState, r: Round, first: Player, count: number,
     // Alternatives to an important signing are other starters, at any position he needs.
     if (important && p !== first && win.role !== 0) continue
     const years = contractYears(s, s.userFranchiseId, p, relativeOf(r.pr, win.value), certaintyOf(s, book, p))
-    // The GM's preference: value for the money, starters first.
-    const score = win.value * (win.role === 0 ? 1 : 0.8) * (win.limit / Math.max(1, salary)) ** 0.5
-    if (next && viable.filter((v) => v.p.position === p.position).length >= 2) continue
+    // The GM's preference: what he adds to this roster (not his value alone) for the money (Jeff, Dec 18).
+    const score = marginalUse(s, p.position, book.depth.get(p.position) ?? [], win.value) * (win.limit / Math.max(1, salary)) ** 0.5
+    if (founding && viable.filter((v) => v.p.position === p.position).length >= 2) continue
     viable.push({ p, salary, years, limit: win.limit, role: win.role, score })
   }
   // A first roster needs starters before anyone's backup, however good.
-  viable.sort((x, y) => (next ? Math.min(1, x.role) - Math.min(1, y.role) : 0) || y.score - x.score)
+  viable.sort((x, y) => (founding ? Math.min(1, x.role) - Math.min(1, y.role) : 0) || y.score - x.score)
   const perPosition = new Map<Position, number>()
   const chosen = viable.filter((v) => {
     const n = perPosition.get(v.p.position) ?? 0
@@ -341,12 +358,13 @@ function marketRound(s: GameState, delegated: boolean, appraisals: Appraisals): 
       const important = !a.founding && a.used.freeAgency < ownerLimit(s) && isImportant(r.pr, p, win.role, salary)
       if (founding || important) {
         const count = founding ? FOUNDING_PICKS.options : IMPORTANCE.maxOptions
-        const { options, suggested } = ownerAlternatives(s, r, p, count, !founding, founding ? order.slice(i).map((o) => o.p) : undefined)
+        const { options, suggested } = ownerAlternatives(s, r, p, count, !founding, !!founding)
         if (options.length >= (founding ? 1 : IMPORTANCE.minOptions)) {
           const pick = founding ? a.founding!.picks + 1 : a.used.freeAgency + 1
           const id = `acq-${s.clock.leagueYear}-${founding ? 'found' : 'fa'}-${pick}`
           const refs: PendingDecision['refs'] = { suggestedId: suggested, ...(founding ? { founding: String(pick), canSkip: pick > FOUNDING_PICKS.required ? 'yes' : 'no' } : {}) }
           if (turns) s = withAcq(s, { ...a, founding: { ...a.founding!, turn: [...r.waiting] } })
+          s = withAcq(s, { ...acquisitionFor(s), roundPricing: { round: a.round, average: r.pr.average, ctx: r.pr.ctx } })
           return { state: raiseDecision(s, id, options, refs), paused: true, signed }
         }
       }
@@ -436,6 +454,23 @@ export function resolveAcquisition(s: GameState, decisionId: string, playerId: s
     : b.founding
   next = withAcq(next, { ...b, passed: founding ? b.passed : passed, founding: foundingState, used: founding ? b.used : { ...b.used, freeAgency: b.used.freeAgency + 1 } })
   return runMarket(next)
+}
+
+/**
+ * Build an open Free Agency or Draft choice again when the owner has changed his Team Settings (or
+ * Player Compensation) since it was raised (Jeff, Dec 18): his players are released, and the
+ * market or Draft runs on from the same point with his new priorities. Unchanged settings leave it
+ * exactly as it was, so closing and reopening never rerolls the list. Renewals and cuts aren't rebuilt.
+ */
+export function refreshAcquisitionDecision(s: GameState, decisionId: string): GameState {
+  const d = s.decisions.find((x) => x.id === decisionId)
+  if (!d || d.kind !== KIND || d.refs.franchiseId !== s.userFranchiseId) return s
+  if (typeof d.refs.settingsKey !== 'string' || d.refs.settingsKey === ownerSettingsKey(s)) return s
+  const a = acquisitionFor(s)
+  if (a.offers[decisionId]?.[0]?.kind === 'resign') return s
+  const { [decisionId]: _old, ...offers } = a.offers
+  const next: GameState = { ...s, decisions: s.decisions.filter((x) => x.id !== decisionId), acquisition: { ...a, offers } }
+  return typeof d.refs.draftPick === 'string' ? runDraft(next) : runMarket(next)
 }
 
 /**

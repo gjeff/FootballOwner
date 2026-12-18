@@ -125,4 +125,13 @@ export interface AcquisitionState {
   tradeOffers: Record<string, TradeProposal[]>
   /** Trade windows already run this year, so a window runs once. */
   windows: string[]
+  /**
+   * The prices of the market round the owner's open choice paused (Jeff, Dec 18), so the round
+   * resumes on the same terms: prices read the contracted players, and some sign before he chooses.
+   */
+  roundPricing?: {
+    round: number
+    average: number
+    ctx: { referenceSalary: number; reference: number; meanValue: number; averageCompensation: number; positionScale: Record<string, number> }
+  }
 }

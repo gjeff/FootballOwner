@@ -123,13 +123,16 @@ export const haveAt = (book: TeamBook, position: Position) => book.depth.get(pos
 
 /** The franchise's Organizational Value for a player (decider's view), cached for the run. */
 export function valueOf(s: GameState, book: TeamBook, p: Player): number {
-  const hit = book.values.get(p.id)
-  if (hit !== undefined) return hit
+  // Once he signs, his own staff's view counts, not the appraisal made while he was a free agent
+  // (Jeff, Dec 18: the same roster was valued differently mid-run and from a fresh start).
   const own = p.teamId === book.teamId
+  const key = own ? `own:${p.id}` : p.id
+  const hit = book.values.get(key)
+  if (hit !== undefined) return hit
   const v = viewFor(s, book.views, book.teamId, p, own)
   book.views[p.id] = v
   const value = organizationalValue(s, book.teamId, p, v, deciderOf(s, book.teamId))
-  book.values.set(p.id, value)
+  book.values.set(key, value)
   return value
 }
 
@@ -151,6 +154,45 @@ export function roleOf(s: GameState, position: Position, depth: number[], value:
 }
 
 /**
+ * The starter he would move to the bench: with every starting spot at his position filled and him
+ * better than the last starter, that starter's value. Null when a spot is open or he wouldn't start.
+ */
+export function displacedStarter(s: GameState, position: Position, depth: number[], value: number): number | null {
+  const n = startersFor(s)[position]
+  const sorted = [...depth].sort((a, b) => b - a)
+  if (sorted.length < n) return null
+  const last = sorted[n - 1]!
+  return value > last ? last : null
+}
+
+/**
+ * A year of him to this franchise, marginal over who is already there (Jeff, Dec 18; Player
+ * Acquisition §2: "improvement over existing players"). Into an open starting spot he's worth a
+ * starter's price; replacing a starter, only what the team gains: his starter's worth less what
+ * the replaced player loses by going to the bench, and never less than his worth as a backup.
+ */
+export function marginalWorth(s: GameState, pr: Pricing, teamId: string, position: Position, depth: number[], value: number): { worth: number; role: 0 | 1 | 2; displaced: number | null } {
+  const role = roleOf(s, position, depth, value)
+  const full = annualWorth(s, pr, teamId, value, role, position)
+  const displaced = role === 0 ? displacedStarter(s, position, depth, value) : null
+  if (displaced === null) return { worth: full, role, displaced }
+  const loss = annualWorth(s, pr, teamId, displaced, 0, position) - annualWorth(s, pr, teamId, displaced, 1, position)
+  return { worth: Math.max(annualWorth(s, pr, teamId, value, 1, position), full - loss), role, displaced }
+}
+
+/**
+ * The same in value points, for ranking choices: a starter into an open spot counts his whole
+ * value; one replacing a starter, the gain; a backup or depth player, his role's share.
+ */
+export function marginalUse(s: GameState, position: Position, depth: number[], value: number): number {
+  const R = VALUATION.role
+  const role = roleOf(s, position, depth, value)
+  if (role !== 0) return value * (role === 1 ? R.backup : R.deep)
+  const d = displacedStarter(s, position, depth, value)
+  return d === null ? value : Math.max(value * R.backup, value - (R.starter - R.backup) * d)
+}
+
+/**
  * The most this franchise would pay him per year (§2, §4): the league's price for the quality it
  * perceives, by his expected role, the alternatives it sees and its owner's Player Compensation.
  * Never more than its cap room. Not limited here by the soft payroll target (see `room`).
@@ -158,9 +200,9 @@ export function roleOf(s: GameState, position: Position, depth: number[], value:
 export function maxOffer(s: GameState, pr: Pricing, book: TeamBook, p: Player, alternatives: number, depth?: number[]): { max: number; role: 0 | 1 | 2; value: number } {
   const V = VALUATION
   const value = valueOf(s, book, p)
-  const role = roleOf(s, p.position, depth ?? book.depth.get(p.position) ?? [], value)
+  const { worth, role } = marginalWorth(s, pr, book.teamId, p.position, depth ?? book.depth.get(p.position) ?? [], value)
   const scarcity = alternatives >= 2 ? V.alternativesDiscount : alternatives === 0 ? V.onlyChoicePremium : 1
-  const max = annualWorth(s, pr, book.teamId, value, role) * scarcity
+  const max = worth * scarcity
   return { max: Math.round(Math.min(max, book.cap - book.committed)), role, value }
 }
 
@@ -175,14 +217,15 @@ export function inFoundingMarket(s: GameState): boolean {
  * by his role there, scaled by its owner's Player Compensation (starters only: no premiums for
  * marginal depth).
  */
-export function annualWorth(s: GameState, pr: Pricing, teamId: string, value: number, role: 0 | 1 | 2): number {
+export function annualWorth(s: GameState, pr: Pricing, teamId: string, value: number, role: 0 | 1 | 2, position?: Position): number {
   const V = VALUATION
   const comp = s.finances[teamId]?.policies.playerCompensation ?? 50
   // 0.7 to 1.3 by Player Compensation, less in a brand-new league's first market.
   const usual = 0.7 + (0.6 * comp) / 100
   const philosophy = inFoundingMarket(s) ? 1 + (usual - 1) * FOUNDING_MARKET.compensationWeight : usual
   const roleFactor = role === 0 ? V.role.starter : role === 1 ? V.role.backup : V.role.deep
-  const price = (pr.average * relativeOf(pr, value)) / pr.ctx.meanValue
+  // What his position pays (Jeff, Dec 18), the same scale the players price themselves with.
+  const price = (pr.average * relativeOf(pr, value) * (position ? (pr.ctx.positionScale[position] ?? 1) : 1)) / pr.ctx.meanValue
   return price * roleFactor * (role === 0 ? philosophy : Math.min(V.depthPhilosophyCap, philosophy))
 }
 

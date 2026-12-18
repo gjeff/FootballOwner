@@ -1,6 +1,7 @@
 import { TAKEOVER_CONTRACTS } from '@/data/acquisition'
 import type { GameState } from '@/types/game'
 import { playerSalary, relativePlayerValue } from '../finance/salaries'
+import { positionPay } from '../labor/market'
 import { leagueReferenceCapability } from '../league/universe/ratings'
 import { createRng } from '../util/rng'
 import { interpolate } from '../util/interpolate'
@@ -21,9 +22,10 @@ export function seedTakeoverContracts(s: GameState): GameState {
   const rng = createRng(s.rngState)
   const year = s.clock.leagueYear
   const reference = leagueReferenceCapability(s)
+  const scale = positionPay(s)
   const players = s.players.map((p) => {
     if (!p.teamId || p.contract) return p
-    const salary = applySalaryLimits(s, playerSalary(s, p, 50) * Math.exp(rng.normal(0, TAKEOVER_CONTRACTS.salarySd)))
+    const salary = applySalaryLimits(s, playerSalary(s, p, 50) * (scale[p.position] ?? 1) * Math.exp(rng.normal(0, TAKEOVER_CONTRACTS.salarySd)))
     const term = contractYears(s, p.teamId, p, relativePlayerValue(p, reference), 70)
     const served = rng.int(0, term - 1)
     return { ...p, contract: { salary, startYear: year - served, endYear: year - served + term - 1, guarantee: guaranteeRule(s) } }
