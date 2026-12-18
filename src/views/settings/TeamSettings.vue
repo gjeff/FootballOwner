@@ -180,53 +180,59 @@ const BUDGET_KEYS: (keyof TeamSettings)[] = ['coachingSupportBudget', 'scoutingB
             <span class="value" :class="{ bad: fin.cash < 0 }">{{ formatMoney(Math.abs(fin.cash)) }}</span>
           </div>
         </div>
-        <SettingSlider
-          label="Coaching Support Budget"
-          description="Assistants, analysts, conditioning and other support the era allows. Named coaches are paid separately."
-          :model-value="values.coachingSupportBudget"
-          :baseline="league.coachingSupportBudget"
-          low-label="None"
-          high-label="Maximum"
-          @update:model-value="game.setTeamSetting('coachingSupportBudget', $event)"
-          @commit="game.save()"
-        />
-        <ul v-if="costs && leagueCosts" class="details">
-          <li><span>Annual cost</span><span>{{ formatMoney(costs.coachingSupport) }}</span></li>
-          <li><span>League average</span><span>{{ formatMoney(leagueCosts.coachingSupport) }}</span></li>
-        </ul>
-        <SettingSlider
-          label="Scouting Budget"
-          description="How widely and deeply scouts evaluate players outside the organization."
-          :model-value="values.scoutingBudget"
-          :baseline="league.scoutingBudget"
-          low-label="None"
-          high-label="Maximum"
-          @update:model-value="game.setTeamSetting('scoutingBudget', $event)"
-          @commit="game.save()"
-        />
-        <ul v-if="costs && leagueCosts" class="details">
-          <li><span>Annual cost</span><span>{{ formatMoney(costs.scouting) }}</span></li>
-          <li><span>League average</span><span>{{ formatMoney(leagueCosts.scouting) }}</span></li>
-        </ul>
+        <div class="budget">
+          <SettingSlider
+            label="Coaching Support Budget"
+            description="Assistants, analysts, conditioning and other support the era allows. Named coaches are paid separately."
+            :model-value="values.coachingSupportBudget"
+            :baseline="league.coachingSupportBudget"
+            low-label="None"
+            high-label="Maximum"
+            @update:model-value="game.setTeamSetting('coachingSupportBudget', $event)"
+            @commit="game.save()"
+          />
+          <ul v-if="costs && leagueCosts" class="details">
+            <li><span>Annual cost</span><span>{{ formatMoney(costs.coachingSupport) }}</span></li>
+            <li><span>League average</span><span>{{ formatMoney(leagueCosts.coachingSupport) }}</span></li>
+          </ul>
+        </div>
+        <div class="budget">
+          <SettingSlider
+            label="Scouting Budget"
+            description="How widely and deeply scouts evaluate players outside the organization."
+            :model-value="values.scoutingBudget"
+            :baseline="league.scoutingBudget"
+            low-label="None"
+            high-label="Maximum"
+            @update:model-value="game.setTeamSetting('scoutingBudget', $event)"
+            @commit="game.save()"
+          />
+          <ul v-if="costs && leagueCosts" class="details">
+            <li><span>Annual cost</span><span>{{ formatMoney(costs.scouting) }}</span></li>
+            <li><span>League average</span><span>{{ formatMoney(leagueCosts.scouting) }}</span></li>
+          </ul>
+        </div>
         <!-- Player compensation (moved here from Franchise Finances, Jeff Dec 13). Set at the Start of League Year. -->
-        <SettingSlider
-          v-if="fin && leaguePolicies"
-          label="Player Compensation"
-          :description="compensationText"
-          :model-value="fin.policies.playerCompensation"
-          :baseline="leaguePolicies.playerCompensation"
-          low-label="Frugal"
-          mid-label="Balanced"
-          high-label="Lavish"
-          :disabled="!compensationEditable"
-          disabled-note="Set at the Start of League Year."
-          @update:model-value="game.setFinancePolicy('playerCompensation', $event)"
-          @commit="game.save()"
-        />
-        <ul v-if="proj" class="details">
-          <li><span>Estimated payroll</span><span>{{ formatMoney(proj.estimate.expenses.players) }}</span></li>
-        </ul>
-        <p class="hint">Guides free agency, contract talks and trades; your GM decides contract lengths. Not a payroll limit; league rules may impose one.</p>
+        <div class="budget">
+          <SettingSlider
+            v-if="fin && leaguePolicies"
+            label="Player Compensation"
+            :description="compensationText"
+            :model-value="fin.policies.playerCompensation"
+            :baseline="leaguePolicies.playerCompensation"
+            low-label="Frugal"
+            mid-label="Balanced"
+            high-label="Lavish"
+            :disabled="!compensationEditable"
+            disabled-note="Set at the Start of League Year."
+            @update:model-value="game.setFinancePolicy('playerCompensation', $event)"
+            @commit="game.save()"
+          />
+          <ul v-if="proj" class="details">
+            <li><span>Estimated payroll</span><span>{{ formatMoney(proj.estimate.expenses.players) }}</span></li>
+          </ul>
+          <p class="hint">Guides free agency, contract talks and trades; your GM decides contract lengths. Not a payroll limit; league rules may impose one.</p>
+        </div>
         <button class="btn reset" @click="resetBudgets">Reset to league default</button>
       </CollapsibleSection>
 
@@ -262,6 +268,10 @@ const BUDGET_KEYS: (keyof TeamSettings)[] = ['coachingSupportBudget', 'scoutingB
 .where span { font-size: 11px; opacity: 0.8; }
 .where strong { color: var(--accent); }
 .blurb { margin: 0 0 8px; opacity: 0.8; line-height: 1.4; }
+/* Each budget is its own block under a yellow heading (Jeff, Dec 17: the names got lost). */
+.budget { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--panel-light); }
+.glance + .budget { margin-top: 0; padding-top: 0; border-top: 0; }
+.budget :deep(.head) { font-size: 16px; font-weight: bold; color: var(--accent); }
 .reset { margin-top: 12px; }
 .hint { margin: 6px 0 0; font-size: 12px; opacity: 0.8; line-height: 1.4; }
 .glance { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--panel-light); }

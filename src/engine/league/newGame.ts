@@ -12,7 +12,7 @@ import { replenishUniverse } from './universe/replenish'
 import { emptyScouting } from '../scouting/perception'
 import { assignFoundingTeams } from './universe/founding'
 import { emptyAcquisition } from '../acquisition/contracts'
-import { markFirstDraftClass, seedTakeoverContracts } from '../acquisition/takeover'
+import { markFirstDraftClass, markFoundingDraftClass, seedTakeoverContracts } from '../acquisition/takeover'
 import { aiHire } from '../staff/hiring'
 import type { TalentState } from '@/types/talent'
 import { createRng } from '../util/rng'
@@ -183,6 +183,7 @@ export function createNewGame(config: NewGameConfig, seed: number = Date.now(), 
   // starts with no rosters and open jobs: AI franchises hire at the first Start of League Year,
   // the owner from his own shortlists, then every roster is built in Free Agency.
   if (existing) people = markFirstDraftClass(seedTakeoverContracts(seedFame(seedCareers(aiHire(assignFoundingTeams(people), { staffing: true })))))
+  else people = markFoundingDraftClass(people)
   const started = startLeagueYear(people, config.startYear)
   return existing ? seedVeteranScouting(started) : started
 }

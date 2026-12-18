@@ -124,6 +124,8 @@ export const TAKEOVER_CONTRACTS = { salarySd: 0.12 }
 
 /** The Draft (§6). */
 export const DRAFT = {
+  /** A brand-new league's first Draft class, as a share of the league's roster places: an ordinary year's (about 240 in a 28-team 1983 league). */
+  foundingClass: 0.18,
   /**
    * Rules catalog: each selection commits 50% of the minimum salary, or 10% of the average salary
    * without one, credited toward his pay. With pre-negotiated terms that is the least a drafted
@@ -135,8 +137,10 @@ export const DRAFT = {
   laterDiscount: 0.92,
   /** Money kept back during Free Agency per draft selection the franchise holds, as a share of the average salary. */
   reservePerPick: 0.3,
-  /** An owner selection is important in these first rounds, or whenever the prospect would start. */
-  importantRounds: 1,
+  /** On top of that, in a brand-new league with a salary cap, where the whole roster is signed first: together about what a prospect costs. */
+  foundingCapRoomPerPick: 0.6,
+  /** The owner's choices include the best prospect at a Team Needs position unless he is this many value points below the weakest choice shown. */
+  needValueGap: 8,
   /** Share of the year's remaining scouting capacity spent on prospects just before the Draft (the rest stays in reserve). */
   preDraftFocus: 0.6,
   /** What a franchise will pay over the chart to move up for a prospect who would start for it now. */

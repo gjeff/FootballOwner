@@ -10,7 +10,10 @@ const PRESETS: Record<Preset, Omit<GameOptions, 'difficulty' | 'personnelInvolve
   hard: { complexity: 'full', injuryFrequency: 1.3, scoutingAccuracy: 0.8, allowTeamsToFold: true, allowLaborStoppages: true, events: 'made-up', capitalMultiplier: 0.7 },
 }
 
-/** Max significant acquisition decisions per window (Draft 13 §5, proposed presets). */
+/**
+ * Max significant acquisition decisions per window (Draft 13 §5, proposed presets). The Draft uses
+ * only whether it is Delegated: otherwise the owner makes every pick he wants (Jeff, Dec 17).
+ */
 export const INVOLVEMENT_LIMITS: Record<PersonnelInvolvement, number> = {
   delegated: 0,
   light: 1,

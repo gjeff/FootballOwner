@@ -84,9 +84,9 @@ export const CITIES: City[] = [
   { id: 'riverside-ca',      name: 'Riverside',      state: 'CA', lat: 33.9806, lon: -117.3755 },
 
   // South Dakota
-  { id: 'sioux-falls-sd',   name: 'Sioux Falls',   state: 'SD', lat: 43.5446, lon: -96.7311 },
+  { id: 'sioux-falls-sd',   name: 'Sioux Falls',   state: 'SD', abbr: 'SF', lat: 43.5446, lon: -96.7311 },
   { id: 'rapid-city-sd',    name: 'Rapid City',    state: 'SD', lat: 44.0805, lon: -103.2310 },
-  { id: 'aberdeen-sd',      name: 'Aberdeen',      state: 'SD', lat: 45.4647, lon: -98.4865 },
+  { id: 'aberdeen-sd',      name: 'Aberdeen',      state: 'SD', abbr: 'ABR', lat: 45.4647, lon: -98.4865 },
   { id: 'brookings-sd',     name: 'Brookings',     state: 'SD', lat: 44.3114, lon: -96.7984 },
   { id: 'watertown-sd',     name: 'Watertown',     state: 'SD', lat: 44.8994, lon: -97.1151 },
   { id: 'mitchell-sd',      name: 'Mitchell',      state: 'SD', lat: 43.7094, lon: -98.0298 },

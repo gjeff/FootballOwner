@@ -4,7 +4,10 @@ import { playerSalary, relativePlayerValue } from '../finance/salaries'
 import { leagueReferenceCapability } from '../league/universe/ratings'
 import { createRng } from '../util/rng'
 import { interpolate } from '../util/interpolate'
+import { DRAFT } from '@/data/acquisition'
 import { ENTRY_AGE } from '@/data/talent'
+import { optionRule } from '../rules/rules'
+import { keyedRng } from '../staff/staff'
 import { applySalaryLimits, contractYears, guaranteeRule } from './contracts'
 
 /**
@@ -39,4 +42,24 @@ export function markFirstDraftClass(s: GameState): GameState {
     ...s,
     players: s.players.map((p) => (!p.teamId && p.seasons === 0 && p.lastContractYear === null && year - p.birthYear <= entryAge ? { ...p, entryYear: year } : p)),
   }
+}
+
+/**
+ * A brand-new league's first Draft (Jeff, Dec 17): its players all start unsigned, so without a
+ * class set aside they'd be gone in the first Free Agency and nobody would be left to draft. An
+ * ordinary year's rookies at each position, drawn at random from those of the usual entry age.
+ * Nothing to do where the starting rulebook has no Draft.
+ */
+export function markFoundingDraftClass(s: GameState): GameState {
+  if (optionRule(s, 'DRAFT_FORMAT', 'None') === 'None') return s
+  const year = s.clock.leagueYear
+  const [mean, sd] = [interpolate(ENTRY_AGE.mean, year), interpolate(ENTRY_AGE.sd, year)]
+  const usual = s.players.filter((p) => !p.teamId && Math.abs(year - p.birthYear - mean) <= 2 * sd)
+  const chosen = new Set<string>()
+  for (const [position, perTeam] of Object.entries(s.league.universe.roster)) {
+    const n = Math.ceil(s.franchises.length * (perTeam ?? 0) * DRAFT.foundingClass)
+    const drawn = usual.filter((p) => p.position === position).map((p) => ({ id: p.id, k: keyedRng(s.rngState, p.id, 'first-class').next() })).sort((a, b) => a.k - b.k)
+    for (const x of drawn.slice(0, n)) chosen.add(x.id)
+  }
+  return { ...s, players: s.players.map((p) => (chosen.has(p.id) ? { ...p, entryYear: year } : p)) }
 }

@@ -125,6 +125,11 @@ export function profileScore(p: Employee, role: StaffRole, kind: ProfileKind = '
   return total
 }
 
+/** How a coach likes to call plays: past these points he is known as pass-first or run-first. */
+const PLAY_CALLING = { run: 38, pass: 62 }
+export const playCalling = (p: Employee): 'pass' | 'run' | null =>
+  isGm(p) ? null : p.passTendency >= PLAY_CALLING.pass ? 'pass' : p.passTendency <= PLAY_CALLING.run ? 'run' : null
+
 // ---- Salary (§11) ----
 
 /** Firm annual demand, real: league economics (via the year's pay), role and Consensus, never hidden ability. */

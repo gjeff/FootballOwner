@@ -39,6 +39,11 @@ const involvementChoices = (Object.keys(INVOLVEMENT_LABELS) as PersonnelInvolvem
   label: INVOLVEMENT_LABELS[value],
   hint: INVOLVEMENT_LIMITS[value] === 0 ? 'Your GM makes every call' : `Up to ${INVOLVEMENT_LIMITS[value]} decisions`,
 }))
+// The Draft has no limit: he makes every selection until he asks for the Draft to be completed.
+const draftChoices: { value: PersonnelInvolvement; label: string; hint: string }[] = [
+  { value: 'standard', label: 'Make my own picks', hint: 'Complete the Draft whenever you like and your GM makes the rest' },
+  { value: 'delegated', label: 'Delegated', hint: 'Your GM makes every pick' },
+]
 </script>
 
 <template>
@@ -129,11 +134,11 @@ const involvementChoices = (Object.keys(INVOLVEMENT_LABELS) as PersonnelInvolvem
 
       <section class="panel">
         <h2>Draft involvement</h2>
-        <p class="note">How many of your draft picks your GM brings to you.</p>
+        <p class="note">Who makes your draft picks, in years with a Draft.</p>
         <RadioGroup
           name="involvement-draft"
-          :model-value="draft.options.personnelInvolvement.draft"
-          :options="involvementChoices"
+          :model-value="draft.options.personnelInvolvement.draft === 'delegated' ? 'delegated' : 'standard'"
+          :options="draftChoices"
           @update:model-value="draft.setInvolvement('draft', $event)"
         />
       </section>

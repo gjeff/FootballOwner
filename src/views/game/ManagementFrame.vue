@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import MainScreen from '@/components/layout/MainScreen.vue'
+import PixelDialog from '@/components/ui/PixelDialog.vue'
 import { useGameStore } from '@/stores/game'
 import { useHelpStore } from '@/stores/help'
 import { useDevModeStore } from '@/stores/devMode'
@@ -69,11 +70,25 @@ const continueLabel = computed(() => {
 })
 const menu = computed(() => [
   { action: 'continue', label: continueLabel.value },
+  { action: 'goto', label: 'Go To…' },
   { action: 'news', label: 'News & Innovations' },
   { action: 'help', label: 'Help' },
   ...(dev.on ? [{ action: 'resetHelp', label: 'Reset Tutorials' }] : []),
   { action: 'exit', label: 'Save & Exit' },
 ])
+// Go To (Jeff, Dec 17): every screen open in this phase, in the arrows' order, then the ones
+// that aren't on the arrows.
+const goingTo = ref(false)
+const destinations = computed(() => [
+  ...SCREENS.value.map((s) => ({ name: s.id as string, title: s.title })),
+  ...(store.game.review ? [{ name: 'review', title: store.game.review.title }] : []),
+  { name: 'news', title: 'News & Innovations' },
+])
+function jump(name: string) {
+  goingTo.value = false
+  if (name !== props.screen) void router.push({ name })
+}
+
 const advance = useAdvance()
 async function continueOn() {
   const started = await advance(weekly.value ? { kind: 'playWeek' } : { kind: 'endOfPhase' })
@@ -81,6 +96,7 @@ async function continueOn() {
 }
 function onMenu(action: string) {
   if (action === 'continue') void continueOn()
+  else if (action === 'goto') goingTo.value = true
   else if (action === 'news') router.push({ name: 'news' })
   else if (action === 'help') help.open(props.screen === 'game' ? 'help' : `screen:${props.screen}`)
   else if (action === 'resetHelp') void help.resetSeen()
@@ -105,6 +121,21 @@ function onMenu(action: string) {
     @menu-action="onMenu"
   >
     <slot />
+    <PixelDialog :open="goingTo" title="Go To" @close="goingTo = false">
+      <nav class="places">
+        <button v-for="d in destinations" :key="d.name" :class="{ here: d.name === screen }" :aria-current="d.name === screen ? 'page' : undefined" @click="jump(d.name)">{{ d.title }}</button>
+      </nav>
+      <template #footer>
+        <button class="btn" @click="goingTo = false">Close</button>
+      </template>
+    </PixelDialog>
     <template v-if="$slots.bar" #bar><slot name="bar" /></template>
   </MainScreen>
 </template>
+
+<style scoped>
+.places { display: grid; max-height: 65vh; overflow-y: auto; }
+.places button { min-height: 42px; padding: 8px 4px; border: 0; border-top: 1px solid var(--panel-light); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.places button:first-child { border-top: 0; }
+.places .here { color: var(--accent); }
+</style>

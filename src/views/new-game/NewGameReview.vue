@@ -78,7 +78,7 @@ async function onCreate() {
         <li><span>Player strikes</span><span>{{ yesNo(draft.options.allowLaborStoppages) }}</span></li>
         <li><span>Events</span><span>{{ EVENT_LABELS[draft.options.events] }}</span></li>
         <li><span>Free agency involvement</span><span>{{ cap(draft.options.personnelInvolvement.freeAgency) }}</span></li>
-        <li><span>Draft involvement</span><span>{{ cap(draft.options.personnelInvolvement.draft) }}</span></li>
+        <li><span>Draft involvement</span><span>{{ draft.options.personnelInvolvement.draft === 'delegated' ? 'Delegated' : 'Make my own picks' }}</span></li>
       </ul>
     </section>
 

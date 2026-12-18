@@ -6,12 +6,13 @@ import { buildOptions } from '../league/difficulty'
 import { createNewGame } from '../league/newGame'
 import { advance } from '../phases/advance'
 import { createStaffedGame, hireStaffAsSuggested, playTo, SUPPORTED } from '../testSupport'
-import { aiHire, canFill, dismissForUser, eligible, hireFromShortlist, raiseStaffVacancies, reservedIds, shortlist } from './hiring'
+import { aiHire, canFill, dismissForUser, eligible, hireFromShortlist, raiseStaffVacancies, releaseStaff, reservedIds, shortlist, shortlistPicks, vacancyReason } from './hiring'
 import { replenishUniverse } from '../league/universe/replenish'
 import { adjustSalaries, startStaffYear } from './yearSteps'
 import { unitSkill } from './effects'
-import { coordinatorOf, gmOf, headCoachOf, profileScore, salaryDemand, sideFactor, staffSalary } from './staff'
+import { coordinatorOf, gmOf, headCoachOf, playCalling, profileScore, salaryDemand, sideFactor, staffSalary } from './staff'
 import { simCoach } from '../sim/adapter'
+import { teamFullName } from '../league/teamNames'
 
 const config = (startYear = 1890, cityId = 'canton-oh') => ({
   startYear, cityId, teamLocationName: 'Home', leagueName: 'L', teamCount: startYear === 2026 ? 32 : 6, options: buildOptions('normal', getEra(startYear)),
@@ -110,6 +111,68 @@ describe('hiring (§12-§14)', () => {
     expect(staff.every((p) => p.salary > 0 && p.roleSince !== null && p.roleSince <= 2026 && p.consensusAtHire)).toBe(true)
     expect(staff.some((p) => p.roleSince! < 2026)).toBe(true)
   }, 60000)
+})
+
+describe('an offensive coordinator shortlist (Jeff, Dec 17)', () => {
+  const era = getEra(1983)
+  const modern = (seed: number) => createNewGame({ startYear: 1983, cityId: era.cityIds[0]!, teamLocationName: 'Home', leagueName: 'L', teamCount: era.teams.default, options: buildOptions('normal', era) }, seed)
+  const coach = (s: GameState, id: string) => s.coaches.find((c) => c.id === id)!
+
+  it('always has the best pass-first and the best run-first candidate once passing is legal', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const s = modern(seed)
+      const d = vacancies(s).find((x) => x.refs.role === 'OC')!
+      const listed = ids(d).map((id) => coach(s, id))
+      const others = new Set(vacancies(s).filter((x) => x.refs.role !== 'OC' && x.refs.role !== 'DC').flatMap(ids))
+      const pool = eligible(s, s.userFranchiseId, 'OC', others)
+      for (const side of ['pass', 'run'] as const) {
+        const top = pool.filter((p) => playCalling(p) === side).sort((a, b) => profileScore(b, 'OC') - profileScore(a, 'OC'))[0]!
+        expect(listed.map((c) => c.id), `${side}, seed ${seed}`).toContain(top.id)
+      }
+      expect(listed).toHaveLength(4)
+      expect(ids(d)[0]).toBe(shortlist(s, s.userFranchiseId, 'OC', others)[0])
+    }
+  })
+
+  it('leaves the list as it was before the forward pass, and for other jobs', () => {
+    const s = createNewGame(config(), 42)
+    expect(shortlistPicks(s, s.userFranchiseId, 'HC').map((x) => x.why)).toEqual(['best', 'alternative', 'value', 'young'])
+    expect(shortlistPicks(s, s.userFranchiseId, 'OC').map((x) => x.why)).toEqual(['best', 'alternative', 'value', 'young'])
+  })
+})
+
+describe('why a job is open (Jeff, Dec 17)', () => {
+  const era = getEra(1983)
+  const start = () => {
+    const s = createStaffedGame({ startYear: 1983, cityId: era.cityIds[0]!, teamLocationName: 'Home', leagueName: 'L', teamCount: era.teams.default, options: buildOptions('normal', era) }, 3)
+    const oc = s.coaches.find((c) => c.teamId === s.userFranchiseId && c.role === 'OC')!
+    const row = { year: 1983, teamId: s.userFranchiseId, role: 'OC' as const, wins: 8, losses: 8, ties: 0, champion: false }
+    const held = { ...oc, career: [...oc.career, row] }
+    const next: GameState = { ...s, clock: { ...s.clock, leagueYear: 1984 }, coaches: s.coaches.map((c) => (c.id === oc.id ? held : c)) }
+    return { s: next, oc: held, name: `${oc.firstName} ${oc.lastName}`, me: s.userFranchiseId }
+  }
+
+  it('retired', () => {
+    const { s, oc, name, me } = start()
+    const gone: GameState = { ...s, coaches: s.coaches.filter((c) => c.id !== oc.id), retired: [...s.retired, { id: oc.id, kind: 'coach', firstName: oc.firstName, lastName: oc.lastName, birthYear: oc.birthYear, retiredYear: 1983, reason: 'voluntary', job: { teamId: me, role: 'OC' } }] }
+    const d = raiseStaffVacancies(gone).decisions.find((x) => x.refs.role === 'OC')!
+    expect(d.refs.reason).toBe(`Your offensive coordinator, ${name}, retired after the season.`)
+  })
+
+  it('hired away, promoted, or let go', () => {
+    const { s, oc, name, me } = start()
+    const other = s.franchises.find((f) => f.id !== me)!
+    const now = (patch: object): GameState => ({ ...s, coaches: s.coaches.map((c) => (c.id === oc.id ? { ...c, ...patch } : c)) })
+    expect(vacancyReason(now({ teamId: other.id, role: 'HC' }), me, 'OC')).toBe(`Your offensive coordinator, ${name}, was hired as head coach of the ${teamFullName(other)}.`)
+    expect(vacancyReason(now({ role: 'HC' }), me, 'OC')).toBe(`You promoted your offensive coordinator, ${name}, to head coach.`)
+    const d = dismissForUser(s, oc.id).decisions.find((x) => x.refs.role === 'OC')!
+    expect(d.refs.reason).toBe(`You let go of your offensive coordinator, ${name}.`)
+  })
+
+  it('says nothing to a new owner', () => {
+    const s = createNewGame({ startYear: 1983, cityId: era.cityIds[0]!, teamLocationName: 'Home', leagueName: 'L', teamCount: era.teams.default, leagueType: 'existing', options: buildOptions('normal', era) }, 3)
+    for (const d of raiseStaffVacancies(releaseStaff(s, s.userFranchiseId)).decisions) expect(d.refs.reason).toBeUndefined()
+  })
 })
 
 describe('dismissal (§11.2; Jeff Dec 13)', () => {

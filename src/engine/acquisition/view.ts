@@ -72,7 +72,7 @@ function baseView(s: GameState, d: PendingDecision): BaseView | null {
   if (kind === 'draft') {
     return {
       title: `Draft: round ${d.refs.round}, pick ${d.refs.draftPick}`,
-      intro: 'You are on the clock. Each prospect has agreed his terms: selecting him signs him. Your GM has marked his pick.',
+      intro: 'You are on the clock. Each prospect has agreed his terms: selecting him signs him. Your GM has marked his pick. Keep choosing, or let him complete the Draft.',
       cards, skip: 'Complete the Draft', skipNote: 'Your GM makes this pick and the rest of your selections in this Draft.', action: 'Select',
     }
   }

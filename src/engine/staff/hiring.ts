@@ -2,6 +2,7 @@ import { teamDirectionOf } from '../league/teamDirection'
 import { AI_HIRING, PROFILES, SALARY, SEVERANCE } from '@/data/staff'
 import type { GameState, PendingDecision, Phase } from '@/types/game'
 import type { Coach, CoachRole, Gm, StaffRole } from '@/types/people'
+import { philosophyLocked } from '../league/teamSettings'
 import { coachRolesFor } from '../league/universe/roles'
 import { rebuildStaffViews } from '../scouting/perception'
 import { fireEvent } from '../events/engine'
@@ -15,6 +16,7 @@ import {
   headCoachOf,
   holderOf,
   isGm,
+  playCalling,
   profileScore,
   ROLE_TITLES,
   salaryDemand,
@@ -77,32 +79,64 @@ const doublings = (demand: number, role: StaffRole) => Math.log2(Math.max(1, dem
 const salaryBase = (role: StaffRole) => SALARY.base[role]
 const closeDecision = (s: GameState, id: string): GameState => ({ ...s, decisions: s.decisions.filter((d) => d.id !== id) })
 
+/** Why a candidate made a shortlist. */
+export type ShortlistReason = 'best' | 'alternative' | 'value' | 'young' | 'pass' | 'run'
+export interface ShortlistPick { id: string; why: ShortlistReason }
+
+/** Candidates on a shortlist, before any added suggestion. */
+const SHORTLIST_SIZE = 4
+
 /**
  * The shortlist (§13): Best Overall, Alternative Strengths, Best Value and Young Candidate, each
  * the highest-ranked candidate not already chosen. Fewer when the pool is small; never invented.
+ *
+ * An offensive coordinator decides how the team plays, so once passing is legal his list always
+ * has the best pass-first and the best run-first candidate available (Jeff, Dec 17); the best
+ * overall fills one of those places when he leans that way. With nobody clearly on one side,
+ * the one who leans furthest toward it stands in.
  */
-export function shortlist(s: GameState, teamId: string, role: StaffRole, exclude: Set<string> = new Set()): string[] {
+export function shortlistPicks(s: GameState, teamId: string, role: StaffRole, exclude: Set<string> = new Set()): ShortlistPick[] {
   const pool = eligible(s, teamId, role, exclude)
   const P = PROFILES
-  const scorers: ((p: Employee) => number)[] = [
-    (p) => profileScore(p, role, 'best'),
-    (p) => profileScore(p, role, 'alternative'),
-    (p) => profileScore(p, role, 'best') - P.valuePerDoubling * doublings(salaryDemand(p, role), role),
-    (p) => profileScore(p, role, 'best') + P.youthPerYear * (P.youthPivot - age(s, p)),
-  ]
-  const chosen: string[] = []
-  for (const score of scorers) {
-    let best: Employee | null = null
+  const best = (p: Employee) => profileScore(p, role, 'best')
+  const scorers: Record<ShortlistReason, (p: Employee) => number> = {
+    best,
+    alternative: (p) => profileScore(p, role, 'alternative'),
+    value: (p) => best(p) - P.valuePerDoubling * doublings(salaryDemand(p, role), role),
+    young: (p) => best(p) + P.youthPerYear * (P.youthPivot - age(s, p)),
+    // Anyone who clearly leans that way, by ability; otherwise by how far he leans.
+    pass: (p) => leaning(p, 'pass', best),
+    run: (p) => leaning(p, 'run', best),
+  }
+  const chosen: ShortlistPick[] = []
+  const add = (why: ShortlistReason) => {
+    let pick: Employee | null = null
     let top = -Infinity
     for (const p of pool) {
-      if (chosen.includes(p.id)) continue
-      const v = score(p)
-      if (v > top) [best, top] = [p, v]
+      if (chosen.some((c) => c.id === p.id)) continue
+      const v = scorers[why](p)
+      if (v > top) [pick, top] = [p, v]
     }
-    if (best) chosen.push(best.id)
+    if (pick) chosen.push({ id: pick.id, why })
+    return pick
   }
+  const first = add('best')
+  const order: ShortlistReason[] = ['alternative', 'value', 'young']
+  if (role === 'OC' && !philosophyLocked(s)) {
+    const lean = first ? playCalling(first) : null
+    order.splice(0, 1, ...(['pass', 'run'] as const).filter((side) => side !== lean))
+  }
+  for (const why of order) if (chosen.length < SHORTLIST_SIZE) add(why)
   return chosen
 }
+
+function leaning(p: Employee, side: 'pass' | 'run', ability: (p: Employee) => number): number {
+  if (isGm(p)) return -Infinity
+  if (playCalling(p) === side) return 1000 + ability(p)
+  return side === 'pass' ? p.passTendency : 100 - p.passTendency
+}
+
+export const shortlist = (...args: Parameters<typeof shortlistPicks>): string[] => shortlistPicks(...args).map((c) => c.id)
 
 /** Who recommends for a role: the GM for a head coach, the head coach for coordinators (§13.1). */
 export function recommenderOf(s: GameState, teamId: string, role: StaffRole): Employee | undefined {
@@ -313,11 +347,34 @@ export function aiHire(s: GameState, opts: { includeUser?: boolean; staffing?: b
 // ---- The owner's vacancies (§12-§14) ----
 
 /**
+ * Why a job is open (Jeff, Dec 17), from what became of the man who held it last season. Null when
+ * there is nothing to tell: a new league or owner, or a job already empty then.
+ */
+export function vacancyReason(s: GameState, teamId: string, role: StaffRole, dismissed?: Employee): string | null {
+  const title = ROLE_TITLES[role].toLowerCase()
+  if (dismissed) return `You let go of your ${title}, ${fullName(dismissed)}.`
+  const last = s.clock.leagueYear - 1
+  if (last < s.league.foundedYear) return null
+  const retired = s.retired.find((r) => r.retiredYear === last && r.job?.teamId === teamId && r.job.role === role)
+  if (retired) return `Your ${title}, ${fullName(retired)}, retired after the season.`
+  const held = [...s.coaches, ...s.gms].find((p) => p.career.some((c) => c.year === last && c.teamId === teamId && c.role === role))
+  if (!held) return null
+  const name = fullName(held)
+  if (held.career.some((c) => c.year === last && c.teamId === teamId && c.interim)) return `${name} finished last season as your interim ${title}.`
+  if (!held.teamId) return `You let go of your ${title}, ${name}.`
+  const now = isGm(held) ? 'GM' : held.role
+  if (!now) return null
+  const team = s.franchises.find((f) => f.id === held.teamId)
+  if (held.teamId === teamId) return `You promoted your ${title}, ${name}, to ${ROLE_TITLES[now].toLowerCase()}.`
+  return `Your ${title}, ${name}, was hired as ${ROLE_TITLES[now].toLowerCase()} of the ${team ? teamFullName(team) : 'another club'}.`
+}
+
+/**
  * Open a stable shortlist decision for each of the owner's vacancies (Jeff, Dec 13: reopening
  * never rerolls it; one of them must be hired to go on). Candidates on one list aren't on another.
  * A suggestion is added once the recommender is in place.
  */
-export function raiseStaffVacancies(s: GameState): GameState {
+export function raiseStaffVacancies(s: GameState, dismissed?: Employee): GameState {
   const teamId = s.userFranchiseId
   // A league being prepared has no owner yet (Continue an Existing League): nothing to raise.
   if (!teamId || !hiringOpen(s)) return s
@@ -329,8 +386,10 @@ export function raiseStaffVacancies(s: GameState): GameState {
   for (const role of vacanciesOf(s, teamId)) {
     const id = vacancyDecisionId(year, teamId, role)
     if (decisions.some((d) => d.id === id)) continue
-    const ids = shortlist(s, teamId, role, listed())
-    decisions.push({ id, kind: 'staffVacancy', mandatory: ids.length > 0, createdOn: s.clock.date, refs: { franchiseId: teamId, role, candidateIds: ids, suggestedId: '' } })
+    const picks = shortlistPicks(s, teamId, role, listed())
+    const ids = picks.map((c) => c.id)
+    const reason = vacancyReason(s, teamId, role, dismissed && (isGm(dismissed) ? 'GM' : dismissed.role) === role ? dismissed : undefined)
+    decisions.push({ id, kind: 'staffVacancy', mandatory: ids.length > 0, createdOn: s.clock.date, refs: { franchiseId: teamId, role, candidateIds: ids, why: picks.map((c) => `${c.id}:${c.why}`), suggestedId: '', ...(reason ? { reason } : {}) } })
   }
   // Recommendations, once the recommender is hired; fixed from then on. One at a time, so a
   // suggestion added to one list is never suggested (or listed) for another job too: both
@@ -388,7 +447,7 @@ function dropFromShortlists(s: GameState, personId: string): GameState {
 export function dismissForUser(s: GameState, personId: string): GameState {
   const p = findEmployee(s, personId)
   if (!p || p.teamId !== s.userFranchiseId) return s
-  return raiseStaffVacancies(dismiss(s, personId))
+  return raiseStaffVacancies(dismiss(s, personId), p)
 }
 
 /** Real salary of a candidate's demand for a role, in this year's dollars. */

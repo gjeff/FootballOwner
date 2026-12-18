@@ -249,7 +249,11 @@ function startRound(s: GameState, appraisals: Appraisals): Round {
     appraisals.set(f.id, values)
     const book = openBook(s, f.id, a.targets[f.id] ?? Infinity, values)
     // Anticipating the Draft: money kept back for the selections it holds, no slots reserved.
-    book.reserve = picksHeld(s, f.id) * pr.average * DRAFT.reservePerPick
+    const held = picksHeld(s, f.id) * pr.average
+    book.reserve = held * DRAFT.reservePerPick
+    // Signing a whole first roster would otherwise leave no cap room for the players it drafts.
+    // Kept out of the cap only: a thrifty owner's own payroll target may be too small to bear it.
+    if (inFoundingMarket(s)) book.cap -= held * DRAFT.foundingCapRoomPerPick
     return [f.id, book] as const
   }))
   return { pr, books, pool, held, waiting: new Set(inFoundingMarket(s) ? a.founding?.turn : []), taken: new Set(), rounds: a.round }

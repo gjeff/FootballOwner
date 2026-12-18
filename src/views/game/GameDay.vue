@@ -172,7 +172,7 @@ onUnmounted(() => cancelAnimationFrame(raf))
         <div class="actions">
           <button class="btn small" @click="playing ? pause() : play()">{{ playing ? 'Pause' : frame.done ? 'Replay' : 'Play' }}</button>
           <!-- Once the game has been watched (or opened finished), leave from the top too (Jeff, Dec 12). -->
-          <button v-if="frame.done" class="btn small" @click="leave">Done</button>
+          <button v-if="frame.done" class="btn small go" @click="leave">Done</button>
         </div>
         <div class="speeds">
           <button v-for="s in SPEEDS" :key="s" class="btn small" :class="{ active: speed === s }" :title="`About ${Math.round(gameMs(s) / 1000)} seconds`" @click="setSpeed(s)">{{ s }}x</button>
@@ -193,7 +193,7 @@ onUnmounted(() => cancelAnimationFrame(raf))
       <p>No games have been played this week.</p>
     </section>
 
-    <button class="btn" @click="leave">Done</button>
+    <button class="btn" :class="{ go: !frame || frame.done }" @click="leave">Done</button>
   </MainScreen>
 </template>
 

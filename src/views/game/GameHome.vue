@@ -155,8 +155,10 @@ const teamName = (id: unknown) => {
 function describe(d: PendingDecision) {
   if (d.kind === 'teamDirection') return 'Decide what kind of team you want to build. Then you can hire your staff.'
   if (d.kind === 'staffVacancy') {
-    const title = ROLE_TITLES[d.refs.role as StaffRole]
-    return `You need a ${title.toLowerCase()}. Choose one from the shortlist.`
+    const title = ROLE_TITLES[d.refs.role as StaffRole].toLowerCase()
+    const need = title.startsWith('offensive') ? `an ${title}` : `a ${title}`
+    // Why the job is open (Jeff, Dec 17), when there is something to tell.
+    return d.refs.reason ? `${d.refs.reason} You need a new ${title}. Choose one from the shortlist.` : `You need ${need}. Choose one from the shortlist.`
   }
   if (PERSONNEL.includes(d.kind) || d.kind === 'tradeOffer') return describeDecision(g.value, d)
   if (d.kind === 'franchiseFailure') return `${teamName(d.refs.franchiseId)} has failed: it ended the year at D with debt.`
@@ -175,6 +177,8 @@ function describe(d: PendingDecision) {
   }
   return d.kind
 }
+/** Green marks where to go next (Jeff, Dec 17): the first required decision, or else moving on. */
+const firstRequired = computed(() => decisions.value.find((d) => d.mandatory)?.id ?? null)
 const shrinkAllowed = computed(() => canShrink(g.value))
 // Lands on the right finance screen with the media section open and that offer's dialog showing.
 const reviewMedia = (d: PendingDecision) =>
@@ -196,16 +200,16 @@ const reviewMedia = (d: PendingDecision) =>
           <span class="tag"><span :class="d.mandatory ? 'required' : 'muted'">{{ d.mandatory ? 'Required' : 'Optional' }}</span><span v-if="stoppedFor.includes(d.id)" class="muted"> · new</span></span>
         </p>
         <div v-if="d.kind === 'teamDirection'" class="actions">
-          <button class="btn" @click="router.push({ name: 'team-settings' })">Team Settings</button>
+          <button class="btn" :class="{ go: d.id === firstRequired }" @click="router.push({ name: 'team-settings' })">Team Settings</button>
         </div>
         <div v-else-if="d.kind === 'staffVacancy'" class="actions">
-          <button class="btn" @click="hiringFor = d.id">Choose</button>
+          <button class="btn" :class="{ go: d.id === firstRequired }" @click="hiringFor = d.id">Choose</button>
         </div>
         <div v-else-if="d.kind === 'tradeOffer'" class="actions">
           <button class="btn" @click="deals.openDecision(d.id)">Review</button>
         </div>
         <div v-else-if="PERSONNEL.includes(d.kind)" class="actions">
-          <button class="btn" @click="choosingFor = d.id">Choose</button>
+          <button class="btn" :class="{ go: d.id === firstRequired }" @click="choosingFor = d.id">Choose</button>
         </div>
         <div v-else-if="d.kind === 'franchiseFailure'" class="actions">
           <button class="btn" :disabled="store.busy" @click="store.resolveFailure(String(d.refs.franchiseId), 'replace')">Find New Ownership</button>
@@ -300,7 +304,7 @@ const reviewMedia = (d: PendingDecision) =>
     <!-- Advance controls. They live with the content rather than in a confirm bar, so all of them fit. -->
     <section class="panel controls">
       <template v-if="weeksLeft > 0">
-        <button class="btn primary" :disabled="store.busy" @click="go({ kind: 'playWeek' })">Play {{ thisWeek }}</button>
+        <button class="btn primary" :class="{ go: !firstRequired }" :disabled="store.busy" @click="go({ kind: 'playWeek' })">Play {{ thisWeek }}</button>
         <button v-if="dev.on" class="btn" :disabled="store.busy" @click="go({ kind: 'simWeek' })">Simulate {{ thisWeek }}</button>
         <button v-if="dev.on && weeksLeft > 1" class="btn" :disabled="store.busy" @click="go({ kind: 'weeks', count: weeksLeft })">
           Simulate {{ weeksLeft }} {{ weeksWord(clock.phase, weeksLeft) }}
@@ -308,7 +312,7 @@ const reviewMedia = (d: PendingDecision) =>
       </template>
       <button v-if="g.review" class="btn" @click="router.push({ name: 'review' })">{{ g.review.title }}</button>
       <button v-if="detailsGame" class="btn" @click="router.push({ name: 'game-day', params: { gameId: detailsGame } })">Game Details</button>
-      <button v-if="inOffseason" class="btn primary" :disabled="store.busy" @click="go({ kind: 'throughOffseason' })">
+      <button v-if="inOffseason" class="btn primary" :class="{ go: !firstRequired }" :disabled="store.busy" @click="go({ kind: 'throughOffseason' })">
         Advance Through Offseason
       </button>
       <button v-if="canSkipAhead" class="btn" :disabled="store.busy" @click="go({ kind: 'endOfPhase' })">{{ nextLabel }}</button>

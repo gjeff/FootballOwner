@@ -137,6 +137,12 @@ h2 {
     background: var(--panel-light);
 }
 
+/* The button we suggest next (Jeff, Dec 17): the same green as Continue. One per screen, so it stays a signpost. */
+.btn.go {
+    background: var(--panel-light);
+    color: var(--ink);
+}
+
 .btn.small {
     min-height: 30px;
     /* small touch target */

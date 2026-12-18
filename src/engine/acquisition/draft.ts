@@ -9,6 +9,7 @@ import { numberRule, optionRule } from '../rules/rules'
 import { allocateScouting } from '../scouting/yearSteps'
 import { pickOwner, pickPoints, picksOf, picksTradable, samePick } from './picks'
 import { executeTrade } from './trades'
+import { teamNeeds } from './view'
 import { pruneViews, viewFor } from '../scouting/perception'
 import { keyedRng } from '../staff/staff'
 import { ageThresholds } from '../talent/thresholds'
@@ -141,7 +142,8 @@ function picksUntilNext(s: GameState, d: DraftState, index: number): number {
   return d.order.length - index
 }
 
-const draftLimit = (s: GameState) => INVOLVEMENT_LIMITS[s.options.personnelInvolvement?.draft ?? 'standard']
+/** Whether the owner makes his own selections; with Draft involvement Delegated his GM makes them all. */
+const ownerDrafts = (s: GameState) => INVOLVEMENT_LIMITS[s.options.personnelInvolvement?.draft ?? 'standard'] > 0
 
 /** Pros and cons for a prospect alternative. */
 function assessProspect(s: GameState, book: TeamBook, c: Candidate, terms: { salary: number; years: number }, average: number) {
@@ -211,16 +213,26 @@ export function runDraft(s: GameState, opts: { delegated?: boolean } = {}): Game
     const affordable = book.committed + terms.salary <= book.cap
     const round = Math.floor(d.next / s.franchises.length) + 1
 
-    // The owner's important selections (§8: counted by selection, up to his Draft allowance).
-    const important = round <= DRAFT.importantRounds || best.role === 0
-    if (teamId === s.userFranchiseId && !opts.delegated && !d.ownerDone && a.usedDraft < draftLimit(s) && important) {
+    // Every selection is the owner's until he asks his GM to Complete the Draft (Jeff, Dec 17;
+    // replaces the allowance). Only prospects he has cap room for; with none, the pick is passed.
+    const open = teamId === s.userFranchiseId && !opts.delegated && !d.ownerDone && ownerDrafts(s)
+      ? choices.filter((c) => book.committed + rookieTerms(s, pr, book, c.p, c.value).salary <= book.cap) : []
+    if (open.length) {
       const perPosition = new Map<Position, number>()
-      const shown = choices.filter((c) => {
+      const shown = open.filter((c) => {
         const n = perPosition.get(c.p.position) ?? 0
         if (n >= 2) return false
         perPosition.set(c.p.position, n + 1)
         return true
       }).slice(0, IMPORTANCE.maxOptions)
+      // At least one fits his Team Needs (Jeff, Dec 17): the best prospect there, unless he is far
+      // below every choice shown. Judged on value, not the ranking, which marks down depth players.
+      const needs = teamNeeds(s, teamId).needs
+      if (needs.length && !shown.some((c) => needs.includes(c.p.position))) {
+        const fit = open.filter((c) => needs.includes(c.p.position)).sort((x, y) => y.value - x.value)[0]
+        const weakest = Math.min(...shown.map((c) => c.value))
+        if (fit && fit.value >= weakest - DRAFT.needValueGap) shown.splice(Math.min(shown.length, IMPORTANCE.maxOptions - 1), 1, fit)
+      }
       const options: AcquisitionOption[] = shown.map((c) => {
         const t = rookieTerms(s, pr, book, c.p, c.value)
         return { playerId: c.p.id, kind: 'draft', salary: t.salary, years: t.years, guarantee: guaranteeRule(s), ...assessProspect(s, book, c, t, pr.average) }
@@ -230,7 +242,7 @@ export function runDraft(s: GameState, opts: { delegated?: boolean } = {}): Game
       const id = `draft-${s.clock.leagueYear}-${d.next + 1}`
       const decision: PendingDecision = {
         id, kind: KIND, mandatory: true, createdOn: today(s),
-        refs: { franchiseId: teamId, suggestedId: best.p.id, draftPick: String(d.next + 1), round: String(round), canSkip: 'yes' },
+        refs: { franchiseId: teamId, suggestedId: open[0]!.p.id, draftPick: String(d.next + 1), round: String(round), canSkip: 'yes' },
       }
       return { ...s, decisions: [...s.decisions, decision], acquisition: { ...a, offers: { ...a.offers, [id]: options } } }
     }
@@ -350,9 +362,6 @@ export function closeDraft(s: GameState): GameState {
   return a.draft ? { ...done, acquisition: { ...a, draft: { ...a.draft, done: true } } } : done
 }
 
-/** Owner draft selections still within his allowance this year (for display). */
-export const draftAllowanceLeft = (s: GameState) => Math.max(0, draftLimit(s) - acquisitionFor(s).usedDraft)
-
 /** Picks a franchise still holds in this year's Draft (Free Agency keeps money back for them). */
 export function picksHeld(s: GameState, teamId: string): number {
   if (!draftThisYear(s) || optionRule(s, 'DRAFT_FORMAT', 'None') === 'None') return 0
@@ -368,4 +377,3 @@ export function picksHeld(s: GameState, teamId: string): number {
   for (let round = 1; round <= rounds; round++) for (const f of s.franchises) if (pickOwner(s, { year, round, original: f.id }) === teamId) n++
   return n
 }
-

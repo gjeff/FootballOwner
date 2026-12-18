@@ -115,7 +115,7 @@ export interface AcquisitionState {
   obligations: ReleaseObligation[]
   /** This League Year's Draft, once it opens (null with no Draft). */
   draft: DraftState | null
-  /** Owner draft selections he has decided this year (Personnel Involvement, counted by selection). */
+  /** Draft selections the owner has made himself this year. */
   usedDraft: number
   /** Traded draft picks, this year's and future ones (kept across League Years). */
   picks: PickOwnership[]

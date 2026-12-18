@@ -261,6 +261,35 @@ describe('the Draft (§6)', () => {
     expect(made.playerId).not.toBeNull()
   })
 
+  it('brings the owner every one of his selections until the Draft ends; Delegated brings him none', () => {
+    const atDraft = followGm(nextPhase(withDraft('NFL-Style', 3), SUPPORTED))
+    let s = nextPhase(atDraft, SUPPORTED)
+    let asked = 0
+    for (let d = s.decisions.find((x) => x.refs.draftPick); d; d = s.decisions.find((x) => x.refs.draftPick)) {
+      expect(d.refs.canSkip).toBe('yes')
+      s = resolveAcquisition(s, d.id, String(d.refs.suggestedId))
+      asked++
+    }
+    const mine = s.acquisition.draft!.selections.filter((x) => x.teamId === s.userFranchiseId)
+    expect(asked).toBe(mine.length)
+    expect(mine.every((x) => x.playerId)).toBe(true)
+    const delegated = { ...atDraft, options: { ...atDraft.options, personnelInvolvement: { ...atDraft.options.personnelInvolvement, draft: 'delegated' as const } } }
+    expect(nextPhase(delegated, SUPPORTED).decisions.some((x) => x.refs.draftPick)).toBe(false)
+  })
+
+  it('a brand-new league sets its first class aside where the rules have a Draft, and only there', () => {
+    const fresh = (startYear: number) => createNewGame({ ...config(), startYear, leagueType: 'new' as const, cityId: getEra(startYear).cityIds[0]!, teamCount: 8, options: buildOptions('normal', getEra(startYear)) }, 42)
+    const s = fresh(1983)
+    const cls = s.players.filter((p) => isProspect(s, p))
+    const places = 8 * Object.values(s.league.universe.roster).reduce((n, x) => n + (x ?? 0), 0)
+    expect(cls.length / places).toBeGreaterThan(0.15)
+    expect(cls.length / places).toBeLessThan(0.25)
+    expect(Math.max(...cls.map((p) => 1983 - p.birthYear))).toBeLessThanOrEqual(26)
+    // Enough players are left for every first roster.
+    for (const [pos, n] of Object.entries(s.league.universe.roster)) expect(s.players.filter((p) => p.position === pos && !isProspect(s, p)).length).toBeGreaterThanOrEqual(8 * (n ?? 0))
+    for (const year of [1890, 1920, 1933]) expect(fresh(year).players.some((p) => p.entryYear === year)).toBe(false)
+  })
+
   it('has no Draft while the format is None: the rookie class signs in Free Agency', () => {
     let s = createStaffedGame(config('delegated'), 42)
     while (s.clock.leagueYear === 1890) s = followGm(nextPhase(s, SUPPORTED))

@@ -34,6 +34,8 @@ const intro = computed(() => {
   return view.value?.recommender ? `${base} The ${view.value.recommender.replace(' Suggestion', '')} pick is marked.` : base
 })
 
+const article = computed(() => (view.value?.role === 'OC' ? 'an' : 'a'))
+
 /** Whose reading the second overall is: your GM (head coach job) or your head coach (coordinators). */
 const recommenderShort = computed(() => (view.value?.role === 'HC' ? 'your GM' : 'your head coach'))
 
@@ -59,12 +61,13 @@ function close() {
 <template>
   <Teleport to="body">
     <div v-if="view && decision" class="overlay" @click.self="close">
-      <div class="sheet" role="dialog" aria-modal="true" :aria-label="`Hire a ${view.title}`">
+      <div class="sheet" role="dialog" aria-modal="true" :aria-label="`Hire ${article} ${view.title}`">
         <header class="top">
           <div class="title">
-            <h2>Hire a {{ view.title }}</h2>
+            <h2>Hire {{ article }} {{ view.title }}</h2>
             <button class="close" aria-label="Close" @click="close">✕</button>
           </div>
+          <p v-if="view.reason" class="reason">{{ view.reason }}</p>
           <p class="sub">{{ intro }}</p>
         </header>
         <div class="body">
@@ -79,8 +82,9 @@ function close() {
               Overall as {{ view.role === 'GM' ? 'GM' : view.title.toLowerCase() }}: <strong>{{ c.overall }}</strong> industry
               <template v-if="c.recommenderOverall !== null"> · <strong>{{ c.recommenderOverall }}</strong> {{ recommenderShort }}</template>
             </p>
-            <div v-if="c.suggested || c.currentJob" class="badges">
+            <div v-if="c.suggested || c.currentJob || c.calls" class="badges">
               <span v-if="c.suggested" class="badge suggest">{{ view.recommender }}</span>
+              <span v-if="c.calls" class="badge">{{ c.calls }}</span>
               <span v-if="c.currentJob" class="badge" :class="{ internal: c.internal }">{{ c.currentJob }}</span>
             </div>
             <StaffDetails :person-id="c.id" :for-role="view.role" />
@@ -114,6 +118,7 @@ function close() {
 .title { display: flex; align-items: center; gap: 8px; }
 .title h2 { margin: 0; font-size: 16px; flex: 1; }
 .close { border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; cursor: pointer; min-width: 32px; min-height: 32px; }
+.reason { margin: 4px 0 0; font-size: 13px; line-height: 1.4; }
 .sub { margin: 4px 0 0; font-size: 11px; opacity: 0.8; line-height: 1.4; }
 .body { overflow-y: auto; padding: 4px 12px 14px; min-height: 0; }
 .candidate { border-bottom: 1px solid var(--panel-light); padding: 10px 0; display: grid; gap: 6px; }

@@ -33,6 +33,8 @@ export interface RetiredPerson {
   reason?: 'voluntary' | 'involuntary' | 'injury' | 'disability' | 'deceased'
   /** Coaches: career wins as a head coach, for records (General Management & Coaching §15). */
   careerWins?: number
+  /** Staff: the job he retired from, so his franchise can be told why it is open. */
+  job?: { teamId: string; role: StaffRole }
 }
 
 // Ratings below are ACTUAL values on a 1-100 scale. The owner never sees them; decisions use

@@ -1,7 +1,7 @@
 import { NATURAL_RETIREMENT, STAFF } from '@/data/talent'
 import { RESERVE_SITOUT_SEASONS } from '@/data/acquisition'
 import type { GameState } from '@/types/game'
-import type { Coach, Gm, Player, RetiredPerson, Staff } from '@/types/people'
+import type { Coach, Gm, Player, RetiredPerson, Staff, StaffRole } from '@/types/people'
 import { updateTalentRecord } from '@/engine/talent/background'
 import { ageThresholds, staffDeclineAge, talentEffects } from '@/engine/talent/thresholds'
 import { createRng, type Rng } from '../../util/rng'
@@ -121,8 +121,10 @@ function closeStaffYear<T extends Coach | Gm>(s: GameState, people: T[], kind: '
     const auto = !employed && age > decline - STAFF.autoRetireBeforeDecline && idle >= STAFF.idleYears
     const drift = !employed && idle >= STAFF.idleDrift.afterYears ? STAFF.idleDrift.chance : 0
     if (auto || rng.next() < Math.max(drift, staffRetirementChance(age, decline, employed))) {
+      const role: StaffRole | null = 'role' in original ? (original.interimFrom ?? original.role) : 'GM'
+      const job = original.teamId && role ? { teamId: original.teamId, role } : null
       const wins = 'role' in developed ? developed.career.filter((c) => c.role === 'HC').reduce((n, c) => n + c.wins, 0) : 0
-      retired.push(retiredRecord(developed, kind, year, { reason: auto ? 'involuntary' : 'voluntary', ...(wins ? { careerWins: wins } : {}) }))
+      retired.push(retiredRecord(developed, kind, year, { reason: auto ? 'involuntary' : 'voluntary', ...(wins ? { careerWins: wins } : {}), ...(job ? { job } : {}) }))
     } else {
       active.push(developed)
     }

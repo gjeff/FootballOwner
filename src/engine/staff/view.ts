@@ -3,8 +3,8 @@ import type { ConsensusValue, StaffRole } from '@/types/people'
 import { teamFullName } from '../league/teamNames'
 import { teamDirectionOf } from '../league/teamDirection'
 import { philosophyLocked } from '../league/teamSettings'
-import { canFill, demandDollars, hiringOpen, prerequisiteOf, recommenderOf, rolesFor, severanceFor } from './hiring'
-import { band, findEmployee, profileScore, fullName, holderOf, isGm, keyedRng, ROLE_TITLES, staffSalary, tenureYears, type Employee } from './staff'
+import { canFill, demandDollars, hiringOpen, prerequisiteOf, recommenderOf, rolesFor, severanceFor, type ShortlistReason } from './hiring'
+import { band, findEmployee, profileScore, fullName, holderOf, isGm, keyedRng, playCalling, ROLE_TITLES, staffSalary, tenureYears, type Employee } from './staff'
 
 // What the owner sees of his employees and candidates (General Management & Coaching §7, §14):
 // Industry Consensus bands, known specialties and tendencies, salary, tenure and career results.
@@ -73,12 +73,14 @@ function bandRows(p: Employee): BandRow[] {
 const lean = (v: number, left: string, right: string) =>
   v >= 70 ? `${right} specialist` : v >= 56 ? `Leans ${right.toLowerCase()}` : v <= 30 ? `${left} specialist` : v <= 44 ? `Leans ${left.toLowerCase()}` : 'Balanced'
 
+const CALLS = { pass: 'Pass-first', run: 'Run-first', balanced: 'Balanced' }
+
 /** Known characteristics (§4.5, §5.6, §5.7). Tendencies only once passing is legal. */
 function spectra(s: GameState, p: Employee): Spectrum[] {
   const out: Spectrum[] = [{ label: isGm(p) ? 'Evaluates best' : 'Specialty', value: p.specialty, left: 'Defense', right: 'Offense', reading: lean(p.specialty, 'Defense', 'Offense') }]
   if (!isGm(p) && !philosophyLocked(s)) {
     const t = (v: number, l: string, r: string) => (v >= 62 ? r : v <= 38 ? l : 'Balanced')
-    out.push({ label: 'Play calling', value: p.passTendency, left: 'Run', right: 'Pass', reading: t(p.passTendency, 'Run-first', 'Pass-first') })
+    out.push({ label: 'Play calling', value: p.passTendency, left: 'Run', right: 'Pass', reading: CALLS[playCalling(p) ?? 'balanced'] })
     out.push({ label: 'Defense', value: p.defenseTendency, left: 'Stop the run', right: 'Stop the pass', reading: t(p.defenseTendency, 'Run-stopping', 'Pass-stopping') })
   }
   return out
@@ -152,6 +154,8 @@ export interface Candidate extends EmployeeSummary {
   currentJob: string | null
   /** He works for the owner already (internal promotion). */
   internal: boolean
+  /** An offensive coordinator's play calling, once passing is legal: "Pass-first" or "Run-first", null when balanced. */
+  calls: string | null
   /** Why the owner might consider him, in a sentence or two. */
   pitch: string
   /**
@@ -163,7 +167,7 @@ export interface Candidate extends EmployeeSummary {
 }
 
 /** A vacancy's shortlist, in its stable order, with the recommendation marked (§13-§14). */
-export function shortlistView(s: GameState, d: PendingDecision): { role: StaffRole; title: string; recommender: string | null; candidates: Candidate[] } {
+export function shortlistView(s: GameState, d: PendingDecision): { role: StaffRole; title: string; reason: string | null; recommender: string | null; candidates: Candidate[] } {
   const role = d.refs.role as StaffRole
   const teamId = String(d.refs.franchiseId)
   const ids = Array.isArray(d.refs.candidateIds) ? d.refs.candidateIds : []
@@ -181,6 +185,7 @@ export function shortlistView(s: GameState, d: PendingDecision): { role: StaffRo
       suggested: d.refs.suggestedId === id,
       currentJob,
       internal,
+      calls: role === 'OC' && !philosophyLocked(s) ? playCalling(p) && CALLS[playCalling(p)!] : null,
       pitch: '',
       overall: Math.round(profileScore(p, role, 'best')),
       recommenderOverall: by ? Math.round(profileScore(p, role, 'best', by.id)) : null,
@@ -189,9 +194,12 @@ export function shortlistView(s: GameState, d: PendingDecision): { role: StaffRo
   const others = candidates.map((c) => c.demand)
   const widths = candidates.map((c) => widthOf(findEmployee(s, c.id)!))
   const typical = widths.reduce((a, b) => a + b, 0) / Math.max(1, widths.length)
-  for (const [i, c] of candidates.entries()) c.pitch = candidatePitch(s, teamId, role, findEmployee(s, c.id)!, c, i, others, typical)
+  // Lists from older saves don't say why; those kept a fixed order.
+  const noted = new Map((Array.isArray(d.refs.why) ? d.refs.why : []).map((x) => x.split(':') as [string, ShortlistReason]))
+  const why = (id: string, i: number): ShortlistReason => noted.get(id) ?? (noted.size ? 'alternative' : (['best', 'alternative', 'value', 'young'] as const)[Math.min(i, 3)]!)
+  for (const [i, c] of candidates.entries()) c.pitch = candidatePitch(s, teamId, role, findEmployee(s, c.id)!, c, why(c.id, i), others, typical)
   const recommender = role === 'HC' ? "GM's Suggestion" : role === 'OC' || role === 'DC' ? "Head Coach's Suggestion" : null
-  return { role, title: ROLE_TITLES[role], recommender, candidates }
+  return { role, title: ROLE_TITLES[role], reason: typeof d.refs.reason === 'string' ? d.refs.reason : null, recommender, candidates }
 }
 
 /** Career seasons for the Employee Card, newest first. */
@@ -215,9 +223,9 @@ export { findEmployee }
 
 /** The widest band in his consensus: how little the industry knows about him. */
 const widthOf = (p: Employee) => Math.max(...Object.values(p.consensus as Record<string, ConsensusValue>).map((x) => x.uncertainty))
-// A sentence on why he made the shortlist, from the profile that picked him (the list's fixed
-// order: Best Overall, Alternative Strengths, Best Value, Young Candidate, then any added
-// suggestion; the profile labels stay hidden), and one fact that bears on the owner's choice.
+// A sentence on why he made the shortlist, from the profile that picked him (Best
+// Overall, Alternative Strengths, Best Value, Young Candidate, or the best pass-first or
+// run-first coordinator; the profile labels stay hidden), and one fact that bears on the owner's choice.
 // Only Industry Consensus and known traits, never actual ratings. The wording is fixed per
 // candidate (a hash, not the game RNG), so reopening the shortlist never changes it.
 
@@ -229,7 +237,7 @@ const SKILL_PROSE: Record<string, string> = {
 
 const pick = <T>(id: string, salt: string, options: T[]): T => options[keyedRng(id, 'pitch', salt).int(0, options.length - 1)]!
 
-function candidatePitch(s: GameState, teamId: string, role: StaffRole, p: Employee, c: Candidate, index: number, demands: number[], typicalWidth: number): string {
+function candidatePitch(s: GameState, teamId: string, role: StaffRole, p: Employee, c: Candidate, why: ShortlistReason, demands: number[], typicalWidth: number): string {
   const job = ROLE_TITLES[role].toLowerCase()
   const consensus = p.consensus as Record<string, ConsensusValue>
   const ranked = Object.entries(consensus).sort((a, b) => b[1].value - a[1].value)
@@ -238,34 +246,42 @@ function candidatePitch(s: GameState, teamId: string, role: StaffRole, p: Employ
   const avgDemand = demands.reduce((a, b) => a + b, 0) / Math.max(1, demands.length)
   const cheaper = Math.round((1 - c.demand / avgDemand) * 100)
 
-  const reasons: string[][] = [
-    [
+  const reasons: Record<ShortlistReason, string[]> = {
+    best: [
       `Around the league he is regarded as the most complete ${job} available.`,
       `The industry's view is that no one on the market is a better all-round ${job}.`,
       `On reputation alone, he is the strongest candidate for the job.`,
     ],
-    [
+    alternative: [
       `He stands out for his ${top}, more than for any all-round reputation.`,
       `A different kind of ${job}: his reputation rests on ${top} and ${second}.`,
       `If ${top} matters most to you, he is the one people point to.`,
     ],
-    [
+    value: [
       cheaper > 5 ? `He asks about ${cheaper}% less than the others on this list for a solid reputation.` : `His demand is modest for what the industry thinks he brings.`,
       `A sensible price: not the biggest name, but respected for his ${top}.`,
       `Good value: the industry rates his ${top} well, and his asking price is reasonable.`,
     ],
-    [
+    young: [
       `At ${c.age}, he is young enough to grow into the job and stay for years.`,
       `One of the younger candidates, he is still learning, and could become very good.`,
       `Young for a ${job}, with room to improve; early on, the industry may be underrating him.`,
     ],
-  ]
+    pass: [
+      `If you want to throw the ball, he is the best of the coaches who lean that way.`,
+      `The top candidate who likes to pass.`,
+    ],
+    run: [
+      `If you want to run the ball, he is the best of the coaches who lean that way.`,
+      `The top candidate who likes to run.`,
+    ],
+  }
   const lead = c.suggested
     ? pick(p.id, 'suggest', [
         `Your ${role === 'HC' ? 'general manager' : 'head coach'} thinks he is the right man for the job.`,
         role === 'HC' ? `He is your general manager's choice for the job.` : `Your head coach wants him; he fits the way your head coach runs things.`,
       ])
-    : pick(p.id, 'reason', reasons[Math.min(index, 3)]!)
+    : pick(p.id, 'reason', reasons[why])
 
   // One supporting fact, most telling first.
   const facts: string[] = []

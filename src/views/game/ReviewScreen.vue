@@ -54,6 +54,9 @@ function done() {
 
 <template>
   <MainScreen :title="review?.title ?? 'In Review'" :subtitle="review ? formatDate(review.date) : undefined">
+    <!-- At the top too, for those who only want the headlines (Jeff, Dec 17) -->
+    <button class="btn go" @click="done">Close</button>
+
     <section v-if="review?.headlines.length" class="panel headlines">
       <button v-for="(h, i) in review.headlines" :key="i" class="headline" :class="{ lead: i === 0 }" @click="openHeadline(h)">
         <span class="title">{{ h.headline }}</span>
@@ -100,7 +103,7 @@ function done() {
 
     <section v-if="!review" class="panel"><p class="hint">Nothing to review yet.</p></section>
 
-    <button class="btn primary" @click="done">Continue</button>
+    <button class="btn go" @click="done">Close</button>
     <NewsDialog :item="opened" :open="!!opened" @close="opened = null" />
   </MainScreen>
 </template>
