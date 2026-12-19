@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { playTo, SUPPORTED } from '../testSupport'
 import { POPULATION } from '@/data/economy'
 import { getEra } from '@/data/eras'
-import { getWorldData, getWorldEvents, validateWorldData, validateWorldEvents } from '@/data/world'
+import { getCountyData, getWorldData, getWorldEvents, validateWorldData, validateWorldEvents } from '@/data/world'
 import type { EventSource } from '@/types/game'
-import { GEO_HISTORY_FIELDS, type WorldData } from '@/types/world'
+import type { WorldData } from '@/types/world'
 import { buildOptions } from '../league/difficulty'
 import { createNewGame } from '../league/newGame'
 import { createRng } from '../util/rng'
-import { initWorld } from './demographics'
+import { censusTrend, initWorld, populationAt } from './demographics'
 import { advanceEconomy, deriveCondition } from './economy'
 import { adjustmentFor, buildProfile, isActive } from './events'
 import {
@@ -68,8 +68,10 @@ describe('founding', () => {
     expect(s.economy.actual.baseRate).toBe(d.economy.baseRate)
     expect(s.world.year).toBe(1890)
     expect(s.world.history).toHaveLength(1)
-    for (const m of d.markets) expect(marketPopulation(s.world, m.id)).toBe(m.population)
-    expect(nationPopulation(s.world, 'usa')).toBe(d.nations[0]!.population)
+    // Populations come from the county census data (Jeff, Dec 19), the 1890 census here.
+    const geo = getCountyData()
+    const census = Object.values(geo.counties).reduce((t, c) => t + c.pop[0]!, geo.rest.usa![0]!)
+    expect(nationPopulation(s.world, 'usa')).toBe(census)
   })
 
   it('gives founding franchises the start year fans: none in 1890', () => {
@@ -87,13 +89,15 @@ describe('founding', () => {
     expect(avg).toBeCloseTo(100, 0)
   })
 
-  it('works out the rest of each market so the totals add back up', () => {
-    const w = start().world
-    const d = getWorldData(1890)
-    for (const m of d.markets) {
-      const cities = d.cities.filter((c) => c.marketId === m.id)
-      const football = cities.reduce((t, c) => t + c.population * c.footballFanPct, 0) + w.markets[m.id]!.rest.population * w.markets[m.id]!.rest.footballFanPct
-      expect(football).toBeCloseTo(m.population * m.footballFanPct, -1)
+  it("keeps each nation's interest at the data file's, county by county", () => {
+    for (const year of [1890, 1966, 2026]) {
+      const w = initWorld(year)
+      const n = getWorldData(year).nations[0]!
+      const groups = groupEntries(w).map((e) => e.group)
+      const pop = groups.reduce((t, g) => t + g.population, 0)
+      const share = (f: (g: (typeof groups)[number]) => number) => groups.reduce((t, g) => t + g.population * f(g), 0) / pop
+      expect(share((g) => g.sportsFanPct)).toBeCloseTo(n.sportsFanPct, 3)
+      expect(share((g) => g.footballFanPct)).toBeCloseTo(n.footballFanPct, 3)
     }
   })
 
@@ -187,26 +191,39 @@ describe('population', () => {
     const s = playTo(start(), 1900, SUPPORTED)
     const nation = nationPopulation(s.world, 'usa')
     expect(nation).toBeGreaterThan(getWorldData(1890).nations[0]!.population)
-    expect(cityPopulation(s.world, 'new-york-ny')).toBeGreaterThan(3_185_410 * 0.95) // no franchise there
+    expect(cityPopulation(s.world, 'new-york-ny')).toBeGreaterThan(cityPopulation(initWorld(1890), 'new-york-ny') * 0.95) // no franchise there
     const total = groupEntries(s.world).reduce((t, e) => t + e.group.population, 0)
     expect(total).toBe(nation)
     for (const e of groupEntries(s.world)) expect(e.group.population).toBeGreaterThanOrEqual(0)
-  })
+  }, 30_000) // plays ten seasons
 
-  it('switches every area to the common baseline in 2025, keeping populations', () => {
-    const s = playTo(start(), 2025, SUPPORTED)
+  it('switches every area to the common baseline after the last census, keeping populations', () => {
+    expect(initWorld(1890).counties['39151']!.group.baselineGrowth).not.toBe(POPULATION.commonBaselineGrowth)
+    const s = playTo(start(), 2021, SUPPORTED)
     for (const e of groupEntries(s.world)) expect(e.group.baselineGrowth).toBe(POPULATION.commonBaselineGrowth)
-    const before = s.world.history.find((h) => h.year === 2024)!
-    expect(before.groups['canton-oh']![1]).not.toBe(POPULATION.commonBaselineGrowth)
   }, 120_000) // plays many simulated seasons (Free Agency each year adds some time)
 
-  it('keeps one compact history row per area per year, with the franchises', () => {
+  it('keeps only nation totals and franchise fans in the yearly history, no county rows', () => {
     const s = playTo(start(), 1892, SUPPORTED)
     const rec = s.world.history.at(-1)!
     expect(rec.year).toBe(1892)
-    expect(rec.groups['canton-oh']).toHaveLength(GEO_HISTORY_FIELDS.length)
-    expect(rec.groups['canton-oh']![0]).toBe(Math.round(cityPopulation(s.world, 'canton-oh')))
-    expect(rec.franchises.find((f) => f.franchiseId === s.userFranchiseId)).toMatchObject({ cityId: 'canton-oh', marketId: 'ne-ohio', nationId: 'usa' })
+    expect(rec.nations.usa!.population).toBe(Math.round(nationPopulation(s.world, 'usa')))
+    const mine = rec.franchises.find((f) => f.franchiseId === s.userFranchiseId)!
+    expect(mine.cityId).toBe('canton-oh')
+    expect(mine.pops.metro).toBe(Math.round(cityPopulation(s.world, 'canton-oh')))
+    expect(Object.keys(rec)).not.toContain('groups')
+  })
+
+  it('reaches the 2020 census from any start year, on the census trend alone', () => {
+    const geo = getCountyData()
+    const stark = geo.counties['39151']!.pop
+    for (const year of [1890, 1920, 1966]) {
+      const p = populationAt(stark, geo.decades, year) * (1 + censusTrend(stark, geo.decades, year)) ** (2020 - year)
+      expect(p).toBeCloseTo(stark.at(-1)!, -1)
+    }
+    // Between censuses, the decade's own trend; after the last, the last decade's.
+    expect(populationAt([100, 200], [1890, 1900], 1895)).toBeCloseTo(141.42, 1)
+    expect(populationAt([0, 200], [1890, 1900], 1895)).toBe(0) // not yet a county
   })
 })
 
@@ -215,7 +232,18 @@ describe('fans', () => {
     const w = initWorld(1890)
     const p = exclusivePopulations(w, 'canton-oh')
     expect(p.metro + p.market + p.national).toBe(nationPopulation(w, 'usa'))
-    expect(p.market).toBe(marketPopulation(w, 'ne-ohio') - cityPopulation(w, 'canton-oh'))
+    expect(p.market).toBe(marketPopulation(w, 'canton-oh') - cityPopulation(w, 'canton-oh'))
+  })
+
+  it('makes the home county the metro and every county within 50 miles the market, overlapping between cities', () => {
+    const w = initWorld(2026)
+    expect(w.cities['canton-oh']!.metro).toBe('39151') // Stark County
+    expect(w.cities['princeton-nj']!.metro).toBe('34021') // Mercer County
+    expect(w.cities['princeton-nj']!.market).toContain('36061') // New York County, 39.9 miles
+    expect(w.cities['new-york-ny']!.market).toContain('34021')
+    expect(marketPopulation(w, 'princeton-nj')).toBeGreaterThan(15_000_000)
+    // Shared counties are one population each: the groups still add up to the nation.
+    expect(groupEntries(w).reduce((t, e) => t + e.group.population, 0)).toBe(nationPopulation(w, 'usa'))
   })
 
   it('counts fans from percentages, so population growth grows them', () => {
@@ -227,7 +255,7 @@ describe('fans', () => {
 
   it('scales franchises back when they claim more fans than a group has league fans', () => {
     const w = initWorld(1890)
-    w.cities['cleveland-oh']!.group.leagueFanPct = 0.1
+    w.counties[w.cities['cleveland-oh']!.metro]!.group.leagueFanPct = 0.1
     const fans = (m: number) => ({ metro: { casualFanPct: m, dieHardFanPct: 0 }, market: { casualFanPct: 0, dieHardFanPct: 0 }, national: { casualFanPct: 0, dieHardFanPct: 0 } })
     const teams = reconcileFans(w, [{ cityId: 'cleveland-oh', fans: fans(0.08) }, { cityId: 'cleveland-oh', fans: fans(0.08) }])
     const total = teams.reduce((t, x) => t + x.fans.metro.casualFanPct, 0)

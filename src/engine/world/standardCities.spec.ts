@@ -3,7 +3,8 @@ import { CITIES } from '@/data/cities'
 import { getEra } from '@/data/eras'
 import { canFoundIn } from '../league/franchiseCities'
 import { initWorld, growWorld } from './demographics'
-import { groupEntries, marketPopulation } from './fans'
+import { getWorldData } from '@/data/world'
+import { cityPopulation, groupEntries, marketPopulation, metroGroup } from './fans'
 import { createRng } from '../util/rng'
 import { buildOptions } from '../league/difficulty'
 import { createNewGame } from '../league/newGame'
@@ -12,27 +13,33 @@ import { estimateTravel } from '../finance/estimators'
 // Standardized City Populations (Jeff, Dec 14).
 
 const total = (w: ReturnType<typeof initWorld>) => groupEntries(w).reduce((t, e) => t + e.group.population, 0)
+const league = (year: number) => getWorldData(year).cities.map((c) => c.id)
+const metros = (w: ReturnType<typeof initWorld>) => Object.keys(w.cities).map((id) => metroGroup(w, id)!)
+const markets = (w: ReturnType<typeof initWorld>) => Object.keys(w.cities).map((id) => Math.round(marketPopulation(w, id) - cityPopulation(w, id)))
 
 describe('standardized city populations', () => {
-  it('gives every city the same population and interest, every market the same size, and keeps the nation total', () => {
+  it('gives every league city the same population and interest, every market the same size, and keeps the nation total', () => {
     for (const year of [1890, 2026]) {
       const real = initWorld(year)
-      const w = initWorld(year, true)
-      const cities = Object.values(w.cities).map((c) => c.group)
+      const w = initWorld(year, true, league(year))
+      const cities = metros(w)
+      expect(cities.length).toBe(league(year).length)
       expect(new Set(cities.map((g) => Math.round(g.population))).size).toBe(1)
       expect(new Set(cities.map((g) => g.leagueFanPct.toFixed(6))).size).toBe(1)
-      const markets = Object.keys(w.markets).map((id) => Math.round(marketPopulation(w, id)))
-      expect(Math.max(...markets) - Math.min(...markets)).toBeLessThanOrEqual(2)
+      const m = markets(w)
+      expect(Math.max(...m) - Math.min(...m)).toBeLessThanOrEqual(2)
+      // Markets no longer overlap: each club's is its own.
+      expect(new Set(Object.values(w.cities).flatMap((c) => c.market)).size).toBe(cities.length)
       // The nation's total is kept (the rest of the nation outside its markets makes up the difference).
       expect(Math.abs(total(w) - total(real)) / total(real)).toBeLessThan(0.001)
     }
   })
 
   it('stays even as the years go by', () => {
-    let w = initWorld(1890, true)
+    let w = initWorld(1890, true, league(1890))
     const rng = createRng(9)
     for (let y = 1891; y <= 1900; y++) w = growWorld(w, y, rng)
-    const pops = Object.values(w.cities).map((c) => c.group.population)
+    const pops = metros(w).map((g) => g.population)
     expect(Math.max(...pops) - Math.min(...pops)).toBeLessThanOrEqual(1)
   })
 
@@ -50,10 +57,9 @@ describe('standardized city populations', () => {
       return createNewGame({ startYear: year, cityId, teamLocationName: 'Here', leagueName: 'L', teamCount: era.teams.default, leagueType: 'new', options }, 5)
     }
     const s = start(1890, 'el-paso-tx')
-    const cities = Object.values(s.world.cities)
-    expect(new Set(cities.map((c) => Math.round(c.group.population))).size).toBe(1)
-    const markets = Object.keys(s.world.markets).map((id) => Math.round(marketPopulation(s.world, id)))
-    expect(Math.max(...markets) - Math.min(...markets)).toBeLessThanOrEqual(2)
+    expect(new Set(metros(s.world).map((g) => Math.round(g.population))).size).toBe(1)
+    const m = markets(s.world)
+    expect(Math.max(...m) - Math.min(...m)).toBeLessThanOrEqual(2)
     expect(Math.abs(total(s.world) - total(initWorld(1890))) / total(initWorld(1890))).toBeLessThan(0.001)
     expect(s.world.cities['el-paso-tx']!.climateType).toBeDefined()
     // Every city in the list, in every era that can be picked.

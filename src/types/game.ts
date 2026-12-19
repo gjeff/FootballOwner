@@ -25,7 +25,7 @@ import type { SeasonState, StatsHistory, TeamSeasonTotals } from './season'
 import type { FranchiseFinances } from './finance'
 import type { LeagueFinances } from './league'
 
-export const SAVE_VERSION = 21
+export const SAVE_VERSION = 22
 
 // ---------------------------------------------------------------------------------------
 // Calendar and phases

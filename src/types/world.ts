@@ -203,8 +203,9 @@ export interface EconomyState {
 }
 
 /**
- * One non-overlapping population: a city (metro), the rest of a market outside its cities,
- * or the rest of a nation outside its markets. Inclusive totals are always derived from these.
+ * One non-overlapping population (Jeff, Dec 19: county-based markets): a county, or the rest of
+ * a nation outside every listed county. Under Standardized City Populations each league city
+ * gets a made-up metro and market group of its own instead. Totals are always sums of groups.
  */
 export interface GeoGroup {
   population: number
@@ -225,44 +226,55 @@ export interface GeoGroup {
   footballBias: number
 }
 
-export interface CityGeo { marketId: string; group: GeoGroup; climateType?: ClimateType }
-export interface MarketGeo { name: string; nationId: string; rest: GeoGroup }
+export interface CountyGeo { name: string; nationId: string; group: GeoGroup }
 export interface NationGeo { name: string; rest: GeoGroup }
+
+/**
+ * A city's reach, as group keys: its home county is the metro; every other county whose border
+ * is within the market radius is its market. Markets of nearby cities overlap; the people in a
+ * shared county are counted once, and the franchises around them compete for them.
+ */
+export interface CityGeo {
+  metro: string
+  market: string[]
+  nationId: string
+  climateType?: ClimateType
+}
+
+/** Level populations a franchise's percentages applied to that year. */
+export type LevelPopulations = Record<keyof FranchiseDemographics, number>
 
 export interface FranchiseFanRecord {
   franchiseId: string
   cityId: string
-  marketId: string
-  nationId: string
+  pops: LevelPopulations
   fans: FranchiseDemographics
 }
 
-/** Order of the values in a GeoHistoryRow. Kept as a row, not an object, because there is one
- *  per area per year for the life of the game. */
-export const GEO_HISTORY_FIELDS = [
-  'population',
-  'baselineGrowth',
-  'growth',
-  'economicStrength',
-  'sportsFanPct',
-  'footballFanPct',
-  'leagueFanPct',
-] as const satisfies readonly (keyof GeoGroup)[]
+/** Whole-nation counts of people and fans in a year. */
+export interface AudienceTotals {
+  population: number
+  sports: number
+  football: number
+  league: number
+}
 
-export type GeoHistoryRow = [number, number, number, number, number, number, number]
-
+/**
+ * One League Year's demographics, kept small (Jeff, Dec 19): each nation's totals and each
+ * franchise's fans with the populations they applied to. Past county populations aren't kept.
+ */
 export interface DemographicsRecord {
   year: number
-  /** Keys: city ids, `market:<id>`, `nation:<id>`. Values in GEO_HISTORY_FIELDS order, rounded. */
-  groups: Record<string, GeoHistoryRow>
+  nations: Record<string, AudienceTotals>
   franchises: FranchiseFanRecord[]
 }
 
 export interface WorldState {
   /** League year the populations belong to. */
   year: number
+  /** Population groups by key: county FIPS codes, or `std:<cityId>` / `std:<cityId>:market`. */
+  counties: Record<string, CountyGeo>
   cities: Record<string, CityGeo>
-  markets: Record<string, MarketGeo>
   nations: Record<string, NationGeo>
   history: DemographicsRecord[]
   /** Standardized City Populations (New Game option, Jeff, Dec 14): kept even every year. */

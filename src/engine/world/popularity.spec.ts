@@ -111,14 +111,15 @@ describe('popularity', () => {
   it('returns a folded franchise\'s fans to the pool, except most casual fans and some die-hards, who quit the league', () => {
     const s = playTo(start(), 1900, SUPPORTED)
     const gone = s.franchises.find((t) => t.id !== s.userFranchiseId)!
-    const entry = groupEntries(s.world).find((e) => e.cityId === gone.cityId)!
+    const metro = s.world.cities[gone.cityId]!.metro
+    const entry = groupEntries(s.world).find((e) => e.key === metro)!
     const before = entry.group.leagueFanPct
     const w = releaseFans(s.world, s.franchises, gone.id)
-    const after = groupEntries(w).find((e) => e.cityId === gone.cityId)!.group.leagueFanPct
+    const after = groupEntries(w).find((e) => e.key === metro)!.group.leagueFanPct
     const f = gone.fans.metro
     expect(before - after).toBeCloseTo(Math.min(before, f.casualFanPct * 0.9 + f.dieHardFanPct * 0.4), 4)
-    expect(s.world.cities[gone.cityId]!.group.leagueFanPct).toBe(before) // the original is untouched
-  })
+    expect(s.world.counties[metro]!.group.leagueFanPct).toBe(before) // the original is untouched
+  }, 30_000) // plays ten seasons
 })
 
 describe('sports and cultural events', () => {

@@ -4,6 +4,7 @@ import { useGameStore } from '@/stores/game'
 import PopulationBar from '@/components/charts/PopulationBar.vue'
 import StackedTrendChart, { type StackedBand } from '@/components/charts/StackedTrendChart.vue'
 import { getCity } from '@/data/cities'
+import { MARKET_AREA } from '@/data/economy'
 import { franchiseAudience } from '@/engine/world/popularity'
 import { fanHistory } from '@/engine/world/fans'
 import { formatNumber } from '@/utils/format'
@@ -26,11 +27,13 @@ const fanBars = computed(() => {
   if (!s || !t) return []
   const a = franchiseAudience(s.world, s.franchises, t)
   const city = s.world.cities[t.cityId]
-  const market = city ? s.world.markets[city.marketId] : undefined
-  const nation = market ? s.world.nations[market.nationId] : undefined
+  const nation = city ? s.world.nations[city.nationId] : undefined
+  const name = getCity(t.cityId).name
+  // Metro = the home county; market = every other county within reach (Jeff, Dec 19).
+  const home = city ? s.world.counties[city.metro]?.name : undefined
   const levels = [
-    { key: 'metro', title: `${getCity(t.cityId).name} metro` },
-    { key: 'market', title: `Rest of ${market?.name ?? 'the market'}` },
+    { key: 'metro', title: home && !s.world.standard ? `${name} metro (${home})` : `${name} metro` },
+    { key: 'market', title: s.world.standard ? `Rest of the ${name} market` : `Rest of the ${name} market (within ${MARKET_AREA.radiusMiles} miles)` },
     { key: 'national', title: `Rest of ${nation?.name ?? 'the nation'}` },
   ] as const
   return levels.map(({ key, title }) => {

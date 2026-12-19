@@ -21,7 +21,7 @@ import type { GameState, SeasonResult, Franchise } from '@/types/game'
 import type { TeamSeasonTotals } from '@/types/season'
 import type { FranchiseFinances } from '@/types/finance'
 import type { LeagueFinances } from '@/types/league'
-import { GEO_HISTORY_FIELDS, type DemographicsRecord, type FanDemographics, type GeoGroup, type WorldState } from '@/types/world'
+import { type DemographicsRecord, type FanDemographics, type GeoGroup, type WorldState } from '@/types/world'
 import { marketingStrength } from '../finance/estimators'
 import { activeAgreements } from '../finance/media'
 import { activeLeagueAgreements } from '../finance/league/media'
@@ -456,16 +456,14 @@ export function franchiseAudience(w: WorldState, teams: Franchise[], team: Franc
   return out
 }
 
-/** Inclusive counts for a past year, from the compact history rows. Every group, so the nation. */
+/** Whole-nation counts for a past year, from its demographics record. Every nation, summed. */
 export function audienceFromRecord(rec: DemographicsRecord): AudienceCounts {
-  const at = (row: readonly number[], f: (typeof GEO_HISTORY_FIELDS)[number]) => row[GEO_HISTORY_FIELDS.indexOf(f)] ?? 0
   const out = { population: 0, sports: 0, football: 0, league: 0 }
-  for (const row of Object.values(rec.groups)) {
-    const pop = at(row, 'population')
-    out.population += pop
-    out.sports += pop * at(row, 'sportsFanPct')
-    out.football += pop * at(row, 'footballFanPct')
-    out.league += pop * at(row, 'leagueFanPct')
+  for (const t of Object.values(rec.nations)) {
+    out.population += t.population
+    out.sports += t.sports
+    out.football += t.football
+    out.league += t.league
   }
   return out
 }

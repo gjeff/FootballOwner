@@ -15,7 +15,7 @@ import type {
 } from '@/types/finance'
 import { tripMiles } from '../league/travel'
 import { eraOverhead, nominal, spendingFactor, wageFactor } from './economy'
-import { exclusivePopulations, footballAudience, groupEntries, levelFor } from '../world/fans'
+import { exclusivePopulations, footballAudience, groupEntries, levelFor, metroGroup } from '../world/fans'
 import { staffSalary } from '../staff/staff'
 import { attendancePropensity, travelCostIndexFor } from '../technology/transport'
 import { ATTENDANCE_ECONOMY, ATTENDANCE_IMPORTANCE, CHAMPIONSHIP_GATE_SHARE, IMPORTANCE } from '@/data/season'
@@ -274,7 +274,7 @@ export function estimateMarketing(s: GameState, teamId: string, fin: FranchiseFi
 
 /** The franchise's fans as a share of its metro's football fans, 0-1. */
 function metroFollowing(s: GameState, team: Franchise): number {
-  const football = s.world.cities[team.cityId]?.group.footballFanPct ?? 0
+  const football = metroGroup(s.world, team.cityId)?.footballFanPct ?? 0
   const own = team.fans.metro.casualFanPct + team.fans.metro.dieHardFanPct
   return football > 0 ? clamp(own / football, 0, 1) : 0
 }

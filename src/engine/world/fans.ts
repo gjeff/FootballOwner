@@ -1,5 +1,5 @@
 import type { Franchise } from '@/types/game'
-import type { FanDemographics, FranchiseDemographics, GeoGroup, WorldState } from '@/types/world'
+import type { CityGeo, FanDemographics, FranchiseDemographics, GeoGroup, WorldState } from '@/types/world'
 
 // Derived demographics: inclusive and exclusive populations, fan counts, and competition for
 // fans. Nothing here is saved; it's all worked out from the world and the franchises' fan
@@ -8,62 +8,92 @@ import type { FanDemographics, FranchiseDemographics, GeoGroup, WorldState } fro
 export type GeoLevel = keyof FranchiseDemographics // 'metro' | 'market' | 'national'
 
 export interface GroupEntry {
+  /** County FIPS code, a standardized city's `std:` key, or `nation:<id>` for the rest of a nation. */
   key: string
-  /** Set for a city's group; null for the rest of a market or nation. */
-  cityId: string | null
-  /** Null for the rest of a nation. */
-  marketId: string | null
   nationId: string
   group: GeoGroup
 }
 
-/** Every non-overlapping population group. Keys: city id, `market:<id>`, `nation:<id>`. */
+/**
+ * Every non-overlapping population group: each county, then the rest of each nation. Cached per
+ * world object, as there are over a thousand: a changed world is always a new object, and a
+ * group changed in place shows through the entry, which holds the group itself.
+ */
+const entryCache = new WeakMap<WorldState, GroupEntry[]>()
 export function groupEntries(w: WorldState): GroupEntry[] {
+  const cached = entryCache.get(w)
+  if (cached) return cached
   const out: GroupEntry[] = []
-  for (const [id, c] of Object.entries(w.cities)) {
-    out.push({ key: id, cityId: id, marketId: c.marketId, nationId: w.markets[c.marketId]!.nationId, group: c.group })
-  }
-  for (const [id, m] of Object.entries(w.markets)) out.push({ key: `market:${id}`, cityId: null, marketId: id, nationId: m.nationId, group: m.rest })
-  for (const [id, n] of Object.entries(w.nations)) out.push({ key: `nation:${id}`, cityId: null, marketId: null, nationId: id, group: n.rest })
+  for (const [key, c] of Object.entries(w.counties)) out.push({ key, nationId: c.nationId, group: c.group })
+  for (const [id, n] of Object.entries(w.nations)) out.push({ key: `nation:${id}`, nationId: id, group: n.rest })
+  entryCache.set(w, out)
   return out
 }
 
-export function groupsOf(w: WorldState, cityId: string): { marketId: string; nationId: string } {
+export function cityGeo(w: WorldState, cityId: string): CityGeo {
   const city = w.cities[cityId]
   if (!city) throw new Error(`No world data for city ${cityId}`)
-  return { marketId: city.marketId, nationId: w.markets[city.marketId]!.nationId }
+  return city
 }
 
-export const cityPopulation = (w: WorldState, cityId: string) => w.cities[cityId]?.group.population ?? 0
+/** The county groups of a city's market, cached per city object (cities never change in place). */
+const marketSets = new WeakMap<CityGeo, Set<string>>()
+const marketSet = (city: CityGeo) => {
+  let set = marketSets.get(city)
+  if (!set) marketSets.set(city, (set = new Set(city.market)))
+  return set
+}
 
-export function marketPopulation(w: WorldState, marketId: string): number {
-  const rest = w.markets[marketId]?.rest.population ?? 0
-  return Object.values(w.cities).reduce((t, c) => t + (c.marketId === marketId ? c.group.population : 0), rest)
+/** The group a city's metro is: its home county. */
+export const metroGroup = (w: WorldState, cityId: string): GeoGroup | undefined => {
+  const city = w.cities[cityId]
+  return city ? w.counties[city.metro]?.group : undefined
+}
+
+export const cityPopulation = (w: WorldState, cityId: string) => metroGroup(w, cityId)?.population ?? 0
+
+/** Everyone within a city's reach: its metro and market together. */
+export function marketPopulation(w: WorldState, cityId: string): number {
+  const city = w.cities[cityId]
+  if (!city) return 0
+  return [city.metro, ...city.market].reduce((t, k) => t + (w.counties[k]?.group.population ?? 0), 0)
 }
 
 export function nationPopulation(w: WorldState, nationId: string): number {
-  const rest = w.nations[nationId]?.rest.population ?? 0
-  return Object.entries(w.markets).reduce((t, [id, m]) => t + (m.nationId === nationId ? marketPopulation(w, id) : 0), rest)
+  return groupEntries(w).reduce((t, e) => t + (e.nationId === nationId ? e.group.population : 0), 0)
 }
 
 /** The populations a franchise's metro, market and national percentages apply to (Demographics §8.2). */
 export function exclusivePopulations(w: WorldState, cityId: string): Record<GeoLevel, number> {
-  const { marketId, nationId } = groupsOf(w, cityId)
+  const city = cityGeo(w, cityId)
   const metro = cityPopulation(w, cityId)
-  const market = marketPopulation(w, marketId)
-  return { metro, market: market - metro, national: nationPopulation(w, nationId) - market }
+  const market = marketPopulation(w, cityId) - metro
+  return { metro, market, national: nationPopulation(w, city.nationId) - metro - market }
 }
 
-/** Groups at each level relative to a city: its own metro, the rest of its market, the rest of its nation. */
+/** How a city relates to a group: its own metro, its market, or the rest of its nation. */
+function levelOf(w: WorldState, cityId: string, entry: GroupEntry): GeoLevel | null {
+  const city = w.cities[cityId]
+  if (!city) return null
+  if (entry.key === city.metro) return 'metro'
+  if (marketSet(city).has(entry.key)) return 'market'
+  if (entry.nationId === city.nationId) return 'national'
+  return null
+}
+
+/** Groups at each level relative to a city: its own metro, its market, the rest of its nation. */
 export function groupsByLevel(w: WorldState, cityId: string): Record<GeoLevel, GroupEntry[]> {
-  const { marketId, nationId } = groupsOf(w, cityId)
-  const out: Record<GeoLevel, GroupEntry[]> = { metro: [], market: [], national: [] }
-  for (const e of groupEntries(w)) {
-    if (e.cityId === cityId) out.metro.push(e)
-    else if (e.marketId === marketId) out.market.push(e)
-    else if (e.nationId === nationId) out.national.push(e)
+  const city = cityGeo(w, cityId)
+  const entry = (key: string): GroupEntry[] => {
+    const c = w.counties[key]
+    return c ? [{ key, nationId: c.nationId, group: c.group }] : []
   }
-  return out
+  const near = marketSet(city)
+  return {
+    metro: entry(city.metro),
+    market: city.market.flatMap(entry),
+    national: groupEntries(w).filter((e) => e.nationId === city.nationId && e.key !== city.metro && !near.has(e.key)),
+  }
 }
 
 export interface FanCounts {
@@ -93,13 +123,7 @@ export function franchiseFanCounts(w: WorldState, team: Pick<Franchise, 'cityId'
 }
 
 /** How a franchise relates to a group, which decides which of its percentages apply (§9.2). */
-export function levelFor(w: WorldState, team: Pick<Franchise, 'cityId'>, entry: GroupEntry): GeoLevel | null {
-  const { marketId, nationId } = groupsOf(w, team.cityId)
-  if (entry.cityId === team.cityId) return 'metro'
-  if (entry.marketId === marketId) return 'market'
-  if (entry.nationId === nationId) return 'national'
-  return null
-}
+export const levelFor = (w: WorldState, team: Pick<Franchise, 'cityId'>, entry: GroupEntry): GeoLevel | null => levelOf(w, team.cityId, entry)
 
 const pctOf = (f: FanDemographics) => f.casualFanPct + f.dieHardFanPct
 
@@ -163,29 +187,14 @@ export interface FanHistoryPoint {
  * fans move every Game Week now. A year before the franchise existed is left out.
  */
 export function fanHistory(w: WorldState, team: Pick<Franchise, 'id' | 'cityId' | 'fans'>, currentYear: number, years = 20): FanHistoryPoint[] {
-  const { marketId, nationId } = groupsOf(w, team.cityId)
-  const inMarket = (key: string) => key === `market:${marketId}` || w.cities[key]?.marketId === marketId
-  const inNation = (key: string) =>
-    key === `nation:${nationId}` ||
-    (key.startsWith('market:') ? w.markets[key.slice(7)]?.nationId === nationId : w.markets[w.cities[key]?.marketId ?? '']?.nationId === nationId)
   const out: FanHistoryPoint[] = []
   for (const rec of w.history) {
     if (rec.year >= currentYear || rec.year < currentYear - years + 1) continue
     const mine = rec.franchises.find((f) => f.franchiseId === team.id)
     if (!mine) continue
-    let metro = 0
-    let market = 0
-    let nation = 0
-    for (const [key, row] of Object.entries(rec.groups)) {
-      const pop = row[0] ?? 0
-      if (key === team.cityId) metro += pop
-      if (inMarket(key)) market += pop
-      if (inNation(key)) nation += pop
-    }
-    const pops: Record<GeoLevel, number> = { metro, market: market - metro, national: nation - market }
     const count = (level: GeoLevel): FanCounts => ({
-      casual: Math.round(pops[level] * mine.fans[level].casualFanPct),
-      dieHard: Math.round(pops[level] * mine.fans[level].dieHardFanPct),
+      casual: Math.round(mine.pops[level] * mine.fans[level].casualFanPct),
+      dieHard: Math.round(mine.pops[level] * mine.fans[level].dieHardFanPct),
     })
     out.push({ year: rec.year, counts: { metro: count('metro'), market: count('market'), national: count('national') } })
   }

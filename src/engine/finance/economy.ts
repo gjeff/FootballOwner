@@ -50,8 +50,7 @@ export function localAudience(s: Pick<GameState, 'economy' | 'world'>, cityId: s
 /** Every football fan in the nation, in thousands, for league-wide media and sponsorship. */
 export function nationalAudience(s: Pick<GameState, 'economy' | 'world'>): number {
   let fans = 0
-  for (const c of Object.values(s.world.cities)) fans += c.group.population * c.group.footballFanPct
-  for (const m of Object.values(s.world.markets)) fans += m.rest.population * m.rest.footballFanPct
+  for (const c of Object.values(s.world.counties)) fans += c.group.population * c.group.footballFanPct
   for (const n of Object.values(s.world.nations)) fans += n.rest.population * n.rest.footballFanPct
   return fans / 1000
 }

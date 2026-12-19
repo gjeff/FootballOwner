@@ -1,0 +1,2200 @@
+city_id,county_name,cty_fips,distance_miles
+canton-oh,"Stark County, Ohio",39151,0
+canton-oh,"Summit County, Ohio",39153,7.78
+canton-oh,"Carroll County, Ohio",39019,8.98
+canton-oh,"Tuscarawas County, Ohio",39157,10.06
+canton-oh,"Portage County, Ohio",39133,13.08
+canton-oh,"Wayne County, Ohio",39169,14.18
+canton-oh,"Columbiana County, Ohio",39029,15.2
+canton-oh,"Mahoning County, Ohio",39099,16.76
+canton-oh,"Holmes County, Ohio",39075,16.92
+canton-oh,"Medina County, Ohio",39103,20.77
+canton-oh,"Harrison County, Ohio",39067,25.88
+canton-oh,"Jefferson County, Ohio",39081,29.33
+canton-oh,"Coshocton County, Ohio",39031,30
+canton-oh,"Trumbull County, Ohio",39155,30.38
+canton-oh,"Cuyahoga County, Ohio",39035,34.49
+canton-oh,"Geauga County, Ohio",39055,37.95
+canton-oh,"Ashland County, Ohio",39005,39.13
+canton-oh,"Hancock County, West Virginia",54029,40.11
+canton-oh,"Guernsey County, Ohio",39059,40.31
+canton-oh,"Lorain County, Ohio",39093,41.62
+canton-oh,"Belmont County, Ohio",39013,44.03
+canton-oh,"Knox County, Ohio",39083,44.75
+canton-oh,"Beaver County, Pennsylvania",42007,44.86
+canton-oh,"Lawrence County, Pennsylvania",42073,44.99
+canton-oh,"Muskingum County, Ohio",39119,48.06
+canton-oh,"Brooke County, West Virginia",54009,48.25
+portsmouth-oh,"Scioto County, Ohio",39145,0
+portsmouth-oh,"Greenup County, Kentucky",21089,0.19
+portsmouth-oh,"Lewis County, Kentucky",21135,3.07
+portsmouth-oh,"Lawrence County, Ohio",39087,13.1
+portsmouth-oh,"Adams County, Ohio",39001,14.54
+portsmouth-oh,"Jackson County, Ohio",39079,15.36
+portsmouth-oh,"Pike County, Ohio",39131,15.5
+portsmouth-oh,"Carter County, Kentucky",21043,18.05
+portsmouth-oh,"Gallia County, Ohio",39053,22.69
+portsmouth-oh,"Boyd County, Kentucky",21019,23.58
+portsmouth-oh,"Wayne County, West Virginia",54099,30.49
+portsmouth-oh,"Highland County, Ohio",39071,30.56
+portsmouth-oh,"Ross County, Ohio",39141,30.9
+portsmouth-oh,"Rowan County, Kentucky",21205,32.27
+portsmouth-oh,"Elliott County, Kentucky",21063,33.46
+portsmouth-oh,"Fleming County, Kentucky",21069,34.24
+portsmouth-oh,"Cabell County, West Virginia",54011,34.46
+portsmouth-oh,"Mason County, Kentucky",21161,34.87
+portsmouth-oh,"Vinton County, Ohio",39163,35.24
+portsmouth-oh,"Lawrence County, Kentucky",21127,35.5
+portsmouth-oh,"Brown County, Ohio",39015,37.71
+portsmouth-oh,"Meigs County, Ohio",39105,41.2
+portsmouth-oh,"Mason County, West Virginia",54053,42.22
+portsmouth-oh,"Morgan County, Kentucky",21175,44.93
+portsmouth-oh,"Hocking County, Ohio",39073,45.94
+portsmouth-oh,"Bracken County, Kentucky",21023,48.98
+portsmouth-oh,"Fayette County, Ohio",39047,48.98
+massillon-oh,"Stark County, Ohio",39151,0
+massillon-oh,"Wayne County, Ohio",39169,6.69
+massillon-oh,"Summit County, Ohio",39153,7.83
+massillon-oh,"Tuscarawas County, Ohio",39157,10.04
+massillon-oh,"Holmes County, Ohio",39075,11.2
+massillon-oh,"Carroll County, Ohio",39019,14.65
+massillon-oh,"Portage County, Ohio",39133,14.84
+massillon-oh,"Medina County, Ohio",39103,15.81
+massillon-oh,"Columbiana County, Ohio",39029,22.68
+massillon-oh,"Mahoning County, Ohio",39099,23.79
+massillon-oh,"Coshocton County, Ohio",39031,26.25
+massillon-oh,"Harrison County, Ohio",39067,28.34
+massillon-oh,"Ashland County, Ohio",39005,31.65
+massillon-oh,"Cuyahoga County, Ohio",39035,33.31
+massillon-oh,"Jefferson County, Ohio",39081,35.67
+massillon-oh,"Trumbull County, Ohio",39155,35.77
+massillon-oh,"Lorain County, Ohio",39093,36.5
+massillon-oh,"Knox County, Ohio",39083,37.75
+massillon-oh,"Geauga County, Ohio",39055,38.69
+massillon-oh,"Guernsey County, Ohio",39059,39.91
+massillon-oh,"Richland County, Ohio",39139,43.13
+massillon-oh,"Muskingum County, Ohio",39119,45.68
+massillon-oh,"Belmont County, Ohio",39013,45.9
+massillon-oh,"Huron County, Ohio",39077,46.44
+massillon-oh,"Hancock County, West Virginia",54029,47.1
+akron-oh,"Summit County, Ohio",39153,0
+akron-oh,"Portage County, Ohio",39133,6.57
+akron-oh,"Stark County, Ohio",39151,8.31
+akron-oh,"Medina County, Ohio",39103,8.7
+akron-oh,"Wayne County, Ohio",39169,9.3
+akron-oh,"Cuyahoga County, Ohio",39035,13.78
+akron-oh,"Geauga County, Ohio",39055,19.56
+akron-oh,"Lorain County, Ohio",39093,22.95
+akron-oh,"Mahoning County, Ohio",39099,23.38
+akron-oh,"Columbiana County, Ohio",39029,25.69
+akron-oh,"Trumbull County, Ohio",39155,27.18
+akron-oh,"Carroll County, Ohio",39019,28.73
+akron-oh,"Holmes County, Ohio",39075,29.4
+akron-oh,"Tuscarawas County, Ohio",39157,29.53
+akron-oh,"Ashland County, Ohio",39005,32.38
+akron-oh,"Lake County, Ohio",39085,33.79
+akron-oh,"Ashtabula County, Ohio",39007,39.57
+akron-oh,"Huron County, Ohio",39077,42.62
+akron-oh,"Coshocton County, Ohio",39031,45.12
+akron-oh,"Erie County, Ohio",39043,45.13
+akron-oh,"Harrison County, Ohio",39067,46.63
+akron-oh,"Richland County, Ohio",39139,47.33
+akron-oh,"Jefferson County, Ohio",39081,47.86
+akron-oh,"Knox County, Ohio",39083,49.22
+cleveland-oh,"Cuyahoga County, Ohio",39035,0
+cleveland-oh,"Summit County, Ohio",39153,11.42
+cleveland-oh,"Lake County, Ohio",39085,11.82
+cleveland-oh,"Lorain County, Ohio",39093,13.97
+cleveland-oh,"Medina County, Ohio",39103,15.37
+cleveland-oh,"Geauga County, Ohio",39055,15.73
+cleveland-oh,"Portage County, Ohio",39133,18.79
+cleveland-oh,"Erie County, Ohio",39043,34.18
+cleveland-oh,"Wayne County, Ohio",39169,35.3
+cleveland-oh,"Ashtabula County, Ohio",39007,35.84
+cleveland-oh,"Trumbull County, Ohio",39155,35.85
+cleveland-oh,"Huron County, Ohio",39077,36.82
+cleveland-oh,"Stark County, Ohio",39151,38.12
+cleveland-oh,"Ashland County, Ohio",39005,38.98
+cleveland-oh,"Mahoning County, Ohio",39099,43.91
+youngstown-oh,"Mahoning County, Ohio",39099,0
+youngstown-oh,"Trumbull County, Ohio",39155,2.35
+youngstown-oh,"Lawrence County, Pennsylvania",42073,6.71
+youngstown-oh,"Mercer County, Pennsylvania",42085,6.92
+youngstown-oh,"Columbiana County, Ohio",39029,13.76
+youngstown-oh,"Portage County, Ohio",39133,18.34
+youngstown-oh,"Beaver County, Pennsylvania",42007,18.41
+youngstown-oh,"Stark County, Ohio",39151,24.11
+youngstown-oh,"Geauga County, Ohio",39055,25.09
+youngstown-oh,"Butler County, Pennsylvania",42019,26.15
+youngstown-oh,"Crawford County, Pennsylvania",42039,27.71
+youngstown-oh,"Ashtabula County, Ohio",39007,27.71
+youngstown-oh,"Carroll County, Ohio",39019,29.26
+youngstown-oh,"Hancock County, West Virginia",54029,32.57
+youngstown-oh,"Venango County, Pennsylvania",42121,34.15
+youngstown-oh,"Jefferson County, Ohio",39081,35.09
+youngstown-oh,"Summit County, Ohio",39153,38.71
+youngstown-oh,"Allegheny County, Pennsylvania",42003,39.38
+youngstown-oh,"Cuyahoga County, Ohio",39035,42.27
+youngstown-oh,"Washington County, Pennsylvania",42125,43.55
+youngstown-oh,"Lake County, Ohio",39085,44.16
+youngstown-oh,"Tuscarawas County, Ohio",39157,46.66
+youngstown-oh,"Harrison County, Ohio",39067,48.11
+youngstown-oh,"Brooke County, West Virginia",54009,48.7
+youngstown-oh,"Armstrong County, Pennsylvania",42005,49.87
+youngstown-oh,"Clarion County, Pennsylvania",42031,49.92
+columbus-oh,"Franklin County, Ohio",39049,0
+columbus-oh,"Pickaway County, Ohio",39129,10.96
+columbus-oh,"Licking County, Ohio",39089,11.57
+columbus-oh,"Fairfield County, Ohio",39045,11.58
+columbus-oh,"Delaware County, Ohio",39041,12.05
+columbus-oh,"Madison County, Ohio",39097,12.25
+columbus-oh,"Union County, Ohio",39159,13.52
+columbus-oh,"Fayette County, Ohio",39047,22.76
+columbus-oh,"Knox County, Ohio",39083,25.48
+columbus-oh,"Clark County, Ohio",39023,27.3
+columbus-oh,"Champaign County, Ohio",39021,27.68
+columbus-oh,"Morrow County, Ohio",39117,27.7
+columbus-oh,"Perry County, Ohio",39127,28.48
+columbus-oh,"Hocking County, Ohio",39073,30.58
+columbus-oh,"Ross County, Ohio",39141,31.37
+columbus-oh,"Marion County, Ohio",39101,32.7
+columbus-oh,"Logan County, Ohio",39091,34.54
+columbus-oh,"Greene County, Ohio",39057,36.76
+columbus-oh,"Muskingum County, Ohio",39119,40.57
+columbus-oh,"Clinton County, Ohio",39027,42.05
+columbus-oh,"Vinton County, Ohio",39163,43.07
+columbus-oh,"Hardin County, Ohio",39065,43.6
+columbus-oh,"Highland County, Ohio",39071,45
+columbus-oh,"Richland County, Ohio",39139,45.23
+columbus-oh,"Coshocton County, Ohio",39031,45.26
+toledo-oh,"Lucas County, Ohio",39095,0
+toledo-oh,"Wood County, Ohio",39173,2.44
+toledo-oh,"Monroe County, Michigan",26115,5.37
+toledo-oh,"Ottawa County, Ohio",39123,6.66
+toledo-oh,"Sandusky County, Ohio",39143,12.34
+toledo-oh,"Lenawee County, Michigan",26091,12.55
+toledo-oh,"Fulton County, Ohio",39051,17.73
+toledo-oh,"Henry County, Ohio",39069,21.23
+toledo-oh,"Seneca County, Ohio",39147,28.23
+toledo-oh,"Washtenaw County, Michigan",26161,29.88
+toledo-oh,"Wayne County, Michigan",26163,29.88
+toledo-oh,"Erie County, Ohio",39043,33.21
+toledo-oh,"Hancock County, Ohio",39063,33.54
+toledo-oh,"Putnam County, Ohio",39137,37.92
+toledo-oh,"Defiance County, Ohio",39039,38.94
+toledo-oh,"Jackson County, Michigan",26075,42.07
+toledo-oh,"Hillsdale County, Michigan",26059,42.65
+toledo-oh,"Williams County, Ohio",39171,42.72
+toledo-oh,"Huron County, Ohio",39077,43.86
+toledo-oh,"Wyandot County, Ohio",39175,45.87
+dayton-oh,"Montgomery County, Ohio",39113,0
+dayton-oh,"Greene County, Ohio",39057,4.84
+dayton-oh,"Miami County, Ohio",39109,8.92
+dayton-oh,"Clark County, Ohio",39023,9.74
+dayton-oh,"Warren County, Ohio",39165,12.24
+dayton-oh,"Butler County, Ohio",39017,14.89
+dayton-oh,"Preble County, Ohio",39135,15.5
+dayton-oh,"Darke County, Ohio",39037,16.66
+dayton-oh,"Clinton County, Ohio",39027,17.38
+dayton-oh,"Champaign County, Ohio",39021,21.12
+dayton-oh,"Madison County, Ohio",39097,28.7
+dayton-oh,"Fayette County, Ohio",39047,28.7
+dayton-oh,"Shelby County, Ohio",39149,30.15
+dayton-oh,"Hamilton County, Ohio",39061,32.73
+dayton-oh,"Wayne County, Indiana",18177,33.03
+dayton-oh,"Union County, Indiana",18161,33.12
+dayton-oh,"Clermont County, Ohio",39025,33.9
+dayton-oh,"Brown County, Ohio",39015,36.44
+dayton-oh,"Logan County, Ohio",39091,36.79
+dayton-oh,"Randolph County, Indiana",18135,36.95
+dayton-oh,"Franklin County, Indiana",18047,37.09
+dayton-oh,"Highland County, Ohio",39071,39.4
+dayton-oh,"Auglaize County, Ohio",39011,43.07
+dayton-oh,"Mercer County, Ohio",39107,43.07
+dayton-oh,"Union County, Ohio",39159,43.84
+dayton-oh,"Fayette County, Indiana",18041,44.97
+dayton-oh,"Dearborn County, Indiana",18029,45.89
+dayton-oh,"Campbell County, Kentucky",21037,46.5
+dayton-oh,"Kenton County, Kentucky",21117,48.83
+dayton-oh,"Jay County, Indiana",18075,49.97
+rochester-ny,"Monroe County, New York",36055,0
+rochester-ny,"Ontario County, New York",36069,10.52
+rochester-ny,"Wayne County, New York",36117,11.8
+rochester-ny,"Livingston County, New York",36051,13.19
+rochester-ny,"Genesee County, New York",36037,15.15
+rochester-ny,"Orleans County, New York",36073,19.57
+rochester-ny,"Wyoming County, New York",36121,26.78
+rochester-ny,"Yates County, New York",36123,31.16
+rochester-ny,"Seneca County, New York",36099,34.03
+rochester-ny,"Steuben County, New York",36101,39.88
+rochester-ny,"Niagara County, New York",36063,43.11
+rochester-ny,"Erie County, New York",36029,43.39
+rochester-ny,"Cayuga County, New York",36011,45.31
+rochester-ny,"Allegany County, New York",36003,45.69
+hammond-in,"Lake County, Indiana",18089,0
+hammond-in,"Cook County, Illinois",17031,1.31
+hammond-in,"Will County, Illinois",17197,7.95
+hammond-in,"Porter County, Indiana",18127,14.39
+hammond-in,"Kankakee County, Illinois",17091,19.74
+hammond-in,"DuPage County, Illinois",17043,23.31
+hammond-in,"Jasper County, Indiana",18073,27.1
+hammond-in,"Newton County, Indiana",18111,27.76
+hammond-in,"LaPorte County, Indiana",18091,29.4
+hammond-in,"Berrien County, Michigan",26021,37
+hammond-in,"Starke County, Indiana",18149,37.99
+hammond-in,"Kendall County, Illinois",17093,39.11
+hammond-in,"Iroquois County, Illinois",17075,39.6
+hammond-in,"Grundy County, Illinois",17063,39.78
+hammond-in,"Kane County, Illinois",17089,40.57
+hammond-in,"Pulaski County, Indiana",18131,40.96
+hammond-in,"Lake County, Illinois",17097,41.52
+decatur-il,"Macon County, Illinois",17115,0
+decatur-il,"Moultrie County, Illinois",17139,10.23
+decatur-il,"Christian County, Illinois",17021,10.31
+decatur-il,"Piatt County, Illinois",17147,11.04
+decatur-il,"Logan County, Illinois",17107,11.29
+decatur-il,"Shelby County, Illinois",17173,12.88
+decatur-il,"Sangamon County, Illinois",17167,13.94
+decatur-il,"De Witt County, Illinois",17039,14.61
+decatur-il,"Douglas County, Illinois",17041,25.71
+decatur-il,"Champaign County, Illinois",17019,26.18
+decatur-il,"Coles County, Illinois",17029,28.82
+decatur-il,"McLean County, Illinois",17113,30.53
+decatur-il,"Menard County, Illinois",17129,34.26
+decatur-il,"Montgomery County, Illinois",17135,35.32
+decatur-il,"Tazewell County, Illinois",17179,37.27
+decatur-il,"Mason County, Illinois",17125,39.4
+decatur-il,"Cumberland County, Illinois",17035,41.2
+decatur-il,"Fayette County, Illinois",17051,43.07
+decatur-il,"Effingham County, Illinois",17049,43.87
+decatur-il,"Macoupin County, Illinois",17117,45.37
+decatur-il,"Ford County, Illinois",17053,46.61
+rock-island-il,"Rock Island County, Illinois",17161,0
+rock-island-il,"Scott County, Iowa",19163,0.5
+rock-island-il,"Henry County, Illinois",17073,8.49
+rock-island-il,"Muscatine County, Iowa",19139,10.66
+rock-island-il,"Mercer County, Illinois",17131,12.5
+rock-island-il,"Clinton County, Iowa",19045,17.07
+rock-island-il,"Cedar County, Iowa",19031,17.73
+rock-island-il,"Whiteside County, Illinois",17195,20.92
+rock-island-il,"Knox County, Illinois",17095,25.79
+rock-island-il,"Louisa County, Iowa",19115,28.36
+rock-island-il,"Warren County, Illinois",17187,30.63
+rock-island-il,"Henderson County, Illinois",17071,32.28
+rock-island-il,"Jones County, Iowa",19105,34.35
+rock-island-il,"Des Moines County, Iowa",19057,35.76
+rock-island-il,"Jackson County, Iowa",19097,36.23
+rock-island-il,"Carroll County, Illinois",17015,36.42
+rock-island-il,"Bureau County, Illinois",17011,37.28
+rock-island-il,"Stark County, Illinois",17175,39.55
+rock-island-il,"Johnson County, Iowa",19103,40.82
+rock-island-il,"Washington County, Iowa",19183,47.16
+rock-island-il,"Linn County, Iowa",19113,47.37
+rock-island-il,"Henry County, Iowa",19087,47.65
+rock-island-il,"Peoria County, Illinois",17143,48.12
+rock-island-il,"Jo Daviess County, Illinois",17085,49.11
+rock-island-il,"Lee County, Illinois",17103,49.32
+muncie-in,"Delaware County, Indiana",18035,0
+muncie-in,"Henry County, Indiana",18065,8.05
+muncie-in,"Randolph County, Indiana",18135,8.92
+muncie-in,"Madison County, Indiana",18095,10
+muncie-in,"Jay County, Indiana",18075,11.81
+muncie-in,"Blackford County, Indiana",18009,12.84
+muncie-in,"Grant County, Indiana",18053,13.2
+muncie-in,"Wayne County, Indiana",18177,16.31
+muncie-in,"Hancock County, Indiana",18059,19.81
+muncie-in,"Hamilton County, Indiana",18057,25.08
+muncie-in,"Tipton County, Indiana",18159,25.14
+muncie-in,"Wells County, Indiana",18179,25.84
+muncie-in,"Rush County, Indiana",18139,28.07
+muncie-in,"Fayette County, Indiana",18041,28.42
+muncie-in,"Howard County, Indiana",18067,29.05
+muncie-in,"Darke County, Ohio",39037,30.55
+muncie-in,"Adams County, Indiana",18001,30.83
+muncie-in,"Huntington County, Indiana",18069,31.8
+muncie-in,"Mercer County, Ohio",39107,32.67
+muncie-in,"Marion County, Indiana",18097,34.43
+muncie-in,"Wabash County, Indiana",18169,34.44
+muncie-in,"Preble County, Ohio",39135,35.81
+muncie-in,"Miami County, Indiana",18103,36
+muncie-in,"Shelby County, Indiana",18145,36.56
+muncie-in,"Union County, Indiana",18161,37.07
+muncie-in,"Clinton County, Indiana",18023,45.16
+muncie-in,"Boone County, Indiana",18011,45.17
+muncie-in,"Franklin County, Indiana",18047,46.4
+muncie-in,"Van Wert County, Ohio",39161,48.02
+muncie-in,"Cass County, Indiana",18017,48.36
+muncie-in,"Johnson County, Indiana",18081,48.63
+evansville-in,"Vanderburgh County, Indiana",18163,0
+evansville-in,"Henderson County, Kentucky",21101,0.3
+evansville-in,"Warrick County, Indiana",18173,6.51
+evansville-in,"Posey County, Indiana",18129,6.92
+evansville-in,"Gibson County, Indiana",18051,13.5
+evansville-in,"Daviess County, Kentucky",21059,15.57
+evansville-in,"Spencer County, Indiana",18147,16.8
+evansville-in,"Union County, Kentucky",21225,18.92
+evansville-in,"McLean County, Kentucky",21149,21.8
+evansville-in,"Webster County, Kentucky",21233,22.57
+evansville-in,"White County, Illinois",17193,22.62
+evansville-in,"Pike County, Indiana",18125,23.33
+evansville-in,"Wabash County, Illinois",17185,26
+evansville-in,"Gallatin County, Illinois",17059,27.58
+evansville-in,"Hopkins County, Kentucky",21107,29.72
+evansville-in,"Edwards County, Illinois",17047,30.18
+evansville-in,"Dubois County, Indiana",18037,31.41
+evansville-in,"Knox County, Indiana",18083,32.04
+evansville-in,"Hancock County, Kentucky",21091,32.15
+evansville-in,"Wayne County, Illinois",17191,37.19
+evansville-in,"Crittenden County, Kentucky",21055,38.07
+evansville-in,"Ohio County, Kentucky",21183,40.64
+evansville-in,"Hardin County, Illinois",17069,41.05
+evansville-in,"Perry County, Indiana",18123,41.14
+evansville-in,"Lawrence County, Illinois",17101,41.46
+evansville-in,"Muhlenberg County, Kentucky",21177,42.74
+evansville-in,"Caldwell County, Kentucky",21033,42.79
+evansville-in,"Daviess County, Indiana",18027,43.43
+evansville-in,"Hamilton County, Illinois",17065,43.7
+evansville-in,"Saline County, Illinois",17165,43.98
+evansville-in,"Richland County, Illinois",17159,45.27
+new-york-ny,"New York County, New York",36061,0
+new-york-ny,"Hudson County, New Jersey",34017,0.88
+new-york-ny,"Kings County, New York",36047,1.26
+new-york-ny,"Queens County, New York",36081,2.78
+new-york-ny,"Richmond County, New York",36085,4.93
+new-york-ny,"Essex County, New Jersey",34013,5.69
+new-york-ny,"Bergen County, New Jersey",34003,6.08
+new-york-ny,"Union County, New Jersey",34039,7.27
+new-york-ny,"Bronx County, New York",36005,7.53
+new-york-ny,"Passaic County, New Jersey",34031,9.9
+new-york-ny,"Middlesex County, New Jersey",34023,13.24
+new-york-ny,"Nassau County, New York",36059,13.78
+new-york-ny,"Westchester County, New York",36119,14.91
+new-york-ny,"Monmouth County, New Jersey",34025,18.28
+new-york-ny,"Morris County, New Jersey",34027,18.65
+new-york-ny,"Rockland County, New York",36087,20.37
+new-york-ny,"Somerset County, New Jersey",34035,21.12
+new-york-ny,"Fairfield County, Connecticut",09001,26.15
+new-york-ny,"Suffolk County, New York",36103,29.83
+new-york-ny,"Orange County, New York",36071,32.05
+new-york-ny,"Sussex County, New Jersey",34037,36.46
+new-york-ny,"Hunterdon County, New Jersey",34019,37.04
+new-york-ny,"Mercer County, New Jersey",34021,39.38
+new-york-ny,"Ocean County, New Jersey",34029,40.03
+new-york-ny,"Putnam County, New York",36079,42.08
+new-york-ny,"Warren County, New Jersey",34041,42.27
+los-angeles-ca,"Los Angeles County, California",06037,0
+los-angeles-ca,"Orange County, California",06059,17.06
+los-angeles-ca,"Ventura County, California",06111,25.55
+los-angeles-ca,"San Bernardino County, California",06071,25.8
+los-angeles-ca,"Riverside County, California",06065,34.83
+chicago-il,"Cook County, Illinois",17031,0
+chicago-il,"Lake County, Indiana",18089,12.96
+chicago-il,"DuPage County, Illinois",17043,15.02
+chicago-il,"Lake County, Illinois",17097,20.09
+chicago-il,"Will County, Illinois",17197,21.74
+chicago-il,"Porter County, Indiana",18127,27.39
+chicago-il,"Kane County, Illinois",17089,32.57
+chicago-il,"Kendall County, Illinois",17093,34.29
+chicago-il,"McHenry County, Illinois",17111,34.85
+chicago-il,"LaPorte County, Indiana",18091,37.8
+chicago-il,"Kankakee County, Illinois",17091,40.13
+chicago-il,"Berrien County, Michigan",26021,42.3
+chicago-il,"Grundy County, Illinois",17063,43.04
+chicago-il,"Kenosha County, Wisconsin",55059,43.27
+chicago-il,"Jasper County, Indiana",18073,47.95
+chicago-il,"Newton County, Indiana",18111,49.12
+chicago-il,"DeKalb County, Illinois",17037,49.92
+houston-tx,"Harris County, Texas",48201,0
+houston-tx,"Brazoria County, Texas",48039,11.41
+houston-tx,"Fort Bend County, Texas",48157,12.53
+houston-tx,"Galveston County, Texas",48167,16.9
+houston-tx,"Montgomery County, Texas",48339,19
+houston-tx,"Chambers County, Texas",48071,24.61
+houston-tx,"Liberty County, Texas",48291,24.73
+houston-tx,"Waller County, Texas",48473,27.4
+houston-tx,"Austin County, Texas",48015,38.64
+houston-tx,"San Jacinto County, Texas",48407,39.58
+houston-tx,"Grimes County, Texas",48185,42.42
+houston-tx,"Wharton County, Texas",48481,43.01
+houston-tx,"Matagorda County, Texas",48321,47.66
+houston-tx,"Colorado County, Texas",48089,49.03
+phoenix-az,"Maricopa County, Arizona",04013,0
+phoenix-az,"Pinal County, Arizona",04021,12.09
+phoenix-az,"Yavapai County, Arizona",04025,32.12
+phoenix-az,"Gila County, Arizona",04007,44.78
+philadelphia-pa,"Philadelphia County, Pennsylvania",42101,0
+philadelphia-pa,"Camden County, New Jersey",34007,1.82
+philadelphia-pa,"Delaware County, Pennsylvania",42045,3.77
+philadelphia-pa,"Montgomery County, Pennsylvania",42091,4.57
+philadelphia-pa,"Gloucester County, New Jersey",34015,4.61
+philadelphia-pa,"Burlington County, New Jersey",34005,6.12
+philadelphia-pa,"Bucks County, Pennsylvania",42017,12.07
+philadelphia-pa,"Chester County, Pennsylvania",42029,12.9
+philadelphia-pa,"New Castle County, Delaware",10003,16.92
+philadelphia-pa,"Salem County, New Jersey",34033,17.11
+philadelphia-pa,"Mercer County, New Jersey",34021,26.72
+philadelphia-pa,"Cumberland County, New Jersey",34011,27.07
+philadelphia-pa,"Atlantic County, New Jersey",34001,27.25
+philadelphia-pa,"Hunterdon County, New Jersey",34019,29.31
+philadelphia-pa,"Monmouth County, New Jersey",34025,33.06
+philadelphia-pa,"Ocean County, New Jersey",34029,33.62
+philadelphia-pa,"Berks County, Pennsylvania",42011,34.47
+philadelphia-pa,"Lehigh County, Pennsylvania",42077,36.36
+philadelphia-pa,"Cecil County, Maryland",24015,36.78
+philadelphia-pa,"Somerset County, New Jersey",34035,37.45
+philadelphia-pa,"Middlesex County, New Jersey",34023,38.48
+philadelphia-pa,"Lancaster County, Pennsylvania",42071,39.52
+philadelphia-pa,"Northampton County, Pennsylvania",42095,41.37
+philadelphia-pa,"Warren County, New Jersey",34041,44.15
+philadelphia-pa,"Kent County, Delaware",10001,44.6
+philadelphia-pa,"Cape May County, New Jersey",34009,46.35
+san-antonio-tx,"Bexar County, Texas",48029,0
+san-antonio-tx,"Guadalupe County, Texas",48187,15.07
+san-antonio-tx,"Comal County, Texas",48091,16.12
+san-antonio-tx,"Wilson County, Texas",48493,16.74
+san-antonio-tx,"Atascosa County, Texas",48013,17.98
+san-antonio-tx,"Medina County, Texas",48325,18.72
+san-antonio-tx,"Kendall County, Texas",48259,23.99
+san-antonio-tx,"Bandera County, Texas",48019,26.28
+san-antonio-tx,"Frio County, Texas",48163,29.72
+san-antonio-tx,"Kerr County, Texas",48265,35.57
+san-antonio-tx,"Blanco County, Texas",48031,35.78
+san-antonio-tx,"Hays County, Texas",48209,37.32
+san-antonio-tx,"Gonzales County, Texas",48177,38.64
+san-antonio-tx,"Karnes County, Texas",48255,40.39
+san-antonio-tx,"Caldwell County, Texas",48055,46.9
+san-antonio-tx,"Gillespie County, Texas",48171,49.74
+san-diego-ca,"San Diego County, California",06073,0
+san-diego-ca,"Riverside County, California",06065,49.34
+dallas-tx,"Dallas County, Texas",48113,0
+dallas-tx,"Tarrant County, Texas",48439,13.82
+dallas-tx,"Collin County, Texas",48085,14.54
+dallas-tx,"Denton County, Texas",48121,14.85
+dallas-tx,"Ellis County, Texas",48139,15.84
+dallas-tx,"Kaufman County, Texas",48257,16.17
+dallas-tx,"Rockwall County, Texas",48397,16.39
+dallas-tx,"Johnson County, Texas",48251,22.96
+dallas-tx,"Hunt County, Texas",48231,29.46
+dallas-tx,"Henderson County, Texas",48213,35.11
+dallas-tx,"Wise County, Texas",48497,37.87
+dallas-tx,"Navarro County, Texas",48349,38.82
+dallas-tx,"Hill County, Texas",48217,39.12
+dallas-tx,"Van Zandt County, Texas",48467,41.84
+dallas-tx,"Grayson County, Texas",48181,43.39
+dallas-tx,"Parker County, Texas",48367,43.64
+dallas-tx,"Cooke County, Texas",48097,45.03
+dallas-tx,"Fannin County, Texas",48147,45.69
+dallas-tx,"Rains County, Texas",48379,47.53
+fort-worth-tx,"Tarrant County, Texas",48439,0
+fort-worth-tx,"Parker County, Texas",48367,12.66
+fort-worth-tx,"Johnson County, Texas",48251,13.98
+fort-worth-tx,"Denton County, Texas",48121,16.27
+fort-worth-tx,"Wise County, Texas",48497,16.74
+fort-worth-tx,"Dallas County, Texas",48113,17.17
+fort-worth-tx,"Ellis County, Texas",48139,20.15
+fort-worth-tx,"Hood County, Texas",48221,21.61
+fort-worth-tx,"Collin County, Texas",48085,32.45
+fort-worth-tx,"Somervell County, Texas",48425,34.47
+fort-worth-tx,"Hill County, Texas",48217,36.33
+fort-worth-tx,"Jack County, Texas",48237,38.27
+fort-worth-tx,"Bosque County, Texas",48035,41.08
+fort-worth-tx,"Palo Pinto County, Texas",48363,42.38
+fort-worth-tx,"Erath County, Texas",48143,46.12
+fort-worth-tx,"Cooke County, Texas",48097,46.48
+fort-worth-tx,"Kaufman County, Texas",48257,47.17
+fort-worth-tx,"Rockwall County, Texas",48397,47.37
+fort-worth-tx,"Montague County, Texas",48337,47.72
+jacksonville-fl,"Duval County, Florida",12031,0
+jacksonville-fl,"Clay County, Florida",12019,9.88
+jacksonville-fl,"St. Johns County, Florida",12109,13.83
+jacksonville-fl,"Nassau County, Florida",12089,14
+jacksonville-fl,"Charlton County, Georgia",13049,22.93
+jacksonville-fl,"Baker County, Florida",12003,23.5
+jacksonville-fl,"Bradford County, Florida",12007,26.9
+jacksonville-fl,"Camden County, Georgia",13039,27.2
+jacksonville-fl,"Union County, Florida",12125,31.88
+jacksonville-fl,"Putnam County, Florida",12107,34.06
+jacksonville-fl,"Ware County, Georgia",13299,37.1
+jacksonville-fl,"Alachua County, Florida",12001,44.58
+jacksonville-fl,"Columbia County, Florida",12023,47.9
+jacksonville-fl,"Clinch County, Georgia",13065,48.64
+jacksonville-fl,"Glynn County, Georgia",13127,48.92
+jacksonville-fl,"Flagler County, Florida",12035,49.72
+austin-tx,"Travis County, Texas",48453,0
+austin-tx,"Williamson County, Texas",48491,11.43
+austin-tx,"Hays County, Texas",48209,11.6
+austin-tx,"Bastrop County, Texas",48021,13.59
+austin-tx,"Caldwell County, Texas",48055,14.88
+austin-tx,"Burnet County, Texas",48053,25.23
+austin-tx,"Blanco County, Texas",48031,25.34
+austin-tx,"Lee County, Texas",48287,26.19
+austin-tx,"Guadalupe County, Texas",48187,29.33
+austin-tx,"Comal County, Texas",48091,33.22
+austin-tx,"Milam County, Texas",48331,37.52
+austin-tx,"Llano County, Texas",48299,39.34
+austin-tx,"Bell County, Texas",48027,40.98
+austin-tx,"Fayette County, Texas",48149,41.41
+austin-tx,"Gonzales County, Texas",48177,41.77
+austin-tx,"Kendall County, Texas",48259,46.09
+san-jose-ca,"Santa Clara County, California",06085,0
+san-jose-ca,"Alameda County, California",06001,8.31
+san-jose-ca,"Santa Cruz County, California",06087,12.95
+san-jose-ca,"San Mateo County, California",06081,15.1
+san-jose-ca,"San Joaquin County, California",06077,22.92
+san-jose-ca,"Stanislaus County, California",06099,23.55
+san-jose-ca,"Contra Costa County, California",06013,26.62
+san-jose-ca,"Monterey County, California",06053,30.67
+san-jose-ca,"San Benito County, California",06069,32.68
+san-jose-ca,"San Francisco County, California",06075,36.82
+san-jose-ca,"Merced County, California",06047,38.91
+san-jose-ca,"Marin County, California",06041,47.02
+san-jose-ca,"Sacramento County, California",06067,47.29
+san-jose-ca,"Solano County, California",06095,49.01
+charlotte-nc,"Mecklenburg County, North Carolina",37119,0
+charlotte-nc,"Gaston County, North Carolina",37071,9.6
+charlotte-nc,"York County, South Carolina",45091,9.74
+charlotte-nc,"Cabarrus County, North Carolina",37025,10.28
+charlotte-nc,"Lancaster County, South Carolina",45057,10.99
+charlotte-nc,"Union County, North Carolina",37179,12.41
+charlotte-nc,"Lincoln County, North Carolina",37109,13.51
+charlotte-nc,"Iredell County, North Carolina",37097,19.17
+charlotte-nc,"Stanly County, North Carolina",37167,19.23
+charlotte-nc,"Rowan County, North Carolina",37159,20.17
+charlotte-nc,"Catawba County, North Carolina",37035,23.04
+charlotte-nc,"Cleveland County, North Carolina",37045,27.06
+charlotte-nc,"Chester County, South Carolina",45023,28.22
+charlotte-nc,"Cherokee County, South Carolina",45021,29.94
+charlotte-nc,"Anson County, North Carolina",37007,32.04
+charlotte-nc,"Chesterfield County, South Carolina",45025,32.51
+charlotte-nc,"Alexander County, North Carolina",37003,40.8
+charlotte-nc,"Davidson County, North Carolina",37057,41.65
+charlotte-nc,"Davie County, North Carolina",37059,41.65
+charlotte-nc,"Montgomery County, North Carolina",37123,41.81
+charlotte-nc,"Richmond County, North Carolina",37153,43.72
+charlotte-nc,"Union County, South Carolina",45087,43.89
+charlotte-nc,"Burke County, North Carolina",37023,45.46
+charlotte-nc,"Fairfield County, South Carolina",45039,47.26
+charlotte-nc,"Caldwell County, North Carolina",37027,47.48
+charlotte-nc,"Randolph County, North Carolina",37151,47.7
+charlotte-nc,"Kershaw County, South Carolina",45055,47.8
+charlotte-nc,"Rutherford County, North Carolina",37161,49.24
+indianapolis-in,"Marion County, Indiana",18097,0
+indianapolis-in,"Hendricks County, Indiana",18063,8.99
+indianapolis-in,"Johnson County, Indiana",18081,9.2
+indianapolis-in,"Morgan County, Indiana",18109,10.5
+indianapolis-in,"Hancock County, Indiana",18059,10.89
+indianapolis-in,"Hamilton County, Indiana",18057,10.94
+indianapolis-in,"Boone County, Indiana",18011,11.72
+indianapolis-in,"Shelby County, Indiana",18145,12.04
+indianapolis-in,"Madison County, Indiana",18095,19.85
+indianapolis-in,"Putnam County, Indiana",18133,27.37
+indianapolis-in,"Rush County, Indiana",18139,27.95
+indianapolis-in,"Clinton County, Indiana",18023,28.83
+indianapolis-in,"Montgomery County, Indiana",18107,29.22
+indianapolis-in,"Brown County, Indiana",18013,29.39
+indianapolis-in,"Bartholomew County, Indiana",18005,29.59
+indianapolis-in,"Henry County, Indiana",18065,29.87
+indianapolis-in,"Tipton County, Indiana",18159,30.97
+indianapolis-in,"Monroe County, Indiana",18105,31.93
+indianapolis-in,"Owen County, Indiana",18119,32.62
+indianapolis-in,"Decatur County, Indiana",18031,35.64
+indianapolis-in,"Delaware County, Indiana",18035,37.56
+indianapolis-in,"Tippecanoe County, Indiana",18157,41.89
+indianapolis-in,"Howard County, Indiana",18067,42.08
+indianapolis-in,"Grant County, Indiana",18053,44.96
+indianapolis-in,"Parke County, Indiana",18121,45.32
+indianapolis-in,"Fayette County, Indiana",18041,45.49
+indianapolis-in,"Clay County, Indiana",18021,46.25
+indianapolis-in,"Carroll County, Indiana",18015,47.23
+indianapolis-in,"Jennings County, Indiana",18079,48.11
+indianapolis-in,"Franklin County, Indiana",18047,48.74
+indianapolis-in,"Jackson County, Indiana",18071,49.66
+indianapolis-in,"Wayne County, Indiana",18177,49.69
+san-francisco-ca,"San Francisco County, California",06075,0
+san-francisco-ca,"San Mateo County, California",06081,4.6
+san-francisco-ca,"Alameda County, California",06001,4.81
+san-francisco-ca,"Marin County, California",06041,5.06
+san-francisco-ca,"Contra Costa County, California",06013,9.26
+san-francisco-ca,"Solano County, California",06095,21.34
+san-francisco-ca,"Sonoma County, California",06097,23.44
+san-francisco-ca,"Santa Clara County, California",06085,26.27
+san-francisco-ca,"Napa County, California",06055,26.33
+san-francisco-ca,"Sacramento County, California",06067,36.42
+san-francisco-ca,"Santa Cruz County, California",06087,36.82
+san-francisco-ca,"San Joaquin County, California",06077,46.28
+seattle-wa,"King County, Washington",53033,0
+seattle-wa,"Kitsap County, Washington",53035,7.54
+seattle-wa,"Snohomish County, Washington",53061,11.86
+seattle-wa,"Pierce County, Washington",53053,17.24
+seattle-wa,"Island County, Washington",53029,20.67
+seattle-wa,"Jefferson County, Washington",53031,21.95
+seattle-wa,"Mason County, Washington",53045,22.72
+seattle-wa,"Clallam County, Washington",53009,33.88
+seattle-wa,"Thurston County, Washington",53067,37.09
+seattle-wa,"Kittitas County, Washington",53037,43.61
+seattle-wa,"Skagit County, Washington",53057,47.8
+denver-co,"Denver County, Colorado",08031,0
+denver-co,"Arapahoe County, Colorado",08005,3.22
+denver-co,"Adams County, Colorado",08001,3.34
+denver-co,"Jefferson County, Colorado",08059,3.36
+denver-co,Broomfield,08014,11.9
+denver-co,"Douglas County, Colorado",08035,11.94
+denver-co,"Boulder County, Colorado",08013,14.63
+denver-co,"Weld County, Colorado",08123,18.11
+denver-co,"Elbert County, Colorado",08039,21.17
+denver-co,"Gilpin County, Colorado",08047,21.67
+denver-co,"Clear Creek County, Colorado",08019,21.67
+denver-co,"Park County, Colorado",08093,24.79
+denver-co,"Larimer County, Colorado",08069,36.24
+denver-co,"Grand County, Colorado",08049,37.89
+denver-co,"El Paso County, Colorado",08041,42.09
+denver-co,"Teller County, Colorado",08119,42.14
+denver-co,"Summit County, Colorado",08117,42.66
+denver-co,"Morgan County, Colorado",08087,48.14
+nashville-tn,"Davidson County, Tennessee",47037,0
+nashville-tn,"Williamson County, Tennessee",47187,8.7
+nashville-tn,"Sumner County, Tennessee",47165,10.12
+nashville-tn,"Wilson County, Tennessee",47189,11.53
+nashville-tn,"Cheatham County, Tennessee",47021,11.78
+nashville-tn,"Robertson County, Tennessee",47147,13.16
+nashville-tn,"Rutherford County, Tennessee",47149,14.29
+nashville-tn,"Dickson County, Tennessee",47043,20.58
+nashville-tn,"Montgomery County, Tennessee",47125,27.03
+nashville-tn,"Hickman County, Tennessee",47081,27.46
+nashville-tn,"Maury County, Tennessee",47119,28.94
+nashville-tn,"Trousdale County, Tennessee",47169,30.65
+nashville-tn,"Marshall County, Tennessee",47117,31.47
+nashville-tn,"Bedford County, Tennessee",47003,32.87
+nashville-tn,"Logan County, Kentucky",21141,33.57
+nashville-tn,"Simpson County, Kentucky",21213,33.63
+nashville-tn,"Todd County, Kentucky",21219,36.64
+nashville-tn,"Smith County, Tennessee",47159,37.04
+nashville-tn,"Cannon County, Tennessee",47015,37.99
+nashville-tn,"Macon County, Tennessee",47111,38.14
+nashville-tn,"Allen County, Kentucky",21003,39.53
+nashville-tn,"DeKalb County, Tennessee",47041,40.67
+nashville-tn,"Houston County, Tennessee",47083,41.78
+nashville-tn,"Humphreys County, Tennessee",47085,42.96
+nashville-tn,"Coffee County, Tennessee",47031,44.4
+nashville-tn,"Christian County, Kentucky",21047,45.25
+nashville-tn,"Lewis County, Tennessee",47101,46.76
+nashville-tn,"Warren County, Kentucky",21227,47.22
+nashville-tn,"Stewart County, Tennessee",47161,47.29
+oklahoma-city-ok,"Oklahoma County, Oklahoma",40109,0
+oklahoma-city-ok,"Cleveland County, Oklahoma",40027,6.25
+oklahoma-city-ok,"Canadian County, Oklahoma",40017,8.72
+oklahoma-city-ok,"McClain County, Oklahoma",40087,12.37
+oklahoma-city-ok,"Grady County, Oklahoma",40051,12.58
+oklahoma-city-ok,"Logan County, Oklahoma",40083,17.83
+oklahoma-city-ok,"Kingfisher County, Oklahoma",40073,19.91
+oklahoma-city-ok,"Pottawatomie County, Oklahoma",40125,21.03
+oklahoma-city-ok,"Lincoln County, Oklahoma",40081,21.03
+oklahoma-city-ok,"Caddo County, Oklahoma",40015,33.3
+oklahoma-city-ok,"Payne County, Oklahoma",40119,36.89
+oklahoma-city-ok,"Seminole County, Oklahoma",40133,41.87
+oklahoma-city-ok,"Garvin County, Oklahoma",40049,42.29
+oklahoma-city-ok,"Blaine County, Oklahoma",40011,42.76
+oklahoma-city-ok,"Pontotoc County, Oklahoma",40123,47.96
+oklahoma-city-ok,"Garfield County, Oklahoma",40047,48.16
+oklahoma-city-ok,"Noble County, Oklahoma",40103,48.25
+washington-dc,"District of Columbia, District of Columbia",11001,0
+washington-dc,"Arlington County, Virginia",51013,1.81
+washington-dc,"Prince George's County, Maryland",24033,4.12
+washington-dc,"Montgomery County, Maryland",24031,4.39
+washington-dc,"Alexandria city, Virginia",51510,4.67
+washington-dc,"Fairfax County, Virginia",51059,4.75
+washington-dc,"Falls Church city, Virginia",51610,6.48
+washington-dc,"Fairfax city, Virginia",51600,13.3
+washington-dc,"Charles County, Maryland",24017,14.17
+washington-dc,"Anne Arundel County, Maryland",24003,15.59
+washington-dc,"Howard County, Maryland",24027,17.14
+washington-dc,"Loudoun County, Virginia",51107,18.87
+washington-dc,"Prince William County, Virginia",51153,19.54
+washington-dc,"Calvert County, Maryland",24009,21.77
+washington-dc,"Manassas Park city, Virginia",51685,23.11
+washington-dc,"Manassas city, Virginia",51683,24.55
+washington-dc,"Baltimore County, Maryland",24005,27.8
+washington-dc,"Frederick County, Maryland",24021,30.14
+washington-dc,"Carroll County, Maryland",24013,30.66
+washington-dc,"St. Mary's County, Maryland",24037,30.96
+washington-dc,"Baltimore city, Maryland",24510,30.96
+washington-dc,"Stafford County, Virginia",51179,31.25
+washington-dc,"Fauquier County, Virginia",51061,33.39
+washington-dc,"King George County, Virginia",51099,34.99
+washington-dc,"Talbot County, Maryland",24041,35.72
+washington-dc,"Queen Anne's County, Maryland",24035,35.82
+washington-dc,"Kent County, Maryland",24029,43.5
+washington-dc,"Westmoreland County, Virginia",51193,43.54
+washington-dc,"Washington County, Maryland",24043,44.85
+washington-dc,"Jefferson County, West Virginia",54037,45.26
+washington-dc,"Clarke County, Virginia",51043,45.27
+washington-dc,"Dorchester County, Maryland",24019,45.54
+washington-dc,"Fredericksburg city, Virginia",51630,46.83
+washington-dc,"Caroline County, Virginia",51033,47.09
+washington-dc,"Culpeper County, Virginia",51047,47.12
+washington-dc,"Spotsylvania County, Virginia",51177,48.4
+washington-dc,"Harford County, Maryland",24025,48.72
+el-paso-tx,"El Paso County, Texas",48141,0
+el-paso-tx,"Doña Ana County, New Mexico",35013,2.97
+el-paso-tx,"Otero County, New Mexico",35035,17.66
+el-paso-tx,"Hudspeth County, Texas",48229,28.73
+el-paso-tx,"Luna County, New Mexico",35029,47.71
+las-vegas-nv,"Clark County, Nevada",32003,0
+las-vegas-nv,"Mohave County, Arizona",04015,22.14
+las-vegas-nv,"San Bernardino County, California",06071,37.67
+las-vegas-nv,"Inyo County, California",06027,37.81
+las-vegas-nv,"Nye County, Nevada",32023,39.42
+las-vegas-nv,"Lincoln County, Nevada",32017,47.28
+boston-ma,"Suffolk County, Massachusetts",25025,0
+boston-ma,"Middlesex County, Massachusetts",25017,0.79
+boston-ma,"Norfolk County, Massachusetts",25021,2.52
+boston-ma,"Essex County, Massachusetts",25009,6.04
+boston-ma,"Plymouth County, Massachusetts",25023,7.43
+boston-ma,"Bristol County, Massachusetts",25005,18.31
+boston-ma,"Worcester County, Massachusetts",25027,21.93
+boston-ma,"Hillsborough County, New Hampshire",33011,26.14
+boston-ma,"Rockingham County, New Hampshire",33015,26.8
+boston-ma,"Providence County, Rhode Island",44007,28.8
+boston-ma,"Bristol County, Rhode Island",44001,42.49
+boston-ma,"Windham County, Connecticut",09015,44.6
+boston-ma,"Kent County, Rhode Island",44003,44.92
+boston-ma,"Barnstable County, Massachusetts",25001,46.36
+boston-ma,"Newport County, Rhode Island",44005,47.82
+boston-ma,"Merrimack County, New Hampshire",33013,47.98
+boston-ma,"Strafford County, New Hampshire",33017,49.87
+detroit-mi,"Wayne County, Michigan",26163,0
+detroit-mi,"Macomb County, Michigan",26099,8.03
+detroit-mi,"Oakland County, Michigan",26125,8.21
+detroit-mi,"Monroe County, Michigan",26115,21.01
+detroit-mi,"St. Clair County, Michigan",26147,22.47
+detroit-mi,"Washtenaw County, Michigan",26161,25.59
+detroit-mi,"Livingston County, Michigan",26093,32.35
+detroit-mi,"Lapeer County, Michigan",26087,38.59
+detroit-mi,"Lenawee County, Michigan",26091,40.98
+detroit-mi,"Genesee County, Michigan",26049,42.98
+detroit-mi,"Ottawa County, Ohio",39123,43.49
+detroit-mi,"Lucas County, Ohio",39095,45.88
+louisville-ky,"Jefferson County, Kentucky",21111,0
+louisville-ky,"Clark County, Indiana",18019,1.31
+louisville-ky,"Floyd County, Indiana",18043,2.98
+louisville-ky,"Harrison County, Indiana",18061,9.23
+louisville-ky,"Oldham County, Kentucky",21185,10.93
+louisville-ky,"Bullitt County, Kentucky",21029,11.72
+louisville-ky,"Shelby County, Kentucky",21211,15.99
+louisville-ky,"Washington County, Indiana",18175,17.14
+louisville-ky,"Spencer County, Kentucky",21215,19.01
+louisville-ky,"Hardin County, Kentucky",21093,19.68
+louisville-ky,"Meade County, Kentucky",21163,21.8
+louisville-ky,"Scott County, Indiana",18143,21.86
+louisville-ky,"Nelson County, Kentucky",21179,23.24
+louisville-ky,"Henry County, Kentucky",21103,25.63
+louisville-ky,"Trimble County, Kentucky",21223,25.7
+louisville-ky,"Jefferson County, Indiana",18077,26.44
+louisville-ky,"Crawford County, Indiana",18025,26.95
+louisville-ky,"Orange County, Indiana",18117,31.46
+louisville-ky,"Jackson County, Indiana",18071,33.97
+louisville-ky,"Larue County, Kentucky",21123,36.19
+louisville-ky,"Anderson County, Kentucky",21005,36.57
+louisville-ky,"Breckinridge County, Kentucky",21027,36.97
+louisville-ky,"Carroll County, Kentucky",21041,37.25
+louisville-ky,"Perry County, Indiana",18123,38.26
+louisville-ky,"Jennings County, Indiana",18079,38.36
+louisville-ky,"Washington County, Kentucky",21229,38.42
+louisville-ky,"Franklin County, Kentucky",21073,40.72
+louisville-ky,"Marion County, Kentucky",21155,40.96
+louisville-ky,"Lawrence County, Indiana",18093,42.36
+louisville-ky,"Switzerland County, Indiana",18155,42.74
+louisville-ky,"Owen County, Kentucky",21187,43.35
+louisville-ky,"Mercer County, Kentucky",21167,46.89
+louisville-ky,"Ripley County, Indiana",18137,48.64
+louisville-ky,"Woodford County, Kentucky",21239,49.19
+louisville-ky,"Dubois County, Indiana",18037,50
+portland-or,"Multnomah County, Oregon",41051,0
+portland-or,"Washington County, Oregon",41067,3.23
+portland-or,"Clackamas County, Oregon",41005,4.14
+portland-or,"Clark County, Washington",53011,6.75
+portland-or,"Columbia County, Oregon",41009,15.11
+portland-or,"Yamhill County, Oregon",41071,16.47
+portland-or,"Marion County, Oregon",41047,17.88
+portland-or,"Skamania County, Washington",53059,20.87
+portland-or,"Cowlitz County, Washington",53015,23.73
+portland-or,"Tillamook County, Oregon",41057,30.64
+portland-or,"Polk County, Oregon",41053,35.85
+portland-or,"Hood River County, Oregon",41027,36.96
+portland-or,"Clatsop County, Oregon",41007,37.75
+memphis-tn,"Shelby County, Tennessee",47157,0
+memphis-tn,"Crittenden County, Arkansas",05035,1.19
+memphis-tn,"DeSoto County, Mississippi",28033,10.62
+memphis-tn,"Tipton County, Tennessee",47167,16.25
+memphis-tn,"Mississippi County, Arkansas",05093,17.56
+memphis-tn,"St. Francis County, Arkansas",05123,19.95
+memphis-tn,"Marshall County, Mississippi",28093,21.25
+memphis-tn,"Tunica County, Mississippi",28143,21.74
+memphis-tn,"Fayette County, Tennessee",47047,23.08
+memphis-tn,"Poinsett County, Arkansas",05111,24.08
+memphis-tn,"Cross County, Arkansas",05037,25.63
+memphis-tn,"Lee County, Arkansas",05077,26.5
+memphis-tn,"Tate County, Mississippi",28137,27.18
+memphis-tn,"Lauderdale County, Tennessee",47097,27.98
+memphis-tn,"Haywood County, Tennessee",47075,36.93
+memphis-tn,"Craighead County, Arkansas",05031,40.32
+memphis-tn,"Benton County, Mississippi",28009,40.75
+memphis-tn,"Panola County, Mississippi",28107,41.1
+memphis-tn,"Quitman County, Mississippi",28119,44.92
+memphis-tn,"Lafayette County, Mississippi",28071,45.18
+memphis-tn,"Phillips County, Arkansas",05107,46.42
+memphis-tn,"Hardeman County, Tennessee",47069,48.4
+baltimore-md,"Baltimore city, Maryland",24510,0
+baltimore-md,"Baltimore County, Maryland",24005,3.37
+baltimore-md,"Anne Arundel County, Maryland",24003,3.68
+baltimore-md,"Howard County, Maryland",24027,6.99
+baltimore-md,"Carroll County, Maryland",24013,14.96
+baltimore-md,"Harford County, Maryland",24025,15.25
+baltimore-md,"Prince George's County, Maryland",24033,17.83
+baltimore-md,"Montgomery County, Maryland",24031,18.44
+baltimore-md,"Kent County, Maryland",24029,20.27
+baltimore-md,"Queen Anne's County, Maryland",24035,24.64
+baltimore-md,"Frederick County, Maryland",24021,29.27
+baltimore-md,"York County, Pennsylvania",42133,29.76
+baltimore-md,"District of Columbia, District of Columbia",11001,30.73
+baltimore-md,"Cecil County, Maryland",24015,31.24
+baltimore-md,"Talbot County, Maryland",24041,35.41
+baltimore-md,"Lancaster County, Pennsylvania",42071,35.86
+baltimore-md,"Calvert County, Maryland",24009,36.13
+baltimore-md,"Adams County, Pennsylvania",42001,36.18
+baltimore-md,"Fairfax County, Virginia",51059,36.53
+baltimore-md,"Arlington County, Virginia",51013,36.6
+baltimore-md,"Alexandria city, Virginia",51510,38.77
+baltimore-md,"Chester County, Pennsylvania",42029,39.21
+baltimore-md,"Falls Church city, Virginia",51610,40.66
+baltimore-md,"Loudoun County, Virginia",51107,41.66
+baltimore-md,"Caroline County, Maryland",24011,42.02
+baltimore-md,"New Castle County, Delaware",10003,45.41
+baltimore-md,"Kent County, Delaware",10001,45.5
+baltimore-md,"Charles County, Maryland",24017,45.7
+baltimore-md,"Fairfax city, Virginia",51600,46.63
+milwaukee-wi,"Milwaukee County, Wisconsin",55079,0
+milwaukee-wi,"Waukesha County, Wisconsin",55133,8.16
+milwaukee-wi,"Ozaukee County, Wisconsin",55089,10.56
+milwaukee-wi,"Washington County, Wisconsin",55131,13.15
+milwaukee-wi,"Racine County, Wisconsin",55101,13.58
+milwaukee-wi,"Walworth County, Wisconsin",55127,24.35
+milwaukee-wi,"Kenosha County, Wisconsin",55059,25.61
+milwaukee-wi,"Dodge County, Wisconsin",55027,27.9
+milwaukee-wi,"Jefferson County, Wisconsin",55055,32.07
+milwaukee-wi,"Sheboygan County, Wisconsin",55117,34.81
+milwaukee-wi,"Fond du Lac County, Wisconsin",55039,37.14
+milwaukee-wi,"Lake County, Illinois",17097,37.72
+milwaukee-wi,"McHenry County, Illinois",17111,40.33
+milwaukee-wi,"Rock County, Wisconsin",55105,46.02
+albuquerque-nm,"Bernalillo County, New Mexico",35001,0
+albuquerque-nm,"Sandoval County, New Mexico",35043,8.24
+albuquerque-nm,"Valencia County, New Mexico",35061,12.34
+albuquerque-nm,"Torrance County, New Mexico",35057,18.18
+albuquerque-nm,"Santa Fe County, New Mexico",35049,22.91
+albuquerque-nm,"Cibola County, New Mexico",35006,25.18
+albuquerque-nm,"Socorro County, New Mexico",35053,37.31
+albuquerque-nm,"McKinley County, New Mexico",35031,40.13
+fresno-ca,"Fresno County, California",06019,0
+fresno-ca,"Madera County, California",06039,7.89
+fresno-ca,"Tulare County, California",06107,20.6
+fresno-ca,"Kings County, California",06031,20.95
+fresno-ca,"Merced County, California",06047,34.12
+fresno-ca,"Mariposa County, California",06043,34.12
+fresno-ca,"San Benito County, California",06069,48.38
+tucson-az,"Pima County, Arizona",04019,0
+tucson-az,"Pinal County, Arizona",04021,19.93
+tucson-az,"Cochise County, Arizona",04003,30.76
+tucson-az,"Graham County, Arizona",04009,33.66
+tucson-az,"Santa Cruz County, Arizona",04023,34.28
+sacramento-ca,"Sacramento County, California",06067,0
+sacramento-ca,"Yolo County, California",06113,1.04
+sacramento-ca,"Sutter County, California",06101,10.6
+sacramento-ca,"Placer County, California",06061,10.6
+sacramento-ca,"Solano County, California",06095,11.4
+sacramento-ca,"El Dorado County, California",06017,21.1
+sacramento-ca,"San Joaquin County, California",06077,22.66
+sacramento-ca,"Yuba County, California",06115,23.7
+sacramento-ca,"Amador County, California",06005,25.82
+sacramento-ca,"Colusa County, California",06011,30.05
+sacramento-ca,"Napa County, California",06055,33.21
+sacramento-ca,"Nevada County, California",06057,33.36
+sacramento-ca,"Contra Costa County, California",06013,33.99
+sacramento-ca,"Calaveras County, California",06009,36.47
+sacramento-ca,"Stanislaus County, California",06099,46.51
+sacramento-ca,"Butte County, California",06007,49.85
+atlanta-ga,"Fulton County, Georgia",13121,0
+atlanta-ga,"DeKalb County, Georgia",13089,2.22
+atlanta-ga,"Clayton County, Georgia",13063,6.99
+atlanta-ga,"Cobb County, Georgia",13067,7.12
+atlanta-ga,"Henry County, Georgia",13151,9.28
+atlanta-ga,"Douglas County, Georgia",13097,10.84
+atlanta-ga,"Gwinnett County, Georgia",13135,13.52
+atlanta-ga,"Rockdale County, Georgia",13247,13.65
+atlanta-ga,"Fayette County, Georgia",13113,14.04
+atlanta-ga,"Paulding County, Georgia",13223,19.48
+atlanta-ga,"Coweta County, Georgia",13077,21.17
+atlanta-ga,"Cherokee County, Georgia",13057,22.5
+atlanta-ga,"Walton County, Georgia",13297,23.53
+atlanta-ga,"Newton County, Georgia",13217,25.03
+atlanta-ga,"Forsyth County, Georgia",13117,25.44
+atlanta-ga,"Carroll County, Georgia",13045,27.12
+atlanta-ga,"Spalding County, Georgia",13255,27.42
+atlanta-ga,"Bartow County, Georgia",13015,27.54
+atlanta-ga,"Butts County, Georgia",13035,33.53
+atlanta-ga,"Hall County, Georgia",13139,34.42
+atlanta-ga,"Barrow County, Georgia",13013,34.57
+atlanta-ga,"Polk County, Georgia",13233,36.67
+atlanta-ga,"Meriwether County, Georgia",13199,37.03
+atlanta-ga,"Pike County, Georgia",13231,37.34
+atlanta-ga,"Haralson County, Georgia",13143,37.67
+atlanta-ga,"Jasper County, Georgia",13159,38.84
+atlanta-ga,"Lamar County, Georgia",13171,39.55
+atlanta-ga,"Dawson County, Georgia",13085,41.16
+atlanta-ga,"Jackson County, Georgia",13157,41.74
+atlanta-ga,"Morgan County, Georgia",13211,42.08
+atlanta-ga,"Heard County, Georgia",13149,42.41
+atlanta-ga,"Monroe County, Georgia",13207,42.7
+atlanta-ga,"Pickens County, Georgia",13227,43.69
+atlanta-ga,"Oconee County, Georgia",13219,43.9
+atlanta-ga,"Floyd County, Georgia",13115,44.74
+atlanta-ga,"Troup County, Georgia",13285,45.47
+atlanta-ga,"Gordon County, Georgia",13129,48.3
+kansas-city-mo,"Jackson County, Missouri",29095,0
+kansas-city-mo,"Clay County, Missouri",29047,1.61
+kansas-city-mo,"Wyandotte County, Kansas",20209,1.61
+kansas-city-mo,"Johnson County, Kansas",20091,4.16
+kansas-city-mo,"Platte County, Missouri",29165,4.3
+kansas-city-mo,"Leavenworth County, Kansas",20103,12.57
+kansas-city-mo,"Cass County, Missouri",29037,17.5
+kansas-city-mo,"Ray County, Missouri",29177,20.91
+kansas-city-mo,"Clinton County, Missouri",29049,24.65
+kansas-city-mo,"Miami County, Kansas",20121,25.02
+kansas-city-mo,"Lafayette County, Missouri",29107,25.25
+kansas-city-mo,"Douglas County, Kansas",20045,26.94
+kansas-city-mo,"Johnson County, Missouri",29101,27.98
+kansas-city-mo,"Buchanan County, Missouri",29021,29.78
+kansas-city-mo,"Atchison County, Kansas",20005,30.32
+kansas-city-mo,"Jefferson County, Kansas",20087,32.27
+kansas-city-mo,"Caldwell County, Missouri",29025,35.59
+kansas-city-mo,"Franklin County, Kansas",20059,35.86
+kansas-city-mo,"Bates County, Missouri",29013,43.04
+kansas-city-mo,"Doniphan County, Kansas",20043,43.75
+kansas-city-mo,"Carroll County, Missouri",29033,44.59
+kansas-city-mo,"DeKalb County, Missouri",29063,44.72
+kansas-city-mo,"Henry County, Missouri",29083,46.07
+kansas-city-mo,"Linn County, Kansas",20107,49.16
+kansas-city-mo,"Shawnee County, Kansas",20177,49.45
+kansas-city-mo,"Andrew County, Missouri",29003,49.78
+mesa-az,"Maricopa County, Arizona",04013,0
+mesa-az,"Pinal County, Arizona",04021,14.52
+mesa-az,"Gila County, Arizona",04007,34.42
+mesa-az,"Yavapai County, Arizona",04025,40.84
+raleigh-nc,"Wake County, North Carolina",37183,0
+raleigh-nc,"Johnston County, North Carolina",37101,10.35
+raleigh-nc,"Durham County, North Carolina",37063,11.86
+raleigh-nc,"Chatham County, North Carolina",37037,16.08
+raleigh-nc,"Franklin County, North Carolina",37069,17.29
+raleigh-nc,"Granville County, North Carolina",37077,17.52
+raleigh-nc,"Harnett County, North Carolina",37085,18.19
+raleigh-nc,"Nash County, North Carolina",37127,21.59
+raleigh-nc,"Orange County, North Carolina",37135,21.98
+raleigh-nc,"Wilson County, North Carolina",37195,25.29
+raleigh-nc,"Lee County, North Carolina",37105,25.77
+raleigh-nc,"Vance County, North Carolina",37181,28.44
+raleigh-nc,"Sampson County, North Carolina",37163,32.46
+raleigh-nc,"Person County, North Carolina",37145,32.82
+raleigh-nc,"Alamance County, North Carolina",37001,33.78
+raleigh-nc,"Wayne County, North Carolina",37191,34.81
+raleigh-nc,"Cumberland County, North Carolina",37051,35.77
+raleigh-nc,"Warren County, North Carolina",37185,38.39
+raleigh-nc,"Caswell County, North Carolina",37033,43
+raleigh-nc,"Moore County, North Carolina",37125,43.76
+raleigh-nc,"Edgecombe County, North Carolina",37065,45.75
+raleigh-nc,"Halifax County, North Carolina",37083,45.76
+raleigh-nc,"Greene County, North Carolina",37079,47.75
+raleigh-nc,"Duplin County, North Carolina",37061,48.76
+raleigh-nc,"Hoke County, North Carolina",37093,49.23
+colorado-springs-co,"El Paso County, Colorado",08041,0
+colorado-springs-co,"Teller County, Colorado",08119,6.82
+colorado-springs-co,"Fremont County, Colorado",08043,14.29
+colorado-springs-co,"Douglas County, Colorado",08035,20.44
+colorado-springs-co,"Pueblo County, Colorado",08101,21.71
+colorado-springs-co,"Elbert County, Colorado",08039,22.12
+colorado-springs-co,"Park County, Colorado",08093,27.37
+colorado-springs-co,"Jefferson County, Colorado",08059,34.13
+colorado-springs-co,"Lincoln County, Colorado",08073,41.23
+colorado-springs-co,"Custer County, Colorado",08027,41.65
+colorado-springs-co,"Crowley County, Colorado",08025,46.73
+miami-fl,"Miami-Dade County, Florida",12086,0
+miami-fl,"Broward County, Florida",12011,14.61
+miami-fl,"Monroe County, Florida",12087,28.69
+miami-fl,"Palm Beach County, Florida",12099,38.98
+miami-fl,"Collier County, Florida",12021,42.45
+omaha-ne,"Douglas County, Nebraska",31055,0
+omaha-ne,"Pottawattamie County, Iowa",19155,0.66
+omaha-ne,"Sarpy County, Nebraska",31153,4.53
+omaha-ne,"Mills County, Iowa",19129,7.26
+omaha-ne,"Washington County, Nebraska",31177,9.3
+omaha-ne,"Cass County, Nebraska",31025,14.05
+omaha-ne,"Harrison County, Iowa",19085,17.32
+omaha-ne,"Saunders County, Nebraska",31155,20.96
+omaha-ne,"Dodge County, Nebraska",31053,22.49
+omaha-ne,"Fremont County, Iowa",19071,25.31
+omaha-ne,"Shelby County, Iowa",19165,28.42
+omaha-ne,"Montgomery County, Iowa",19137,29.38
+omaha-ne,"Burt County, Nebraska",31021,31.06
+omaha-ne,"Lancaster County, Nebraska",31109,31.2
+omaha-ne,"Otoe County, Nebraska",31131,32.65
+omaha-ne,"Page County, Iowa",19145,37.73
+omaha-ne,"Cass County, Iowa",19029,40.53
+omaha-ne,"Monona County, Iowa",19133,42.04
+omaha-ne,"Crawford County, Iowa",19047,44.05
+omaha-ne,"Cuming County, Nebraska",31039,46.39
+omaha-ne,"Atchison County, Missouri",29005,47.22
+omaha-ne,"Audubon County, Iowa",19009,49.47
+omaha-ne,"Nemaha County, Nebraska",31127,49.95
+virginia-beach-va,"Virginia Beach city, Virginia",51810,0
+virginia-beach-va,"Chesapeake city, Virginia",51550,10.99
+virginia-beach-va,"Norfolk city, Virginia",51710,11.84
+virginia-beach-va,"Northampton County, Virginia",51131,16.08
+virginia-beach-va,"Portsmouth city, Virginia",51740,17.33
+virginia-beach-va,"Hampton city, Virginia",51650,20.69
+virginia-beach-va,"Currituck County, North Carolina",37053,20.9
+virginia-beach-va,"Suffolk city, Virginia",51800,23.93
+virginia-beach-va,"Newport News city, Virginia",51700,24.6
+virginia-beach-va,"Poquoson city, Virginia",51735,24.95
+virginia-beach-va,"Camden County, North Carolina",37029,27.99
+virginia-beach-va,"Isle of Wight County, Virginia",51093,28.39
+virginia-beach-va,"York County, Virginia",51199,29.02
+virginia-beach-va,"Mathews County, Virginia",51115,35.55
+virginia-beach-va,"Gloucester County, Virginia",51073,35.58
+virginia-beach-va,"Pasquotank County, North Carolina",37139,35.72
+virginia-beach-va,"Gates County, North Carolina",37073,36.92
+virginia-beach-va,"James City County, Virginia",51095,40.26
+virginia-beach-va,"Perquimans County, North Carolina",37143,42.13
+virginia-beach-va,"Surry County, Virginia",51181,42.23
+virginia-beach-va,"Accomack County, Virginia",51001,43.69
+virginia-beach-va,"Dare County, North Carolina",37055,44.42
+virginia-beach-va,"Southampton County, Virginia",51175,46.39
+virginia-beach-va,"Williamsburg city, Virginia",51830,46.71
+virginia-beach-va,"Chowan County, North Carolina",37041,47.31
+long-beach-ca,"Los Angeles County, California",06037,0
+long-beach-ca,"Orange County, California",06059,4.9
+long-beach-ca,"San Bernardino County, California",06071,26.44
+long-beach-ca,"Riverside County, California",06065,30.66
+long-beach-ca,"Ventura County, California",06111,38.66
+long-beach-ca,"San Diego County, California",06073,41.5
+oakland-ca,"Alameda County, California",06001,0
+oakland-ca,"San Francisco County, California",06075,3.47
+oakland-ca,"Contra Costa County, California",06013,4.8
+oakland-ca,"San Mateo County, California",06081,9.28
+oakland-ca,"Marin County, California",06041,10.46
+oakland-ca,"Solano County, California",06095,17.19
+oakland-ca,"Sonoma County, California",06097,23.49
+oakland-ca,"Napa County, California",06055,24.25
+oakland-ca,"Santa Clara County, California",06085,24.93
+oakland-ca,"Sacramento County, California",06067,28.55
+oakland-ca,"Santa Cruz County, California",06087,36.42
+oakland-ca,"San Joaquin County, California",06077,38
+oakland-ca,"Yolo County, California",06113,47.24
+oakland-ca,"Stanislaus County, California",06099,49.11
+minneapolis-mn,"Hennepin County, Minnesota",27053,0
+minneapolis-mn,"Ramsey County, Minnesota",27123,2.9
+minneapolis-mn,"Anoka County, Minnesota",27003,3.97
+minneapolis-mn,"Dakota County, Minnesota",27037,7.39
+minneapolis-mn,"Scott County, Minnesota",27139,13.28
+minneapolis-mn,"Washington County, Minnesota",27163,13.46
+minneapolis-mn,"Carver County, Minnesota",27019,14.02
+minneapolis-mn,"Sherburne County, Minnesota",27141,22.14
+minneapolis-mn,"Wright County, Minnesota",27171,22.31
+minneapolis-mn,"St. Croix County, Wisconsin",55109,23.22
+minneapolis-mn,"Chisago County, Minnesota",27025,25.13
+minneapolis-mn,"Pierce County, Wisconsin",55093,25.63
+minneapolis-mn,"Polk County, Wisconsin",55095,29.52
+minneapolis-mn,"Rice County, Minnesota",27131,29.99
+minneapolis-mn,"Isanti County, Minnesota",27059,30.18
+minneapolis-mn,"Goodhue County, Minnesota",27049,31.86
+minneapolis-mn,"Sibley County, Minnesota",27143,32.42
+minneapolis-mn,"Le Sueur County, Minnesota",27079,32.58
+minneapolis-mn,"McLeod County, Minnesota",27085,36.55
+minneapolis-mn,"Mille Lacs County, Minnesota",27095,41.85
+minneapolis-mn,"Benton County, Minnesota",27009,46.79
+minneapolis-mn,"Stearns County, Minnesota",27145,47.99
+minneapolis-mn,"Meeker County, Minnesota",27093,48.48
+minneapolis-mn,"Nicollet County, Minnesota",27103,48.59
+minneapolis-mn,"Burnett County, Wisconsin",55013,49.6
+bakersfield-ca,"Kern County, California",06029,0
+bakersfield-ca,"Tulare County, California",06107,28.81
+bakersfield-ca,"San Luis Obispo County, California",06079,32.75
+bakersfield-ca,"Ventura County, California",06111,37.13
+bakersfield-ca,"Los Angeles County, California",06037,39.5
+bakersfield-ca,"Santa Barbara County, California",06083,40.5
+bakersfield-ca,"Kings County, California",06031,40.89
+tulsa-ok,"Tulsa County, Oklahoma",40143,0
+tulsa-ok,"Osage County, Oklahoma",40113,0.69
+tulsa-ok,"Creek County, Oklahoma",40037,5.82
+tulsa-ok,"Rogers County, Oklahoma",40131,9.95
+tulsa-ok,"Wagoner County, Oklahoma",40145,12.94
+tulsa-ok,"Pawnee County, Oklahoma",40117,14.29
+tulsa-ok,"Washington County, Oklahoma",40147,18.66
+tulsa-ok,"Okmulgee County, Oklahoma",40111,20.52
+tulsa-ok,"Muskogee County, Oklahoma",40101,24.21
+tulsa-ok,"Mayes County, Oklahoma",40097,30.76
+tulsa-ok,"Nowata County, Oklahoma",40105,32.27
+tulsa-ok,"Payne County, Oklahoma",40119,35.12
+tulsa-ok,"Okfuskee County, Oklahoma",40107,37.29
+tulsa-ok,"Lincoln County, Oklahoma",40081,38.11
+tulsa-ok,"Cherokee County, Oklahoma",40021,41.92
+tulsa-ok,"McIntosh County, Oklahoma",40091,42.67
+tulsa-ok,"Craig County, Oklahoma",40035,43.79
+tampa-fl,"Hillsborough County, Florida",12057,0
+tampa-fl,"Pinellas County, Florida",12103,10.71
+tampa-fl,"Pasco County, Florida",12101,15.27
+tampa-fl,"Manatee County, Florida",12081,21.07
+tampa-fl,"Polk County, Florida",12105,24.43
+tampa-fl,"Hardee County, Florida",12049,32.43
+tampa-fl,"Hernando County, Florida",12053,33.41
+tampa-fl,"Sumter County, Florida",12119,34.94
+tampa-fl,"Sarasota County, Florida",12115,38.88
+tampa-fl,"Lake County, Florida",12069,40.93
+tampa-fl,"DeSoto County, Florida",12027,48.87
+tampa-fl,"Citrus County, Florida",12017,49.47
+aurora-co,"Arapahoe County, Colorado",08005,0
+aurora-co,"Adams County, Colorado",08001,0.72
+aurora-co,"Denver County, Colorado",08031,2.29
+aurora-co,"Douglas County, Colorado",08035,11.28
+aurora-co,"Jefferson County, Colorado",08059,11.78
+aurora-co,"Elbert County, Colorado",08039,14.47
+aurora-co,Broomfield,08014,16.41
+aurora-co,"Weld County, Colorado",08123,18.73
+aurora-co,"Boulder County, Colorado",08013,20.69
+aurora-co,"Clear Creek County, Colorado",08019,30.09
+aurora-co,"Gilpin County, Colorado",08047,30.11
+aurora-co,"Park County, Colorado",08093,32.18
+aurora-co,"Larimer County, Colorado",08069,38.59
+aurora-co,"Morgan County, Colorado",08087,40.79
+aurora-co,"El Paso County, Colorado",08041,41.43
+aurora-co,"Teller County, Colorado",08119,42.76
+aurora-co,"Grand County, Colorado",08049,46.27
+new-orleans-la,"Orleans Parish, Louisiana",22071,0
+new-orleans-la,"Jefferson Parish, Louisiana",22051,0.94
+new-orleans-la,"St. Bernard Parish, Louisiana",22087,3.65
+new-orleans-la,"Plaquemines Parish, Louisiana",22075,5.45
+new-orleans-la,"St. Charles Parish, Louisiana",22089,10.84
+new-orleans-la,"St. Tammany Parish, Louisiana",22103,14.25
+new-orleans-la,"St. John the Baptist Parish, Louisiana",22095,17.29
+new-orleans-la,"Lafourche Parish, Louisiana",22057,19.52
+new-orleans-la,"Tangipahoa Parish, Louisiana",22105,20.31
+new-orleans-la,"Livingston Parish, Louisiana",22063,32.53
+new-orleans-la,"Hancock County, Mississippi",28045,33.1
+new-orleans-la,"St. James Parish, Louisiana",22093,35.31
+new-orleans-la,"Ascension Parish, Louisiana",22005,37.25
+new-orleans-la,"Terrebonne Parish, Louisiana",22109,40.53
+new-orleans-la,"Pearl River County, Mississippi",28109,41.83
+new-orleans-la,"Assumption Parish, Louisiana",22007,48.81
+new-orleans-la,"Washington Parish, Louisiana",22117,49.62
+st-louis-mo,"St. Louis city, Missouri",29510,0
+st-louis-mo,"St. Clair County, Illinois",17163,0.88
+st-louis-mo,"Madison County, Illinois",17119,2.46
+st-louis-mo,"St. Louis County, Missouri",29189,5.73
+st-louis-mo,"Monroe County, Illinois",17133,8.07
+st-louis-mo,"St. Charles County, Missouri",29183,13.07
+st-louis-mo,"Jefferson County, Missouri",29099,14.09
+st-louis-mo,"Jersey County, Illinois",17083,20.87
+st-louis-mo,"Calhoun County, Illinois",17013,25.2
+st-louis-mo,"Macoupin County, Illinois",17117,25.95
+st-louis-mo,"Clinton County, Illinois",17027,26.65
+st-louis-mo,"Franklin County, Missouri",29071,28.77
+st-louis-mo,"Randolph County, Illinois",17157,29.29
+st-louis-mo,"Washington County, Illinois",17189,30.43
+st-louis-mo,"Lincoln County, Missouri",29113,32.79
+st-louis-mo,"Bond County, Illinois",17005,33.42
+st-louis-mo,"Ste. Genevieve County, Missouri",29186,34.62
+st-louis-mo,"Montgomery County, Illinois",17135,37.24
+st-louis-mo,"Greene County, Illinois",17061,38.27
+st-louis-mo,"Warren County, Missouri",29219,41.25
+st-louis-mo,"St. Francois County, Missouri",29187,42.06
+st-louis-mo,"Washington County, Missouri",29221,42.88
+st-louis-mo,"Perry County, Illinois",17145,43.19
+st-louis-mo,"Pike County, Missouri",29163,49.87
+orlando-fl,"Orange County, Florida",12095,0
+orlando-fl,"Seminole County, Florida",12117,5.84
+orlando-fl,"Osceola County, Florida",12097,13.17
+orlando-fl,"Lake County, Florida",12069,16.95
+orlando-fl,"Volusia County, Florida",12127,20.75
+orlando-fl,"Polk County, Florida",12105,21.5
+orlando-fl,"Brevard County, Florida",12009,24.33
+orlando-fl,"Marion County, Florida",12083,33.73
+orlando-fl,"Sumter County, Florida",12119,34.83
+orlando-fl,"Hernando County, Florida",12053,40.94
+orlando-fl,"Pasco County, Florida",12101,41.14
+orlando-fl,"Hillsborough County, Florida",12057,48.36
+orlando-fl,"Flagler County, Florida",12035,49.99
+birmingham-al,"Jefferson County, Alabama",01073,0
+birmingham-al,"Shelby County, Alabama",01117,7.88
+birmingham-al,"St. Clair County, Alabama",01115,15.24
+birmingham-al,"Walker County, Alabama",01127,17.07
+birmingham-al,"Blount County, Alabama",01009,19.5
+birmingham-al,"Tuscaloosa County, Alabama",01125,22.27
+birmingham-al,"Bibb County, Alabama",01007,22.62
+birmingham-al,"Cullman County, Alabama",01043,25.05
+birmingham-al,"Talladega County, Alabama",01121,26.42
+birmingham-al,"Chilton County, Alabama",01021,31.07
+birmingham-al,"Coosa County, Alabama",01037,34.17
+birmingham-al,"Fayette County, Alabama",01057,35.74
+birmingham-al,"Winston County, Alabama",01133,36.98
+birmingham-al,"Etowah County, Alabama",01055,38.51
+birmingham-al,"Calhoun County, Alabama",01015,39.86
+birmingham-al,"Clay County, Alabama",01027,42.87
+birmingham-al,"Perry County, Alabama",01105,48.67
+birmingham-al,"Marshall County, Alabama",01095,49.59
+riverside-ca,"Riverside County, California",06065,0
+riverside-ca,"San Bernardino County, California",06071,2.7
+riverside-ca,"Orange County, California",06059,17.99
+riverside-ca,"Los Angeles County, California",06037,20.28
+riverside-ca,"San Diego County, California",06073,32.86
+sioux-falls-sd,"Minnehaha County, South Dakota",46099,0
+sioux-falls-sd,"Lincoln County, South Dakota",46083,3.06
+sioux-falls-sd,"Lyon County, Iowa",19119,7.38
+sioux-falls-sd,"Turner County, South Dakota",46125,10.13
+sioux-falls-sd,"Rock County, Minnesota",27133,13.9
+sioux-falls-sd,"McCook County, South Dakota",46087,19.9
+sioux-falls-sd,"Moody County, South Dakota",46101,21.02
+sioux-falls-sd,"Sioux County, Iowa",19167,21.6
+sioux-falls-sd,"Lake County, South Dakota",46079,22.38
+sioux-falls-sd,"Pipestone County, Minnesota",27117,25.23
+sioux-falls-sd,"Union County, South Dakota",46127,31.85
+sioux-falls-sd,"Clay County, South Dakota",46027,32.08
+sioux-falls-sd,"Yankton County, South Dakota",46135,33.69
+sioux-falls-sd,"Hutchinson County, South Dakota",46067,33.71
+sioux-falls-sd,"Nobles County, Minnesota",27105,34.03
+sioux-falls-sd,"Miner County, South Dakota",46097,38.17
+sioux-falls-sd,"Murray County, Minnesota",27101,39.32
+sioux-falls-sd,"Osceola County, Iowa",19143,43.68
+sioux-falls-sd,"Hanson County, South Dakota",46061,43.83
+sioux-falls-sd,"Plymouth County, Iowa",19149,44.99
+sioux-falls-sd,"Brookings County, South Dakota",46011,45.04
+sioux-falls-sd,"Lincoln County, Minnesota",27081,47.14
+sioux-falls-sd,"O'Brien County, Iowa",19141,47.95
+sioux-falls-sd,"Kingsbury County, South Dakota",46077,49.16
+rapid-city-sd,"Pennington County, South Dakota",46103,0
+rapid-city-sd,"Meade County, South Dakota",46093,4.22
+rapid-city-sd,"Lawrence County, South Dakota",46081,11.77
+rapid-city-sd,"Custer County, South Dakota",46033,15.46
+rapid-city-sd,"Oglala Lakota County, South Dakota",46102,32.45
+rapid-city-sd,"Butte County, South Dakota",46019,36.2
+rapid-city-sd,"Weston County, Wyoming",56045,40.93
+rapid-city-sd,"Crook County, Wyoming",56011,41.48
+rapid-city-sd,"Fall River County, South Dakota",46047,41.63
+aberdeen-sd,"Brown County, South Dakota",46013,0
+aberdeen-sd,"Edmunds County, South Dakota",46045,11.41
+aberdeen-sd,"McPherson County, South Dakota",46089,14.5
+aberdeen-sd,"Spink County, South Dakota",46115,15.29
+aberdeen-sd,"Faulk County, South Dakota",46049,18.96
+aberdeen-sd,"Day County, South Dakota",46037,24.53
+aberdeen-sd,"Marshall County, South Dakota",46091,26.01
+aberdeen-sd,"Clark County, South Dakota",46025,32.61
+aberdeen-sd,"Dickey County, North Dakota",38021,32.64
+aberdeen-sd,"Sargent County, North Dakota",38081,39.95
+aberdeen-sd,"Hand County, South Dakota",46059,40.63
+aberdeen-sd,"McIntosh County, North Dakota",38051,41.29
+brookings-sd,"Brookings County, South Dakota",46011,0
+brookings-sd,"Moody County, South Dakota",46101,7.95
+brookings-sd,"Lake County, South Dakota",46079,9.12
+brookings-sd,"Deuel County, South Dakota",46039,16.07
+brookings-sd,"Kingsbury County, South Dakota",46077,16.31
+brookings-sd,"Hamlin County, South Dakota",46057,16.61
+brookings-sd,"Lincoln County, Minnesota",27081,17.05
+brookings-sd,"Pipestone County, Minnesota",27117,18.81
+brookings-sd,"Yellow Medicine County, Minnesota",27173,28
+brookings-sd,"Miner County, South Dakota",46097,29.35
+brookings-sd,"Minnehaha County, South Dakota",46099,31.98
+brookings-sd,"Codington County, South Dakota",46029,34.31
+brookings-sd,"Lyon County, Minnesota",27083,35.5
+brookings-sd,"McCook County, South Dakota",46087,35.96
+brookings-sd,"Rock County, Minnesota",27133,36.2
+brookings-sd,"Murray County, Minnesota",27101,37.28
+brookings-sd,"Clark County, South Dakota",46025,37.76
+brookings-sd,"Lac qui Parle County, Minnesota",27073,38.23
+brookings-sd,"Grant County, South Dakota",46051,46
+brookings-sd,"Nobles County, Minnesota",27105,48.94
+watertown-sd,"Codington County, South Dakota",46029,0
+watertown-sd,"Hamlin County, South Dakota",46057,6.55
+watertown-sd,"Deuel County, South Dakota",46039,11.39
+watertown-sd,"Grant County, South Dakota",46051,12.65
+watertown-sd,"Day County, South Dakota",46037,18.27
+watertown-sd,"Clark County, South Dakota",46025,18.44
+watertown-sd,"Brookings County, South Dakota",46011,24.62
+watertown-sd,"Kingsbury County, South Dakota",46077,24.63
+watertown-sd,"Roberts County, South Dakota",46109,27.49
+watertown-sd,"Lac qui Parle County, Minnesota",27073,32.45
+watertown-sd,"Yellow Medicine County, Minnesota",27173,33.21
+watertown-sd,"Lincoln County, Minnesota",27081,37.51
+watertown-sd,"Beadle County, South Dakota",46005,40.83
+watertown-sd,"Big Stone County, Minnesota",27011,41.15
+watertown-sd,"Spink County, South Dakota",46115,42.11
+watertown-sd,"Marshall County, South Dakota",46091,45.87
+watertown-sd,"Brown County, South Dakota",46013,48.45
+watertown-sd,"Lake County, South Dakota",46079,48.6
+watertown-sd,"Traverse County, Minnesota",27155,49.37
+watertown-sd,"Moody County, South Dakota",46101,49.87
+mitchell-sd,"Davison County, South Dakota",46035,0
+mitchell-sd,"Hanson County, South Dakota",46061,3.14
+mitchell-sd,"Sanborn County, South Dakota",46111,9.77
+mitchell-sd,"Miner County, South Dakota",46097,13.22
+mitchell-sd,"Hutchinson County, South Dakota",46067,14.54
+mitchell-sd,"Aurora County, South Dakota",46003,14.67
+mitchell-sd,"Douglas County, South Dakota",46043,15.19
+mitchell-sd,"McCook County, South Dakota",46087,21.07
+mitchell-sd,"Jerauld County, South Dakota",46073,21.75
+mitchell-sd,"Beadle County, South Dakota",46005,33.62
+mitchell-sd,"Charles Mix County, South Dakota",46023,34.1
+mitchell-sd,"Lake County, South Dakota",46079,34.35
+mitchell-sd,"Turner County, South Dakota",46125,34.62
+mitchell-sd,"Kingsbury County, South Dakota",46077,34.69
+mitchell-sd,"Bon Homme County, South Dakota",46009,37.36
+mitchell-sd,"Brule County, South Dakota",46015,38.27
+mitchell-sd,"Yankton County, South Dakota",46135,42.22
+mitchell-sd,"Minnehaha County, South Dakota",46099,45.02
+mitchell-sd,"Buffalo County, South Dakota",46017,47.34
+mitchell-sd,"Hand County, South Dakota",46059,47.4
+yankton-sd,"Yankton County, South Dakota",46135,0
+yankton-sd,"Cedar County, Nebraska",31027,0.58
+yankton-sd,"Knox County, Nebraska",31107,4.6
+yankton-sd,"Clay County, South Dakota",46027,11.98
+yankton-sd,"Bon Homme County, South Dakota",46009,12.02
+yankton-sd,"Turner County, South Dakota",46125,18.93
+yankton-sd,"Hutchinson County, South Dakota",46067,20.61
+yankton-sd,"Dixon County, Nebraska",31051,20.71
+yankton-sd,"Lincoln County, South Dakota",46083,28.08
+yankton-sd,"Pierce County, Nebraska",31139,29.85
+yankton-sd,"Union County, South Dakota",46127,29.97
+yankton-sd,"Wayne County, Nebraska",31179,35.93
+yankton-sd,"Charles Mix County, South Dakota",46023,35.95
+yankton-sd,"Antelope County, Nebraska",31003,37.33
+yankton-sd,"Plymouth County, Iowa",19149,39.35
+yankton-sd,"Dakota County, Nebraska",31043,41.8
+yankton-sd,"Douglas County, South Dakota",46043,42.38
+yankton-sd,"McCook County, South Dakota",46087,43.46
+yankton-sd,"Sioux County, Iowa",19167,43.67
+yankton-sd,"Hanson County, South Dakota",46061,44.71
+yankton-sd,"Minnehaha County, South Dakota",46099,45.47
+yankton-sd,"Boyd County, Nebraska",31015,46.16
+yankton-sd,"Holt County, Nebraska",31089,46.66
+pierre-sd,"Hughes County, South Dakota",46065,0
+pierre-sd,"Stanley County, South Dakota",46117,0.88
+pierre-sd,"Lyman County, South Dakota",46085,12.02
+pierre-sd,"Sully County, South Dakota",46119,12.42
+pierre-sd,"Jones County, South Dakota",46075,13.83
+pierre-sd,"Dewey County, South Dakota",46041,28.73
+pierre-sd,"Hyde County, South Dakota",46069,34.01
+pierre-sd,"Potter County, South Dakota",46107,36.6
+pierre-sd,"Haakon County, South Dakota",46055,37.14
+pierre-sd,"Buffalo County, South Dakota",46017,40.2
+pierre-sd,"Mellette County, South Dakota",46095,43
+pierre-sd,"Jackson County, South Dakota",46071,43.82
+pierre-sd,"Tripp County, South Dakota",46123,45.61
+pierre-sd,"Ziebach County, South Dakota",46137,46.76
+fargo-nd,"Cass County, North Dakota",38017,0
+fargo-nd,"Clay County, Minnesota",27027,0.71
+fargo-nd,"Richland County, North Dakota",38077,16.86
+fargo-nd,"Wilkin County, Minnesota",27167,17.1
+fargo-nd,"Norman County, Minnesota",27107,18.88
+fargo-nd,"Traill County, North Dakota",38097,25.01
+fargo-nd,"Ransom County, North Dakota",38073,28.79
+fargo-nd,"Becker County, Minnesota",27005,28.9
+fargo-nd,"Otter Tail County, Minnesota",27111,29.49
+fargo-nd,"Mahnomen County, Minnesota",27087,39.03
+fargo-nd,"Steele County, North Dakota",38091,39.92
+fargo-nd,"Barnes County, North Dakota",38003,42.1
+fargo-nd,"Polk County, Minnesota",27119,42.98
+fargo-nd,"Sargent County, North Dakota",38081,46.7
+bismarck-nd,"Burleigh County, North Dakota",38015,0
+bismarck-nd,"Morton County, North Dakota",38059,1.63
+bismarck-nd,"Emmons County, North Dakota",38029,13.34
+bismarck-nd,"Oliver County, North Dakota",38065,14.05
+bismarck-nd,"McLean County, North Dakota",38055,24.1
+bismarck-nd,"Grant County, North Dakota",38037,27.33
+bismarck-nd,"Sioux County, North Dakota",38085,27.8
+bismarck-nd,"Kidder County, North Dakota",38043,33.33
+bismarck-nd,"Sheridan County, North Dakota",38083,36.22
+bismarck-nd,"Mercer County, North Dakota",38057,37.39
+bismarck-nd,"Logan County, North Dakota",38047,42.79
+grand-forks-nd,"Grand Forks County, North Dakota",38035,0
+grand-forks-nd,"Polk County, Minnesota",27119,0.3
+grand-forks-nd,"Marshall County, Minnesota",27089,17.17
+grand-forks-nd,"Traill County, North Dakota",38097,17.5
+grand-forks-nd,"Walsh County, North Dakota",38099,19.25
+grand-forks-nd,"Red Lake County, Minnesota",27125,25.49
+grand-forks-nd,"Pennington County, Minnesota",27113,25.52
+grand-forks-nd,"Steele County, North Dakota",38091,26.91
+grand-forks-nd,"Norman County, Minnesota",27107,30.63
+grand-forks-nd,"Nelson County, North Dakota",38063,39.32
+grand-forks-nd,"Kittson County, Minnesota",27069,42.76
+grand-forks-nd,"Pembina County, North Dakota",38067,43.07
+grand-forks-nd,"Cass County, North Dakota",38017,47.45
+grand-forks-nd,"Griggs County, North Dakota",38039,47.57
+minot-nd,"Ward County, North Dakota",38101,0
+minot-nd,"McHenry County, North Dakota",38049,12.92
+minot-nd,"Renville County, North Dakota",38075,15.68
+minot-nd,"Bottineau County, North Dakota",38009,21.67
+minot-nd,"McLean County, North Dakota",38055,26.48
+minot-nd,"Mountrail County, North Dakota",38061,28.87
+minot-nd,"Sheridan County, North Dakota",38083,42.27
+minot-nd,"Mercer County, North Dakota",38057,46.75
+minot-nd,"Pierce County, North Dakota",38069,47.85
+minot-nd,"Burke County, North Dakota",38013,48.11
+williston-nd,"Williams County, North Dakota",38105,0
+williston-nd,"McKenzie County, North Dakota",38053,2.14
+williston-nd,"Roosevelt County, Montana",30085,19.68
+williston-nd,"Richland County, Montana",30083,22.29
+williston-nd,"Sheridan County, Montana",30091,25.92
+williston-nd,"Divide County, North Dakota",38023,33.71
+williston-nd,"Mountrail County, North Dakota",38061,36.41
+williston-nd,"Dunn County, North Dakota",38025,40.5
+williston-nd,"Burke County, North Dakota",38013,43.5
+dickinson-nd,"Stark County, North Dakota",38089,0
+dickinson-nd,"Dunn County, North Dakota",38025,7.02
+dickinson-nd,"Billings County, North Dakota",38007,13.43
+dickinson-nd,"Hettinger County, North Dakota",38041,17.19
+dickinson-nd,"Slope County, North Dakota",38087,18.45
+dickinson-nd,"Mercer County, North Dakota",38057,31.16
+dickinson-nd,"Morton County, North Dakota",38059,32.76
+dickinson-nd,"McKenzie County, North Dakota",38053,34.35
+dickinson-nd,"Grant County, North Dakota",38037,34.66
+dickinson-nd,"Golden Valley County, North Dakota",38033,38.78
+dickinson-nd,"Adams County, North Dakota",38001,41.23
+dickinson-nd,"Bowman County, North Dakota",38011,42.49
+dickinson-nd,"Oliver County, North Dakota",38065,48.82
+jamestown-nd,"Stutsman County, North Dakota",38093,0
+jamestown-nd,"Barnes County, North Dakota",38003,12.33
+jamestown-nd,"LaMoure County, North Dakota",38045,19.28
+jamestown-nd,"Logan County, North Dakota",38047,24.85
+jamestown-nd,"Griggs County, North Dakota",38039,25.47
+jamestown-nd,"Foster County, North Dakota",38031,28.79
+jamestown-nd,"Kidder County, North Dakota",38043,34.9
+jamestown-nd,"Ransom County, North Dakota",38073,37.36
+jamestown-nd,"Wells County, North Dakota",38103,38.99
+jamestown-nd,"Steele County, North Dakota",38091,41.91
+jamestown-nd,"Dickey County, North Dakota",38021,43.36
+jamestown-nd,"McIntosh County, North Dakota",38051,45.57
+jamestown-nd,"Eddy County, North Dakota",38027,46.81
+jamestown-nd,"Cass County, North Dakota",38017,47.5
+billings-mt,"Yellowstone County, Montana",30111,0
+billings-mt,"Carbon County, Montana",30009,16.9
+billings-mt,"Stillwater County, Montana",30095,19.41
+billings-mt,"Big Horn County, Montana",30003,20.82
+billings-mt,"Musselshell County, Montana",30065,24.16
+billings-mt,"Golden Valley County, Montana",30037,27.58
+billings-mt,"Sweet Grass County, Montana",30097,45.95
+missoula-mt,"Missoula County, Montana",30063,0
+missoula-mt,"Ravalli County, Montana",30081,14.6
+missoula-mt,"Granite County, Montana",30039,16.56
+missoula-mt,"Lake County, Montana",30047,18.39
+missoula-mt,"Sanders County, Montana",30089,20.54
+missoula-mt,"Idaho County, Idaho",16049,21.66
+missoula-mt,"Mineral County, Montana",30061,22.56
+missoula-mt,"Clearwater County, Idaho",16035,31.85
+missoula-mt,"Powell County, Montana",30077,32.67
+missoula-mt,"Shoshone County, Idaho",16079,45.96
+missoula-mt,"Lewis and Clark County, Montana",30049,48.95
+great-falls-mt,"Cascade County, Montana",30013,0
+great-falls-mt,"Chouteau County, Montana",30015,13.31
+great-falls-mt,"Teton County, Montana",30099,14.28
+great-falls-mt,"Judith Basin County, Montana",30045,26.89
+great-falls-mt,"Meagher County, Montana",30059,29.56
+great-falls-mt,"Pondera County, Montana",30073,33.67
+great-falls-mt,"Lewis and Clark County, Montana",30049,34.69
+great-falls-mt,"Liberty County, Montana",30051,43.34
+great-falls-mt,"Toole County, Montana",30101,49.37
+bozeman-mt,"Gallatin County, Montana",30031,0
+bozeman-mt,"Park County, Montana",30067,10.75
+bozeman-mt,"Madison County, Montana",30057,15.16
+bozeman-mt,"Broadwater County, Montana",30007,28.07
+bozeman-mt,"Jefferson County, Montana",30043,31.71
+bozeman-mt,"Meagher County, Montana",30059,35.61
+bozeman-mt,"Sweet Grass County, Montana",30097,36.89
+bozeman-mt,"Park County, Wyoming",56029,46.65
+helena-mt,"Lewis and Clark County, Montana",30049,0
+helena-mt,"Jefferson County, Montana",30043,1.67
+helena-mt,"Broadwater County, Montana",30007,12.05
+helena-mt,"Powell County, Montana",30077,12.11
+helena-mt,"Cascade County, Montana",30013,25.34
+helena-mt,"Meagher County, Montana",30059,25.56
+helena-mt,"Deer Lodge County, Montana",30023,33.36
+helena-mt,"Silver Bow County, Montana",30093,35.69
+helena-mt,"Gallatin County, Montana",30031,44.59
+helena-mt,"Granite County, Montana",30039,47.46
+cheyenne-wy,"Laramie County, Wyoming",56021,0
+cheyenne-wy,"Weld County, Colorado",08123,9.74
+cheyenne-wy,"Larimer County, Colorado",08069,11.71
+cheyenne-wy,"Albany County, Wyoming",56001,23.91
+cheyenne-wy,"Goshen County, Wyoming",56015,30.62
+cheyenne-wy,"Platte County, Wyoming",56031,35.54
+cheyenne-wy,"Kimball County, Nebraska",31105,39.97
+cheyenne-wy,"Banner County, Nebraska",31007,43.55
+casper-wy,"Natrona County, Wyoming",56025,0
+casper-wy,"Converse County, Wyoming",56009,12.78
+casper-wy,"Carbon County, Wyoming",56007,28.86
+casper-wy,"Albany County, Wyoming",56001,31.53
+casper-wy,"Johnson County, Wyoming",56019,44.43
+casper-wy,"Campbell County, Wyoming",56005,47.15
+laramie-wy,"Albany County, Wyoming",56001,0
+laramie-wy,"Laramie County, Wyoming",56021,16.16
+laramie-wy,"Larimer County, Colorado",08069,21.69
+laramie-wy,"Carbon County, Wyoming",56007,25.47
+laramie-wy,"Platte County, Wyoming",56031,28.79
+laramie-wy,"Jackson County, Colorado",08057,38.01
+laramie-wy,"Weld County, Colorado",08123,40.11
+boise-id,"Ada County, Idaho",16001,0
+boise-id,"Boise County, Idaho",16015,6.48
+boise-id,"Elmore County, Idaho",16039,11.45
+boise-id,"Canyon County, Idaho",16027,13.63
+boise-id,"Gem County, Idaho",16045,13.88
+boise-id,"Owyhee County, Idaho",16073,24.82
+boise-id,"Payette County, Idaho",16075,28.68
+boise-id,"Valley County, Idaho",16085,37.05
+boise-id,"Washington County, Idaho",16087,37.88
+boise-id,"Malheur County, Oregon",41045,41.27
+idaho-falls-id,"Bonneville County, Idaho",16019,0
+idaho-falls-id,"Bingham County, Idaho",16011,5.66
+idaho-falls-id,"Jefferson County, Idaho",16051,9.37
+idaho-falls-id,"Madison County, Idaho",16065,18.01
+idaho-falls-id,"Fremont County, Idaho",16043,29.73
+idaho-falls-id,"Caribou County, Idaho",16029,32.43
+idaho-falls-id,"Bannock County, Idaho",16005,32.45
+idaho-falls-id,"Teton County, Idaho",16081,33.02
+idaho-falls-id,"Butte County, Idaho",16023,33.48
+idaho-falls-id,"Clark County, Idaho",16033,39.1
+idaho-falls-id,"Power County, Idaho",16077,45.37
+idaho-falls-id,"Teton County, Wyoming",56039,49.61
+pocatello-id,"Bannock County, Idaho",16005,0
+pocatello-id,"Power County, Idaho",16077,3.67
+pocatello-id,"Bingham County, Idaho",16011,10.43
+pocatello-id,"Caribou County, Idaho",16029,15.07
+pocatello-id,"Oneida County, Idaho",16071,25.46
+pocatello-id,"Blaine County, Idaho",16013,32.87
+pocatello-id,"Cassia County, Idaho",16031,34.45
+pocatello-id,"Butte County, Idaho",16023,38.13
+pocatello-id,"Bonneville County, Idaho",16019,38.29
+pocatello-id,"Franklin County, Idaho",16041,42.11
+pocatello-id,"Bear Lake County, Idaho",16007,46.06
+pocatello-id,"Minidoka County, Idaho",16067,48.99
+salt-lake-city-ut,"Salt Lake County, Utah",49035,0
+salt-lake-city-ut,"Davis County, Utah",49011,4.22
+salt-lake-city-ut,"Morgan County, Utah",49029,10
+salt-lake-city-ut,"Summit County, Utah",49043,12.61
+salt-lake-city-ut,"Tooele County, Utah",49045,16.83
+salt-lake-city-ut,"Utah County, Utah",49049,17.35
+salt-lake-city-ut,"Wasatch County, Utah",49051,20.13
+salt-lake-city-ut,"Weber County, Utah",49057,25.89
+salt-lake-city-ut,"Box Elder County, Utah",49003,38.3
+salt-lake-city-ut,"Rich County, Utah",49033,41.97
+salt-lake-city-ut,"Cache County, Utah",49005,42.54
+salt-lake-city-ut,"Uinta County, Wyoming",56041,47
+provo-ut,"Utah County, Utah",49049,0
+provo-ut,"Wasatch County, Utah",49051,10.69
+provo-ut,"Salt Lake County, Utah",49035,19.16
+provo-ut,"Juab County, Utah",49023,21.66
+provo-ut,"Tooele County, Utah",49045,25.95
+provo-ut,"Summit County, Utah",49043,26.53
+provo-ut,"Sanpete County, Utah",49039,29.08
+provo-ut,"Carbon County, Utah",49007,36.27
+provo-ut,"Morgan County, Utah",49029,38.16
+provo-ut,"Duchesne County, Utah",49013,40.17
+provo-ut,"Davis County, Utah",49011,42.1
+provo-ut,"Emery County, Utah",49015,42.56
+ogden-ut,"Weber County, Utah",49057,0
+ogden-ut,"Davis County, Utah",49011,4.88
+ogden-ut,"Morgan County, Utah",49029,6.14
+ogden-ut,"Box Elder County, Utah",49003,8.43
+ogden-ut,"Cache County, Utah",49005,13.3
+ogden-ut,"Salt Lake County, Utah",49035,20.8
+ogden-ut,"Summit County, Utah",49043,25.38
+ogden-ut,"Rich County, Utah",49033,27.72
+ogden-ut,"Tooele County, Utah",49045,28.52
+ogden-ut,"Wasatch County, Utah",49051,47.54
+ogden-ut,"Uinta County, Wyoming",56041,48.13
+ogden-ut,"Utah County, Utah",49049,48.56
+lincoln-ne,"Lancaster County, Nebraska",31109,0
+lincoln-ne,"Seward County, Nebraska",31159,10.82
+lincoln-ne,"Cass County, Nebraska",31025,12.46
+lincoln-ne,"Otoe County, Nebraska",31131,12.63
+lincoln-ne,"Saline County, Nebraska",31151,13.61
+lincoln-ne,"Saunders County, Nebraska",31155,16.03
+lincoln-ne,"Butler County, Nebraska",31023,19.34
+lincoln-ne,"Gage County, Nebraska",31067,20.06
+lincoln-ne,"Johnson County, Nebraska",31097,23.67
+lincoln-ne,"Sarpy County, Nebraska",31153,25.55
+lincoln-ne,"Douglas County, Nebraska",31055,32.53
+lincoln-ne,"Jefferson County, Nebraska",31095,33.95
+lincoln-ne,"York County, Nebraska",31185,34.84
+lincoln-ne,"Fillmore County, Nebraska",31059,35.76
+lincoln-ne,"Polk County, Nebraska",31143,38.33
+lincoln-ne,"Nemaha County, Nebraska",31127,38.92
+lincoln-ne,"Pawnee County, Nebraska",31133,40.09
+lincoln-ne,"Dodge County, Nebraska",31053,41.57
+lincoln-ne,"Fremont County, Iowa",19071,43.18
+lincoln-ne,"Washington County, Nebraska",31177,44.52
+lincoln-ne,"Colfax County, Nebraska",31037,44.56
+lincoln-ne,"Mills County, Iowa",19129,45.69
+lincoln-ne,"Thayer County, Nebraska",31169,47.38
+lincoln-ne,"Pottawattamie County, Iowa",19155,48.32
+lincoln-ne,"Platte County, Nebraska",31141,48.77
+wichita-ks,"Sedgwick County, Kansas",20173,0
+wichita-ks,"Butler County, Kansas",20015,9.66
+wichita-ks,"Sumner County, Kansas",20191,14.52
+wichita-ks,"Harvey County, Kansas",20079,15.61
+wichita-ks,"Cowley County, Kansas",20035,17.53
+wichita-ks,"Reno County, Kansas",20155,20.44
+wichita-ks,"Kingman County, Kansas",20095,26.06
+wichita-ks,"Marion County, Kansas",20115,29.32
+wichita-ks,"Harper County, Kansas",20077,33.31
+wichita-ks,"McPherson County, Kansas",20113,33.71
+wichita-ks,"Chase County, Kansas",20017,38.31
+wichita-ks,"Greenwood County, Kansas",20073,44.03
+wichita-ks,"Elk County, Kansas",20049,44.37
+wichita-ks,"Rice County, Kansas",20159,46.59
+wichita-ks,"Kay County, Oklahoma",40071,47.56
+wichita-ks,"Grant County, Oklahoma",40053,48.12
+des-moines-ia,"Polk County, Iowa",19153,0
+des-moines-ia,"Warren County, Iowa",19181,5.28
+des-moines-ia,"Dallas County, Iowa",19049,8.54
+des-moines-ia,"Madison County, Iowa",19121,9.98
+des-moines-ia,"Jasper County, Iowa",19099,14.3
+des-moines-ia,"Marion County, Iowa",19125,16.33
+des-moines-ia,"Story County, Iowa",19169,19.12
+des-moines-ia,"Boone County, Iowa",19015,19.48
+des-moines-ia,"Marshall County, Iowa",19127,27.89
+des-moines-ia,"Clarke County, Iowa",19039,29.41
+des-moines-ia,"Lucas County, Iowa",19117,29.64
+des-moines-ia,"Guthrie County, Iowa",19077,31.92
+des-moines-ia,"Adair County, Iowa",19001,32.45
+des-moines-ia,"Greene County, Iowa",19073,33.72
+des-moines-ia,"Union County, Iowa",19175,35.89
+des-moines-ia,"Mahaska County, Iowa",19123,39.33
+des-moines-ia,"Monroe County, Iowa",19135,40.17
+des-moines-ia,"Hamilton County, Iowa",19079,42.99
+des-moines-ia,"Hardin County, Iowa",19083,43.78
+des-moines-ia,"Poweshiek County, Iowa",19157,44.33
+des-moines-ia,"Webster County, Iowa",19187,45.82
+des-moines-ia,"Decatur County, Iowa",19053,47.59
+des-moines-ia,"Wayne County, Iowa",19185,47.72
+des-moines-ia,"Tama County, Iowa",19171,48.16
+sioux-city-ia,"Woodbury County, Iowa",19193,0
+sioux-city-ia,"Dakota County, Nebraska",31043,1.05
+sioux-city-ia,"Union County, South Dakota",46127,2.43
+sioux-city-ia,"Plymouth County, Iowa",19149,4.24
+sioux-city-ia,"Dixon County, Nebraska",31051,11.97
+sioux-city-ia,"Thurston County, Nebraska",31173,15.4
+sioux-city-ia,"Monona County, Iowa",19133,19.81
+sioux-city-ia,"Clay County, South Dakota",46027,24.96
+sioux-city-ia,"Wayne County, Nebraska",31179,27.05
+sioux-city-ia,"Cherokee County, Iowa",19035,27.76
+sioux-city-ia,"Sioux County, Iowa",19167,28.29
+sioux-city-ia,"Cuming County, Nebraska",31039,29.42
+sioux-city-ia,"Cedar County, Nebraska",31027,31.42
+sioux-city-ia,"Burt County, Nebraska",31021,31.66
+sioux-city-ia,"Ida County, Iowa",19093,33.49
+sioux-city-ia,"O'Brien County, Iowa",19141,39.47
+sioux-city-ia,"Lincoln County, South Dakota",46083,40.41
+sioux-city-ia,"Crawford County, Iowa",19047,42.23
+sioux-city-ia,"Stanton County, Nebraska",31167,42.5
+sioux-city-ia,"Yankton County, South Dakota",46135,43.85
+sioux-city-ia,"Harrison County, Iowa",19085,45.8
+sioux-city-ia,"Turner County, South Dakota",46125,48.27
+sioux-city-ia,"Pierce County, Nebraska",31139,49.54
+cedar-rapids-ia,"Linn County, Iowa",19113,0
+cedar-rapids-ia,"Johnson County, Iowa",19103,8.04
+cedar-rapids-ia,"Benton County, Iowa",19011,8.64
+cedar-rapids-ia,"Iowa County, Iowa",19095,11.67
+cedar-rapids-ia,"Jones County, Iowa",19105,15.32
+cedar-rapids-ia,"Cedar County, Iowa",19031,15.45
+cedar-rapids-ia,"Buchanan County, Iowa",19019,22.07
+cedar-rapids-ia,"Delaware County, Iowa",19055,22.3
+cedar-rapids-ia,"Black Hawk County, Iowa",19013,30.06
+cedar-rapids-ia,"Muscatine County, Iowa",19139,30.4
+cedar-rapids-ia,"Washington County, Iowa",19183,32.22
+cedar-rapids-ia,"Tama County, Iowa",19171,32.44
+cedar-rapids-ia,"Poweshiek County, Iowa",19157,33.43
+cedar-rapids-ia,"Dubuque County, Iowa",19061,35.12
+cedar-rapids-ia,"Keokuk County, Iowa",19107,35.37
+cedar-rapids-ia,"Louisa County, Iowa",19115,39.43
+cedar-rapids-ia,"Clinton County, Iowa",19045,39.46
+cedar-rapids-ia,"Jackson County, Iowa",19097,39.63
+cedar-rapids-ia,"Scott County, Iowa",19163,42.01
+cedar-rapids-ia,"Fayette County, Iowa",19065,45.99
+cedar-rapids-ia,"Clayton County, Iowa",19043,46.09
+cedar-rapids-ia,"Grundy County, Iowa",19075,49.65
+madison-wi,"Dane County, Wisconsin",55025,0
+madison-wi,"Columbia County, Wisconsin",55021,14.49
+madison-wi,"Green County, Wisconsin",55045,14.94
+madison-wi,"Rock County, Wisconsin",55105,15.87
+madison-wi,"Jefferson County, Wisconsin",55055,19.71
+madison-wi,"Sauk County, Wisconsin",55111,20.7
+madison-wi,"Dodge County, Wisconsin",55027,21.55
+madison-wi,"Iowa County, Wisconsin",55049,22.07
+madison-wi,"Lafayette County, Wisconsin",55065,28.47
+madison-wi,"Walworth County, Wisconsin",55127,35.38
+madison-wi,"Marquette County, Wisconsin",55077,39.37
+madison-wi,"Winnebago County, Illinois",17201,39.58
+madison-wi,"Stephenson County, Illinois",17177,39.58
+madison-wi,"Green Lake County, Wisconsin",55047,40.12
+madison-wi,"Richland County, Wisconsin",55103,40.47
+madison-wi,"Adams County, Wisconsin",55001,40.58
+madison-wi,"Waukesha County, Wisconsin",55133,43.42
+madison-wi,"Juneau County, Wisconsin",55057,43.71
+madison-wi,"Boone County, Illinois",17007,46.25
+madison-wi,"Fond du Lac County, Wisconsin",55039,46.52
+madison-wi,"Jo Daviess County, Illinois",17085,47.42
+green-bay-wi,"Brown County, Wisconsin",55009,0
+green-bay-wi,"Outagamie County, Wisconsin",55087,8.76
+green-bay-wi,"Oconto County, Wisconsin",55083,11.34
+green-bay-wi,"Kewaunee County, Wisconsin",55061,12.21
+green-bay-wi,"Shawano County, Wisconsin",55115,12.44
+green-bay-wi,"Manitowoc County, Wisconsin",55071,14.3
+green-bay-wi,"Door County, Wisconsin",55029,17.75
+green-bay-wi,"Calumet County, Wisconsin",55015,18.9
+green-bay-wi,"Winnebago County, Wisconsin",55139,26.76
+green-bay-wi,"Waupaca County, Wisconsin",55135,29.73
+green-bay-wi,"Menominee County, Wisconsin",55078,33.25
+green-bay-wi,"Marinette County, Wisconsin",55075,33.33
+green-bay-wi,"Fond du Lac County, Wisconsin",55039,40.47
+green-bay-wi,"Sheboygan County, Wisconsin",55117,42.94
+green-bay-wi,"Menominee County, Michigan",26109,44.56
+green-bay-wi,"Waushara County, Wisconsin",55137,47.05
+cincinnati-oh,"Hamilton County, Ohio",39061,0
+cincinnati-oh,"Kenton County, Kentucky",21117,0.52
+cincinnati-oh,"Campbell County, Kentucky",21037,0.67
+cincinnati-oh,"Boone County, Kentucky",21015,6.29
+cincinnati-oh,"Clermont County, Ohio",39025,10.86
+cincinnati-oh,"Butler County, Ohio",39017,13.81
+cincinnati-oh,"Warren County, Ohio",39165,15.58
+cincinnati-oh,"Dearborn County, Indiana",18029,16.55
+cincinnati-oh,"Ohio County, Indiana",18115,19.72
+cincinnati-oh,"Pendleton County, Kentucky",21191,20.93
+cincinnati-oh,"Switzerland County, Indiana",18155,21.26
+cincinnati-oh,"Grant County, Kentucky",21081,21.43
+cincinnati-oh,"Franklin County, Indiana",18047,21.64
+cincinnati-oh,"Gallatin County, Kentucky",21077,22.75
+cincinnati-oh,"Bracken County, Kentucky",21023,24.25
+cincinnati-oh,"Brown County, Ohio",39015,26.75
+cincinnati-oh,"Clinton County, Ohio",39027,29.06
+cincinnati-oh,"Owen County, Kentucky",21187,30.24
+cincinnati-oh,"Ripley County, Indiana",18137,31.47
+cincinnati-oh,"Preble County, Ohio",39135,32.19
+cincinnati-oh,"Union County, Indiana",18161,33.21
+cincinnati-oh,"Montgomery County, Ohio",39113,33.78
+cincinnati-oh,"Highland County, Ohio",39071,34.39
+cincinnati-oh,"Carroll County, Kentucky",21041,36.26
+cincinnati-oh,"Harrison County, Kentucky",21097,37.96
+cincinnati-oh,"Greene County, Ohio",39057,39.09
+cincinnati-oh,"Jefferson County, Indiana",18077,39.43
+cincinnati-oh,"Mason County, Kentucky",21161,39.97
+cincinnati-oh,"Fayette County, Indiana",18041,40.48
+cincinnati-oh,"Robertson County, Kentucky",21201,41.82
+cincinnati-oh,"Scott County, Kentucky",21209,42.25
+cincinnati-oh,"Decatur County, Indiana",18031,43.62
+cincinnati-oh,"Adams County, Ohio",39001,45.42
+cincinnati-oh,"Wayne County, Indiana",18177,45.97
+cincinnati-oh,"Henry County, Kentucky",21103,46.27
+cincinnati-oh,"Rush County, Indiana",18139,48.5
+cincinnati-oh,"Nicholas County, Kentucky",21181,49.65
+cincinnati-oh,"Jennings County, Indiana",18079,49.9
+pittsburgh-pa,"Allegheny County, Pennsylvania",42003,0
+pittsburgh-pa,"Washington County, Pennsylvania",42125,10.52
+pittsburgh-pa,"Westmoreland County, Pennsylvania",42129,12.67
+pittsburgh-pa,"Beaver County, Pennsylvania",42007,14.26
+pittsburgh-pa,"Butler County, Pennsylvania",42019,16.07
+pittsburgh-pa,"Armstrong County, Pennsylvania",42005,22.48
+pittsburgh-pa,"Fayette County, Pennsylvania",42051,22.56
+pittsburgh-pa,"Hancock County, West Virginia",54029,27.49
+pittsburgh-pa,"Brooke County, West Virginia",54009,27.56
+pittsburgh-pa,"Indiana County, Pennsylvania",42063,28.96
+pittsburgh-pa,"Lawrence County, Pennsylvania",42073,29.88
+pittsburgh-pa,"Greene County, Pennsylvania",42059,29.97
+pittsburgh-pa,"Columbiana County, Ohio",39029,30.77
+pittsburgh-pa,"Jefferson County, Ohio",39081,31.6
+pittsburgh-pa,"Ohio County, West Virginia",54069,33.8
+pittsburgh-pa,"Marshall County, West Virginia",54051,40.31
+pittsburgh-pa,"Mahoning County, Ohio",39099,42.03
+pittsburgh-pa,"Belmont County, Ohio",39013,42.12
+pittsburgh-pa,"Clarion County, Pennsylvania",42031,42.71
+pittsburgh-pa,"Mercer County, Pennsylvania",42085,43.8
+pittsburgh-pa,"Harrison County, Ohio",39067,45.74
+pittsburgh-pa,"Somerset County, Pennsylvania",42111,45.9
+pittsburgh-pa,"Carroll County, Ohio",39019,46.36
+pittsburgh-pa,"Monongalia County, West Virginia",54061,49.7
+buffalo-ny,"Erie County, New York",36029,0
+buffalo-ny,"Niagara County, New York",36063,9.28
+buffalo-ny,"Wyoming County, New York",36121,19.93
+buffalo-ny,"Genesee County, New York",36037,20.98
+buffalo-ny,"Chautauqua County, New York",36013,24.75
+buffalo-ny,"Cattaraugus County, New York",36009,25.72
+buffalo-ny,"Orleans County, New York",36073,26.82
+buffalo-ny,"Allegany County, New York",36003,38.36
+buffalo-ny,"Livingston County, New York",36051,46.78
+buffalo-ny,"Monroe County, New York",36055,47.67
+annapolis-md,"Anne Arundel County, Maryland",24003,0
+annapolis-md,"Queen Anne's County, Maryland",24035,7.56
+annapolis-md,"Prince George's County, Maryland",24033,10.73
+annapolis-md,"Kent County, Maryland",24029,13.86
+annapolis-md,"Talbot County, Maryland",24041,14.49
+annapolis-md,"Baltimore County, Maryland",24005,15.22
+annapolis-md,"Baltimore city, Maryland",24510,15.91
+annapolis-md,"Calvert County, Maryland",24009,16.17
+annapolis-md,"Howard County, Maryland",24027,18.95
+annapolis-md,"District of Columbia, District of Columbia",11001,23.21
+annapolis-md,"Montgomery County, Maryland",24031,23.73
+annapolis-md,"Harford County, Maryland",24025,24.88
+annapolis-md,"Dorchester County, Maryland",24019,27.86
+annapolis-md,"Charles County, Maryland",24017,28.46
+annapolis-md,"Caroline County, Maryland",24011,29.5
+annapolis-md,"Arlington County, Virginia",51013,30.31
+annapolis-md,"Alexandria city, Virginia",51510,31.11
+annapolis-md,"Fairfax County, Virginia",51059,32.29
+annapolis-md,"Carroll County, Maryland",24013,33.07
+annapolis-md,"St. Mary's County, Maryland",24037,34.49
+annapolis-md,"Falls Church city, Virginia",51610,36.08
+annapolis-md,"Cecil County, Maryland",24015,37.19
+annapolis-md,"Kent County, Delaware",10001,40.65
+annapolis-md,"Sussex County, Delaware",10005,42.67
+annapolis-md,"Fairfax city, Virginia",51600,42.83
+annapolis-md,"Frederick County, Maryland",24021,44.53
+annapolis-md,"New Castle County, Delaware",10003,44.92
+annapolis-md,"Loudoun County, Virginia",51107,45.3
+annapolis-md,"Prince William County, Virginia",51153,45.81
+annapolis-md,"Wicomico County, Maryland",24045,49.7
+annapolis-md,"King George County, Virginia",51099,49.74
+bethlehem-pa,"Northampton County, Pennsylvania",42095,0
+bethlehem-pa,"Lehigh County, Pennsylvania",42077,0.71
+bethlehem-pa,"Bucks County, Pennsylvania",42017,6.13
+bethlehem-pa,"Warren County, New Jersey",34041,8.95
+bethlehem-pa,"Hunterdon County, New Jersey",34019,9.73
+bethlehem-pa,"Monroe County, Pennsylvania",42089,13.96
+bethlehem-pa,"Carbon County, Pennsylvania",42025,14.13
+bethlehem-pa,"Berks County, Pennsylvania",42011,14.81
+bethlehem-pa,"Montgomery County, Pennsylvania",42091,14.87
+bethlehem-pa,"Schuylkill County, Pennsylvania",42107,21.66
+bethlehem-pa,"Morris County, New Jersey",34027,27.59
+bethlehem-pa,"Chester County, Pennsylvania",42029,29.37
+bethlehem-pa,"Mercer County, New Jersey",34021,29.85
+bethlehem-pa,"Somerset County, New Jersey",34035,30.93
+bethlehem-pa,"Luzerne County, Pennsylvania",42079,32.49
+bethlehem-pa,"Pike County, Pennsylvania",42103,36.1
+bethlehem-pa,"Sussex County, New Jersey",34037,36.77
+bethlehem-pa,"Philadelphia County, Pennsylvania",42101,37.62
+bethlehem-pa,"Delaware County, Pennsylvania",42045,38.72
+bethlehem-pa,"Lackawanna County, Pennsylvania",42069,38.91
+bethlehem-pa,"Wayne County, Pennsylvania",42127,42.25
+bethlehem-pa,"Lancaster County, Pennsylvania",42071,42.86
+bethlehem-pa,"Middlesex County, New Jersey",34023,43.1
+bethlehem-pa,"Burlington County, New Jersey",34005,44.95
+bethlehem-pa,"Lebanon County, Pennsylvania",42075,46.36
+bethlehem-pa,"Camden County, New Jersey",34007,46.75
+bethlehem-pa,"Union County, New Jersey",34039,47.69
+bethlehem-pa,"Columbia County, Pennsylvania",42037,49.11
+east-stroudsburg-pa,"Monroe County, Pennsylvania",42089,0
+east-stroudsburg-pa,"Warren County, New Jersey",34041,2.61
+east-stroudsburg-pa,"Northampton County, Pennsylvania",42095,3.42
+east-stroudsburg-pa,"Pike County, Pennsylvania",42103,9.69
+east-stroudsburg-pa,"Sussex County, New Jersey",34037,11.71
+east-stroudsburg-pa,"Carbon County, Pennsylvania",42025,16.42
+east-stroudsburg-pa,"Wayne County, Pennsylvania",42127,18.97
+east-stroudsburg-pa,"Hunterdon County, New Jersey",34019,21.13
+east-stroudsburg-pa,"Morris County, New Jersey",34027,21.13
+east-stroudsburg-pa,"Lackawanna County, Pennsylvania",42069,22.47
+east-stroudsburg-pa,"Luzerne County, Pennsylvania",42079,24.51
+east-stroudsburg-pa,"Lehigh County, Pennsylvania",42077,25.79
+east-stroudsburg-pa,"Bucks County, Pennsylvania",42017,27.03
+east-stroudsburg-pa,"Somerset County, New Jersey",34035,30.75
+east-stroudsburg-pa,"Sullivan County, New York",36105,33.85
+east-stroudsburg-pa,"Schuylkill County, Pennsylvania",42107,35.2
+east-stroudsburg-pa,"Orange County, New York",36071,35.37
+east-stroudsburg-pa,"Passaic County, New Jersey",34031,35.56
+east-stroudsburg-pa,"Berks County, Pennsylvania",42011,41.01
+east-stroudsburg-pa,"Montgomery County, Pennsylvania",42091,42.27
+east-stroudsburg-pa,"Union County, New Jersey",34039,43.82
+east-stroudsburg-pa,"Mercer County, New Jersey",34021,44.7
+east-stroudsburg-pa,"Essex County, New Jersey",34013,44.77
+east-stroudsburg-pa,"Wyoming County, Pennsylvania",42131,44.96
+east-stroudsburg-pa,"Middlesex County, New Jersey",34023,45.36
+east-stroudsburg-pa,"Susquehanna County, Pennsylvania",42115,46.74
+east-stroudsburg-pa,"Bergen County, New Jersey",34003,47.44
+carlisle-pa,"Cumberland County, Pennsylvania",42041,0
+carlisle-pa,"Perry County, Pennsylvania",42099,5.91
+carlisle-pa,"York County, Pennsylvania",42133,8.93
+carlisle-pa,"Adams County, Pennsylvania",42001,9.71
+carlisle-pa,"Dauphin County, Pennsylvania",42043,14.89
+carlisle-pa,"Franklin County, Pennsylvania",42055,19.97
+carlisle-pa,"Juniata County, Pennsylvania",42067,21.09
+carlisle-pa,"Lancaster County, Pennsylvania",42071,25.82
+carlisle-pa,"Huntingdon County, Pennsylvania",42061,26.86
+carlisle-pa,"Mifflin County, Pennsylvania",42087,29.54
+carlisle-pa,"Northumberland County, Pennsylvania",42097,31.51
+carlisle-pa,"Lebanon County, Pennsylvania",42075,31.73
+carlisle-pa,"Snyder County, Pennsylvania",42109,32.15
+carlisle-pa,"Carroll County, Maryland",24013,33.25
+carlisle-pa,"Frederick County, Maryland",24021,33.26
+carlisle-pa,"Washington County, Maryland",24043,36.18
+carlisle-pa,"Fulton County, Pennsylvania",42057,36.41
+carlisle-pa,"Baltimore County, Maryland",24005,39.73
+carlisle-pa,"Schuylkill County, Pennsylvania",42107,41.04
+carlisle-pa,"Union County, Pennsylvania",42119,42.62
+carlisle-pa,"Centre County, Pennsylvania",42027,44
+carlisle-pa,"Berks County, Pennsylvania",42011,44.92
+carlisle-pa,"Harford County, Maryland",24025,47.11
+carlisle-pa,"Bedford County, Pennsylvania",42009,49.34
+newark-nj,"Essex County, New Jersey",34013,0
+newark-nj,"Hudson County, New Jersey",34017,0.87
+newark-nj,"Union County, New Jersey",34039,3.23
+newark-nj,"Bergen County, New Jersey",34003,3.76
+newark-nj,"Passaic County, New Jersey",34031,6.19
+newark-nj,"Richmond County, New York",36085,6.27
+newark-nj,"New York County, New York",36061,7.35
+newark-nj,"Kings County, New York",36047,8.82
+newark-nj,"Middlesex County, New Jersey",34023,9.35
+newark-nj,"Morris County, New Jersey",34027,10.14
+newark-nj,"Queens County, New York",36081,10.96
+newark-nj,"Somerset County, New Jersey",34035,13.06
+newark-nj,"Bronx County, New York",36005,14.14
+newark-nj,"Westchester County, New York",36119,18.37
+newark-nj,"Monmouth County, New Jersey",34025,19.37
+newark-nj,"Nassau County, New York",36059,21.56
+newark-nj,"Rockland County, New York",36087,22.67
+newark-nj,"Sussex County, New Jersey",34037,28.17
+newark-nj,"Orange County, New York",36071,28.33
+newark-nj,"Hunterdon County, New Jersey",34019,28.88
+newark-nj,"Fairfield County, Connecticut",09001,31.92
+newark-nj,"Warren County, New Jersey",34041,33.54
+newark-nj,"Mercer County, New Jersey",34021,34.3
+newark-nj,"Suffolk County, New York",36103,37.63
+newark-nj,"Ocean County, New Jersey",34029,39.57
+newark-nj,"Putnam County, New York",36079,41.69
+newark-nj,"Burlington County, New Jersey",34005,46.68
+newark-nj,"Northampton County, Pennsylvania",42095,46.87
+newark-nj,"Bucks County, Pennsylvania",42017,47.55
+newark-nj,"Pike County, Pennsylvania",42103,47.99
+newark-nj,"Monroe County, Pennsylvania",42089,48.39
+newark-nj,"Dutchess County, New York",36027,49.62
+new-brunswick-nj,"Middlesex County, New Jersey",34023,0
+new-brunswick-nj,"Somerset County, New Jersey",34035,0.72
+new-brunswick-nj,"Union County, New Jersey",34039,7.82
+new-brunswick-nj,"Richmond County, New York",36085,10.09
+new-brunswick-nj,"Monmouth County, New Jersey",34025,11.48
+new-brunswick-nj,"Mercer County, New Jersey",34021,11.76
+new-brunswick-nj,"Morris County, New Jersey",34027,11.85
+new-brunswick-nj,"Hunterdon County, New Jersey",34019,15.29
+new-brunswick-nj,"Essex County, New Jersey",34013,17.25
+new-brunswick-nj,"Hudson County, New Jersey",34017,18.8
+new-brunswick-nj,"Ocean County, New Jersey",34029,21.82
+new-brunswick-nj,"Kings County, New York",36047,23.67
+new-brunswick-nj,"Burlington County, New Jersey",34005,25.03
+new-brunswick-nj,"Bucks County, Pennsylvania",42017,25.16
+new-brunswick-nj,"New York County, New York",36061,25.55
+new-brunswick-nj,"Bergen County, New Jersey",34003,26.21
+new-brunswick-nj,"Queens County, New York",36081,27.09
+new-brunswick-nj,"Passaic County, New Jersey",34031,28.51
+new-brunswick-nj,"Warren County, New Jersey",34041,30.84
+new-brunswick-nj,"Sussex County, New Jersey",34037,31.55
+new-brunswick-nj,"Bronx County, New York",36005,35.44
+new-brunswick-nj,"Nassau County, New York",36059,37.07
+new-brunswick-nj,"Philadelphia County, Pennsylvania",42101,37.07
+new-brunswick-nj,"Montgomery County, Pennsylvania",42091,38.2
+new-brunswick-nj,"Northampton County, Pennsylvania",42095,40.07
+new-brunswick-nj,"Westchester County, New York",36119,40.94
+new-brunswick-nj,"Rockland County, New York",36087,44.96
+new-brunswick-nj,"Camden County, New Jersey",34007,45.77
+new-brunswick-nj,"Lehigh County, Pennsylvania",42077,46.49
+new-brunswick-nj,"Orange County, New York",36071,46.76
+new-brunswick-nj,"Monroe County, Pennsylvania",42089,48.27
+princeton-nj,"Mercer County, New Jersey",34021,0
+princeton-nj,"Somerset County, New Jersey",34035,2
+princeton-nj,"Middlesex County, New Jersey",34023,2.42
+princeton-nj,"Hunterdon County, New Jersey",34019,6.3
+princeton-nj,"Bucks County, Pennsylvania",42017,11.21
+princeton-nj,"Monmouth County, New Jersey",34025,11.62
+princeton-nj,"Burlington County, New Jersey",34005,12.35
+princeton-nj,"Ocean County, New Jersey",34029,18.59
+princeton-nj,"Union County, New Jersey",34039,19.88
+princeton-nj,"Morris County, New Jersey",34027,21.53
+princeton-nj,"Philadelphia County, Pennsylvania",42101,22.74
+princeton-nj,"Richmond County, New York",36085,23.59
+princeton-nj,"Montgomery County, Pennsylvania",42091,23.79
+princeton-nj,"Warren County, New Jersey",34041,29.09
+princeton-nj,"Essex County, New Jersey",34013,30.6
+princeton-nj,"Camden County, New Jersey",34007,31.79
+princeton-nj,"Northampton County, Pennsylvania",42095,32.85
+princeton-nj,"Hudson County, New Jersey",34017,33.21
+princeton-nj,"Lehigh County, Pennsylvania",42077,37.21
+princeton-nj,"Sussex County, New Jersey",34037,37.49
+princeton-nj,"Kings County, New York",36047,37.5
+princeton-nj,"New York County, New York",36061,39.93
+princeton-nj,"Queens County, New York",36081,40.26
+princeton-nj,"Bergen County, New Jersey",34003,40.33
+princeton-nj,"Gloucester County, New Jersey",34015,40.91
+princeton-nj,"Delaware County, Pennsylvania",42045,41.45
+princeton-nj,"Chester County, Pennsylvania",42029,41.71
+princeton-nj,"Passaic County, New Jersey",34031,42.37
+princeton-nj,"Atlantic County, New Jersey",34001,43.51
+princeton-nj,"Berks County, Pennsylvania",42011,45.71
+princeton-nj,"Monroe County, Pennsylvania",42089,47.78
+princeton-nj,"Bronx County, New York",36005,49.85
+west-point-ny,"Orange County, New York",36071,0
+west-point-ny,"Putnam County, New York",36079,0.28
+west-point-ny,"Dutchess County, New York",36027,3.55
+west-point-ny,"Westchester County, New York",36119,4.61
+west-point-ny,"Rockland County, New York",36087,4.78
+west-point-ny,"Ulster County, New York",36111,13.58
+west-point-ny,"Fairfield County, Connecticut",09001,21.47
+west-point-ny,"Bergen County, New Jersey",34003,22.08
+west-point-ny,"Passaic County, New Jersey",34031,22.21
+west-point-ny,"Sussex County, New Jersey",34037,25.04
+west-point-ny,"Sullivan County, New York",36105,25.43
+west-point-ny,"Litchfield County, Connecticut",09005,27.47
+west-point-ny,"Morris County, New Jersey",34027,32.48
+west-point-ny,"Bronx County, New York",36005,32.79
+west-point-ny,"New Haven County, Connecticut",09009,33.8
+west-point-ny,"New York County, New York",36061,35.24
+west-point-ny,"Essex County, New Jersey",34013,37.9
+west-point-ny,"Nassau County, New York",36059,38.16
+west-point-ny,"Pike County, Pennsylvania",42103,38.41
+west-point-ny,"Suffolk County, New York",36103,39.31
+west-point-ny,"Hudson County, New Jersey",34017,39.39
+west-point-ny,"Queens County, New York",36081,41.22
+west-point-ny,"Columbia County, New York",36021,44.24
+west-point-ny,"Kings County, New York",36047,45.26
+west-point-ny,"Greene County, New York",36039,49.09
+west-point-ny,"Union County, New Jersey",34039,49.26
+ithaca-ny,"Tompkins County, New York",36109,0
+ithaca-ny,"Seneca County, New York",36099,8.57
+ithaca-ny,"Schuyler County, New York",36097,9.66
+ithaca-ny,"Tioga County, New York",36107,9.72
+ithaca-ny,"Chemung County, New York",36015,11.27
+ithaca-ny,"Cayuga County, New York",36011,12.35
+ithaca-ny,"Cortland County, New York",36023,12.59
+ithaca-ny,"Broome County, New York",36007,19.05
+ithaca-ny,"Yates County, New York",36123,19.75
+ithaca-ny,"Onondaga County, New York",36067,25.48
+ithaca-ny,"Steuben County, New York",36101,26.17
+ithaca-ny,"Bradford County, Pennsylvania",42015,30.6
+ithaca-ny,"Chenango County, New York",36017,32.34
+ithaca-ny,"Ontario County, New York",36069,32.57
+ithaca-ny,"Susquehanna County, Pennsylvania",42115,35.72
+ithaca-ny,"Madison County, New York",36053,36.65
+ithaca-ny,"Tioga County, Pennsylvania",42117,37.47
+ithaca-ny,"Wayne County, New York",36117,41.56
+new-haven-ct,"New Haven County, Connecticut",09009,0
+new-haven-ct,"Fairfield County, Connecticut",09001,7.36
+new-haven-ct,"Middlesex County, Connecticut",09007,12.3
+new-haven-ct,"Hartford County, Connecticut",09003,16.93
+new-haven-ct,"Litchfield County, Connecticut",09005,18.56
+new-haven-ct,"Suffolk County, New York",36103,23.81
+new-haven-ct,"New London County, Connecticut",09011,26.77
+new-haven-ct,"Westchester County, New York",36119,29.54
+new-haven-ct,"Putnam County, New York",36079,32.17
+new-haven-ct,"Tolland County, Connecticut",09013,33.69
+new-haven-ct,"Dutchess County, New York",36027,34.6
+new-haven-ct,"Nassau County, New York",36059,39.81
+new-haven-ct,"Windham County, Connecticut",09015,45.3
+new-haven-ct,"Hampden County, Massachusetts",25013,47.96
+middletown-ct,"Middlesex County, Connecticut",09007,0
+middletown-ct,"Hartford County, Connecticut",09003,4.37
+middletown-ct,"New Haven County, Connecticut",09009,5.1
+middletown-ct,"New London County, Connecticut",09011,9.64
+middletown-ct,"Tolland County, Connecticut",09013,12.8
+middletown-ct,"Litchfield County, Connecticut",09005,17.99
+middletown-ct,"Windham County, Connecticut",09015,23.65
+middletown-ct,"Fairfield County, Connecticut",09001,28.23
+middletown-ct,"Hampden County, Massachusetts",25013,31.03
+middletown-ct,"Suffolk County, New York",36103,32.94
+middletown-ct,"Berkshire County, Massachusetts",25003,39.01
+middletown-ct,"Worcester County, Massachusetts",25027,41.81
+middletown-ct,"Hampshire County, Massachusetts",25015,42.94
+middletown-ct,"Washington County, Rhode Island",44009,43.16
+middletown-ct,"Kent County, Rhode Island",44003,44.65
+middletown-ct,"Dutchess County, New York",36027,45.17
+middletown-ct,"Putnam County, New York",36079,45.48
+middletown-ct,"Providence County, Rhode Island",44007,45.94
+middletown-ct,"Westchester County, New York",36119,48.16
+hartford-ct,"Hartford County, Connecticut",09003,0
+hartford-ct,"Tolland County, Connecticut",09013,9.15
+hartford-ct,"Middlesex County, Connecticut",09007,9.22
+hartford-ct,"New Haven County, Connecticut",09009,13.53
+hartford-ct,"Litchfield County, Connecticut",09005,14.38
+hartford-ct,"New London County, Connecticut",09011,16.51
+hartford-ct,"Hampden County, Massachusetts",25013,17.08
+hartford-ct,"Windham County, Connecticut",09015,22.62
+hartford-ct,"Berkshire County, Massachusetts",25003,27.26
+hartford-ct,"Hampshire County, Massachusetts",25015,28.85
+hartford-ct,"Worcester County, Massachusetts",25027,33.13
+hartford-ct,"Fairfield County, Connecticut",09001,36.29
+hartford-ct,"Franklin County, Massachusetts",25011,40.58
+hartford-ct,"Dutchess County, New York",36027,43
+hartford-ct,"Providence County, Rhode Island",44007,45.46
+hartford-ct,"Kent County, Rhode Island",44003,45.73
+hartford-ct,"Suffolk County, New York",36103,46.26
+hartford-ct,"Columbia County, New York",36021,46.38
+hartford-ct,"Putnam County, New York",36079,47.15
+hartford-ct,"Washington County, Rhode Island",44009,47.17
+providence-ri,"Providence County, Rhode Island",44007,0
+providence-ri,"Bristol County, Massachusetts",25005,3.43
+providence-ri,"Kent County, Rhode Island",44003,4.59
+providence-ri,"Bristol County, Rhode Island",44001,5.39
+providence-ri,"Norfolk County, Massachusetts",25021,11.22
+providence-ri,"Newport County, Rhode Island",44005,11.38
+providence-ri,"Washington County, Rhode Island",44009,11.75
+providence-ri,"Worcester County, Massachusetts",25027,14.05
+providence-ri,"Plymouth County, Massachusetts",25023,19.32
+providence-ri,"Windham County, Connecticut",09015,19.59
+providence-ri,"New London County, Connecticut",09011,23.14
+providence-ri,"Middlesex County, Massachusetts",25017,23.23
+providence-ri,"Suffolk County, Massachusetts",25025,31.43
+providence-ri,"Tolland County, Connecticut",09013,36.57
+providence-ri,"Dukes County, Massachusetts",25007,36.96
+providence-ri,"Hampden County, Massachusetts",25013,39.82
+providence-ri,"Barnstable County, Massachusetts",25001,40.33
+providence-ri,"Suffolk County, New York",36103,45.52
+providence-ri,"Essex County, Massachusetts",25009,47.2
+cambridge-ma,"Middlesex County, Massachusetts",25017,0
+cambridge-ma,"Suffolk County, Massachusetts",25025,0.76
+cambridge-ma,"Norfolk County, Massachusetts",25021,1.71
+cambridge-ma,"Essex County, Massachusetts",25009,6.46
+cambridge-ma,"Plymouth County, Massachusetts",25023,10
+cambridge-ma,"Bristol County, Massachusetts",25005,19.27
+cambridge-ma,"Worcester County, Massachusetts",25027,19.47
+cambridge-ma,"Hillsborough County, New Hampshire",33011,24.2
+cambridge-ma,"Rockingham County, New Hampshire",33015,25.39
+cambridge-ma,"Providence County, Rhode Island",44007,28.19
+cambridge-ma,"Bristol County, Rhode Island",44001,42.65
+cambridge-ma,"Windham County, Connecticut",09015,42.92
+cambridge-ma,"Kent County, Rhode Island",44003,44.89
+cambridge-ma,"Merrimack County, New Hampshire",33013,46.24
+cambridge-ma,"Cheshire County, New Hampshire",33005,47.78
+cambridge-ma,"Newport County, Rhode Island",44005,48.44
+cambridge-ma,"Barnstable County, Massachusetts",25001,48.65
+cambridge-ma,"Strafford County, New Hampshire",33017,48.96
+worcester-ma,"Worcester County, Massachusetts",25027,0
+worcester-ma,"Middlesex County, Massachusetts",25017,10.72
+worcester-ma,"Windham County, Connecticut",09015,16.52
+worcester-ma,"Providence County, Rhode Island",44007,17.59
+worcester-ma,"Norfolk County, Massachusetts",25021,18.08
+worcester-ma,"Hampden County, Massachusetts",25013,18.45
+worcester-ma,"Hampshire County, Massachusetts",25015,21.17
+worcester-ma,"Tolland County, Connecticut",09013,22.36
+worcester-ma,"Franklin County, Massachusetts",25011,26.82
+worcester-ma,"Bristol County, Massachusetts",25005,28.84
+worcester-ma,"Hillsborough County, New Hampshire",33011,30.86
+worcester-ma,"Suffolk County, Massachusetts",25025,31.23
+worcester-ma,"Cheshire County, New Hampshire",33005,31.73
+worcester-ma,"Kent County, Rhode Island",44003,37.13
+worcester-ma,"Plymouth County, Massachusetts",25023,38.7
+worcester-ma,"Essex County, Massachusetts",25009,38.91
+worcester-ma,"Hartford County, Connecticut",09003,39.5
+worcester-ma,"Bristol County, Rhode Island",44001,41.69
+worcester-ma,"Rockingham County, New Hampshire",33015,42.09
+worcester-ma,"New London County, Connecticut",09011,42.79
+worcester-ma,"Washington County, Rhode Island",44009,46.03
+worcester-ma,"Windham County, Vermont",50025,46.36
+worcester-ma,"Newport County, Rhode Island",44005,47.27

@@ -50,12 +50,21 @@ export const CONDITION_THRESHOLDS = {
 }
 
 export const POPULATION = {
-  /** From this year every area uses the common baseline (Demographics §5.4). */
-  commonBaselineFrom: 2025,
+  /**
+   * From this year every area uses the common baseline (Demographics §5.4). County growth follows
+   * each county's own census trend through 2020, the last census year (Jeff, Dec 19).
+   */
+  commonBaselineFrom: 2021,
   commonBaselineGrowth: 0.005,
   momentumPersistence: 0.6,
   momentumVolatility: 0.005,
   growthLimits: [-0.03, 0.08] as const,
+}
+
+/** County-based markets (Jeff, Dec 19). */
+export const MARKET_AREA = {
+  /** A city's market: every county whose border is within this many miles. The data goes to 50. */
+  radiusMiles: 50,
 }
 
 export const REGIONAL_ECONOMY = {
