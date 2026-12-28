@@ -82,9 +82,20 @@ export const ABILITY = {
   zReference: 3.6,
   depthScale: 8,
   devScale: 0.2,
-  individualSd: 7,
+  individualSd: 7.5,
   /** Founding players come from this many cohorts at once (§14). */
   foundingCohorts: 8,
+  /**
+   * PROVISIONAL (Jeff, Dec 28): the rare gifted athlete, the one who can end up in the Hall of
+   * Fame. A fixed number are born per million capable athletes, so a bigger league shares the same
+   * few (§10.3, §12.8) and an era that draws more of the country to football sees more of them.
+   * Each stands `least` points above his cohort plus an exponential with mean `mean`: most are
+   * future stars, a few are once in a generation. This is what he could be at his peak; at entry he
+   * is years short of it, and only good development gets him there.
+   */
+  gifted: { perMillion: 25, maxShare: 0.12, least: 3, mean: 6.5 },
+  /** Standing above this is eased toward 100, so the very best stay apart instead of all reading 100. */
+  easeAbove: 85,
 }
 
 /** Rookie entry ages by era (§13.1): older and more spread out early on. */
@@ -122,6 +133,19 @@ export const AGE_THRESHOLDS: Record<Position, { peak: number; decline: number }>
 }
 
 export const DEVELOPMENT = {
+  /**
+   * PROVISIONAL (Jeff, Dec 28): no rookie arrives finished. Whatever his age, a member of a rookie
+   * class is at least this many years of growth short of his best, and keeps growing through his
+   * first seasons even at or past his position's peak age.
+   */
+  learningYears: 3,
+  /**
+   * PROVISIONAL (Jeff, Dec 28): while he grows, a year can go far better than expected, or be lost.
+   * Good Character and coaching make a leap likelier and a lost year less likely. This, and not a
+   * hidden potential, is how a promising player becomes a superstar.
+   */
+  breakout: { chance: 0.1, gain: [4, 9] as [number, number] },
+  setback: { chance: 0.07, loss: [2, 5] as [number, number] },
   /** Year-to-year variation in growth before the peak (interim rule in data/players.ts). */
   growthVariation: 0.35,
   /** In his prime, a little drift either way. */

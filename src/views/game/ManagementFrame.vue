@@ -8,7 +8,7 @@ import { useHelpStore } from '@/stores/help'
 import { useDevModeStore } from '@/stores/devMode'
 import { PHASE_TITLES } from '@/types/game'
 import { formatDate } from '@/utils/format'
-import { nextPhase } from '@/engine/calendar/plan'
+import { nextStop } from '@/engine/calendar/plan'
 import { weekName } from '@/utils/weekLabel'
 import { useAdvance } from './advanceFlow'
 import { WEEKLY_PHASES } from './watch'
@@ -65,13 +65,14 @@ const weekly = computed(() => WEEKLY_PHASES.includes(clock.value.phase) && clock
 const continueLabel = computed(() => {
   const s = store.game
   if (weekly.value) return `Play ${weekName(clock.value.phase, clock.value.gameWeek)}`
-  const next = s.yearPlan ? nextPhase(s.yearPlan, clock.value.phase) : null
+  const next = s.yearPlan ? nextStop(s.yearPlan, clock.value.phase) : null
   return next ? `Continue to ${PHASE_TITLES[next]}` : `Start the ${clock.value.leagueYear + 1} League Year`
 })
 const menu = computed(() => [
   { action: 'continue', label: continueLabel.value },
   { action: 'goto', label: 'Go To…' },
   { action: 'news', label: 'News & Innovations' },
+  { action: 'customize', label: 'Customize…' },
   { action: 'help', label: 'Help' },
   ...(dev.on ? [{ action: 'resetHelp', label: 'Reset Tutorials' }] : []),
   { action: 'exit', label: 'Save & Exit' },
@@ -79,6 +80,8 @@ const menu = computed(() => [
 // Go To (Jeff, Dec 17): every screen open in this phase, in the arrows' order, then the ones
 // that aren't on the arrows.
 const goingTo = ref(false)
+// Customize (Jeff, Dec 28): what things are called and look like.
+const customizing = ref(false)
 const destinations = computed(() => [
   ...SCREENS.value.map((s) => ({ name: s.id as string, title: s.title })),
   ...(store.game.review ? [{ name: 'review', title: store.game.review.title }] : []),
@@ -97,6 +100,7 @@ async function continueOn() {
 function onMenu(action: string) {
   if (action === 'continue') void continueOn()
   else if (action === 'goto') goingTo.value = true
+  else if (action === 'customize') customizing.value = true
   else if (action === 'news') router.push({ name: 'news' })
   else if (action === 'help') help.open(props.screen === 'game' ? 'help' : `screen:${props.screen}`)
   else if (action === 'resetHelp') void help.resetSeen()
@@ -127,6 +131,15 @@ function onMenu(action: string) {
       </nav>
       <template #footer>
         <button class="btn" @click="goingTo = false">Close</button>
+      </template>
+    </PixelDialog>
+    <PixelDialog :open="customizing" title="Customize" @close="customizing = false">
+      <nav class="places">
+        <button @click="router.push({ name: 'customize-teams' })">Change AI Teams</button>
+        <button @click="customizing = false; jump('team-settings')">Your Team</button>
+      </nav>
+      <template #footer>
+        <button class="btn" @click="customizing = false">Close</button>
       </template>
     </PixelDialog>
     <template v-if="$slots.bar" #bar><slot name="bar" /></template>

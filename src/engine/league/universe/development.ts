@@ -18,6 +18,29 @@ const clampFine = (v: number) => Math.min(100, Math.max(1, v))
 const groupOf = (k: keyof PlayerAttributes) => (PHYSICAL.includes(k) ? 'physical' : k === 'intelligence' || k === 'discipline' ? 'mental' : 'technical')
 const lerp = ([lo, hi]: [number, number], t: number) => lo + (hi - lo) * Math.min(1, Math.max(0, t))
 
+/** An ordinary year's growth before the peak, by how good he already is and his Character. */
+const growthPerYear = (capability: number, character: number) =>
+  I.gainPerYear * Math.min(I.room[1], Math.max(I.room[0], (I.roomCeiling - capability) / (I.roomCeiling - 50))) * lerp(I.character, character / 100)
+
+/**
+ * What an evaluator would expect of him by his peak (Jeff, Dec 28): the development rule applied to
+ * what he sees, with ordinary coaching and luck.
+ */
+export const expectedGrowth = (capability: number, character: number, years: number) => growthPerYear(capability, character) * Math.max(0, years)
+
+/** Seasons of a rookie's first growth still to come (0 for the founding population, who arrive as they are). */
+export const learningLeft = (p: Pick<Player, 'entryYear' | 'seasons'>) => (p.entryYear === undefined ? 0 : Math.max(0, DEVELOPMENT.learningYears - p.seasons))
+
+/** The unusual years of a growing player: a leap, a lost season, or (mostly) neither. */
+function turn(character: number, coaching: number, rng: Rng): number {
+  const D = DEVELOPMENT
+  const favor = lerp([0.6, 1.4], character / 100) * coaching
+  const roll = rng.next()
+  if (roll < D.breakout.chance * favor) return lerp(D.breakout.gain, rng.next())
+  if (roll > 1 - D.setback.chance * (2 - Math.min(1.6, favor))) return -lerp(D.setback.loss, rng.next())
+  return 0
+}
+
 /**
  * One year of a player's natural development (Talent Pool §15, interim formula approved Dec 9):
  * no ceiling. Before his peak he grows by about `gainPerYear`, less once he is already very
@@ -29,8 +52,10 @@ const lerp = ([lo, hi]: [number, number], t: number) => lo + (hi - lo) * Math.mi
 export function developPlayer(p: Player, age: number, th: { peak: number; decline: number }, coaching: number, rng: Rng): Player {
   const D = DEVELOPMENT
   const capability = footballCapability(p)
-  const room = Math.min(I.room[1], Math.max(I.room[0], (I.roomCeiling - capability) / (I.roomCeiling - 50)))
-  const growth = I.gainPerYear * room * lerp(I.character, p.character / 100) * coaching * Math.max(0, rng.normal(1, D.growthVariation))
+  const growth = growthPerYear(capability, p.character) * coaching * Math.max(0, rng.normal(1, D.growthVariation))
+  // `seasons` already counts the season just played.
+  const learning = p.entryYear !== undefined && p.seasons <= D.learningYears
+  const leap = age <= th.peak || learning ? turn(p.character, coaching, rng) : 0
   const pastDecline = age - th.decline
   const loss = pastDecline > 0 ? (D.declineBase + D.declinePerYear * (pastDecline - 1)) * Math.max(0, rng.normal(1, D.declineVariation)) : 0
   const next = { ...p.attributes }
@@ -39,7 +64,7 @@ export function developPlayer(p: Player, age: number, th: { peak: number; declin
     const g = groupOf(k)
     const peak = g === 'physical' ? th.peak : th.peak + I.skillYearsAfterPeak
     let delta: number
-    if (age <= peak) delta = growth + rng.normal(0, 0.5)
+    if (age <= peak || learning) delta = growth + leap + rng.normal(0, 0.5)
     else if (pastDecline <= 0) delta = rng.normal(0, D.primeNoise)
     else delta = -loss * I.declineWeight[g]
     next[k] = Math.round(clampFine(p.attributes[k] + delta))

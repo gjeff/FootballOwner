@@ -10,6 +10,12 @@ export const OFFSEASON_STARTS = {
   TrainingCamp: '07-01',
 } as const
 
+/**
+ * Phases with nothing for the owner to see yet: advancing passes straight through them (Jeff, Dec
+ * 28), though their background work and news still happen. Take a phase out once it has a screen.
+ */
+export const UNBUILT_PHASES: readonly string[] = ['OffseasonWorkouts', 'TrainingCamp']
+
 /** Season bounds. Game Weeks are placed inside these by engine/calendar/plan.ts. */
 export const SEASON_BOUNDS = {
   earliestPreseason: '07-02',

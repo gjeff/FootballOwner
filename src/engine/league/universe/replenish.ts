@@ -1,4 +1,4 @@
-import { ABILITY, ENTRY_AGE, MIN_ROOKIE_INTAKE, STAFF } from '@/data/talent'
+import { ABILITY, DEVELOPMENT, ENTRY_AGE, MIN_ROOKIE_INTAKE, STAFF } from '@/data/talent'
 import type { GameState } from '@/types/game'
 import type { Position } from '@/types/people'
 import { updateTalentRecord } from '@/engine/talent/background'
@@ -72,7 +72,7 @@ export function replenishUniverse(state: GameState, opts: { founding?: boolean }
         ? rng.bell(25, 3.5, 18, 36)
         : rng.bell(interpolate(ENTRY_AGE.mean, year), interpolate(ENTRY_AGE.sd, year), ...ENTRY_AGE.range)
       const prospect = drawProspect(cohort, rng)
-      const made = makePlayer({ id: newId('p'), year, position, teamId: null, age, ability: abilityAtAge(prospect, age, th, rng), prospect, rng, specialist })
+      const made = makePlayer({ id: newId('p'), year, position, teamId: null, age, ability: abilityAtAge(prospect, age, th, rng, founding ? 0 : DEVELOPMENT.learningYears), prospect, rng, specialist })
       // A rookie class (not the founding population) is the year's draft class when there is a Draft.
       const p = founding ? made : { ...made, entryYear: year }
       players.push(p)

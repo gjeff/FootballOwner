@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import PixelDialog from '@/components/ui/PixelDialog.vue'
 import DealCard from '@/components/players/DealCard.vue'
 import { useGameStore } from '@/stores/game'
@@ -17,7 +17,8 @@ const decision = computed(() => (deals.decisionId ? store.game.decisions.find((d
 const view = computed<{ title: string; intro: string; cards: DealView[]; none: string | null } | null>(() => {
   if (deals.result) {
     const g = store.game
-    return { title: deals.title, intro: 'Your GM reports back. Nothing happens unless you accept.', cards: deals.result.deals.map((d) => dealView(g, d)), none: deals.result.none }
+    const extending = deals.result.deals[0]?.kind === 'extend'
+    return { title: deals.title, intro: extending ? 'What he would sign for today, counting from this season. Your GM has his opinion, but it is your call.' : 'Your GM reports back. Nothing happens unless you accept.', cards: deals.result.deals.map((d) => dealView(g, d)), none: deals.result.none }
   }
   const d = decision.value
   const v = d ? tradeDecisionView(store.game, d) : null
@@ -27,6 +28,7 @@ const action = (c: DealView) => (c.kind === 'trade' ? 'Accept' : c.kind === 'sig
 
 const confirming = ref<number | null>(null)
 const failed = ref(false)
+watch(view, (v) => { if (!v) confirming.value = null })
 async function choose() {
   const i = confirming.value
   confirming.value = null
@@ -48,7 +50,7 @@ async function decline() {
 
 <template>
   <Teleport to="body">
-    <div v-if="view" class="overlay" @click.self="deals.close()">
+    <div v-if="view" class="overlay" :style="{ zIndex: deals.layer }" @click.self="deals.close()">
       <div class="sheet" role="dialog" aria-modal="true" :aria-label="view.title">
         <header class="top">
           <div class="title">
@@ -67,14 +69,14 @@ async function decline() {
       </div>
     </div>
 
-    <PixelDialog :open="confirming !== null" title="Confirm" @close="confirming = null">
+    <PixelDialog :open="confirming !== null" title="Confirm" :layer="deals.layer + 1" @close="confirming = null">
       <p v-if="confirming !== null && view">{{ view.cards[confirming]!.title }}{{ view.cards[confirming]!.terms ? `: ${view.cards[confirming]!.terms}` : '' }}?</p>
       <template #footer>
         <button class="btn" @click="confirming = null">Cancel</button>
         <button class="btn" @click="choose">Confirm</button>
       </template>
     </PixelDialog>
-    <PixelDialog :open="failed" title="No longer available" @close="failed = false">
+    <PixelDialog :open="failed" title="No longer available" :layer="deals.layer + 1" @close="failed = false">
       <p>Things have changed since your GM reported: that deal can't be made now. Ask again for current options.</p>
       <template #footer>
         <button class="btn" @click="failed = false">OK</button>
@@ -84,7 +86,7 @@ async function decline() {
 </template>
 
 <style scoped>
-.overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; z-index: 9; padding: 8px; }
+.overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; padding: 8px; }
 .sheet {
   background: var(--panel); color: var(--ink); border: 2px solid var(--panel-light); box-shadow: 4px 4px 0 var(--shadow);
   width: min(560px, 100%); max-height: min(94vh, 100%); display: flex; flex-direction: column; min-height: 0;

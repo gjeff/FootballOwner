@@ -45,8 +45,11 @@ export const SUPPORT_BLOCK_SHARE = 0.5
 
 /** Spread of a participant's realized execution around his effective capability (rating points). */
 export const EXECUTION_SD = 10
-/** Rating-point gap that moves a matchup about halfway from neutral toward its extreme. */
-export const STAGE_SCALE = 14
+/**
+ * Rating-point gap that moves a matchup about halfway from neutral toward its extreme. Was 14;
+ * 18 since players differ by more points (Jeff, Dec 28), which keeps teams about as close as before.
+ */
+export const STAGE_SCALE = 18
 /** Runner versus containment moves the outcome up or down one bucket at most this often. */
 export const RUNNER_BUCKET_SHIFT = 0.18
 

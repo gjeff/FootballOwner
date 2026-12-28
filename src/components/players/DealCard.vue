@@ -1,13 +1,24 @@
 <script setup lang="ts">
 import type { DealView } from '@/engine/acquisition/view'
+import { EVALUATOR_COLORS, EVALUATOR_LABELS } from '@/engine/scouting/rosterView'
 import { usePlayerCardStore } from '@/stores/playerCard'
+import { useRosterPreviewStore } from '@/stores/rosterPreview'
+import { computed } from 'vue'
 
 // One trade, signing or extension as the owner sees it (Player Acquisition §7): what goes, what
 // comes, the terms, and his GM's pros and cons. Player names open the Player Card.
 
-defineProps<{ deal: DealView; action: string; busy?: boolean }>()
+const props = defineProps<{ deal: DealView; action: string; busy?: boolean }>()
 const emit = defineEmits<{ choose: [] }>()
 const card = usePlayerCardStore()
+const preview = useRosterPreviewStore()
+/** Who comes and goes, for the Before/After roster; none for an extension or picks alone. */
+const moves = computed(() => {
+  const ids = (items: DealView['get']) => items.filter((i) => i.row).map((i) => i.id)
+  const incoming = props.deal.kind === 'extend' ? [] : ids(props.deal.get)
+  const outgoing = ids(props.deal.give)
+  return incoming.length + outgoing.length ? { title: props.deal.title, incoming, outgoing } : null
+})
 </script>
 
 <template>
@@ -50,6 +61,10 @@ const card = usePlayerCardStore()
       <span v-for="x in deal.pros" :key="x" class="badge pro">{{ x }}</span>
       <span v-for="x in deal.cons" :key="x" class="badge con">{{ x }}</span>
     </div>
+    <ul v-if="deal.voices?.length" class="voices">
+      <li v-for="v in deal.voices" :key="v.who" :class="v.tone"><span class="who" :style="{ color: EVALUATOR_COLORS[v.who] }">{{ EVALUATOR_LABELS[v.who] }}</span><span>{{ v.text }}</span></li>
+    </ul>
+    <button v-if="moves" class="btn small look" @click="preview.open(moves)">See Your Roster</button>
   </article>
 </template>
 
@@ -64,6 +79,10 @@ li { display: grid; font-size: 12px; }
 .name { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
 .sub { font-size: 11px; opacity: 0.8; }
 .terms { margin: 0; font-size: 12px; }
+.voices li { display: grid; grid-template-columns: 52px 1fr; gap: 6px; line-height: 1.35; }
+.voices .who { font-weight: bold; }
+.voices .no { font-weight: bold; color: var(--bad); }
+.look { justify-self: start; }
 .badges { display: flex; flex-wrap: wrap; gap: 6px; }
 .badge { font-size: 11px; padding: 1px 6px; border: 1px solid var(--panel-light); opacity: 0.9; }
 .badge.suggest { border-color: var(--accent); color: var(--accent); }

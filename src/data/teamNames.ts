@@ -1,5 +1,8 @@
 // Team identity data. Placeholder lists; extend freely.
 
+/** Longest location name or mascot that fits the screens. */
+export const TEAM_NAME_LENGTH = 24
+
 export const MASCOTS: string[] = [
 "Bulldogs", "Pioneers", "Cardinals", "Bobcats", "Warriors", "Vikings", "Yellow Jackets", "Golden Eagles", "Crusaders", "Knights",
 "Bearcats", "Spartans", "Huskies", "Saints", "Blue Devils", "Chargers", "Titans", "Roadrunners", "Buccaneers", "Patriots",

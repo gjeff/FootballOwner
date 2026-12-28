@@ -13,9 +13,9 @@ import { isAvailable, today } from '../league/availability'
 import { acquisitionFor, guaranteeRule, positionsOf, regularTemplate } from './contracts'
 import { playerRow, type RosterRow } from '../scouting/rosterView'
 import { pickLabel } from './picks'
-import type { Deal } from './requests'
+import type { Deal, Voice } from './requests'
 import { teamFullName } from '../league/teamNames'
-import { formatMoney } from '@/utils/format'
+import { formatSalary } from '@/utils/format'
 
 // What the owner sees on a personnel decision (Player Acquisition §4): perceived evaluations and
 // Certainty from the usual player displays, the firm terms and the GM's pros, cons and pick.
@@ -233,15 +233,17 @@ export interface DealView {
   pros: string[]
   cons: string[]
   recommended: boolean
+  /** What the owner's staff say about it. */
+  voices?: Voice[]
 }
 
-const money = (v: number) => formatMoney(Math.round(v))
+const money = (v: number) => formatSalary(Math.round(v))
 
 function playerItem(s: GameState, teamId: string, id: string): DealItem {
   const p = s.players.find((x) => x.id === id)
   if (!p) return { id, label: 'Unknown player', sub: '', row: null }
   const c = p.contract
-  const sub = c ? `${formatMoney(c.salary)}/yr through ${c.endYear}` : 'Unsigned'
+  const sub = c ? `${formatSalary(c.salary)}/yr through ${c.endYear}` : 'Unsigned'
   return { id, label: `${p.firstName} ${p.lastName}`, sub, row: playerRow(s, teamId, p) }
 }
 
@@ -263,8 +265,8 @@ function tradeView(s: GameState, t: TradeProposal, net: number): DealView {
   const cons: string[] = []
   if (net >= TRADES.minimumGain) pros.push('Your GM sees a clear gain')
   else if (net < 0) cons.push('Your GM thinks you give up more than you get')
-  if (change < 0) pros.push(`Saves ${money(-change)} a year in salary`)
-  if (change > 0) cons.push(`Adds ${money(change)} a year in salary`)
+  if (change < 0) pros.push(`Saves ${money(-change)}/yr in salary`)
+  if (change > 0) cons.push(`Adds ${money(change)}/yr in salary`)
   if (mine.picks.some((p) => p.round === 1)) cons.push('Gives up a first-round pick')
   if (theirs.picks.length) pros.push(`Adds ${theirs.picks.length} draft pick${theirs.picks.length === 1 ? '' : 's'}`)
   return {
@@ -278,9 +280,14 @@ function tradeView(s: GameState, t: TradeProposal, net: number): DealView {
 
 /** How the owner sees one deal from a request. */
 export function dealView(s: GameState, deal: Deal): DealView {
-  if (deal.kind === 'trade') return tradeView(s, deal.trade, deal.net)
+  if (deal.kind === 'trade') {
+    const v = tradeView(s, deal.trade, deal.net)
+    // His GM speaks for himself when the staff are asked.
+    const own = (x: string) => !!deal.voices && x.startsWith('Your GM')
+    return { ...v, pros: v.pros.filter((x) => !own(x)), cons: v.cons.filter((x) => !own(x)), voices: deal.voices }
+  }
   const item = playerItem(s, s.userFranchiseId, deal.playerId)
-  const terms = `${formatMoney(deal.salary)}/yr · ${deal.years} yr${deal.years === 1 ? '' : 's'} · ${guaranteeRule(s)}`
+  const terms = `${formatSalary(deal.salary)}/yr · ${deal.years} yr${deal.years === 1 ? '' : 's'} · ${guaranteeRule(s)}`
   if (deal.kind === 'sign') {
     return {
       kind: 'sign', title: `Sign ${item.label}`, give: [], get: [{ ...item, sub: 'Free agent' }], terms,
@@ -291,8 +298,8 @@ export function dealView(s: GameState, deal: Deal): DealView {
   const p = s.players.find((x) => x.id === deal.playerId)
   const raise = p?.contract ? deal.salary - p.contract.salary : 0
   return {
-    kind: 'extend', title: `Extend ${item.label}`, give: [], get: [item], terms: `${terms}, starting this season`,
-    pros: ['Keeps him from free agency', ...(deal.net > 0 ? ['Good value'] : [])], cons: raise > 0 ? [`A raise of ${money(raise)} a year`] : [],
+    kind: 'extend', title: `Extend ${item.label}`, give: [], get: [item], terms,
+    pros: ['Keeps him from free agency', ...(deal.net > 0 ? ['Good value'] : [])], cons: [...(raise > 0 ? [`Raise of ${money(raise)}/yr`] : []), ...(deal.doubts ?? [])],
     recommended: deal.net > 0,
   }
 }

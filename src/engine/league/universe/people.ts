@@ -7,6 +7,7 @@ import { clampSpecialty, formConsensus, initialUncertainty } from '../../staff/s
 import type { Coach, CoachRatings, Gm, GmRatings, Player, PlayerAttributes, Position } from '@/types/people'
 import { interpolate } from '../../util/interpolate'
 import { inverseNormal } from '../../util/normal'
+import { easeTop } from '../../util/ease'
 import type { Rng } from '../../util/rng'
 import { capabilityAt } from './ratings'
 
@@ -28,23 +29,29 @@ export interface Cohort {
 
 /**
  * A new player's standing in his cohort (§9.3) on the ability scale: drawn from the part of the
- * bell curve the league recruits from, plus individual variation. Used only while creating him
+ * bell curve the league recruits from, plus individual variation and, for a gifted few, far more
+ * (ABILITY.gifted; Jeff, Dec 28). Used only while creating him
  * (to place his current ability for his age, and his initial Fame); never stored as a ceiling
  * (Talent Pool §12.8, Player Attributes §2).
  */
 export function drawProspect(cohort: Cohort, rng: Rng): number {
     const f = Math.min(0.5, cohort.classSize / Math.max(1, cohort.supply))
     const z = inverseNormal(1 - f * (1 - rng.next())) // uniform within the top f
-    return ABILITY.reference + ABILITY.depthScale * (z - ABILITY.zReference) +
-        ABILITY.devScale * (cohort.developmentEnvironment - 100) + rng.normal(0, ABILITY.individualSd)
+    const G = ABILITY.gifted
+    const share = Math.min(G.maxShare, ((G.perMillion / 1_000_000) * cohort.supply) / Math.max(1, cohort.classSize))
+    const gift = rng.next() < share ? G.least - G.mean * Math.log(1 - rng.next()) : 0
+    return easeTop(ABILITY.reference + ABILITY.depthScale * (z - ABILITY.zReference) +
+        ABILITY.devScale * (cohort.developmentEnvironment - 100) + rng.normal(0, ABILITY.individualSd) + gift, ABILITY.easeAbove)
 }
 
 /**
  * Current ability at an age, from his cohort standing: still growing before the Peak
- * Development Age, fading past the Decline Age (§13.5, §15.5). Used when a player is created.
+ * Development Age, fading past the Decline Age (§13.5, §15.5). Used when a player is created. A
+ * rookie has at least `learning` years of growth ahead of him, whatever his age (Jeff, Dec 28).
  */
-export function abilityAtAge(potential: number, age: number, th: { peak: number; decline: number }, rng: Rng): number {
-    if (age < th.peak) return potential - (th.peak - age) * ENTRY_GAP_PER_YEAR * Math.max(0.2, rng.normal(1, 0.3))
+export function abilityAtAge(potential: number, age: number, th: { peak: number; decline: number }, rng: Rng, learning = 0): number {
+    const ahead = Math.max(th.peak - age, learning)
+    if (ahead > 0) return potential - ahead * ENTRY_GAP_PER_YEAR * Math.max(0.2, rng.normal(1, 0.3))
     if (age <= th.decline) return potential
     let loss = 0
     for (let k = 0; k < Math.floor(age - th.decline); k++) loss += DEVELOPMENT.declineBase + DEVELOPMENT.declinePerYear * k

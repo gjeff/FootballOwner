@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getEra } from '@/data/eras'
-import { createFoundedGame, playTo, SUPPORTED } from '../../testSupport'
+import { createFoundedGame, hireStaffAsSuggested, playTo, SUPPORTED } from '../../testSupport'
 import { buildOptions } from '../difficulty'
 import { stampSeasonRosters } from '../../acquisition/contracts'
 import { replenishUniverse } from './replenish'
@@ -214,7 +214,8 @@ describe('staff', () => {
 
 describe('over decades', () => {
   it('keeps every roster and staff full, with a believable career', () => {
-    const s = playYears(createFoundedGame(config, 7), 30)
+    // The year opens with the owner's own vacancies waiting for him: he takes the suggestions.
+    const s = hireStaffAsSuggested(playYears(createFoundedGame(config, 7), 30))
     for (const t of s.franchises) {
       expect(s.players.filter((p) => p.teamId === t.id).length).toBeGreaterThanOrEqual(16)
       expect(s.coaches.filter((c) => c.teamId === t.id && c.role === 'HC')).toHaveLength(1)

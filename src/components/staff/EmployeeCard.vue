@@ -5,7 +5,7 @@ import SpectrumBar from './SpectrumBar.vue'
 import { useGameStore } from '@/stores/game'
 import { useEmployeeCardStore } from '@/stores/employeeCard'
 import { careerRows, coordinatorTraits, employeeSummary, findEmployee } from '@/engine/staff/view'
-import { formatMoney } from '@/utils/format'
+import { formatSalary } from '@/utils/format'
 
 // The Employee Card (General Management & Coaching §7): who he is, his salary and tenure, the
 // industry's current and hiring-time estimate of each ability with its uncertainty, his known
@@ -44,7 +44,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           <p class="team">{{ summary.status }}</p>
           <dl class="vitals">
             <div><dt>Age</dt><dd>{{ summary.age }}</dd></div>
-            <div v-if="summary.salary !== null"><dt>Salary</dt><dd>{{ formatMoney(summary.salary) }}</dd></div>
+            <div v-if="summary.salary !== null"><dt>Salary</dt><dd>{{ formatSalary(summary.salary) }}</dd></div>
             <div v-if="summary.role"><dt>Tenure</dt><dd>{{ summary.tenure }} yr</dd></div>
             <div><dt>Seasons</dt><dd>{{ summary.seasons }}</dd></div>
             <div v-if="summary.record"><dt>Record</dt><dd>{{ summary.record }}</dd></div>

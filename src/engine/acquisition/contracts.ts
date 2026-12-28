@@ -1,7 +1,7 @@
 import { CONTRACT, MAX_CONTRACT_YEARS, OFFSEASON_ROSTER_FACTOR } from '@/data/acquisition'
 import type { AcquisitionState, ReleaseObligation } from '@/types/acquisition'
 import type { GameState, Phase } from '@/types/game'
-import type { Contract, GuaranteeLevel, Player, Position } from '@/types/people'
+import type { Contract, GuaranteeLevel, Player, PlayerMove, Position } from '@/types/people'
 import { weeksIn } from '../calendar/plan'
 import { isAvailable, today } from '../league/availability'
 import { scaleTemplate } from '../league/universe/rosterTemplate'
@@ -182,14 +182,22 @@ export function releasePlayer(s: GameState, playerId: string): GameState {
 /** Phases in which a signing counts as a season on a roster (the offseason's do once the season starts). */
 const SEASON: Phase[] = ['RegularSeason', 'Playoffs', 'Championship']
 
+/** Add how he just joined `p.teamId` to his record. */
+export function withMove(s: GameState, p: Player, move: Pick<PlayerMove, 'how' | 'salary' | 'from'>): Player {
+  const { leagueYear: year, phase, gameWeek } = s.clock
+  return { ...p, moves: [...(p.moves ?? []), { ...move, teamId: p.teamId!, year, phase, ...(gameWeek === null ? {} : { week: gameWeek }) }] }
+}
+
 /** Sign a player to a franchise at firm terms. The coach and GM form their own views of him. */
-export function signPlayer(s: GameState, playerId: string, teamId: string, terms: { salary: number; years: number }): GameState {
+export function signPlayer(s: GameState, playerId: string, teamId: string, terms: { salary: number; years: number }, how: PlayerMove['how'] = 'signed'): GameState {
   const year = s.clock.leagueYear
   const contract: Contract = { salary: Math.round(terms.salary), startYear: year, endYear: year + Math.max(1, terms.years) - 1, guarantee: guaranteeRule(s) }
   const players = s.players.map((x) => {
     if (x.id !== playerId) return x
     const { reservedBy: _held, ...rest } = x
-    return { ...rest, teamId, contract, ...(SEASON.includes(s.clock.phase) ? { lastContractYear: year } : {}) }
+    const signed: Player = { ...rest, teamId, contract, ...(SEASON.includes(s.clock.phase) ? { lastContractYear: year } : {}) }
+    // A renewal, or a holdout coming back, isn't a new arrival.
+    return x.teamId === teamId || x.reservedBy === teamId ? signed : withMove(s, signed, { how, salary: contract.salary })
   })
   const signed = players.find((x) => x.id === playerId)!
   const views = { ...s.scouting.views, [teamId]: { ...s.scouting.views[teamId] } }

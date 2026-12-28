@@ -197,6 +197,20 @@ export const TRADES = {
   majorNeedGap: 6,
   /** Alternatives shown for owner requests and GM-initiated trades. */
   maxResults: 5,
+  /**
+   * PROVISIONAL (Jeff, Dec 28: nobody ever offered anything for a star). A fair salary doesn't make
+   * a good player worthless in a trade: clubs also pay for talent they can't sign elsewhere. A
+   * player who would start is worth, on top of his contract, `scale` average salaries for each
+   * point of relative value above `above` (1 = the league's standard), times what his position
+   * pays; in full when he beats the man he'd replace by `fullUpgrade` value points. A contract in
+   * its last year counts `lastYear` of it, one with a year to go halfway between. Buyer and seller
+   * use the same rule, each with its own opinion of him.
+   */
+  star: { above: 1.05, scale: 5, fullUpgrade: 6, lastYear: 0.6 },
+  /** Relative value from which the owner's staff call a starter one they'd never trade for less than he's worth. */
+  starStanding: 1.2,
+  /** A player the owner shops around: how much deeper the other clubs' scouts look before answering, and the share of his worth a buyer keeps for itself. */
+  shopping: { looks: 3, buyerKeeps: 0.12, picks: 10 },
   /** Draft-day trade-down offers shown beside the prospects. */
   tradeDownOffers: 2,
 }

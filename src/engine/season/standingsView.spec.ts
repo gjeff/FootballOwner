@@ -18,8 +18,8 @@ const toPhase = (s: GameState, phase: GameState['clock']['phase']) => {
 describe('league standings (Jeff, Dec 12)', () => {
   const first = start()
   const closed = finishYear(first, SUPPORTED)
-  // 1890s leagues skip the Preseason: Training Camp is the last phase before the Regular Season.
-  const preseason = toPhase(closed, 'TrainingCamp')
+  // 1890s leagues skip the Preseason and have no Draft: Free Agency is the owner's last stop before the Regular Season.
+  const preseason = toPhase(closed, 'FreeAgency')
   const regular = toPhase(preseason, 'RegularSeason')
   const week1 = advance(regular, { kind: 'playWeek' }).state
 

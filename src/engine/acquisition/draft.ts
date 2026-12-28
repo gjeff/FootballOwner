@@ -174,8 +174,8 @@ function select(s: GameState, playerId: string | null, terms: { salary: number; 
   const selection: DraftSelection = { round, overall: d.next + 1, teamId, playerId }
   let next: GameState = { ...s, acquisition: { ...a, draft: { ...d, next: d.next + 1, selections: [...d.selections, selection] } } }
   if (playerId && terms) {
-    next = signPlayer(next, playerId, teamId, terms)
-    const drafted = { year: s.clock.leagueYear, round, overall: selection.overall, teamId }
+    next = signPlayer(next, playerId, teamId, terms, 'draft')
+    const drafted = { year: s.clock.leagueYear, round, overall: selection.overall, teamId, pick: (d.next % s.franchises.length) + 1 }
     next = { ...next, players: next.players.map((p) => (p.id === playerId ? { ...p, drafted } : p)) }
   }
   return next

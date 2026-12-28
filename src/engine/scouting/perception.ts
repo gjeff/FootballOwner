@@ -11,7 +11,9 @@ import type { Player, PlayerAttributes } from '@/types/people'
 import type { Evaluator, FirstLook, OrganizationView, Perception, ScoutingState } from '@/types/scouting'
 import { philosophyLocked } from '../league/teamSettings'
 import { capabilities } from '../league/universe/ratings'
+import { expectedGrowth, learningLeft } from '../league/universe/development'
 import { ageThresholds } from '../talent/thresholds'
+import { easeTop } from '../util/ease'
 import { createRng, type Rng } from '../util/rng'
 
 // Perceptions (Player Attributes & Perceptions §4-§7). Actual attributes drive gameplay; these
@@ -22,6 +24,8 @@ import { createRng, type Rng } from '../util/rng'
 // bias, so combining them never converges on the truth.
 
 const clamp = (v: number, lo = 1, hi = 100) => Math.min(hi, Math.max(lo, v))
+/** A perceived rating: eased toward 100 at the top, so uncertain looks at the best players don't all read 100. */
+const seen = (v: number) => clamp(easeTop(v, SCOUTING.easeAbove))
 const tenth = (v: number) => Math.round(v * 10) / 10
 const roundBias = (b: Perception['bias']) => ({ pass: tenth(b.pass), run: tenth(b.run), character: tenth(b.character) })
 const lerp = ([a, b]: [number, number], t: number) => a + (b - a) * Math.min(1, Math.max(0, t))
@@ -134,8 +138,8 @@ export function preliminaryScout(s: GameState, teamId: string, p: Player, look: 
   const sd = baseError(certainty) * look.preliminaryErrorFactor
   const truth = actualPassRun(p)
   return {
-    pass: Math.round(clamp(truth.pass + bias.pass + rng.normal(0, sd))),
-    run: Math.round(clamp(truth.run + bias.run + rng.normal(0, sd))),
+    pass: Math.round(seen(truth.pass + bias.pass + rng.normal(0, sd))),
+    run: Math.round(seen(truth.run + bias.run + rng.normal(0, sd))),
     character: Math.round(clamp(p.character + bias.character + rng.normal(0, sd * SCOUTING.characterErrorScale))),
     certainty,
     level: 0,
@@ -155,7 +159,10 @@ export function deepen(s: GameState, teamId: string, p: Player, v: Perception): 
   const sdOld = errorSd(s, v.certainty)
   const w = sdOld ** 2 / (sdOld ** 2 + sdNew ** 2)
   const truth = actualPassRun(p)
-  const look = (old: number, actual: number, bias: number, scale = 1) => Math.round(clamp(old + w * (actual + bias + rng.normal(0, sdNew * scale) - old)))
+  const look = (old: number, actual: number, bias: number, scale = 1) => {
+    const now = actual + bias + rng.normal(0, sdNew * scale)
+    return Math.round(clamp(old + w * ((scale === 1 ? easeTop(now, SCOUTING.easeAbove) : now) - old)))
+  }
   return {
     ...v,
     pass: look(v.pass, truth.pass, v.bias.pass),
@@ -181,8 +188,8 @@ function ownLook(s: GameState, teamId: string, p: Player, who: 'gm' | 'coach', e
   const sd = errorSd(s, certainty)
   const truth = actualPassRun(p)
   return {
-    pass: Math.round(clamp(truth.pass + bias.pass + rng.normal(0, sd))),
-    run: Math.round(clamp(truth.run + bias.run + rng.normal(0, sd))),
+    pass: Math.round(seen(truth.pass + bias.pass + rng.normal(0, sd))),
+    run: Math.round(seen(truth.run + bias.run + rng.normal(0, sd))),
     character: Math.round(clamp(p.character + bias.character + rng.normal(0, sd * SCOUTING.characterErrorScale))),
     certainty,
     level: 0,
@@ -332,17 +339,22 @@ export function unitWeight(s: GameState, teamId: string, position: Player['posit
 
 /**
  * The typical player at each position (mean and spread of actual Pass and Run): a statistical
- * prior, nobody's rating. Formed once per League Year (cached on the league, which outlives the
+ * prior, nobody's rating. This year's rookies have their own (Jeff, Dec 28: measured against
+ * veterans, every unknown rookie looked like a solid professional). Formed once per League Year (cached on the league, which outlives the
  * many player arrays a market run makes); a year's signings don't change what is typical.
  */
+const isRookie = (s: GameState, p: Player) => p.entryYear === s.clock.leagueYear
+const PRIOR_MINIMUM = 3
 const priors = new WeakMap<object, Map<string, { pass: number; run: number; sd: number }>>()
-function positionPrior(s: GameState, position: Player['position']) {
+function positionPrior(s: GameState, position: Player['position'], rookies: boolean) {
   const byPos = priors.get(s.league) ?? new Map<string, { pass: number; run: number; sd: number }>()
   priors.set(s.league, byPos)
-  const key = `${s.clock.leagueYear}:${position}`
+  const key = `${s.clock.leagueYear}:${position}:${rookies}`
   const hit = byPos.get(key)
   if (hit) return hit
-  const xs = s.players.filter((p) => p.position === position).map(actualPassRun)
+  const group = s.players.filter((p) => p.position === position && isRookie(s, p) === rookies)
+  // Too few of them to say what is typical: everyone at the position.
+  const xs = (group.length >= PRIOR_MINIMUM ? group : s.players.filter((p) => p.position === position)).map(actualPassRun)
   const n = Math.max(1, xs.length)
   const pass = xs.reduce((t, x) => t + x.pass, 0) / n
   const run = xs.reduce((t, x) => t + x.run, 0) / n
@@ -358,7 +370,7 @@ function positionPrior(s: GameState, position: Player['position']) {
  * players above the norm come down and those below it come up; well-known players barely move.
  */
 export function expectedPerception(s: GameState, p: Player, perc: Perception): { pass: number; run: number; weight: number } {
-  const prior = positionPrior(s, p.position)
+  const prior = positionPrior(s, p.position, isRookie(s, p))
   const err = errorSd(s, perc.certainty)
   const weight = Math.max(ORG_VALUE.shrinkMinWeight, prior.sd ** 2 / (prior.sd ** 2 + err ** 2))
   return { pass: prior.pass + weight * (perc.pass - prior.pass), run: prior.run + weight * (perc.run - prior.run), weight }
@@ -417,6 +429,13 @@ export interface ValueParts {
   total: number
 }
 
+/** How much of a young player's likely growth counts for this franchise, by Win Now/Future. */
+function growthShare(s: GameState, teamId: string): number {
+  const [now, even, future] = ORG_VALUE.growthShare
+  const t = (s.franchises.find((f) => f.id === teamId)?.settings.winNowVsFuture ?? 50) / 50
+  return t <= 1 ? lerp([now, even], t) : lerp([even, future], t - 1)
+}
+
 export function valueParts(s: GameState, teamId: string, p: Player, v: OrganizationView, who: Evaluator, depth?: number): ValueParts {
   const O = ORG_VALUE
   const perc = perceptionOf(v, who)
@@ -430,8 +449,8 @@ export function valueParts(s: GameState, teamId: string, p: Player, v: Organizat
   const depthAdj = depth === undefined ? 0 : depth < starters ? 0 : depth < starters * 2 ? O.backup : O.deep
   const years = s.clock.leagueYear - p.birthYear
   const th = ageThresholds(s, p.position)
-  const future = ((s.franchises.find((f) => f.id === teamId)?.settings.winNowVsFuture ?? 50) - 50) / 50
-  const youth = years < th.peak ? (th.peak - years) * O.youthPerYear * future : 0
+  const growing = Math.min(O.growthYears, Math.max(th.peak - years, learningLeft(p)))
+  const youth = growing > 0 ? expectedGrowth(capability, perc.character, growing) * growthShare(s, teamId) : 0
   const old = years > th.decline ? (years - th.decline) * O.agePerYear : 0
   const durability = (v.durability - O.durabilityNeutral) * O.durabilityPerPoint
   const character = (perc.character - O.characterNeutral) * O.characterPerPoint

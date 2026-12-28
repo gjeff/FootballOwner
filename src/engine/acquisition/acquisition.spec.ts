@@ -361,10 +361,12 @@ describe('trades (§7)', () => {
     for (const p of mine.slice(0, 3)) expect(exploreTradeOffers(s, p.id)).toEqual(exploreTradeOffers(s, p.id))
     const pos = mine[0]!.position
     expect(exploreUpgrades(s, pos)).toEqual(exploreUpgrades(s, pos))
-    // Nobody signs a contract past the age cliff, so an old player gets no extension.
+    // His GM warns him off a long deal for an old player, but it's the owner's call (Jeff, Dec 28).
     const old = { ...mine[0]!, birthYear: 1890 - 45, contract: { ...mine[0]!.contract!, endYear: 1890 } }
     const aged = { ...s, players: s.players.map((p) => (p.id === old.id ? old : p)) }
-    expect(exploreExtension(aged, old.id).deals).toHaveLength(0)
+    const offers = exploreExtension(aged, old.id).deals
+    expect(offers.length).toBeGreaterThan(0)
+    for (const d of offers) expect(d.kind === 'extend' && d.doubts!.length > 0).toBe(true)
     // An extension, when there is one, rewrites the contract from this season.
     const ext = { kind: 'extend' as const, playerId: mine[1]!.id, salary: 500, years: 3, net: 0 }
     const r = acceptDeal(s, ext)

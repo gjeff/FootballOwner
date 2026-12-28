@@ -6,7 +6,7 @@ import { useGameStore } from '@/stores/game'
 import { useHelpStore } from '@/stores/help'
 import { shortlistView, type Candidate } from '@/engine/staff/view'
 import { canFill } from '@/engine/staff/hiring'
-import { formatMoney } from '@/utils/format'
+import { formatSalary } from '@/utils/format'
 
 // Hiring one job (General Management & Coaching §13-§14; Jeff, Dec 13): a popup for a single
 // vacancy at a time, in order, because the GM weighs in on the head coach and the head coach on
@@ -77,7 +77,7 @@ function close() {
               <button class="btn" :disabled="store.busy" @click="confirming = c">Hire</button>
             </div>
             <p class="pitch">{{ c.pitch }}</p>
-            <p class="meta">Age {{ c.age }} · asks {{ formatMoney(c.demand) }}/yr</p>
+            <p class="meta">Age {{ c.age }} · asks {{ formatSalary(c.demand) }}/yr</p>
             <p class="overall">
               Overall as {{ view.role === 'GM' ? 'GM' : view.title.toLowerCase() }}: <strong>{{ c.overall }}</strong> industry
               <template v-if="c.recommenderOverall !== null"> · <strong>{{ c.recommenderOverall }}</strong> {{ recommenderShort }}</template>
@@ -96,7 +96,7 @@ function close() {
 
     <PixelDialog :open="!!confirming" :title="`Hire ${confirming?.name ?? ''}?`" @close="confirming = null">
       <p v-if="confirming && view">
-        {{ confirming.name }} becomes your {{ view.title.toLowerCase() }} at {{ formatMoney(confirming.demand) }} a year.
+        {{ confirming.name }} becomes your {{ view.title.toLowerCase() }} at {{ formatSalary(confirming.demand) }} a year.
         <template v-if="confirming.internal"> He is already on your staff as {{ confirming.currentJob?.replace(/^Your /, 'your ') }}; that job will open.</template>
         <template v-else-if="confirming.currentJob"> He is leaving his job as {{ confirming.currentJob }} for this promotion.</template>
       </p>

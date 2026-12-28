@@ -1,4 +1,4 @@
-import { OFFSEASON_STARTS } from '@/data/calendar'
+import { OFFSEASON_STARTS, UNBUILT_PHASES } from '@/data/calendar'
 import type { AdvanceOutcome, AdvanceRequest } from '@/types/calendar'
 import type { GameState, Phase } from '@/types/game'
 import { isoDate } from '../calendar/dates'
@@ -115,7 +115,7 @@ function run(start: GameState, request: AdvanceRequest): { state: GameState; out
         if (weeksPlayed >= weeksWanted || state.clock.phase === 'EndOfLeagueYear') return result(state, { reason: 'reached' })
         break
       case 'endOfPhase':
-        if (changedPhase) return result(state, { reason: 'reached' })
+        if (changedPhase && !UNBUILT_PHASES.includes(state.clock.phase)) return result(state, { reason: 'reached' })
         break
       case 'throughOffseason':
         if (state.clock.phase === target) return result(state, { reason: 'reached' })

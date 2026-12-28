@@ -1,4 +1,4 @@
-import { OFFSEASON_STARTS, PREFERRED_WEEK_DAYS, SEASON_BOUNDS } from '@/data/calendar'
+import { OFFSEASON_STARTS, PREFERRED_WEEK_DAYS, SEASON_BOUNDS, UNBUILT_PHASES } from '@/data/calendar'
 import { PHASES, type GameDate, type Phase } from '@/types/game'
 import type { GameWeek, PhaseSpan, SeasonShape, YearPlan } from '@/types/calendar'
 import { addDays, daysBetween, isoDate } from './dates'
@@ -104,6 +104,13 @@ export function nextPhase(plan: YearPlan, phase: Phase): Phase | null {
     if (!plan.phases[p].skipped) return p
   }
   return null
+}
+
+/** Where Advance takes the owner: the next phase with something to see. */
+export function nextStop(plan: YearPlan, phase: Phase): Phase | null {
+  let next = nextPhase(plan, phase)
+  while (next && UNBUILT_PHASES.includes(next)) next = nextPhase(plan, next)
+  return next
 }
 
 /** The day a phase ends (exclusive): the next phase's start, or the next League Year's. */

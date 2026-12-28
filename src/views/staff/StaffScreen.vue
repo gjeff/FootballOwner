@@ -8,7 +8,7 @@ import HireDialog from '@/components/staff/HireDialog.vue'
 import { useGameStore } from '@/stores/game'
 import { staffSlots, type StaffSlot } from '@/engine/staff/view'
 import { hiringOpen } from '@/engine/staff/hiring'
-import { formatMoney } from '@/utils/format'
+import { formatSalary } from '@/utils/format'
 
 // Staff (General Management & Coaching §2, §7, §11): the owner's GM, head coach and
 // coordinators. Sections start collapsed and open independently, so two can be compared side by
@@ -49,7 +49,7 @@ const afterLine = (slot: StaffSlot) => {
 
         <template v-if="slot.person">
           <p class="meta">
-            Age {{ slot.person.age }} · {{ formatMoney(slot.person.salary ?? 0) }}/yr · {{ slot.person.tenure }} yr in the job
+            Age {{ slot.person.age }} · {{ formatSalary(slot.person.salary ?? 0) }}/yr · {{ slot.person.tenure }} yr in the job
           </p>
           <p v-if="slot.interim" class="note">Interim head coach for the rest of the season; the job is filled at the Start of League Year.</p>
           <StaffDetails :person-id="slot.person.id" />
@@ -69,7 +69,7 @@ const afterLine = (slot: StaffSlot) => {
 
     <HireDialog :decision-id="hiringFor" @close="hiringFor = null" />
     <PixelDialog :open="!!firing" :title="`Dismiss ${firing?.person?.name ?? ''}?`" @close="firing = null">
-      <p v-if="firing">Severance is {{ formatMoney(firing.severance) }}, paid this year.{{ afterLine(firing) }}</p>
+      <p v-if="firing">Severance is {{ formatSalary(firing.severance) }}, paid this year.{{ afterLine(firing) }}</p>
       <template #footer>
         <button class="btn" @click="firing = null">Keep Him</button>
         <button class="btn" @click="confirmFire">Dismiss</button>

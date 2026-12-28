@@ -6,10 +6,11 @@ import DealCard from '@/components/players/DealCard.vue'
 import { useGameStore } from '@/stores/game'
 import { useHelpStore } from '@/stores/help'
 import { usePlayerCardStore } from '@/stores/playerCard'
+import { useRosterPreviewStore } from '@/stores/rosterPreview'
 import { decisionView, type DecisionCard } from '@/engine/acquisition/view'
 import { EVALUATOR_COLORS } from '@/engine/scouting/rosterView'
 import type { Evaluator } from '@/types/scouting'
-import { formatMoney } from '@/utils/format'
+import { formatSalary } from '@/utils/format'
 
 // One personnel decision at a time (Player Acquisition §4, §8, §9): free-agent signings,
 // renewals, foundation players and important preseason cuts. Every alternative is firm; the
@@ -20,6 +21,15 @@ const props = defineProps<{ decisionId: string | null }>()
 const emit = defineEmits<{ close: [] }>()
 const store = useGameStore()
 const card = usePlayerCardStore()
+const preview = useRosterPreviewStore()
+/** The roster with and without him (Jeff, Dec 28). */
+function seeRoster(c: DecisionCard) {
+  const cut = c.kind === 'release'
+  preview.open({
+    title: `${view.value?.action ?? 'Sign'} ${c.row?.name ?? ''}`,
+    incoming: cut ? [] : [c.playerId], outgoing: cut ? [c.playerId] : [], renewal: c.kind === 'resign',
+  })
+}
 
 const KINDS = ['personnelAcquisition', 'importantRelease']
 const LEGEND: Record<Evaluator, string> = { scout: "Scouts' evaluation", coach: "Coach's evaluation", gm: "GM's evaluation" }
@@ -38,8 +48,8 @@ watch(() => decision.value?.id, (id) => { if (id) void store.refreshDecision(id)
 
 const terms = (c: DecisionCard) =>
   c.kind === 'release'
-    ? c.salary > 0 ? `${formatMoney(c.salary)} guaranteed still owed` : 'Nothing more owed'
-    : `${formatMoney(c.salary)}/yr · ${c.years} yr${c.years === 1 ? '' : 's'} · ${c.guarantee}`
+    ? c.salary > 0 ? `${formatSalary(c.salary)} guaranteed still owed` : 'Nothing more owed'
+    : `${formatSalary(c.salary)}/yr · ${c.years} yr${c.years === 1 ? '' : 's'} · ${c.guarantee}`
 
 const confirming = ref<DecisionCard | 'skip' | null>(null)
 const confirmTitle = computed(() => {
@@ -102,6 +112,7 @@ function close() {
                 <span v-for="x in c.pros" :key="x" class="badge pro">{{ x }}</span>
                 <span v-for="x in c.cons" :key="x" class="badge con">{{ x }}</span>
               </div>
+              <button class="btn small look" @click="seeRoster(c)">See Your Roster</button>
             </article>
           </template>
         </div>
@@ -162,4 +173,5 @@ function close() {
 .legend > span { display: inline-flex; align-items: center; gap: 4px; }
 .swatch { display: inline-block; width: 3px; height: 12px; }
 .swatch.tail { width: 14px; height: 8px; background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.look { justify-self: start; margin-top: 6px; }
 </style>

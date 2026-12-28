@@ -5,12 +5,12 @@ import type { NewsItem } from '@/types/events'
 import type { Player, Position } from '@/types/people'
 import { phaseKey } from '../events/engine'
 import { isAvailable, today } from '../league/availability'
-import { startersFor, pruneViews, viewFor } from '../scouting/perception'
+import { deepen, refreshExternalGm, startersFor, pruneViews, viewFor } from '../scouting/perception'
 import { keyedRng } from '../staff/staff'
 import { ageThresholds } from '../talent/thresholds'
 import { weeksIn } from '../calendar/plan'
-import { acquisitionFor, committedPayroll, coversYear, positionsOf, regularTemplate, releaseTotal, salaryCap, seasonPayLeft } from './contracts'
-import { certaintyOf, marginalWorth, openBook, pricing, roleOf, valueOf, type Pricing, type TeamBook } from './pricing'
+import { acquisitionFor, committedPayroll, coversYear, positionsOf, regularTemplate, releaseTotal, salaryCap, seasonPayLeft, withMove } from './contracts'
+import { certaintyOf, marginalWorth, openBook, pricing, relativeOf, roleOf, valueOf, type Pricing, type TeamBook } from './pricing'
 import { pickPoints, picksOf, samePick, transferPicks } from './picks'
 import { isProspect } from './draft'
 import { positionLabel } from '../league/positions'
@@ -33,11 +33,13 @@ export interface TradeCtx {
   books: Map<string, TeamBook>
   /** Draft class size this year (for this year's picks), if a Draft is to come. */
   prospects?: number
+  /** Players the owner is shopping around: every other club looks at them properly before it answers. */
+  shopped?: string[]
 }
 
-export function tradeCtx(s: GameState): TradeCtx {
+export function tradeCtx(s: GameState, shopped: string[] = []): TradeCtx {
   const prospects = s.players.filter((p) => isProspect(s, p)).length
-  return { pr: pricing(s), appraisals: new Map(), books: new Map(), prospects: prospects || undefined }
+  return { pr: pricing(s), appraisals: new Map(), books: new Map(), prospects: prospects || undefined, shopped }
 }
 
 function bookOf(s: GameState, ctx: TradeCtx, teamId: string): TeamBook {
@@ -46,19 +48,42 @@ function bookOf(s: GameState, ctx: TradeCtx, teamId: string): TeamBook {
   const values = ctx.appraisals.get(teamId) ?? new Map<string, number>()
   ctx.appraisals.set(teamId, values)
   const book = openBook(s, teamId, Infinity, values)
+  for (const id of ctx.shopped ?? []) lookHarder(s, book, id)
   ctx.books.set(teamId, book)
   return book
+}
+
+/** Offered a player, a club sends its scouts for a proper look (Jeff, Dec 28). Nothing is saved; the same club always sees the same. */
+function lookHarder(s: GameState, book: TeamBook, playerId: string) {
+  const p = s.players.find((x) => x.id === playerId)
+  if (!p || p.teamId === book.teamId) return
+  const v = viewFor(s, book.views, book.teamId, p)
+  let scout = v.scout!
+  for (let i = 0; i < TRADES.shopping.looks; i++) scout = deepen(s, book.teamId, p, scout)
+  book.views[p.id] = refreshExternalGm(s, book.teamId, p, { ...v, scout })
+  book.values.delete(p.id)
+}
+
+/** What talent above the league's standard is worth in a trade beyond the contract, in average salaries (TRADES.star). */
+function talentWorth(s: GameState, ctx: TradeCtx, p: Player, value: number, role: 0 | 1 | 2, displaced: number | null): number {
+  const S = TRADES.star
+  const above = relativeOf(ctx.pr, value) - S.above
+  if (role !== 0 || above <= 0) return 0
+  const upgrade = displaced === null ? 1 : clamp((value - displaced) / S.fullUpgrade, 0, 1)
+  const later = (p.contract?.endYear ?? 0) - s.clock.leagueYear
+  const term = later >= 2 ? 1 : S.lastYear + ((1 - S.lastYear) * Math.max(0, later)) / 2
+  const past = Math.max(0, s.clock.leagueYear - p.birthYear - ageThresholds(s, p.position).decline)
+  return S.scale * above * (ctx.pr.ctx.positionScale[p.position] ?? 1) * upgrade * term * (1 - TRADES.declinePerYear) ** past
 }
 
 /**
  * What a player under contract is worth to a franchise, in average salaries: each remaining
  * contract year, his annual worth in the role he'd fill (declining past his Decline Age) less
- * his salary, discounted for later years. Never worse than what releasing him would cost.
+ * his salary, discounted for later years, never worse than what releasing him would cost; plus
+ * what his talent is worth beyond it. `value` overrides the decider's opinion of him.
  */
-function surplus(s: GameState, ctx: TradeCtx, teamId: string, p: Player, depth: number[]): number {
-  const book = bookOf(s, ctx, teamId)
-  const value = tradeValueOf(s, ctx, book, p)
-  const { worth } = marginalWorth(s, ctx.pr, teamId, p.position, depth, value)
+export function playerWorth(s: GameState, ctx: TradeCtx, teamId: string, p: Player, depth: number[], value = tradeValueOf(s, ctx, bookOf(s, ctx, teamId), p)): number {
+  const { worth, role, displaced } = marginalWorth(s, ctx.pr, teamId, p.position, depth, value)
   const year = s.clock.leagueYear
   const c = p.contract
   if (!c || !coversYear(c, year)) return 0
@@ -71,7 +96,7 @@ function surplus(s: GameState, ctx: TradeCtx, teamId: string, p: Player, depth: 
     const share = y === year ? seasonPayLeft(s) : 1
     total += (worth * (1 - TRADES.declinePerYear) ** past - c.salary) * share * (1 - discount) ** (y - year)
   }
-  return Math.max(total, -releaseTotal(s, p)) / ctx.pr.average
+  return Math.max(total, -releaseTotal(s, p)) / ctx.pr.average + talentWorth(s, ctx, p, value, role, displaced)
 }
 
 /**
@@ -82,7 +107,8 @@ function surplus(s: GameState, ctx: TradeCtx, teamId: string, p: Player, depth: 
 export function tradeValueOf(s: GameState, ctx: TradeCtx, book: TeamBook, p: Player): number {
   const value = valueOf(s, book, p)
   const reference = ctx.pr.ctx.reference
-  if (p.teamId === book.teamId || value <= reference) return value
+  // A club that has just had a proper look at a player on offer believes what it saw.
+  if (p.teamId === book.teamId || value <= reference || ctx.shopped?.includes(p.id)) return value
   const trust = TRADES.certaintyFloor + (1 - TRADES.certaintyFloor) * (certaintyOf(s, book, p) / 100)
   return reference + (value - reference) * trust
 }
@@ -103,12 +129,12 @@ export function tradeNet(s: GameState, ctx: TradeCtx, teamId: string, give: Trad
     return list
   }
   let net = 0
-  for (const p of out) net -= surplus(s, ctx, teamId, p, depthWithout(p.position, [p]))
+  for (const p of out) net -= playerWorth(s, ctx, teamId, p, depthWithout(p.position, [p]))
   // Each incoming player takes his role on the roster left after the trade, the earlier arrivals included.
   const added = new Map<Position, number[]>()
   for (const p of inc) {
     const depth = [...depthWithout(p.position, out), ...(added.get(p.position) ?? [])]
-    net += surplus(s, ctx, teamId, p, depth)
+    net += playerWorth(s, ctx, teamId, p, depth)
     added.set(p.position, [...(added.get(p.position) ?? []), valueOf(s, book, p)])
   }
   const points = (picks: PickRef[]) => picks.reduce((t, p) => t + pickPoints(s, teamId, p, ctx.prospects), 0)
@@ -180,7 +206,7 @@ function newsworthy(s: GameState, t: TradeProposal): boolean {
 export function executeTrade(s: GameState, t: TradeProposal): GameState {
   if (!tradeValid(s, t)) return s
   const to = new Map<string, string>([...t.a.players.map((id) => [id, t.b.teamId] as const), ...t.b.players.map((id) => [id, t.a.teamId] as const)])
-  const players = s.players.map((p) => (to.has(p.id) ? { ...p, teamId: to.get(p.id)! } : p))
+  const players = s.players.map((p) => (to.has(p.id) ? withMove(s, { ...p, teamId: to.get(p.id)! }, { how: 'trade', from: p.teamId! }) : p))
   let next: GameState = { ...s, players }
   // The new franchise's staff form their own views of the arrivals.
   const views = { ...next.scouting.views }
@@ -248,6 +274,63 @@ export function bestPackage(s: GameState, ctx: TradeCtx, buyer: string, seller: 
     if (opts.buyerMustGain && netA < need) continue
     if (!tradeValid(s, trade)) continue
     if (!best || netA > best.netA) best = { trade, netA, netB }
+  }
+  return best
+}
+
+/** The players at a position a franchise would have without him, by its own values. */
+export function depthWithout(s: GameState, ctx: TradeCtx, teamId: string, p: Player): number[] {
+  const book = bookOf(s, ctx, teamId)
+  const list = [...(book.depth.get(p.position) ?? [])]
+  const i = list.indexOf(valueOf(s, book, p))
+  if (i >= 0) list.splice(i, 1)
+  return list
+}
+
+/**
+ * What another club would really give for a player the owner is shopping (Jeff, Dec 28): the most
+ * it would part with and still come out ahead, in picks, players it can spare or the man he would
+ * replace. Null when it doesn't want him.
+ */
+export function bestBid(s: GameState, ctx: TradeCtx, buyer: string, playerId: string): Package | null {
+  const p = s.players.find((x) => x.id === playerId)
+  if (!p?.teamId) return null
+  const seller = p.teamId
+  const get: TradeSide = { teamId: seller, players: [playerId], picks: [] }
+  const worth = tradeNet(s, ctx, buyer, { teamId: buyer, players: [], picks: [] }, get)
+  const keeps = Math.max(TRADES.minimumGain, worth * TRADES.shopping.buyerKeeps)
+  if (worth < keeps) return null
+  const picks = picksOf(s, buyer)
+    .map((x) => ({ x, pts: pickPoints(s, buyer, x, ctx.prospects) }))
+    .filter((x) => x.pts > 0 && x.pts / TRADES.pointsPerAverageSalary <= worth)
+    .sort((a, b) => b.pts - a.pts)
+    .slice(0, TRADES.shopping.picks)
+    .map((x) => x.x)
+  // Anyone it can spare, and its own men at his position: he takes one's job.
+  const book = bookOf(s, ctx, buyer)
+  const at = today(s)
+  const same = s.players
+    .filter((x) => x.teamId === buyer && x.position === p.position && isAvailable(x, at) && coversYear(x.contract, s.clock.leagueYear))
+    .sort((a, b) => valueOf(s, book, b) - valueOf(s, book, a))
+    .slice(0, 2)
+  const players = [...new Set([...spares(s, ctx, buyer, seller, 4), ...same].map((x) => x.id))]
+  const pickSets: PickRef[][] = [[], ...picks.map((x) => [x])]
+  for (let i = 0; i < picks.length; i++) for (let j = i + 1; j < picks.length; j++) pickSets.push([picks[i]!, picks[j]!])
+  const playerSets: string[][] = [[], ...players.map((x) => [x])]
+  // With no picks to trade, two players may have to do.
+  if (!picks.length) for (let i = 0; i < players.length; i++) for (let j = i + 1; j < players.length; j++) playerSets.push([players[i]!, players[j]!])
+  let best: Package | null = null
+  for (const ids of playerSets) {
+    for (const set of pickSets) {
+      if (!ids.length && !set.length) continue
+      const give: TradeSide = { teamId: buyer, players: ids, picks: set }
+      const netA = tradeNet(s, ctx, buyer, give, get)
+      if (netA < keeps) continue
+      const netB = tradeNet(s, ctx, seller, get, give)
+      if (best && netB <= best.netB) continue
+      const trade = { a: give, b: get }
+      if (tradeValid(s, trade)) best = { trade, netA, netB }
+    }
   }
   return best
 }

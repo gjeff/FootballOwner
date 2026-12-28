@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { displayColor, similarColors, teamColorsOf } from '@/engine/league/teamNames'
+import { displayColor, similarColors, teamColorsOf, teamShortName } from '@/engine/league/teamNames'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainScreen from '@/components/layout/MainScreen.vue'
@@ -8,7 +8,6 @@ import DriveChart from '@/components/game/DriveChart.vue'
 import GameBoxScore, { type BoxPlayer } from '@/components/game/GameBoxScore.vue'
 import GameHighlights from '@/components/game/GameHighlights.vue'
 import { useGameStore } from '@/stores/game'
-import { getCity } from '@/data/cities'
 import { simRules } from '@/engine/sim/rules'
 import { frameAt, gameMs, revealedHighlights, revealedStats } from '@/engine/sim/playback'
 import { positionLabel } from '@/engine/league/positions'
@@ -40,7 +39,7 @@ const rules = computed(() => simRules(g.value))
 const periodSeconds = computed(() => (rules.value.gameMinutes * 60) / rules.value.periods)
 const cityName = (id: string) => {
   const f = g.value.franchises.find((x) => x.id === id)
-  return f ? getCity(f.cityId).name : id
+  return f ? teamShortName(g.value, f) : id
 }
 const names = computed<[string, string]>(() => (result.value ? [cityName(result.value.homeId), cityName(result.value.awayId)] : ['Home', 'Away']))
 const scheduled = computed(() => g.value.season?.games.find((x) => x.id === result.value?.gameId) ?? null)

@@ -11,6 +11,8 @@ export const SCOUTING = {
   characterErrorScale: 1.5,
   /** Persistent bias sd = biasBase + biasRange × (1 − skill/100). */
   biasBase: 2,
+  /** What a look sees above this is eased toward 100, not cut off there (Jeff, Dec 18 and 28: no pile-up at 100). */
+  easeAbove: 85,
   biasRange: 8,
   /** Depth levels: cumulative capacity cost and certainty band (preliminary … comprehensive). */
   levelCost: [0, 1, 3, 6, 10],
@@ -82,8 +84,15 @@ export const ORG_VALUE = {
   /** Depth: starters full value; backups count, less (backup value is not zero). */
   backup: -3,
   deep: -6,
-  /** Per year before the peak, scaled by Win Now (−) … Future (+). */
-  youthPerYear: 0.6,
+  /**
+   * PROVISIONAL (Jeff, Dec 28): what an evaluator adds for a young player's likely growth, from
+   * his age and the Character he sees, the same way development really works. Not an upside
+   * rating: nobody knows who will get there. The share of that growth counted at full Win Now, an
+   * even balance and full Future.
+   */
+  growthShare: [0, 0.4, 0.8] as [number, number, number],
+  /** Nobody looks further ahead than this many years. */
+  growthYears: 4,
   /** Per year past the Decline Age. */
   agePerYear: -1,
   durabilityPerPoint: 0.08,
@@ -101,9 +110,10 @@ export const ORG_VALUE = {
    * PROVISIONAL (Jeff, Dec 18): what an evaluator expects, not what he saw. A perception is pulled
    * toward the typical player at the position by how unsure it is (precision-weighted), so the
    * players a noisy first look happens to overrate don't crowd the top of every list. Never pulled
-   * more than to this share of the way (keeps a first look meaningful).
+   * more than to this share of the way (keeps a first look meaningful). Was 0.35, which hid real
+   * differences: a GM's view blends several looks, so it is about this reliable (Jeff, Dec 28).
    */
-  shrinkMinWeight: 0.35,
+  shrinkMinWeight: 0.5,
 }
 
 /** Starters per primary position (1890 one-platoon: QB 1, RB 3, TE 2, OL 5). PLACEHOLDER until the engine lineup feeds depth. */

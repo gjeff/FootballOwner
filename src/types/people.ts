@@ -136,6 +136,34 @@ export interface Contract {
   guarantee: GuaranteeLevel
 }
 
+/** How a player came to a franchise (Jeff, Dec 28). Drafted details are in `Player.drafted`. */
+export interface PlayerMove {
+  how: 'draft' | 'signed' | 'trade'
+  teamId: string
+  year: number
+  /** Where in the year: the phase, and the Game Week when there was one. */
+  phase: string
+  week?: number
+  /** Signed for this much a year. */
+  salary?: number
+  /** Traded from. */
+  from?: string
+}
+
+/**
+ * What the owner changed about a player's drawn face (Edit Player; Jeff, Dec 28). Counters, each
+ * naming one of the endless drawn versions; absent or 0 is his own.
+ */
+export interface PlayerLook {
+  /** A whole new face. */
+  face?: number
+  hair?: number
+  /** Eyes, nose, mouth, beard, shape of the head. */
+  features?: number
+  /** One of SKIN_TONES (utils/playerFace). */
+  skin?: string
+}
+
 export interface Player extends Person {
   position: Position
   /**
@@ -171,7 +199,10 @@ export interface Player extends Person {
   /** League Year he entered the talent pool as part of a rookie class (absent for the founding population). */
   entryYear?: number
   /** Where he was drafted (Player Acquisition §6). */
-  drafted?: { year: number; round: number; overall: number; teamId: string }
+  drafted?: { year: number; round: number; overall: number; teamId: string; /** Place within the round. */ pick?: number }
+  /** Every time he joined a franchise, oldest first (absent in older saves and for an established league's first rosters). */
+  moves?: PlayerMove[]
+  look?: PlayerLook
   /** Accumulated fatigue 0-100 (Simulation Engine §5): persists between games, recovers by elapsed days. */
   fatigue: number
 }

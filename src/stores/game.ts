@@ -33,6 +33,7 @@ import { dismissForUser, hireFromShortlist } from '@/engine/staff/hiring'
 import { refreshAcquisitionDecision, resolveAcquisition } from '@/engine/acquisition/market'
 import { resolveCut } from '@/engine/acquisition/cuts'
 import { acceptDeal as acceptDealIn, type Deal } from '@/engine/acquisition/requests'
+import { editPlayer as editPlayerIn, type PlayerEdit } from '@/engine/players/edit'
 import { resolveTrade } from '@/engine/acquisition/trades'
 
 // The one place game state lives in the UI. The engine is pure (state in, state out), so the
@@ -156,8 +157,15 @@ export const useGameStore = defineStore('game', () => {
   const setFinancePolicy = (key: PolicyKey, value: number) => update((s) => setPolicy(s, s.userFranchiseId, key, value))
   const resetFinancePolicies = (keys: PolicyKey[]) => apply((s) => resetPolicies(s, s.userFranchiseId, keys))
   // Stadium & Facilities (§4): projects at the Start of League Year, and naming rights.
-  /** Mascot, abbreviation and colors from Team Settings (Jeff, Dec 14). */
-  const setIdentity = (identity: TeamIdentity) => apply((s) => setTeamIdentity(s, s.userFranchiseId, identity))
+  /** Mascot, abbreviation and colors from Team Settings (Jeff, Dec 14), or another club's, name included (Dec 28). */
+  const setIdentity = (identity: TeamIdentity, teamId?: string) => apply((s) => setTeamIdentity(s, teamId ?? s.userFranchiseId, identity))
+  /** Edit Player (Jeff, Dec 28): name and picture. Returns the news story of a new name. */
+  async function editPlayer(playerId: string, edit: PlayerEdit): Promise<NewsItem | null> {
+    if (!state.value) return null
+    const r = editPlayerIn(state.value, playerId, edit)
+    await commit(r.state)
+    return r.story
+  }
   const stadiumProject = (p: StadiumProject) => apply((s) => applyProject(s, s.userFranchiseId, p))
   const sellStadiumNaming = () => apply((s) => sellNamingRights(s, s.userFranchiseId))
   /** Accept an offer, or pass null to decline. Closes its decision. */
@@ -257,7 +265,7 @@ export const useGameStore = defineStore('game', () => {
     userTeamSettings, leagueSettings, setTeamSetting, setTeamAllocation, resetTeamSettings, settingUp, finishSetup,
     hasRoster, rosterFor, rosterEvaluators,
     userFinances, leagueProjection, userProjection, franchiseProjections, leaguePolicies,
-    setFinancePolicy, resetFinancePolicies, respondToMedia, stadiumProject, sellStadiumNaming, setIdentity,
+    setFinancePolicy, resetFinancePolicies, respondToMedia, stadiumProject, sellStadiumNaming, setIdentity, editPlayer,
     leagueFinances, setLeagueMarketingBudget, setFootballEducation, respondToLeagueMediaOffer, resolveFailure,
     hireStaff, dismissStaff, choosePlayer, refreshDecision, acceptDeal, chooseTrade,
     ruleIssues, setPendingRule, cancelPendingRule, clearPendingRules, acceptProposal, rejectProposal, offerStrikePackage,

@@ -11,10 +11,13 @@ import { EVALUATOR_COLORS, EVALUATOR_LABELS, playerRow } from '@/engine/scouting
 import { evaluatorsOf } from '@/engine/scouting/perception'
 import type { Evaluator } from '@/types/scouting'
 import PlayerFace from './PlayerFace.vue'
+import EditPlayerDialog from './EditPlayerDialog.vue'
+import { acquisitionOf } from '@/engine/players/acquisition'
 import ValueDot from './ValueDot.vue'
-import { formatDate, formatMoney } from '@/utils/format'
+import { formatDate, formatSalary } from '@/utils/format'
 import { teamColorsOf, teamFullName } from '@/engine/league/teamNames'
 import { useDealsStore } from '@/stores/deals'
+import { isFront } from '@/utils/layers'
 import type { StatLine } from '@/engine/sim/types'
 
 // The Player Card (Jeff, Dec 12), roughly after the sleeper.app card: who he is fixed on top,
@@ -71,19 +74,16 @@ const contract = computed(() => {
 })
 const mine = computed(() => !!player.value && player.value.teamId === s.value?.userFranchiseId)
 const deals = useDealsStore()
-/** Results show in the deals dialog; the card closes so they're in front. */
+/** Results show in the deals dialog, over the card (Jeff, Dec 28). */
 function request(kind: 'trade' | 'extend') {
   const id = player.value?.id
   if (!id) return
-  card.close()
   if (kind === 'trade') deals.tradeOffers(id)
   else deals.extension(id)
 }
-const draftedBy = computed(() => {
-  const d = player.value?.drafted
-  const f = d ? s.value?.franchises.find((x) => x.id === d.teamId) : undefined
-  return d ? `Drafted ${d.year}, round ${d.round} (pick ${d.overall})${f ? ` by the ${teamFullName(f)}` : ''}.` : null
-})
+const acquired = computed(() => (s.value && player.value ? acquisitionOf(s.value, player.value) : { current: null, earlier: [] }))
+const editing = ref(false)
+watch(() => card.playerId, () => (editing.value = false))
 const heldBy = computed(() => {
   const id = player.value?.reservedBy
   const f = id ? s.value?.franchises.find((x) => x.id === id) : undefined
@@ -140,10 +140,10 @@ const logColumns = computed<Column<GameLogRow>[]>(() => [
   ...statCols<GameLogRow>((r) => r.line).map((c) => ({ ...c, format: (r: GameLogRow) => (r.line ? c.format!(r) : r.played && c.key === 'gp' ? 'DNP' : '') })),
 ])
 
+// Escape is the front popup's (utils/layers).
 const onKey = (e: KeyboardEvent) => {
-  if (!card.playerId) return
-  if (e.key === 'Escape') card.close()
-  else if (e.key === 'ArrowRight') card.step(1)
+  if (!card.playerId || !isFront(card.layer)) return
+  if (e.key === 'ArrowRight') card.step(1)
   else if (e.key === 'ArrowLeft') card.step(-1)
 }
 
@@ -183,11 +183,14 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
 <template>
   <Teleport to="body">
-    <div v-if="header && player" class="overlay" @click.self="card.close()">
+    <div v-if="header && player" class="overlay" :style="{ zIndex: card.layer }" @click.self="card.close()">
       <div class="card" role="dialog" aria-modal="true" :aria-label="header.name" @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd">
         <header class="top">
           <div class="identity" :style="backdrop">
-            <PlayerFace class="photo" :player-id="player.id" :colors="faceColors" />
+            <div class="portrait">
+              <PlayerFace class="photo" :player-id="player.id" :colors="faceColors" :look="player.look" />
+              <button class="chip" @click="editing = true">Edit Player</button>
+            </div>
             <div class="info">
               <div class="title">
                 <h2>{{ header.name }}</h2>
@@ -275,23 +278,30 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             <section>
               <h3>Contract</h3>
               <p v-if="contract" class="contract">
-                {{ formatMoney(contract.salary) }} a year, {{ contract.startYear === contract.endYear ? contract.startYear : `${contract.startYear}–${contract.endYear}` }}
+                {{ formatSalary(contract.salary) }} a year, {{ contract.startYear === contract.endYear ? contract.startYear : `${contract.startYear}–${contract.endYear}` }}
                 · {{ contract.guarantee }}
                 <template v-if="contract.left > 0"> · {{ contract.left }} more season{{ contract.left === 1 ? '' : 's' }} after this one</template>
                 <template v-if="contract.expired"> · expired; settled in Free Agency</template>
               </p>
               <p v-else-if="heldBy" class="note">Unsigned. The {{ heldBy }} hold his rights; he is sitting out.</p>
               <p v-else class="note">Free agent.</p>
-              <p v-if="draftedBy" class="note">{{ draftedBy }}</p>
               <!-- The owner's requests for his own players (Player Acquisition §7) -->
               <div v-if="mine" class="requests">
                 <button class="btn" @click="request('trade')">Explore Trade Offers</button>
                 <button v-if="contract && !contract.expired" class="btn" @click="request('extend')">Explore Contract Extension</button>
               </div>
             </section>
+            <section v-if="acquired.current || acquired.earlier.length">
+              <h3>Acquisition</h3>
+              <p v-if="acquired.current" class="contract">{{ acquired.current }}</p>
+              <ul v-if="acquired.earlier.length" class="earlier">
+                <li v-for="(t, i) in acquired.earlier" :key="i">{{ t }}</li>
+              </ul>
+            </section>
           </template>
         </div>
       </div>
+      <EditPlayerDialog :open="editing" :player="player" :colors="faceColors" @close="editing = false" />
     </div>
   </Teleport>
 </template>
@@ -299,7 +309,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 <style scoped>
 .contract { margin: 0; font-size: 13px; line-height: 1.5; }
 .requests { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: flex-end; justify-content: center; z-index: 50; padding: 8px; }
+.overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: flex-end; justify-content: center; padding: 8px; }
 .card {
   background: var(--panel); color: var(--ink); border: 2px solid var(--panel-light); box-shadow: 4px 4px 0 var(--shadow);
   /* Always about 90% of the screen (Jeff, Dec 14, after sleeper.app): big, but clearly a popup. */
@@ -308,6 +318,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 .identity { display: grid; grid-template-columns: minmax(88px, 26%) 1fr; gap: 10px; align-items: start; margin: -10px -12px 0; padding: 10px 12px 0; }
 .position { font-size: 11px; opacity: 0.6; white-space: nowrap; }
 .photo { border: 0; }
+.portrait .chip { white-space: nowrap; padding: 2px 6px; }
+.portrait { display: grid; gap: 6px; justify-items: center; padding-bottom: 8px; }
+.earlier { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 12px; opacity: 0.8; }
 .info { min-width: 0; }
 .skills { display: grid; gap: 3px; margin: 0 0 8px; max-width: 320px; }
 .skill, .skill-value { display: grid; grid-template-columns: 70px 1fr; gap: 8px; align-items: center; }

@@ -54,6 +54,10 @@ export function uniqueAbbreviation(city: Pick<City, 'name' | 'abbr'>, mascot: st
 export const teamFullName = (team: Pick<Franchise, 'name' | 'mascot'>) =>
   team.mascot ? `${team.name} ${team.mascot}` : team.name
 
+/** What to call a club where space is short: its location name, in full when another club shares it. */
+export const teamShortName = (s: { franchises: readonly Pick<Franchise, 'id' | 'name' | 'mascot'>[] }, team: Pick<Franchise, 'id' | 'name' | 'mascot'>) =>
+  s.franchises.some((f) => f.id !== team.id && f.name === team.name) ? teamFullName(team) : team.name
+
 // ---- Team colors (Jeff, Dec 14) ----
 
 /** Colors for the AI franchises: standard pairs, no main color repeated while the list lasts. */

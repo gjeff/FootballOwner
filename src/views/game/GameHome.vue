@@ -10,10 +10,10 @@ import { useDealsStore } from '@/stores/deals'
 import { useHelpStore } from '@/stores/help'
 import { useGameStore } from '@/stores/game'
 import { getCity } from '@/data/cities'
-import { nextPhase, weeksIn } from '@/engine/calendar/plan'
-import { teamFullName } from '@/engine/league/teamNames'
+import { nextStop, weeksIn } from '@/engine/calendar/plan'
+import { teamFullName, teamShortName } from '@/engine/league/teamNames'
 import { canShrink } from '@/engine/finance/league/edit'
-import { PHASE_TITLES, type PendingDecision, type Phase } from '@/types/game'
+import { PHASE_TITLES, type PendingDecision } from '@/types/game'
 import type { AdvanceRequest } from '@/types/calendar'
 import type { StaffRole } from '@/types/people'
 import { ROLE_TITLES } from '@/engine/staff/staff'
@@ -38,12 +38,10 @@ const plan = computed(() => g.value.yearPlan!)
 const clock = computed(() => g.value.clock)
 const phaseTitle = computed(() => PHASE_TITLES[clock.value.phase])
 
-const OFFSEASON: Phase[] = ['StartOfLeagueYear', 'FreeAgency', 'Draft', 'OffseasonWorkouts', 'TrainingCamp']
-const inOffseason = computed(() => OFFSEASON.includes(clock.value.phase))
 const phaseWeeks = computed(() => weeksIn(plan.value, clock.value.phase))
 const weeksLeft = computed(() => (clock.value.gameWeek === null ? 0 : phaseWeeks.value.length - clock.value.gameWeek + 1))
 
-const next = computed(() => nextPhase(plan.value, clock.value.phase))
+const next = computed(() => nextStop(plan.value, clock.value.phase))
 const thisWeek = computed(() => weekName(clock.value.phase, clock.value.gameWeek))
 const nextLabel = computed(() =>
   next.value ? `Advance to ${PHASE_TITLES[next.value]}` : `Start the ${clock.value.leagueYear + 1} League Year`,
@@ -89,7 +87,7 @@ const decisions = computed(() => g.value.decisions.filter((d) => d.kind !== 'sta
 const currentSeason = computed(() => (g.value.season?.year === clock.value.leagueYear ? g.value.season : null))
 const shortName = (id: string) => {
   const f = g.value.franchises.find((x) => x.id === id)
-  return f ? getCity(f.cityId).name : id
+  return f ? teamShortName(g.value, f) : id
 }
 const lastWeek = computed(() => {
   const season = currentSeason.value
@@ -312,10 +310,8 @@ const reviewMedia = (d: PendingDecision) =>
       </template>
       <button v-if="g.review" class="btn" @click="router.push({ name: 'review' })">{{ g.review.title }}</button>
       <button v-if="detailsGame" class="btn" @click="router.push({ name: 'game-day', params: { gameId: detailsGame } })">Game Details</button>
-      <button v-if="inOffseason" class="btn primary" :class="{ go: !firstRequired }" :disabled="store.busy" @click="go({ kind: 'throughOffseason' })">
-        Advance Through Offseason
-      </button>
-      <button v-if="canSkipAhead" class="btn" :disabled="store.busy" @click="go({ kind: 'endOfPhase' })">{{ nextLabel }}</button>
+      <!-- One step at a time (Jeff, Dec 28); green when there are no games to play first. -->
+      <button v-if="canSkipAhead" class="btn" :class="{ primary: !weeksLeft, go: !weeksLeft && !firstRequired }" :disabled="store.busy" @click="go({ kind: 'endOfPhase' })">{{ nextLabel }}</button>
     </section>
     <HireDialog :decision-id="hiringFor" @close="closeHiring" />
     <PersonnelDialog :decision-id="choosingFor" @close="choosingFor = null" />

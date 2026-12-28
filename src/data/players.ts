@@ -163,11 +163,14 @@ export const DURABILITY = {
 export const DEVELOPMENT_INTERIM = {
   /** Matches the gap used to place new players behind their peak (ENTRY_GAP_PER_YEAR). */
   gainPerYear: 2.5,
-  /** Room to grow = (roomCeiling - capability) / (roomCeiling - 50), within these limits. */
-  roomCeiling: 100,
+  /**
+   * Room to grow = (roomCeiling - capability) / (roomCeiling - 50), within these limits. Above 100
+   * so a gifted player still improves on his way to the top (Jeff, Dec 28; was 100).
+   */
+  roomCeiling: 125,
   room: [0.2, 1.5] as [number, number],
-  /** Character 0 → low, 100 → high multiplier. */
-  character: [0.85, 1.15] as [number, number],
+  /** Character 0 → low, 100 → high multiplier (Jeff, Dec 28: matters more; was 0.85-1.15). */
+  character: [0.7, 1.3] as [number, number],
   /** Skills grow this many years past the physical peak. */
   skillYearsAfterPeak: 2,
   /** Relative decline per attribute group (physical first, know-how lasts). */

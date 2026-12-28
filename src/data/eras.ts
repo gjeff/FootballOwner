@@ -219,7 +219,7 @@ export const ERAS: Era[] = [
       // 1983 stadiums held about 50,000 (Astrodome) to 80,000 (Silverdome).
       stadiumCapacity: { min: 50_000, max: 80_000 },
       // 1983's true spread was about 4 points a game; the engine floors near 6.6 even at 0 (see the 1966 doc).
-      rosterSpread: 0.5,
+      rosterSpread: 0, // even dealing: with real stars about (Jeff, Dec 28) a random deal made the league too lopsided (was 0.5)
       // The 1982 network TV deal (1982–1986) and network radio; no cable or streaming deals yet.
       media: [
         { category: 'radio', exclusive: false, endsIn: 2, duration: 4 },
@@ -260,7 +260,7 @@ export const ERAS: Era[] = [
       establishedYears: [1920, 2002],
       stadiumCapacity: { min: 61_000, max: 82_000 },
       // 2025's true spread was about 5 points a game (salary-cap parity).
-      rosterSpread: 0.5,
+      rosterSpread: 0, // even dealing: with real stars about (Jeff, Dec 28) a random deal made the league too lopsided (was 0.5)
       // Staggered expiries: the first league decision in year 3, the big one in year 4.
       media: [
         { category: 'radio', exclusive: false, endsIn: 2, duration: 6 },

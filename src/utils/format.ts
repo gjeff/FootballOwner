@@ -1,10 +1,24 @@
-/** "$425,000", "$2.8M", "-$108,000". Whole dollars unless `cents` is set. */
+/**
+ * "$8,283", "$272K", "$12.3M", "-$108K": whole dollars while amounts are small, about three figures
+ * once they are not (Jeff, Dec 28). `cents` for ticket prices.
+ */
 export function formatMoney(value: number, opts: { cents?: boolean } = {}): string {
+  return money(value, 100_000, opts.cents ? 2 : 0)
+}
+
+/** A salary or a price a player is judged at: shortened sooner, "$35.9K", since only about how much matters. */
+export const formatSalary = (value: number) => money(value, 10_000, 0)
+
+function money(value: number, shortenFrom: number, digits: number): string {
   const sign = value < 0 ? '-' : ''
   const abs = Math.abs(value)
-  if (abs >= 1e9) return `${sign}$${trim((abs / 1e9).toFixed(1))}B`
-  if (abs >= 1e6) return `${sign}$${trim((abs / 1e6).toFixed(1))}M`
-  const digits = opts.cents ? 2 : 0
+  if (Math.round(abs) >= shortenFrom) {
+    // The unit it rounds to, so $999,700 is $1M and not $1000K.
+    for (const [unit, name] of [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']] as const) {
+      const n = abs / unit
+      if (n >= 0.9995) return `${sign}$${trim(n >= 99.95 ? n.toFixed(0) : n.toFixed(1))}${name}`
+    }
+  }
   return `${sign}$${abs.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`
 }
 
