@@ -17,6 +17,7 @@ const routes: RouteRecordRaw[] = [
 
   { path: '/game', name: 'game', meta: { needsGame: true }, component: () => import('../views/game/GameHome.vue') },
   { path: '/game/day/:gameId?', name: 'game-day', meta: { needsGame: true }, component: () => import('../views/game/GameDay.vue') },
+  { path: '/game/weeks', name: 'game-weeks', meta: { needsGame: true }, component: () => import('../views/game/PlayWeeks.vue') },
   { path: '/game/review', name: 'review', meta: { needsGame: true }, component: () => import('../views/game/ReviewScreen.vue') },
   { path: '/game/team-settings', name: 'team-settings', meta: { needsGame: true }, component: () => import('../views/settings/TeamSettings.vue') },
   { path: '/game/customize/teams', name: 'customize-teams', meta: { needsGame: true }, component: () => import('../views/settings/CustomizeTeams.vue') },

@@ -73,7 +73,7 @@ export function advance(start: GameState, request: AdvanceRequest): { state: Gam
   const r = run(start, request)
   const moved = r.state.clock !== start.clock && (r.state.clock.date !== start.clock.date || r.state.clock.phase !== start.clock.phase || r.state.clock.gameWeek !== start.clock.gameWeek)
   if (!moved || r.state.gameOver) return r
-  return { ...r, state: tellRealLife(startTickerClock(withReview(start, r.state)), start.clock.date) }
+  return { ...r, state: tellRealLife(startTickerClock(withReview(start, r.state, request.kind === 'playWeek' && !!request.continued)), start.clock.date) }
 }
 
 function run(start: GameState, request: AdvanceRequest): { state: GameState; outcome: AdvanceOutcome } {

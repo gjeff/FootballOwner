@@ -44,6 +44,7 @@ export const useGameStore = defineStore('game', () => {
   const state = shallowRef<GameState | null>(null)
   const hasSave = ref(false)
   const busy = ref(false)
+  const quiet = ref(false)
   const lastOutcome = shallowRef<AdvanceOutcome | null>(null)
 
   const isLoaded = computed(() => state.value !== null)
@@ -92,9 +93,11 @@ export const useGameStore = defineStore('game', () => {
    */
   const painted = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
 
-  async function advance(request: AdvanceRequest): Promise<AdvanceOutcome | null> {
+  /** `quiet`: the screen says it is working itself, so the overlay stays away. */
+  async function advance(request: AdvanceRequest, { quiet: silent = false } = {}): Promise<AdvanceOutcome | null> {
     if (!state.value || busy.value) return null
     busy.value = true
+    quiet.value = silent
     try {
       await painted()
       const { state: next, outcome } = advanceEngine(state.value, request)
@@ -103,6 +106,7 @@ export const useGameStore = defineStore('game', () => {
       return outcome
     } finally {
       busy.value = false
+      quiet.value = false
     }
   }
 
@@ -259,7 +263,7 @@ export const useGameStore = defineStore('game', () => {
   }
 
   return {
-    state, hasSave, busy, lastOutcome, isLoaded, game, userFranchise, checkSave, continueGame, newGame, startClaimed, advance, unload,
+    state, hasSave, busy, quiet, lastOutcome, isLoaded, game, userFranchise, checkSave, continueGame, newGame, startClaimed, advance, unload,
     news, innovationHistory, pendingDialog, ticker, readNews, acknowledgeNews, dismissDecision,
     update, apply, save, year, phase,
     userTeamSettings, leagueSettings, setTeamSetting, setTeamAllocation, resetTeamSettings, settingUp, finishSetup,

@@ -54,6 +54,15 @@ export interface GameBox {
   overtime: boolean
   teams: [TeamTotals, TeamTotals]
   players: Record<string, StatLine>
+  /** Each team's players of the game, home then away. Absent in older saves. */
+  best?: [GameBest | null, GameBest | null]
+}
+
+/** A team's players of the game (ids); one man can be all three. */
+export interface GameBest {
+  overall: string
+  offense: string
+  defense: string
 }
 
 /** Compact team totals kept permanently (§12), also the live standings. */

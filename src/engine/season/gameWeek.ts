@@ -28,6 +28,7 @@ import { simBaselines } from '../sim/rules'
 import type { GameResult as SimGameResult, InjuryOutcome, Severity, StatLine, Weather } from '../sim/types'
 import { judgeEnjoyment, weekEnjoyment } from '../world/enjoyment'
 import { weekPopularity } from '../world/popularity'
+import { fameGained, pickPlayersOfGame } from './playersOfGame'
 import { freezePostseason } from './playoffs'
 import { emptyTeamTotals, ensureSchedule, postseasonGames } from './schedule'
 
@@ -310,7 +311,19 @@ export function applyWeek(s: GameState, played: { g: ScheduledGame; result: SimG
 
   for (const { g, result: r, attendance, price } of played) {
     const part = partOf(g.phase)
-    box[g.id] = { attendance, price, score: r.score, overtime: r.overtimePeriods > 0, teams: r.team, players: r.playerStats }
+    // Players of the game (Jeff, Dec 28): counted on their stat lines, and a little better known for it.
+    const best = pickPlayersOfGame(r)
+    const lines = { ...r.playerStats }
+    best.forEach((b, side) => {
+      if (!b) return
+      lines[b.overall] = { ...lines[b.overall], pog: 1 }
+      if (part === 'pre') return
+      for (const [id, gain] of fameGained(b, r.winner !== null && r.winner !== side, (x) => byId.get(x)?.fame ?? 0)) {
+        const p = byId.get(id)
+        if (p) byId.set(id, { ...p, fame: Math.round((p.fame + gain) * 10) / 10 })
+      }
+    })
+    box[g.id] = { attendance, price, score: r.score, overtime: r.overtimePeriods > 0, teams: r.team, players: lines, best }
     results.push({ id: g.id, leagueYear: year, phase: g.phase, gameWeek: g.week, date: g.date, homeId: g.homeId, awayId: g.awayId, neutral: g.neutral, homeScore: r.score[0], awayScore: r.score[1] })
     if (part === 'regular') {
       const res = (side: 0 | 1) => (r.winner === null ? 'T' : r.winner === side ? 'W' : 'L')
@@ -320,7 +333,7 @@ export function applyWeek(s: GameState, played: { g: ScheduledGame; result: SimG
     if (part !== 'pre') league = addLeague(league, r, attendance)
     // Season lines (traditional stats from non-nullified plays; performance evidence from all).
     const teamOf = new Map(r.condition.map((c) => [c.playerId, c.teamId]))
-    for (const [pid, line] of Object.entries(r.playerStats)) {
+    for (const [pid, line] of Object.entries(lines)) {
       const prev = seasonPlayers[pid] ?? { teamId: teamOf.get(pid) ?? '', pre: {}, regular: {}, post: {} }
       seasonPlayers[pid] = { ...prev, teamId: teamOf.get(pid) ?? prev.teamId, [part]: addLines(prev[part], line) }
     }

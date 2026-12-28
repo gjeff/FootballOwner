@@ -1,5 +1,5 @@
 import { MASCOT_STADIUM_CHANCE, MASCOTS, STADIUM_SUFFIXES, TEAM_COLORS } from '@/data/teamNames'
-import type { Franchise } from '@/types/game'
+import type { Franchise, GameState } from '@/types/game'
 import type { City } from '@/data/cities'
 import type { Rng } from '../util/rng'
 
@@ -109,4 +109,22 @@ export function similarColors(a: string, b: string): boolean {
   if (a.startsWith('color-mix') || b.startsWith('color-mix')) return a === b
   const [x, y] = [rgb(a), rgb(b)]
   return Math.hypot(x[0]! - y[0]!, x[1]! - y[1]!, x[2]! - y[2]!) < 90
+}
+
+/**
+ * Two teams' colours for a game (Jeff, Dec 14), as CSS variables: each in its own colors, drawn so
+ * they read on the dark screen. When they look alike, the away team wears its accent; failing
+ * that, it falls back to the palette's blue. `--team-other` is the side that isn't the owner's.
+ */
+export function gameColors(s: Pick<GameState, 'franchises' | 'foldedFranchises' | 'userFranchiseId'>, homeId: string, awayId: string): Record<string, string> {
+  const colorOf = (id: string) => {
+    const f = s.franchises.find((x) => x.id === id) ?? s.foldedFranchises?.find((x) => x.id === id)
+    return f ? teamColorsOf(f) : { primary: '#38b764', accent: '#ffffff' }
+  }
+  const away = colorOf(awayId)
+  const h = displayColor(colorOf(homeId))
+  let a = displayColor(away)
+  if (similarColors(h, a)) a = displayColor({ primary: away.accent, accent: away.primary })
+  if (similarColors(h, a)) a = 'var(--chart-2)'
+  return { '--team-0': h, '--team-1': a, '--team-other': awayId === s.userFranchiseId ? h : a }
 }

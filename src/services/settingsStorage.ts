@@ -1,12 +1,14 @@
+/** Game presentation speeds: Slow (half speed, to read the highlights; Jeff, Dec 28), 1x, 2x and 4x. */
+export const GAME_SPEEDS = [0.5, 1, 2, 4] as const
+export type GameSpeed = (typeof GAME_SPEEDS)[number]
+
 export interface Settings {
   seenHelp: string[]
-  /** Game presentation speed (1x, 2x or 4x), kept between games (Design §6, proposed). */
-  gameSpeed: 1 | 2 | 4
+  /** Game presentation speed, kept between games (Design §6, proposed). */
+  gameSpeed: GameSpeed
   /** Developer tools in the game, if chosen either way (stores/devMode). */
   developerTools: boolean | null
 }
-
-const SPEEDS = [1, 2, 4] as const
 
 const KEY = 'football-owner-settings'
 
@@ -17,7 +19,7 @@ export const settingsStorage = {
       const raw = localStorage.getItem(KEY)
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<Settings>
-        return { seenHelp: parsed.seenHelp ?? [], gameSpeed: SPEEDS.find((x) => x === parsed.gameSpeed) ?? 1, developerTools: parsed.developerTools ?? null }
+        return { seenHelp: parsed.seenHelp ?? [], gameSpeed: GAME_SPEEDS.find((x) => x === parsed.gameSpeed) ?? 1, developerTools: parsed.developerTools ?? null }
       }
     } catch {
       /* fall through to defaults */

@@ -36,6 +36,7 @@ const ICONS: Record<HighlightTag['icon'], string> = {
 <template>
   <section class="panel">
     <h2>Highlights</h2>
+    <slot />
     <p v-if="!items.length" class="empty">Nothing yet.</p>
     <ul v-else ref="list" class="list" :class="{ scrolls: height !== null }" :style="height !== null ? { height: `${height}px` } : undefined">
       <li v-for="h in [...items].reverse()" :key="h.play.index" :class="[h.tag.titleStatus.toLowerCase(), h.tag.icon]">

@@ -83,6 +83,8 @@ export const STAT_GROUPS: StatGroup[] = [
 ]
 
 const GAMES: StatColumn[] = [raw('gp', 'GP'), raw('gs', 'GS')]
+/** Times he was his team's player of the game (Jeff, Dec 28); only shown for those who have been. */
+const PLAYER_OF_GAME = raw('pog', 'POG')
 
 /** Which group his position leads with, so a quarterback's passing comes before his rushing. */
 const LEAD: Record<Player['position'], string[]> = {
@@ -100,9 +102,9 @@ export function statGroupsFor(p: Pick<Player, 'position' | 'secondaryPosition'>,
   return groups
 }
 
-/** The columns for those groups, games first. Keys are unique across groups. */
-export function statColumnsFor(groups: StatGroup[]): StatColumn[] {
-  return [...GAMES, ...groups.flatMap((g) => g.columns.map((c) => ({ ...c, key: `${g.id}.${c.key}` })))]
+/** The columns for those groups, games (and player of the game, if ever) first. Keys are unique across groups. */
+export function statColumnsFor(groups: StatGroup[], lines: StatLine[] = []): StatColumn[] {
+  return [...GAMES, ...(lines.some((l) => l.pog) ? [PLAYER_OF_GAME] : []), ...groups.flatMap((g) => g.columns.map((c) => ({ ...c, key: `${g.id}.${c.key}` })))]
 }
 
 /** Several lines as one: totals, with the "Long" stats kept as the best. */

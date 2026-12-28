@@ -8,6 +8,8 @@ import { useAttentionStore } from '@/stores/attention'
 import { useGameStore } from '@/stores/game'
 import { rankedGames } from '@/engine/news/headlines'
 import { recordOf, scoreboardName } from '@/engine/news/review'
+import { playersOfGame } from '@/engine/season/playersOfGame'
+import PlayersOfTheGame from '@/components/game/PlayersOfTheGame.vue'
 import { formatDate } from '@/utils/format'
 import type { NewsItem } from '@/types/events'
 import type { ReviewHeadline } from '@/types/review'
@@ -38,6 +40,12 @@ const scoreboard = computed(() => {
   })
 })
 
+/** His team's best this week (Jeff, Dec 28). */
+const stars = computed(() => {
+  const own = scoreboard.value.find((x) => x.rows.some((t) => t.mine))
+  return own ? playersOfGame(g.value, own.id) : null
+})
+
 const opened = ref<NewsItem | null>(null)
 const openGame = (id: string) => router.push({ name: 'game-day', params: { gameId: id }, query: { review: '1' } })
 function openHeadline(h: ReviewHeadline) {
@@ -63,6 +71,8 @@ function done() {
         <span v-if="h.text" class="text">{{ h.text }}</span>
       </button>
     </section>
+
+    <section v-if="stars" class="panel"><PlayersOfTheGame :players="stars" /></section>
 
     <section v-if="scoreboard.length" class="panel">
       <h2>Scoreboard</h2>

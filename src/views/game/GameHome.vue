@@ -21,7 +21,8 @@ import { canFill } from '@/engine/staff/hiring'
 import { formatDate, formatPercent } from '@/utils/format'
 import { weekName, weeksWord } from '@/utils/weekLabel'
 import { useDevModeStore } from '@/stores/devMode'
-import { useAdvance } from './advanceFlow'
+import { weeksToPlay } from '@/engine/season/playersOfGame'
+import { useAdvance, usePlayWeeks } from './advanceFlow'
 import { gameToShow, WEEKLY_PHASES } from './watch'
 
 // The in-game home. At the Start of League Year it is the Draft 13 overview (previous
@@ -140,6 +141,9 @@ onBeforeUnmount(() => attention.clear())
 
 const advance = useAdvance()
 const go = (request: AdvanceRequest) => advance(request)
+// Several weeks in a row, still watched (Jeff, Dec 28).
+const playWeeks = usePlayWeeks()
+const severalWeeks = computed(() => weeksToPlay(g.value))
 // Simulating weeks is for development (Jeff, Dec 15): playing the season means playing its games.
 const dev = useDevModeStore()
 /** Moving on to the next phase waits until the season's games are played. */
@@ -303,6 +307,7 @@ const reviewMedia = (d: PendingDecision) =>
     <section class="panel controls">
       <template v-if="weeksLeft > 0">
         <button class="btn primary" :class="{ go: !firstRequired }" :disabled="store.busy" @click="go({ kind: 'playWeek' })">Play {{ thisWeek }}</button>
+        <button v-if="severalWeeks" class="btn" :disabled="store.busy" @click="playWeeks(severalWeeks)">Play Next {{ severalWeeks }} Weeks</button>
         <button v-if="dev.on" class="btn" :disabled="store.busy" @click="go({ kind: 'simWeek' })">Simulate {{ thisWeek }}</button>
         <button v-if="dev.on && weeksLeft > 1" class="btn" :disabled="store.busy" @click="go({ kind: 'weeks', count: weeksLeft })">
           Simulate {{ weeksLeft }} {{ weeksWord(clock.phase, weeksLeft) }}

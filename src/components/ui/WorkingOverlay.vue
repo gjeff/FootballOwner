@@ -12,7 +12,7 @@ const draft = useNewGameStore()
 </script>
 
 <template>
-  <div v-if="store.busy || draft.working" class="working" role="status" aria-live="polite">
+  <div v-if="(store.busy && !store.quiet) || draft.working" class="working" role="status" aria-live="polite">
     <div class="box"><span class="spinner" aria-hidden="true" />Working…</div>
   </div>
 </template>

@@ -72,7 +72,19 @@ function retirements(before: GameState, after: GameState): string[] {
     })
 }
 
-export function withReview(before: GameState, after: GameState): GameState {
+/** "and 3 more" at the end of a long group. */
+const MORE = /^and (\d+) more$/
+
+/** A group's items, newest first, cut to size; `earlier` is the same group from the weeks before. */
+function groupItems(items: string[], earlier: string[]): string[] {
+  const cut = Number(earlier.at(-1)?.match(MORE)?.[1] ?? 0)
+  const all = [...items, ...(cut ? earlier.slice(0, -1) : earlier)]
+  const over = Math.max(0, all.length - REVIEW.groupItems) + cut
+  return over ? [...all.slice(0, REVIEW.groupItems), `and ${over} more`] : all
+}
+
+/** `continued`: one of several weeks played in a row (Jeff, Dec 28). Its review keeps the desk and league moves of the weeks before, which the owner hasn't seen. */
+export function withReview(before: GameState, after: GameState, continued = false): GameState {
   const { year, phase, week } = { year: before.clock.leagueYear, phase: before.clock.phase, week: before.clock.gameWeek }
   const played = after.season?.lastWeek?.key
   // One Game Week gets a week's review; anything else (a phase, or several weeks at once) a phase's.
@@ -120,7 +132,13 @@ export function withReview(before: GameState, after: GameState): GameState {
   headlines.push(...big.slice(0, room).map((n) => ({ headline: n.headline, text: n.description, newsId: n.id })))
   people.unshift(...big.slice(room).map((n) => n.headline))
 
+  const unseen = continued ? before.review : null
+  if (unseen) desk.unshift(...unseen.desk)
+  const light = [...lights].sort((a, b) => Number(mine(b)) - Number(mine(a)) || b.relevance - a.relevance)[0]?.id ?? unseen?.light
+
   const groups: ReviewGroup[] = [
+    // Headlines of the weeks before, the owner's own games among them.
+    { label: 'Earlier weeks', items: unseen?.kind === 'week' ? unseen.headlines.map((h) => h.headline) : [] },
     { label: 'Trades', items: trades },
     { label: 'Signings', items: finished(before, after, 'FreeAgency') ? signings(after.clock.leagueYear === year ? after : { ...after, clock: { ...after.clock, leagueYear: year } }) : [] },
     { label: 'Draft', items: finished(before, after, 'Draft') ? draftPicks(after) : [] },
@@ -128,8 +146,8 @@ export function withReview(before: GameState, after: GameState): GameState {
     { label: 'Retirements', items: finished(before, after, 'EndOfLeagueYear') ? retirements(before, after) : [] },
     { label: 'In the news', items: people },
   ]
+    .map((x) => ({ ...x, items: groupItems(x.items, unseen?.around.find((e) => e.label === x.label)?.items ?? []) }))
     .filter((x) => x.items.length)
-    .map((x) => (x.items.length > REVIEW.groupItems ? { ...x, items: [...x.items.slice(0, REVIEW.groupItems), `and ${x.items.length - REVIEW.groupItems} more`] } : x))
 
   const through = after.events.news[0]?.id ?? null
   // Nothing to report: keep the last review, but don't report its stories again.
@@ -145,7 +163,7 @@ export function withReview(before: GameState, after: GameState): GameState {
     headlines,
     desk,
     around: groups,
-    ...(lights.length ? { light: lights.sort((a, b) => Number(mine(b)) - Number(mine(a)) || b.relevance - a.relevance)[0]!.id } : {}),
+    ...(light ? { light } : {}),
     told,
     newsThrough: through,
   }

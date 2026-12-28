@@ -62,7 +62,8 @@ export interface YearPlan {
  *    start of the Preseason (or Regular Season when there is none).
  */
 export type AdvanceRequest =
-  | { kind: 'playWeek' }
+  /** `continued`: one of several weeks in a row, whose review keeps what the weeks before it reported. */
+  | { kind: 'playWeek'; continued?: boolean }
   | { kind: 'simWeek' }
   | { kind: 'weeks'; count: number }
   | { kind: 'endOfPhase' }

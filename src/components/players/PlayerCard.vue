@@ -94,7 +94,7 @@ const heldBy = computed(() => {
 const columns = computed<StatColumn[]>(() => {
   if (!player.value) return []
   const lines = [...career.value.map((r) => r.line), ...(latest.value ? [latest.value] : []), ...(log.value?.rows.flatMap((r) => (r.line ? [r.line] : [])) ?? [])]
-  return statColumnsFor(statGroupsFor(player.value, lines))
+  return statColumnsFor(statGroupsFor(player.value, lines), lines)
 })
 const groupOf = (key: string) => key.split('.')[0]!
 const groupLabels = computed(() => {

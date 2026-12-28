@@ -29,6 +29,8 @@ describe('game playback', () => {
   })
 
   it('takes about 30 seconds at 1x and 7-8 at 4x (Engine §15)', () => {
+    // Slow runs at half speed (Jeff, Dec 28).
+    expect(gameMs(0.5)).toBe(60_000)
     expect(frameAt(result, 29_000, 1).done).toBe(false)
     expect(frameAt(result, 30_001, 1).done).toBe(true)
     expect(gameMs(4) / 1000).toBeGreaterThanOrEqual(7)

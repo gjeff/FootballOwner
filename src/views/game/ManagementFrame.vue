@@ -10,7 +10,8 @@ import { PHASE_TITLES } from '@/types/game'
 import { formatDate } from '@/utils/format'
 import { nextStop } from '@/engine/calendar/plan'
 import { weekName } from '@/utils/weekLabel'
-import { useAdvance } from './advanceFlow'
+import { weeksToPlay } from '@/engine/season/playersOfGame'
+import { useAdvance, usePlayWeeks } from './advanceFlow'
 import { WEEKLY_PHASES } from './watch'
 
 // The frame for the in-game screens: phase title over the date, then a nav row naming the
@@ -68,8 +69,10 @@ const continueLabel = computed(() => {
   const next = s.yearPlan ? nextStop(s.yearPlan, clock.value.phase) : null
   return next ? `Continue to ${PHASE_TITLES[next]}` : `Start the ${clock.value.leagueYear + 1} League Year`
 })
+const severalWeeks = computed(() => weeksToPlay(store.game))
 const menu = computed(() => [
   { action: 'continue', label: continueLabel.value },
+  ...(severalWeeks.value ? [{ action: 'weeks', label: `Play Next ${severalWeeks.value} Weeks` }] : []),
   { action: 'goto', label: 'Go To…' },
   { action: 'news', label: 'News & Innovations' },
   { action: 'customize', label: 'Customize…' },
@@ -97,8 +100,14 @@ async function continueOn() {
   const started = await advance(weekly.value ? { kind: 'playWeek' } : { kind: 'endOfPhase' })
   if (!started && props.screen !== 'game') void router.push({ name: 'game' })
 }
+const playWeeks = usePlayWeeks()
+async function playSeveral() {
+  const started = await playWeeks(severalWeeks.value)
+  if (!started && props.screen !== 'game') void router.push({ name: 'game' })
+}
 function onMenu(action: string) {
   if (action === 'continue') void continueOn()
+  else if (action === 'weeks') void playSeveral()
   else if (action === 'goto') goingTo.value = true
   else if (action === 'customize') customizing.value = true
   else if (action === 'news') router.push({ name: 'news' })

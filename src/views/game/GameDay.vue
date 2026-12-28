@@ -1,17 +1,20 @@
 <script setup lang="ts">
-import { displayColor, similarColors, teamColorsOf, teamShortName } from '@/engine/league/teamNames'
+import { gameColors, teamShortName } from '@/engine/league/teamNames'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainScreen from '@/components/layout/MainScreen.vue'
 import GameScoreboard from '@/components/game/GameScoreboard.vue'
 import DriveChart from '@/components/game/DriveChart.vue'
 import GameBoxScore, { type BoxPlayer } from '@/components/game/GameBoxScore.vue'
+import PlayersOfTheGame from '@/components/game/PlayersOfTheGame.vue'
+import SpeedControls from '@/components/game/SpeedControls.vue'
 import GameHighlights from '@/components/game/GameHighlights.vue'
 import { useGameStore } from '@/stores/game'
 import { simRules } from '@/engine/sim/rules'
-import { frameAt, gameMs, revealedHighlights, revealedStats } from '@/engine/sim/playback'
+import { frameAt, revealedHighlights, revealedStats } from '@/engine/sim/playback'
 import { positionLabel } from '@/engine/league/positions'
-import { settingsStorage } from '@/services/settingsStorage'
+import { playersOfGame } from '@/engine/season/playersOfGame'
+import { settingsStorage, type GameSpeed } from '@/services/settingsStorage'
 import { PHASE_TITLES } from '@/types/game'
 import type { Position } from '@/types/people'
 import { formatDate } from '@/utils/format'
@@ -62,29 +65,16 @@ const players = computed<BoxPlayer[]>(() => {
     return { id: c.playerId, name: p ? `${p.firstName.charAt(0)}. ${p.lastName}` : 'Unknown', position, team: c.teamId === r.homeId ? 0 : 1 }
   })
 })
-const ownerSide = computed(() => (result.value?.awayId === g.value.userFranchiseId ? 1 : 0))
-// Team colours (Jeff, Dec 14): each team in its own colors, drawn so they read on the dark
-// screen. When both teams' colors look alike, the away team wears its accent; failing that, the
-// owner's side keeps its color and the other side falls back to the palette's blue.
-const teamColors = computed(() => {
+const stars = computed(() => {
   const r = result.value
-  if (!r) return {}
-  const colorOf = (id: string) => {
-    const f = g.value.franchises.find((x) => x.id === id) ?? g.value.foldedFranchises?.find((x) => x.id === id)
-    return f ? teamColorsOf(f) : { primary: '#38b764', accent: '#ffffff' }
-  }
-  const home = colorOf(r.homeId)
-  const away = colorOf(r.awayId)
-  const h = displayColor(home)
-  let a = displayColor(away)
-  if (similarColors(h, a)) a = displayColor({ primary: away.accent, accent: away.primary })
-  if (similarColors(h, a)) a = 'var(--chart-2)'
-  return { '--team-0': h, '--team-1': a, '--team-other': ownerSide.value === 0 ? a : h }
+  if (!r) return null
+  return playersOfGame(g.value, r.gameId, mine(r) ? g.value.userFranchiseId : r.winner === 1 ? r.awayId : r.homeId)
 })
+const ownerSide = computed(() => (result.value?.awayId === g.value.userFranchiseId ? 1 : 0))
+const teamColors = computed(() => (result.value ? gameColors(g.value, result.value.homeId, result.value.awayId) : {}))
 
 // Playback: elapsed time at the current speed; Skip jumps to the end.
-const SPEEDS = [1, 2, 4] as const
-const speed = ref<1 | 2 | 4>(1)
+const speed = ref<GameSpeed>(1)
 const elapsed = ref(0)
 const playing = ref(false)
 const skipped = ref(false)
@@ -124,7 +114,7 @@ function skip() {
   pause()
   skipped.value = true
 }
-function setSpeed(s: 1 | 2 | 4) {
+function setSpeed(s: GameSpeed) {
   // Keep the same point in the game when the speed changes.
   elapsed.value = (elapsed.value * speed.value) / s
   speed.value = s
@@ -173,10 +163,7 @@ onUnmounted(() => cancelAnimationFrame(raf))
           <!-- Once the game has been watched (or opened finished), leave from the top too (Jeff, Dec 12). -->
           <button v-if="frame.done" class="btn small go" @click="leave">Done</button>
         </div>
-        <div class="speeds">
-          <button v-for="s in SPEEDS" :key="s" class="btn small" :class="{ active: speed === s }" :title="`About ${Math.round(gameMs(s) / 1000)} seconds`" @click="setSpeed(s)">{{ s }}x</button>
-          <button class="btn small" :disabled="frame.done" @click="skip">Skip</button>
-        </div>
+        <SpeedControls :speed="speed" :can-skip="!frame.done" @speed="setSpeed" @skip="skip" />
       </section>
 
       <GameScoreboard :result="result" :frame="frame" :names="names" :periods="rules.periods" :period-seconds="periodSeconds" />
@@ -184,7 +171,10 @@ onUnmounted(() => cancelAnimationFrame(raf))
       <!-- No running play text under the chart: even at 1x it changed too fast to read (Jeff, Dec 12). -->
       <DriveChart :result="result" :frame="frame" :field-length="rules.fieldLength" :end-zone-depth="rules.endZoneDepth" />
 
-      <GameHighlights :key="result.gameId" :items="revealedHighlights(result, frame)" :periods="rules.periods" />
+      <GameHighlights :key="result.gameId" :items="revealedHighlights(result, frame)" :periods="rules.periods">
+        <!-- Once the game is over (Jeff, Dec 28): the owner's team's best, or the winner's in a game he had no part in. -->
+        <PlayersOfTheGame v-if="frame.done && stars" class="stars" :players="stars" />
+      </GameHighlights>
 
       <GameBoxScore :key="result.gameId" :stats="revealedStats(result, frame)" :players="players" :names="names" :initial-team="ownerSide" />
     </div>
@@ -199,7 +189,6 @@ onUnmounted(() => cancelAnimationFrame(raf))
 <style scoped>
 .team-colors { display: contents; }
 .controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; }
-.actions,
-.speeds { display: flex; gap: 4px; }
-.speeds .btn.active { background: var(--accent); color: var(--panel); }
+.stars { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--panel-light); }
+.actions { display: flex; gap: 4px; }
 </style>

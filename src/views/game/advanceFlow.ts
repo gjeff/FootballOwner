@@ -4,6 +4,31 @@ import { useAttentionStore } from '@/stores/attention'
 import { useGameStore } from '@/stores/game'
 import { gameToShow } from './watch'
 
+/** Weeks the owner asked to play in a row. Taken once by that screen, so reloading it never plays more. */
+let weeksAsked = 0
+export function takeWeeksAsked(): number {
+  const n = weeksAsked
+  weeksAsked = 0
+  return n
+}
+
+/** Play Next X Weeks (Jeff, Dec 28): opens the screen that plays them one at a time. False when required decisions come first. */
+export function usePlayWeeks() {
+  const router = useRouter()
+  const store = useGameStore()
+  const attention = useAttentionStore()
+  return async function playWeeks(count: number): Promise<boolean> {
+    if (store.game.decisions.some((d) => d.mandatory)) {
+      attention.request()
+      return false
+    }
+    attention.clear()
+    weeksAsked = count
+    await router.push({ name: 'game-weeks' })
+    return true
+  }
+}
+
 /**
  * Advance and go to what comes next (Jeff, Dec 15): Play Week opens the game, whose Done leads to
  * the Week in Review; a week without a game to show, or a phase, goes straight to its review.
