@@ -1,4 +1,4 @@
-import type { Position } from '../types/people'
+import type { PlayerAttributes, Position } from '../types/people'
 
 // PROVISIONAL scouting and evaluation numbers (Player Attributes & Perceptions §4-§7, Detailed
 // Screens Draft 13 §4). All placeholders; the design calls its examples illustrative only.
@@ -30,6 +30,12 @@ export const SCOUTING = {
   stalePerYear: 4,
   staleFloor: 10,
 }
+
+/**
+ * Skills a position uses a little but isn't judged on in a report (Jeff, Dec 28). Receivers share
+ * their role with tight ends, and nearly every one would be faulted for his blocking.
+ */
+export const NOT_REPORTED: Partial<Record<Position, readonly (keyof PlayerAttributes)[]>> = { WR: ['runBlocking', 'strength'] }
 
 /** Innovation effects (§9 proposed mapping; none of these innovations has another effect). */
 export const SCOUTING_TECH = {

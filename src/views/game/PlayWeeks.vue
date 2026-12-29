@@ -22,7 +22,9 @@ import { takeWeeksAsked } from './advanceFlow'
 // Play Next X Weeks (Jeff, Dec 28): the owner's games one after another, each added below the
 // last. On Slow and 1x he presses Next for each; faster, or after Skip, they keep coming. Every
 // week is played and saved only when its turn comes, so he can stop after any of them, and
-// nothing about this screen is stored. Anything that needs him stops it.
+// nothing about this screen is stored. Anything that needs him stops it. After the weeks he asked
+// for he can keep going, one Next at a time, to the end of the regular season; Done leads to the
+// Standings.
 
 const router = useRouter()
 const store = useGameStore()
@@ -48,15 +50,17 @@ const alert = ref('')
 const blocked = ref(false)
 let gone = false
 
+/** Weeks of the regular season he can still play; none while a required decision waits. */
 const left = computed(() => {
   const c = g.value.clock
   if (blocked.value || c.phase !== 'RegularSeason' || c.gameWeek === null || !g.value.yearPlan) return 0
-  return Math.min(asked - weeks.value.length, weeksIn(g.value.yearPlan, 'RegularSeason').length - c.gameWeek + 1)
+  return weeksIn(g.value.yearPlan, 'RegularSeason').length - c.gameWeek + 1
 })
 const nextWeek = computed(() => weekName(g.value.clock.phase, g.value.clock.gameWeek))
 const revealed = computed(() => !weeks.value.length || elapsed.value >= weekMs(weeks.value.at(-1)!))
-const finished = computed(() => !working.value && left.value <= 0)
-const auto = computed(() => (skipping.value || speed.value >= AUTO_FROM) && !alert.value)
+/** Whether the weeks he asked for are still coming; past them, each one takes a Next. */
+const more = computed(() => left.value > 0 && weeks.value.length < asked)
+const auto = computed(() => more.value && (skipping.value || speed.value >= AUTO_FROM) && !alert.value)
 
 const title = computed(() => {
   const [a, b] = [weeks.value[0]?.week, weeks.value.at(-1)?.week]
@@ -139,7 +143,7 @@ function tick(now: number) {
   last = now
   if (working.value || !weeks.value.length) return
   elapsed.value += skipping.value ? Infinity : dt * speed.value
-  if (auto.value && left.value > 0 && (skipping.value || elapsed.value >= weekMs(weeks.value.at(-1)!) + HOLD_MS)) void playNext()
+  if (auto.value && (skipping.value || elapsed.value >= weekMs(weeks.value.at(-1)!) + HOLD_MS)) void playNext()
 }
 
 function setSpeed(s: GameSpeed) {
@@ -165,12 +169,12 @@ watch(steps, (_, was) => {
   if (w && was * 300 <= weekMs(w) + 600) void follow()
 })
 
+/** To the Standings (Jeff, Dec 28); or, when something stopped him, to where he can deal with it. The last week's review stays on the Overview. */
 function leave() {
-  if (weeks.value.length && g.value.review) void router.push({ name: 'review' })
-  else {
+  if (alert.value || !weeks.value.length) {
     if (alert.value) attention.request('New things need your attention.')
     void router.push({ name: 'game' })
-  }
+  } else void router.push({ name: 'league-standings' })
 }
 
 onMounted(async () => {
@@ -195,11 +199,10 @@ onUnmounted(() => {
     <!-- Always in reach, under the newest game -->
     <section class="panel controls">
       <p v-if="alert && revealed" class="alert">{{ alert }}</p>
-      <SpeedControls class="speeds" :speed="speed" :can-skip="!skipping && (left > 0 || !revealed)" @speed="setSpeed" @skip="skip" />
+      <SpeedControls class="speeds" :speed="speed" :can-skip="!skipping && (more || !revealed)" @speed="setSpeed" @skip="skip" />
       <div class="moves">
-        <button v-if="!finished" class="btn" :disabled="!!working" @click="leave">Stop Here</button>
-        <button v-if="!finished" class="btn" :class="{ go: !auto }" :disabled="!!working" @click="playNext">Next</button>
-        <button v-else class="btn" :class="{ go: revealed }" @click="leave">Done</button>
+        <button class="btn" :class="{ go: !more && revealed && !working }" :disabled="!!working" @click="leave">{{ more ? 'Stop Here' : 'Done' }}</button>
+        <button v-if="left > 0" class="btn" :class="{ go: more && !auto }" :disabled="!!working" @click="playNext">Next</button>
       </div>
     </section>
   </MainScreen>

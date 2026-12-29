@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { usePlayerCardStore } from '@/stores/playerCard'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
+import TeamTabs from './TeamTabs.vue'
 import type { StatKey, StatLine } from '@/engine/sim/types'
 
 // Player box score from the Gameplay POC, filled from the engine's stat lines as they are
@@ -18,11 +19,10 @@ const props = defineProps<{
   stats: Record<string, StatLine>
   players: BoxPlayer[]
   names: [string, string]
-  /** Team shown first (the owner's, when he played). */
-  initialTeam?: 0 | 1
 }>()
 
-const team = ref<0 | 1>(props.initialTeam ?? 0)
+/** The team shown, shared with the players of the game. */
+const team = defineModel<0 | 1>('team', { required: true })
 
 interface Column { key: StatKey | ((s: StatLine) => string | number); label: string }
 interface Category { title: string; has: (s: StatLine) => boolean; sort: StatKey; columns: Column[] }
@@ -68,9 +68,7 @@ const cell = (col: Column, s: StatLine) => {
   <section class="panel box">
     <div class="head">
       <h2>Player Stats</h2>
-      <div class="tabs" role="tablist">
-        <button v-for="t in [1, 0] as const" :key="t" class="btn small" role="tab" :class="{ active: team === t }" :aria-selected="team === t" @click="team = t">{{ names[t] }}</button>
-      </div>
+      <TeamTabs v-model="team" :names="names" />
     </div>
     <p v-if="!sections.length" class="empty">Waiting for the first completed drive...</p>
     <div v-for="c in sections" :key="c.title" class="group">
@@ -95,8 +93,6 @@ const cell = (col: Column, s: StatLine) => {
 .box { display: grid; gap: 10px; }
 .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(255, 205, 117, 0.3); }
 .head h2 { margin: 0; }
-.tabs { display: flex; gap: 4px; }
-.tabs .btn.active { background: var(--accent); color: var(--panel); }
 .empty { margin: 0; font-size: 12px; opacity: 0.7; text-align: center; }
 .label { font-size: 11px; font-weight: bold; color: var(--good); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; }
 table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: right; }

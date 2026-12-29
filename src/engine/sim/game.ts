@@ -205,6 +205,22 @@ function sameGroup(p: SimPlayer, slot: Position): boolean {
   return defenseRole(p) === defenseRole({ position: slot, secondaryPosition: null })
 }
 
+const OFFENSE_SIDE: Position[] = ['QB', 'RB', 'WR', 'TE', 'OL']
+const DEFENSE_SIDE: Position[] = ['DL', 'EDGE', 'LB', 'DB']
+
+/**
+ * Who a coach turns to for a slot under two platoons (Jeff, Dec 28: defensive players never play
+ * offense, or the other way round), lowest first. The coach's view of a player is of his own
+ * job, so it can't say how he'd do across the line: a cornerback isn't a halfback because he is
+ * a better cornerback than the halfback is a halfback. The other side is for when no one is left.
+ */
+function callOrder(p: SimPlayer, slot: Position): number {
+  const side = OFFENSE_SIDE.includes(slot) ? OFFENSE_SIDE : DEFENSE_SIDE
+  if (side.includes(p.position)) return sameGroup({ ...p, secondaryPosition: null }, slot) ? 0 : 2
+  // A veteran of two-way football who really played there.
+  return p.secondaryPosition && side.includes(p.secondaryPosition) && sameGroup({ ...p, position: p.secondaryPosition, secondaryPosition: null }, slot) ? 1 : 3
+}
+
 function emptyTotals(periods: number): TeamTotals {
   return {
     points: 0, periodPoints: Array(periods).fill(0), plays: 0, firstDowns: 0, rushAtt: 0, rushYds: 0, passAtt: 0, passComp: 0, passYds: 0,
@@ -462,19 +478,28 @@ class Game {
     return true
   }
 
+  /** The best candidate for a slot; under two platoons, the right side of the ball comes before ability. */
+  bestFor(slot: Position, pool: Live[], score: (l: Live) => number): Live | null {
+    let best: Live | null = null
+    let bestScore = -Infinity
+    let bestCall = Infinity
+    for (const l of pool) {
+      const call = this.onePlatoon ? 0 : callOrder(l.p, slot)
+      if (call > bestCall) continue
+      const s = score(l)
+      if (call < bestCall || s > bestScore) [best, bestScore, bestCall] = [l, s, call]
+    }
+    return best
+  }
+
   /** Greedy slot filling by the coach's perceived value and positional fit; continuity favours who is out there. */
   pickUnit(t: Team, slots: Position[], side: 'offense' | 'defense', current: Live[]): Live[] {
     const used = new Set<Live>()
     const unit: Live[] = []
     const continuity = (slot: Position) => (slot === 'QB' || slot === 'OL' ? 1.15 : slot === 'RB' || slot === 'WR' || slot === 'TE' ? 1.06 : 1.02)
     for (const slot of slots) {
-      let best: Live | null = null
-      let bestScore = -Infinity
-      for (const l of t.players) {
-        if (used.has(l) || !this.eligible(l)) continue
-        const score = this.coachValue(l, side) * this.fit(l, slot) * (current.includes(l) ? continuity(slot) : 1)
-        if (score > bestScore) { bestScore = score; best = l }
-      }
+      const best = this.bestFor(slot, t.players.filter((l) => !used.has(l) && this.eligible(l)), (l) =>
+        this.coachValue(l, side) * this.fit(l, slot) * (current.includes(l) ? continuity(slot) : 1))
       if (!best) continue // short-handed (§6 decisions: never forfeit)
       used.add(best)
       if (side === 'offense') best.offSlot = slot
@@ -525,13 +550,7 @@ class Game {
         if (i >= 0) missing.splice(i, 1)
       }
       for (const slot of missing.slice(0, n - kept.length)) {
-        let best: Live | null = null
-        let bestScore = -Infinity
-        for (const l of t.players) {
-          if (l.state !== 'bench' || !this.eligible(l) || kept.includes(l)) continue
-          const s = this.coachValue(l, side) * this.fit(l, slot)
-          if (s > bestScore) { bestScore = s; best = l }
-        }
+        const best = this.bestFor(slot, t.players.filter((l) => l.state === 'bench' && this.eligible(l) && !kept.includes(l)), (l) => this.coachValue(l, side) * this.fit(l, slot))
         if (!best) continue
         if (side === 'offense') best.offSlot = slot
         else best.defSlot = slot
@@ -577,9 +596,15 @@ class Game {
     return best
   }
 
-  /** Kicker for a duty, by the coach's practice view. One-platoon: must already be on the field. */
+  /**
+   * Kicker for a duty, by the coach's practice view. One-platoon: must already be on the field.
+   * Otherwise the K place-kicks and the P punts, as the Roster screen says, whoever else on the
+   * roster looked good in practice; anyone may when there is no such specialist (Jeff, Dec 14).
+   */
   chooseKicker(t: Team, duty: 'place' | 'punt'): { l: Live; factor: number } | null {
-    const pool = this.onePlatoon ? t.offense : t.players.filter((l) => this.eligible(l))
+    const all = this.onePlatoon ? t.offense : t.players.filter((l) => this.eligible(l))
+    const specialists = this.onePlatoon ? [] : all.filter((l) => l.p.position === (duty === 'place' ? 'K' : 'P'))
+    const pool = specialists.length ? specialists : all
     let best: Live | null = null
     let score = -Infinity
     const dutyFactor = (l: Live) => (this.specialistsExist[t.idx] && ((duty === 'punt' && l.p.position === 'K') || (duty === 'place' && l.p.position === 'P')) ? OTHER_DUTY_FACTOR : 1)

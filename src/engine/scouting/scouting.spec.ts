@@ -6,7 +6,7 @@ import { buildOptions } from '../league/difficulty'
 import { fillRosters } from '../league/universe/acquisition'
 import { trimRosters } from '../labor/strikes'
 import { finishYear, SUPPORTED, createStaffedGame } from '../testSupport'
-import { actualPassRun, organizationalValue, passWeight, preliminaryScout, reassessAfterInjury, seasonEvidence, viewFor } from './perception'
+import { actualPassRun, organizationalValue, passWeight, preliminaryScout, reassessAfterInjury, reportedSkills, seasonEvidence, viewFor } from './perception'
 import { closeScoutingYear, startScoutingYear } from './yearSteps'
 
 const start = (seed = 42) =>
@@ -211,5 +211,29 @@ describe('roster view (§8)', () => {
       expect(r.others.map((o) => o.evaluator).sort()).toEqual(['gm', 'scout'])
       expect(r.report.length).toBeGreaterThan(10)
     }
+  })
+
+  it('reports speak only of skills his job uses (Jeff, Dec 28)', () => {
+    const s = start()
+    const teamId = s.userFranchiseId
+    const base = s.players.find((p) => p.teamId === teamId)!
+    const look = s.scouting.views[teamId]![base.id]!.coach!
+    const about = (position: Player['position'], secondaryPosition: Player['position'] | null, cached: Pick<typeof look, 'strengths' | 'weakness'>) => {
+      const r = reportedSkills(s, teamId, 'coach', { ...base, position, secondaryPosition }, { ...look, ...cached })
+      return [...r.strengths, r.weakness!]
+    }
+    // Older saves keep reports on the wrong skills; those are read again.
+    const bad = { strengths: ['passRush', 'runDefense'], weakness: 'passBlocking' } as const
+    const wrong = { strengths: [...bad.strengths], weakness: bad.weakness }
+    const defense = ['tackling', 'runDefense', 'passCoverage', 'speed', 'agility', 'strength', 'intelligence']
+    for (const k of about('DB', null, wrong)) expect(defense).toContain(k)
+    for (const k of about('QB', null, wrong)) expect(['throwingPower', 'passingAccuracy', 'ballCarrying', 'speed', 'agility', 'intelligence', 'discipline']).toContain(k)
+    for (const k of about('WR', null, wrong)) expect(['catching', 'routeRunning', 'speed', 'agility', 'intelligence', 'discipline']).toContain(k)
+    expect(about('K', null, wrong).sort()).toEqual(['kickingAccuracy', 'kickingPower'])
+    // The same every time, and a sound report is left alone.
+    expect(about('DB', null, wrong)).toEqual(about('DB', null, wrong))
+    expect(about('OL', null, { strengths: ['strength', 'runBlocking'], weakness: 'passBlocking' })).toEqual(['strength', 'runBlocking', 'passBlocking'])
+    // A two-way man is judged at both.
+    expect(about('RB', 'LB', { strengths: ['tackling', 'speed'], weakness: 'passBlocking' })).toEqual(['tackling', 'speed', 'passBlocking'])
   })
 })

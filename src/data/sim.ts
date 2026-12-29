@@ -7,7 +7,7 @@ import type { ClimateType } from '../types/world'
 // this one file so calibration has a single place to work.
 
 /** Bump whenever a change would make the same seed and inputs produce a different game. */
-export const ENGINE_VERSION = 9
+export const ENGINE_VERSION = 10
 
 type Weights = Partial<Record<keyof PlayerAttributes, number>>
 

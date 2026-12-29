@@ -105,6 +105,35 @@ describe('Football Simulation Engine', () => {
     }
   })
 
+  it('two platoons: each side keeps to its own players and specialists kick, unless no one is left (Jeff, Dec 28)', () => {
+    const positions = ['QB', 'RB', 'RB', 'RB', 'WR', 'WR', 'WR', 'TE', 'TE', 'OL', 'OL', 'OL', 'OL', 'OL', 'OL', 'DL', 'DL', 'DL', 'EDGE', 'EDGE', 'EDGE', 'LB', 'LB', 'LB', 'LB', 'DB', 'DB', 'DB', 'DB', 'DB', 'K', 'P'] as const
+    const defense: string[] = ['DL', 'EDGE', 'LB', 'DB']
+    const squad = (list: readonly (typeof positions)[number][]) => (i: GameInput): GameInput => {
+      const m = modern(i)
+      // The defenders look far better than anyone, and kick better too: still not their job.
+      const team = (x: GameInput['home']) => ({
+        ...x,
+        players: list.map((position, n) => {
+          const star = defense.includes(position)
+          return { ...x.players[n % x.players.length]!, id: `${x.id}-${position}-${n}`, position, secondaryPosition: null, perceived: { pass: star ? 95 : 35, run: star ? 95 : 35 }, perceivedKicking: star ? 95 : 35 }
+        }),
+      })
+      return { ...m, home: team(m.home), away: team(m.away) }
+    }
+    const at = (id: string) => id.split('-').at(-2)!
+    for (let seed = 1; seed <= 6; seed++) {
+      for (const [id, l] of Object.entries(game(seed, squad(positions)).playerStats)) {
+        if (defense.includes(at(id))) expect([l.rushAtt ?? 0, l.targets ?? 0, l.snapsOff ?? 0, l.fga ?? 0, l.punts ?? 0]).toEqual([0, 0, 0, 0, 0])
+        else expect(l.snapsDef ?? 0).toBe(0)
+        if (l.fga) expect(at(id)).toBe('K')
+        if (l.punts) expect(at(id)).toBe('P')
+      }
+    }
+    // Out of linemen, someone still has to line up.
+    const short = game(1, squad(positions.filter((p) => p !== 'OL' && p !== 'TE')))
+    expect(Object.entries(short.playerStats).some(([id, l]) => defense.includes(at(id)) && (l.snapsOff ?? 0) > 0)).toBe(true)
+  })
+
   it('always produces a winner in elimination games', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const g = game(seed, (i) => ({ ...i, elimination: true }))

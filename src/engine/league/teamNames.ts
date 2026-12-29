@@ -58,6 +58,9 @@ export const teamFullName = (team: Pick<Franchise, 'name' | 'mascot'>) =>
 export const teamShortName = (s: { franchises: readonly Pick<Franchise, 'id' | 'name' | 'mascot'>[] }, team: Pick<Franchise, 'id' | 'name' | 'mascot'>) =>
   s.franchises.some((f) => f.id !== team.id && f.name === team.name) ? teamFullName(team) : team.name
 
+/** What fans call them, "Bears": the mascot, or the location for a team without one. */
+export const teamNickname = (team: Pick<Franchise, 'name' | 'mascot'>) => team.mascot || team.name
+
 // ---- Team colors (Jeff, Dec 14) ----
 
 /** Colors for the AI franchises: standard pairs, no main color repeated while the list lasts. */

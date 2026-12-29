@@ -1,6 +1,6 @@
-import { CAPABILITY_WEIGHTS, defenseRole, offenseRole } from '@/data/players'
+import { CAPABILITY_WEIGHTS, DEFENSE_ROLE_OF, OFFENSE_ROLE_OF } from '@/data/players'
 import { optionRule } from '../rules/rules'
-import { EVIDENCE, GAME_EVIDENCE, MEDICAL, ORG_VALUE, SCOUTING, SCOUTING_TECH, STARTERS, STARTERS_TWO_PLATOON } from '@/data/scouting'
+import { EVIDENCE, GAME_EVIDENCE, MEDICAL, NOT_REPORTED, ORG_VALUE, SCOUTING, SCOUTING_TECH, STARTERS, STARTERS_TWO_PLATOON } from '@/data/scouting'
 import { GM_EFFECTS, STAFF_LOOK } from '@/data/staff'
 import { keyedRng, sideFactor, sideOfPosition } from '../staff/staff'
 import { isOnePlatoon } from '../league/positions'
@@ -88,13 +88,21 @@ export function errorSd(s: GameState, certainty: number, preliminary = false): n
 const biasSd = (s: GameState, skill: number) =>
   ((SCOUTING.biasBase + SCOUTING.biasRange * (1 - skill / 100)) * techFactor(s, 'ANALYTICS', 'bias')) / accuracy(s)
 
-/** Attributes that matter for the player's roles, for reports (position relevance, §8). */
+/**
+ * Attributes a report on him may mention (position relevance, §8): only the jobs he really has.
+ * The fallback role a one-way player gets on the other side is left out, or a cornerback is
+ * marked down for his pass blocking and a quarterback for his tackling (Jeff, Dec 28).
+ */
 function relevantAttributes(p: Pick<Player, 'position' | 'secondaryPosition'>): (keyof PlayerAttributes)[] {
   const W = CAPABILITY_WEIGHTS
-  const o = offenseRole(p)
-  const d = defenseRole(p)
   const keys = new Set<keyof PlayerAttributes>()
-  for (const w of [W.offenseRun[o], W.offensePass[o], W.defenseRun[d], W.defensePass[d]]) for (const k of Object.keys(w)) keys.add(k as keyof PlayerAttributes)
+  for (const position of [p.position, p.secondaryPosition]) {
+    if (!position) continue
+    const o = OFFENSE_ROLE_OF[position]
+    const d = DEFENSE_ROLE_OF[position]
+    const sets = [...(o ? [W.offenseRun[o], W.offensePass[o]] : []), ...(d ? [W.defenseRun[d], W.defensePass[d]] : [])]
+    for (const w of sets) for (const k of Object.keys(w) as (keyof PlayerAttributes)[]) if (!NOT_REPORTED[position]?.includes(k)) keys.add(k)
+  }
   return [...keys]
 }
 
@@ -102,7 +110,19 @@ function relevantAttributes(p: Pick<Player, 'position' | 'secondaryPosition'>): 
 function readStrengths(p: Player, sd: number, rng: Rng): Pick<Perception, 'strengths' | 'weakness'> {
   const keys = relevantAttributes(p)
   const seen = keys.map((k) => ({ k, v: p.attributes[k] + rng.normal(0, sd / 2) })).sort((a, b) => b.v - a.v)
-  return { strengths: seen.slice(0, 2).map((x) => x.k), weakness: seen.at(-1)?.k ?? null }
+  // A kicker has only two skills to talk about: one is his strength, the other his weakness.
+  return { strengths: seen.slice(0, Math.min(2, seen.length - 1)).map((x) => x.k), weakness: seen.at(-1)?.k ?? null }
+}
+
+/**
+ * What to say about him in the job(s) given. The strengths kept with an assessment are used when
+ * they all belong to those jobs; otherwise (an older save, or one side of a two-way player) they
+ * are read again, with a draw that stays the same however often the screen is opened.
+ */
+export function reportedSkills(s: GameState, teamId: string, who: Evaluator, p: Player, perc: Perception): Perception {
+  const keys = relevantAttributes(p)
+  if ([...perc.strengths, ...(perc.weakness ? [perc.weakness] : [])].every((k) => keys.includes(k)) && !(perc.weakness && perc.strengths.includes(perc.weakness))) return perc
+  return { ...perc, ...readStrengths(p, errorSd(s, perc.certainty), lookRng(p.id, teamId, `report-${who}-${p.position}`, s.clock.leagueYear)) }
 }
 
 function certaintyFor(level: number, p: Player, s: GameState, rng: Rng): number {

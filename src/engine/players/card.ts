@@ -3,7 +3,7 @@ import type { Player } from '@/types/people'
 import type { Evaluator } from '@/types/scouting'
 import type { ScheduledGame, SeasonState } from '@/types/season'
 import type { StatKey, StatLine } from '@/engine/sim/types'
-import { evaluatorsOf, organizationalValue, viewFor } from '../scouting/perception'
+import { evaluatorsOf, organizationalValue, reportedSkills, viewFor } from '../scouting/perception'
 import { EVALUATOR_LABELS, reportText } from '../scouting/rosterView'
 import { positionPairLabel } from '../league/positions'
 import { teamFullName } from '../league/teamNames'
@@ -268,7 +268,7 @@ export function cardReports(s: GameState, p: Player): CardReport[] {
   for (const who of ['coach', 'gm', 'scout'] as Evaluator[]) {
     const perc = v[who]
     if (!perc || !available.includes(who)) continue
-    out.push({ who, label: EVALUATOR_LABELS[who], text: reportText(who, perc, v, p.id) || 'Nothing stands out yet.', value: Math.round(organizationalValue(s, teamId, p, v, who)), certainty: perc.certainty })
+    out.push({ who, label: EVALUATOR_LABELS[who], text: reportText(who, reportedSkills(s, teamId, who, p, perc), v, p.id) || 'Nothing stands out yet.', value: Math.round(organizationalValue(s, teamId, p, v, who)), certainty: perc.certainty })
   }
   return out
 }

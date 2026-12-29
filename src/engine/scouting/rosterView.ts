@@ -1,7 +1,7 @@
 import type { GameState } from '@/types/game'
 import type { Player, PlayerAttributes, Position } from '@/types/people'
 import type { Evaluator, OrganizationView, Perception } from '@/types/scouting'
-import { actualPassRun, deciderOf, errorSd, evaluatorsOf, lookRng, organizationalValue, perceptionOf, startersFor, viewFor } from './perception'
+import { actualPassRun, deciderOf, errorSd, evaluatorsOf, lookRng, organizationalValue, perceptionOf, reportedSkills, startersFor, viewFor } from './perception'
 import { capabilities } from '../league/universe/ratings'
 import { isOnePlatoon } from '../league/positions'
 import { kickingView, simCoach } from '../sim/adapter'
@@ -67,7 +67,8 @@ function sidePerception(s: GameState, teamId: string, p: Player, perc: Perceptio
   const sd = errorSd(s, perc.certainty) * 0.5
   const clamp100 = (v: number) => Math.round(Math.min(100, Math.max(0, v)))
   return {
-    ...perc,
+    // His report on this side is about this side.
+    ...reportedSkills(s, teamId, who, { ...p, position: p.secondaryPosition ?? p.position, secondaryPosition: null }, perc),
     pass: clamp100(c.defensePass + perc.pass - combined.pass + rng.normal(0, sd)),
     run: clamp100(c.defenseRun + perc.run - combined.run + rng.normal(0, sd)),
   }
@@ -215,7 +216,7 @@ export function rosterRows(s: GameState, teamId: string, who: Evaluator = 'coach
     const main = scored(primary)
     const others = available.filter((e) => e !== primary).map((e) => ({ e, values: new Map(scored(e).map((x) => [x.p.id, x.value])) }))
     for (const { p, value, depth } of main) {
-      const r = row(s, p, viewAt(p, primary), primary, value, others.map((o) => ({ evaluator: o.e, value: o.values.get(p.id)! })), declineAge, typical)
+      const r = row(s, teamId, p, viewAt(p, primary), primary, value, others.map((o) => ({ evaluator: o.e, value: o.values.get(p.id)! })), declineAge, typical)
       rows.push({ ...r, ...(twoWay ? { position, positionLabel: positionLabel(s, position) } : {}), starter: depth < startersFor(s)[position] })
     }
   }
@@ -236,7 +237,7 @@ function kickingRows(s: GameState, teamId: string, team: Player[], views: Record
   const shown = [...specialists, ...standIns].sort((a, b) => b.kick - a.kick)
   return shown.map(({ p, kick }) => {
     const duty = p.id === placeKicker && p.id === punter ? 'Kicks & punts' : p.id === placeKicker ? 'Kicks' : p.id === punter ? 'Punts' : undefined
-    const r = row(s, p, views[p.id]!, who, kick, [], ageThresholds(s, p.position).decline, typical)
+    const r = row(s, teamId, p, views[p.id]!, who, kick, [], ageThresholds(s, p.position).decline, typical)
     const job = p.id === placeKicker && p.id === punter ? 'K/P' : p.id === placeKicker ? 'K' : 'P'
     const label = p.position === 'K' || p.position === 'P' ? r.positionLabel : `${job} (${r.positionLabel})`
     return { ...r, positionLabel: label, value: Math.round(kick), duty, starter: !!duty }
@@ -254,10 +255,10 @@ export function playerRow(s: GameState, teamId: string, p: Player, who: Evaluato
   const primary = available.includes(who) ? who : deciderOf(s, teamId)
   const others = available.filter((e) => e !== primary && v[e]).map((e) => ({ evaluator: e, value: organizationalValue(s, teamId, p, v, e) }))
   const value = organizationalValue(s, teamId, p, v, primary)
-  return { ...row(s, p, v, primary, value, others, ageThresholds(s, p.position).decline, 0), starter: false }
+  return { ...row(s, teamId, p, v, primary, value, others, ageThresholds(s, p.position).decline, 0), starter: false }
 }
 
-function row(s: GameState, p: Player, v: OrganizationView, who: Evaluator, value: number, others: RosterRow['others'], declineAge: number, typicalCertainty: number): Omit<RosterRow, 'starter'> {
+function row(s: GameState, teamId: string, p: Player, v: OrganizationView, who: Evaluator, value: number, others: RosterRow['others'], declineAge: number, typicalCertainty: number): Omit<RosterRow, 'starter'> {
   const perc = perceptionOf(v, who)
   const age = s.clock.leagueYear - p.birthYear
   return {
@@ -273,7 +274,7 @@ function row(s: GameState, p: Player, v: OrganizationView, who: Evaluator, value
     others: others.map((o) => ({ ...o, value: Math.round(o.value) })),
     bars: { pass: perc.pass, run: perc.run, character: perc.character, durability: v.durability, fame: p.fame },
     certainty: perc.certainty,
-    report: reportText(who, perc, v, p.id, perc.certainty < 30 && perc.certainty <= typicalCertainty - 10),
+    report: reportText(who, reportedSkills(s, teamId, who, p, perc), v, p.id, perc.certainty < 30 && perc.certainty <= typicalCertainty - 10),
     medical: medicalText(v, age, declineAge),
     seasonStats: seasonStatsText(s, p.id),
   }

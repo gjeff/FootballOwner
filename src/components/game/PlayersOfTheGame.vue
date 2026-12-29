@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import PlayerFace from '@/components/players/PlayerFace.vue'
-import { teamColorsOf } from '@/engine/league/teamNames'
+import { teamColorsOf, teamNickname } from '@/engine/league/teamNames'
 import type { PlayersOfGame } from '@/engine/season/playersOfGame'
 import { useGameStore } from '@/stores/game'
 import { usePlayerCardStore } from '@/stores/playerCard'
@@ -13,11 +13,13 @@ const props = defineProps<{ players: PlayersOfGame }>()
 const store = useGameStore()
 const card = usePlayerCardStore()
 
-const colors = computed(() => {
+const team = computed(() => {
   const s = store.game
-  const f = s.franchises.find((x) => x.id === props.players.teamId) ?? s.foldedFranchises.find((x) => x.id === props.players.teamId)
-  return f ? teamColorsOf(f) : { primary: '#38b764', accent: '#ffffff' }
+  return s.franchises.find((x) => x.id === props.players.teamId) ?? s.foldedFranchises.find((x) => x.id === props.players.teamId)
 })
+const colors = computed(() => (team.value ? teamColorsOf(team.value) : { primary: '#38b764', accent: '#ffffff' }))
+/** Whose player he is, so it doesn't read as the best of both teams (Jeff, Dec 28). */
+const title = computed(() => `${team.value ? `${teamNickname(team.value)} ` : ''}Player of the Game`)
 const units = computed(() => {
   const { overall, offense, defense } = props.players
   return [
@@ -32,7 +34,7 @@ const units = computed(() => {
     <button class="star lead" @click="card.open(players.overall.id)">
       <span class="mug"><PlayerFace :player-id="players.overall.id" :colors="colors" :look="players.overall.look" /></span>
       <span class="who">
-        <span class="kicker">★ Player of the Game</span>
+        <span class="kicker">★ {{ title }}</span>
         <span class="name">{{ players.overall.name }} <span class="pos">{{ players.overall.position }}</span></span>
         <span class="did">{{ players.overall.text }}</span>
         <span v-if="players.overall.times > 1" class="times">{{ players.overall.times }} times this season</span>

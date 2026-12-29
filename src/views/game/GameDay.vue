@@ -7,6 +7,7 @@ import GameScoreboard from '@/components/game/GameScoreboard.vue'
 import DriveChart from '@/components/game/DriveChart.vue'
 import GameBoxScore, { type BoxPlayer } from '@/components/game/GameBoxScore.vue'
 import PlayersOfTheGame from '@/components/game/PlayersOfTheGame.vue'
+import TeamTabs from '@/components/game/TeamTabs.vue'
 import SpeedControls from '@/components/game/SpeedControls.vue'
 import GameHighlights from '@/components/game/GameHighlights.vue'
 import { useGameStore } from '@/stores/game'
@@ -65,12 +66,16 @@ const players = computed<BoxPlayer[]>(() => {
     return { id: c.playerId, name: p ? `${p.firstName.charAt(0)}. ${p.lastName}` : 'Unknown', position, team: c.teamId === r.homeId ? 0 : 1 }
   })
 })
+/** The team whose players of the game and stats are shown (Jeff, Dec 28): the owner's, or the winner in a game he had no part in. */
+const team = ref<0 | 1>(0)
+watch(() => result.value?.gameId, () => {
+  const r = result.value
+  if (r) team.value = mine(r) ? (r.awayId === g.value.userFranchiseId ? 1 : 0) : r.winner === 1 ? 1 : 0
+}, { immediate: true })
 const stars = computed(() => {
   const r = result.value
-  if (!r) return null
-  return playersOfGame(g.value, r.gameId, mine(r) ? g.value.userFranchiseId : r.winner === 1 ? r.awayId : r.homeId)
+  return r ? playersOfGame(g.value, r.gameId, team.value === 1 ? r.awayId : r.homeId) : null
 })
-const ownerSide = computed(() => (result.value?.awayId === g.value.userFranchiseId ? 1 : 0))
 const teamColors = computed(() => (result.value ? gameColors(g.value, result.value.homeId, result.value.awayId) : {}))
 
 // Playback: elapsed time at the current speed; Skip jumps to the end.
@@ -172,11 +177,14 @@ onUnmounted(() => cancelAnimationFrame(raf))
       <DriveChart :result="result" :frame="frame" :field-length="rules.fieldLength" :end-zone-depth="rules.endZoneDepth" />
 
       <GameHighlights :key="result.gameId" :items="revealedHighlights(result, frame)" :periods="rules.periods">
-        <!-- Once the game is over (Jeff, Dec 28): the owner's team's best, or the winner's in a game he had no part in. -->
-        <PlayersOfTheGame v-if="frame.done && stars" class="stars" :players="stars" />
+        <!-- Once the game is over (Jeff, Dec 28). The tabs here and on the stats below move together. -->
+        <div v-if="frame.done && stars" class="best">
+          <TeamTabs v-model="team" :names="names" />
+          <PlayersOfTheGame :players="stars" />
+        </div>
       </GameHighlights>
 
-      <GameBoxScore :key="result.gameId" :stats="revealedStats(result, frame)" :players="players" :names="names" :initial-team="ownerSide" />
+      <GameBoxScore v-model:team="team" :stats="revealedStats(result, frame)" :players="players" :names="names" />
     </div>
     <section v-else class="panel">
       <p>No games have been played this week.</p>
@@ -189,6 +197,7 @@ onUnmounted(() => cancelAnimationFrame(raf))
 <style scoped>
 .team-colors { display: contents; }
 .controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; }
-.stars { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--panel-light); }
+/* Not `stars`: PlayersOfTheGame's own class, and these rules would reach it. */
+.best { display: grid; gap: 10px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--panel-light); }
 .actions { display: flex; gap: 4px; }
 </style>
