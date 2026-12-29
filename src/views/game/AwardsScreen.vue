@@ -3,12 +3,14 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MainScreen from '@/components/layout/MainScreen.vue'
 import PlayerFace from '@/components/players/PlayerFace.vue'
+import CoachFace from '@/components/staff/CoachFace.vue'
 import { AWARD_ORDER, AWARD_TITLES } from '@/data/awards'
 import { positionLabel } from '@/engine/league/positions'
 import { teamColorsOf, teamFullName } from '@/engine/league/teamNames'
 import { useEmployeeCardStore } from '@/stores/employeeCard'
 import { useGameStore } from '@/stores/game'
 import { usePlayerCardStore } from '@/stores/playerCard'
+import { teamWash } from '@/utils/teamWash'
 import type { AllProPick, AllProSlot, AwardWinner } from '@/types/awards'
 
 // Season Awards (Jeff, Dec 29): the league's awards, then the All-Pro teams laid out like a depth
@@ -28,7 +30,7 @@ const awards = computed(() => seasons.value.find((a) => a.year === year.value) ?
 
 const teams = computed(() => new Map([...g.value.foldedFranchises, ...g.value.franchises].map((f) => [f.id, f])))
 const players = computed(() => new Map(g.value.players.map((p) => [p.id, p])))
-const staff = computed(() => new Set([...g.value.coaches, ...g.value.gms].map((c) => c.id)))
+const staff = computed(() => new Map([...g.value.coaches, ...g.value.gms].map((c) => [c.id, c])))
 const teamName = (id: string) => {
   const f = teams.value.get(id)
   return f ? teamFullName(f) : ''
@@ -83,11 +85,14 @@ function done() {
         <h2>League Awards</h2>
         <ul class="list">
           <li v-for="x in league" :key="x.id">
-            <button class="row" :class="{ mine: mine(x.w), lead: x.id === 'mvp' }" :disabled="!canOpen(x.w.id)" @click="open(x.w.id)">
-              <span class="mug"><PlayerFace v-if="players.has(x.w.id)" :player-id="x.w.id" :colors="colorsOf(x.w.teamId)" :look="players.get(x.w.id)!.look" /></span>
+            <button class="winner" :class="{ mine: mine(x.w), lead: x.id === 'mvp' }" :disabled="!canOpen(x.w.id)" :style="teamWash(colorsOf(x.w.teamId))" @click="open(x.w.id)">
+              <span class="mug">
+                <PlayerFace v-if="players.has(x.w.id)" :player-id="x.w.id" :colors="colorsOf(x.w.teamId)" :look="players.get(x.w.id)!.look" />
+                <CoachFace v-else-if="staff.has(x.w.id)" :person-id="x.w.id" :age="g.clock.leagueYear - staff.get(x.w.id)!.birthYear" :colors="colorsOf(x.w.teamId)" />
+              </span>
               <span class="who">
                 <span class="kicker">{{ x.title }}</span>
-                <span class="name">{{ x.w.name }} <span class="pos">{{ label(x.w) }}</span></span>
+                <span class="name">{{ x.w.name }} <span class="pos">{{ label(x.w) }}</span><span v-if="mine(x.w)" class="ours">Your team</span></span>
                 <span class="team">{{ teamName(x.w.teamId) }}</span>
                 <span v-if="x.w.text" class="why">{{ x.w.text }}</span>
               </span>
@@ -107,11 +112,11 @@ function done() {
           <h3>{{ t.title }}</h3>
           <ul class="list">
             <li v-for="p in t.list" :key="`${p.slot}-${p.id}`">
-              <button class="row" :class="{ mine: mine(p) }" :disabled="!canOpen(p.id)" @click="open(p.id, order)">
+              <button class="winner" :class="{ mine: mine(p) }" :disabled="!canOpen(p.id)" :style="teamWash(colorsOf(p.teamId))" @click="open(p.id, order)">
                 <span class="slot">{{ slotLabel(p) }}</span>
                 <span class="mug"><PlayerFace v-if="players.has(p.id)" :player-id="p.id" :colors="colorsOf(p.teamId)" :look="players.get(p.id)!.look" /></span>
                 <span class="who">
-                  <span class="name">{{ p.name }}</span>
+                  <span class="name">{{ p.name }}<span v-if="mine(p)" class="ours">Your team</span></span>
                   <span class="team">{{ teamName(p.teamId) }}</span>
                   <span v-if="p.text" class="why">{{ p.text }}</span>
                 </span>
@@ -136,16 +141,20 @@ function done() {
 h3 { margin: 14px 0 4px; font-size: 13px; color: var(--accent); }
 .list { list-style: none; margin: 0; padding: 0; }
 .list li + li { border-top: 1px solid var(--panel-light); }
-.row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 0; background: none; border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-.row:disabled { cursor: default; }
+.winner { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 6px; background: none; border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.winner:disabled { cursor: default; }
 .slot { flex: none; width: 34px; font-size: 11px; opacity: 0.75; }
-.mug { flex: none; width: 42px; }
+/* Lit in his team's color, as on the Leaders screen, so dark hair shows against the black. */
+.mug { flex: none; width: 42px; background: radial-gradient(ellipse 120% 110% at 0% 0%, var(--wash-a), var(--wash-b) 40%, var(--wash-c) 75%, transparent); }
 .lead .mug { width: 60px; }
-.who { display: grid; gap: 1px; min-width: 0; }
+.who { flex: 1; display: grid; gap: 1px; min-width: 0; }
 .kicker { font-size: 11px; color: var(--accent); }
 .name { font-size: 14px; font-weight: bold; }
 .lead .name { font-size: 17px; }
+/* The owner's own people (Jeff, Dec 29). */
+.mine { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
 .mine .name { color: var(--accent); }
+.ours { display: inline-block; white-space: nowrap; vertical-align: 1px; margin-left: 8px; padding: 0 5px; background: var(--accent); color: var(--panel); font-size: 10px; font-weight: bold; }
 .pos { font-size: 10px; font-weight: normal; opacity: 0.65; }
 .team { font-size: 11px; opacity: 0.75; }
 .why { font-size: 12px; line-height: 1.35; }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HoldButton from '@/components/ui/HoldButton.vue'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useNewGameStore } from '@/stores/newGame'
@@ -123,9 +124,9 @@ const resetAll = () => (draft.startingRules = {})
           <div v-if="d.kind === 'number'" class="controls">
             <template v-if="shown(d) !== null">
               <button class="btn small" :disabled="jumpTo(d, -1) === null" aria-label="Down ten steps" @click="set(d, jumpTo(d, -1)!)">«</button>
-              <button class="btn small" :disabled="stepTo(d, -1) === null" @click="set(d, stepTo(d, -1)!)">−</button>
+              <HoldButton class="small" :disabled="stepTo(d, -1) === null" :step="() => set(d, stepTo(d, -1)!)">−</HoldButton>
               <span class="shown">{{ fmt(d, shown(d)) }}</span>
-              <button class="btn small" :disabled="stepTo(d, 1) === null" @click="set(d, stepTo(d, 1)!)">+</button>
+              <HoldButton class="small" :disabled="stepTo(d, 1) === null" :step="() => set(d, stepTo(d, 1)!)">+</HoldButton>
               <button class="btn small" :disabled="jumpTo(d, 1) === null" aria-label="Up ten steps" @click="set(d, jumpTo(d, 1)!)">»</button>
               <button v-if="d.noneLabel" class="btn small" @click="set(d, null)">{{ d.noneLabel }}</button>
             </template>

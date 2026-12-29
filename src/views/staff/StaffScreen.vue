@@ -48,11 +48,12 @@ const afterLine = (slot: StaffSlot) => {
         </template>
 
         <template v-if="slot.person">
-          <p class="meta">
-            Age {{ slot.person.age }} · {{ formatSalary(slot.person.salary ?? 0) }}/yr · {{ slot.person.tenure }} yr in the job
-          </p>
           <p v-if="slot.interim" class="note">Interim head coach for the rest of the season; the job is filled at the Start of League Year.</p>
-          <StaffDetails :person-id="slot.person.id" />
+          <StaffDetails :person-id="slot.person.id">
+            <p class="meta">
+              Age {{ slot.person.age }} · {{ formatSalary(slot.person.salary ?? 0) }}/yr · {{ slot.person.tenure }} yr in the job
+            </p>
+          </StaffDetails>
           <div v-if="!slot.interim" class="actions">
             <button class="btn" :disabled="store.busy" @click="firing = slot">Dismiss</button>
           </div>

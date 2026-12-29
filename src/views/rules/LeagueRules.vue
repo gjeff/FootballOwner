@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HoldButton from '@/components/ui/HoldButton.vue'
 import { computed, ref } from 'vue'
 import { useGameStore } from '@/stores/game'
 import ManagementFrame from '@/views/game/ManagementFrame.vue'
@@ -58,7 +59,9 @@ provideAccordion()
 // ---- Values and limits ----
 
 const current = (d: RuleDefinition) => s.value.rules.enacted[d.id] ?? null
-const shown = (d: RuleDefinition) => (pending.value.has(d.id) ? pending.value.get(d.id)! : current(d))
+/** A number while its button is held: set for next year (and saved) once it is let go. */
+const held = ref<{ id: RuleId; value: RuleValue } | null>(null)
+const shown = (d: RuleDefinition) => (held.value?.id === d.id ? held.value.value : pending.value.has(d.id) ? pending.value.get(d.id)! : current(d))
 const fmt = (d: RuleDefinition, v: RuleValue | undefined) => formatRuleValue(d, v, config.value)
 
 /** Can be set for next year: in force in the pending configuration, and set directly. */
@@ -168,6 +171,21 @@ async function offer() {
 // ---- Edits ----
 
 const set = (d: RuleDefinition, v: RuleValue) => game.setPendingRule(d.id, v)
+let saving = false
+async function setHeld() {
+  // Tapped again while the last tap was being saved: the loop picks it up.
+  if (saving) return
+  saving = true
+  try {
+    while (held.value) {
+      const h = held.value
+      await game.setPendingRule(h.id, h.value)
+      if (held.value === h) held.value = null
+    }
+  } finally {
+    saving = false
+  }
+}
 const pendingSummary = computed(() =>
   s.value.rules.pending.filter((p) => visible(getRule(p.ruleId))).map((p) => {
     const d = getRule(p.ruleId)
@@ -199,9 +217,9 @@ const pendingProposals = computed(() => [
         </header>
         <div v-if="d.kind === 'number'" class="controls">
           <template v-if="packageValue(d) !== null">
-            <button class="btn small" :disabled="packageStep(d, -1) === null" @click="setPackage(d, packageStep(d, -1)!)">−</button>
+            <HoldButton class="small" :disabled="packageStep(d, -1) === null" :step="() => setPackage(d, packageStep(d, -1)!)">−</HoldButton>
             <span class="shown">{{ fmt(d, packageValue(d)) }}</span>
-            <button class="btn small" :disabled="packageStep(d, 1) === null" @click="setPackage(d, packageStep(d, 1)!)">+</button>
+            <HoldButton class="small" :disabled="packageStep(d, 1) === null" :step="() => setPackage(d, packageStep(d, 1)!)">+</HoldButton>
             <button v-if="d.noneLabel" class="btn small" @click="setPackage(d, null)">{{ d.noneLabel }}</button>
           </template>
           <button v-else class="btn small" @click="setPackage(d, (d.defaultValue as number) ?? numberBounds(s, d).min)">Introduce</button>
@@ -274,9 +292,9 @@ const pendingProposals = computed(() => [
           <!-- Numbers: a stepper, with on/off for rules that can be switched off -->
           <div v-if="d.kind === 'number'" class="controls">
             <template v-if="shown(d) !== null">
-              <button class="btn small" :disabled="stepTo(d, -1) === null" @click="set(d, stepTo(d, -1)!)">−</button>
+              <HoldButton class="small" :disabled="stepTo(d, -1) === null" :step="() => (held = { id: d.id, value: stepTo(d, -1)! })" :done="setHeld">−</HoldButton>
               <span class="shown">{{ fmt(d, shown(d)) }}</span>
-              <button class="btn small" :disabled="stepTo(d, 1) === null" @click="set(d, stepTo(d, 1)!)">+</button>
+              <HoldButton class="small" :disabled="stepTo(d, 1) === null" :step="() => (held = { id: d.id, value: stepTo(d, 1)! })" :done="setHeld">+</HoldButton>
               <button v-if="d.noneLabel" class="btn small" @click="set(d, null)">{{ d.noneLabel }}</button>
             </template>
             <button

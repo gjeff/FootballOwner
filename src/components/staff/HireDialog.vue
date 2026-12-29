@@ -77,17 +77,18 @@ function close() {
               <button class="btn" :disabled="store.busy" @click="confirming = c">Hire</button>
             </div>
             <p class="pitch">{{ c.pitch }}</p>
-            <p class="meta">Age {{ c.age }} · asks {{ formatSalary(c.demand) }}/yr</p>
-            <p class="overall">
-              Overall as {{ view.role === 'GM' ? 'GM' : view.title.toLowerCase() }}: <strong>{{ c.overall }}</strong> industry
-              <template v-if="c.recommenderOverall !== null"> · <strong>{{ c.recommenderOverall }}</strong> {{ recommenderShort }}</template>
-            </p>
-            <div v-if="c.suggested || c.currentJob || c.calls" class="badges">
-              <span v-if="c.suggested" class="badge suggest">{{ view.recommender }}</span>
-              <span v-if="c.calls" class="badge">{{ c.calls }}</span>
-              <span v-if="c.currentJob" class="badge" :class="{ internal: c.internal }">{{ c.currentJob }}</span>
-            </div>
-            <StaffDetails :person-id="c.id" :for-role="view.role" />
+            <StaffDetails :person-id="c.id" :for-role="view.role">
+              <p class="meta">Age {{ c.age }} · asks {{ formatSalary(c.demand) }}/yr</p>
+              <p class="overall">
+                Overall as {{ view.role === 'GM' ? 'GM' : view.title.toLowerCase() }}: <strong>{{ c.overall }}</strong> industry
+                <template v-if="c.recommenderOverall !== null"> · <strong>{{ c.recommenderOverall }}</strong> {{ recommenderShort }}</template>
+              </p>
+              <div v-if="c.suggested || c.currentJob || c.calls" class="badges">
+                <span v-if="c.suggested" class="badge suggest">{{ view.recommender }}</span>
+                <span v-if="c.calls" class="badge">{{ c.calls }}</span>
+                <span v-if="c.currentJob" class="badge" :class="{ internal: c.internal }">{{ c.currentJob }}</span>
+              </div>
+            </StaffDetails>
           </article>
           <p v-if="!view.candidates.length" class="note">No one is available for this job right now.</p>
         </div>

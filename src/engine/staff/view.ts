@@ -1,3 +1,4 @@
+import { AWARD_ORDER, AWARD_TITLES } from '@/data/awards'
 import type { GameState, PendingDecision } from '@/types/game'
 import type { ConsensusValue, StaffRole } from '@/types/people'
 import { teamFullName } from '../league/teamNames'
@@ -45,6 +46,7 @@ export interface EmployeeSummary {
   id: string
   name: string
   age: number
+  teamId: string | null
   /** "Head Coach, Akron Riverbats", "Available". */
   status: string
   role: StaffRole | null
@@ -113,6 +115,7 @@ export function employeeSummary(s: GameState, p: Employee): EmployeeSummary {
     id: p.id,
     name: fullName(p),
     age: s.clock.leagueYear - p.birthYear,
+    teamId: p.teamId,
     status: title && team ? `${title}, ${teamFullName(team)}` : 'Available',
     role,
     bands: bandRows(p),
@@ -217,10 +220,37 @@ export function shortlistView(s: GameState, d: PendingDecision): { role: StaffRo
   return { role, title: ROLE_TITLES[role], reason: typeof d.refs.reason === 'string' ? d.refs.reason : null, recommender, candidates }
 }
 
+export interface CareerRow {
+  key: string
+  year: number
+  team: string
+  role: string
+  record: string
+  champion: boolean
+  /** Season awards he won that year. */
+  awards: string[]
+  /** A coordinator's unit in the league that year, by total yards: "3rd". Empty for any other job. */
+  rank: string
+}
+
+const ordinal = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`
+
+/** Where a team's offense (yards gained) or defense (yards allowed) finished, from the totals every season keeps. */
+function unitRank(s: GameState, teamId: string, year: number, role: 'OC' | 'DC'): string {
+  const yards = [...s.franchises, ...s.foldedFranchises].flatMap((f) => {
+    const t = f.seasons.find((r) => r.year === year)?.totals
+    if (!t?.games) return []
+    return [{ id: f.id, y: (role === 'OC' ? t.rushYds + t.passYds : -(t.rushYdsAllowed + t.passYdsAllowed)) / t.games }]
+  })
+  const mine = yards.find((x) => x.id === teamId)
+  return mine ? ordinal(1 + yards.filter((x) => x.y > mine.y).length) : ''
+}
+
 /** Career seasons for the Employee Card, newest first. */
-export function careerRows(s: GameState, p: Employee) {
+export function careerRows(s: GameState, p: Employee): CareerRow[] {
   return [...p.career].reverse().map((c) => {
     const f = s.franchises.find((x) => x.id === c.teamId) ?? s.foldedFranchises.find((x) => x.id === c.teamId)
+    const won = s.awards?.find((a) => a.year === c.year)?.winners ?? {}
     return {
       key: `${c.year}-${c.teamId}`,
       year: c.year,
@@ -228,6 +258,8 @@ export function careerRows(s: GameState, p: Employee) {
       role: c.interim ? 'HC (interim)' : c.role,
       record: `${c.wins}-${c.losses}${c.ties ? `-${c.ties}` : ''}`,
       champion: c.champion,
+      awards: AWARD_ORDER.filter((id) => won[id]?.id === p.id && won[id]?.teamId === c.teamId).map((id) => AWARD_TITLES[id]),
+      rank: c.role === 'OC' || c.role === 'DC' ? unitRank(s, c.teamId, c.year, c.role) : '',
     }
   })
 }

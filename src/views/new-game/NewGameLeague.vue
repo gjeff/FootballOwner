@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HoldButton from '@/components/ui/HoldButton.vue'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useNewGameStore } from '@/stores/newGame'
@@ -45,9 +46,9 @@ const next = () => router.push({ name: draft.existing ? 'new-game-options' : 'ne
     <section class="panel">
       <h2>Number of teams</h2>
       <div class="stepper">
-        <button class="btn" :disabled="draft.teamCount <= draft.era.teams.min" @click="draft.setTeamCount(draft.teamCount - 1)">−</button>
+        <HoldButton :disabled="draft.teamCount <= draft.era.teams.min" :step="() => draft.setTeamCount(draft.teamCount - 1)">−</HoldButton>
         <span class="count">{{ draft.teamCount }}</span>
-        <button class="btn" :disabled="draft.teamCount >= max" @click="draft.setTeamCount(draft.teamCount + 1)">+</button>
+        <HoldButton :disabled="draft.teamCount >= max" :step="() => draft.setTeamCount(draft.teamCount + 1)">+</HoldButton>
       </div>
       <p class="note">
         Suggested for {{ draft.startYear }}: {{ draft.era.teams.default }}

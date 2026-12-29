@@ -11,7 +11,7 @@ const honors = computed(() => honorsOf(game.game, props.personId))
 
 <template>
   <ul v-if="honors.length" class="honors">
-    <li v-for="h in honors" :key="h.title"><span class="star" aria-hidden="true">★</span> {{ h.title }} <span class="years">{{ h.years.join(', ') }}</span></li>
+    <li v-for="h in honors" :key="h.title"><span class="star" aria-hidden="true">◆</span> {{ h.title }} <span class="years">{{ h.years.join(', ') }}</span></li>
   </ul>
 </template>
 

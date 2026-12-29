@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import ManagementFrame from '@/views/game/ManagementFrame.vue'
 import SortableTable, { type Column } from '@/components/ui/SortableTable.vue'
+import { teamWash } from '@/utils/teamWash'
 import PlayerFace from '@/components/players/PlayerFace.vue'
 import { useGameStore } from '@/stores/game'
 import { usePlayerCardStore } from '@/stores/playerCard'
@@ -154,23 +155,7 @@ const colorsOf = (teamId: string) => {
   const f = teams.value.get(teamId)
   return f ? teamColorsOf(f) : { primary: '#6b7280', accent: '#d1d5db' }
 }
-/**
- * Light on the face (Jeff, Dec 15): as if from a lamp up and to the left, in a lit (lighter)
- * shade of his team's color, so a dark-haired face shows against the black. A near-black main
- * color lights with the accent instead.
- */
-const LIGHT_MIX = 0.45
-const washOf = (teamId: string) => {
-  const c = colorsOf(teamId)
-  const rgb = (hex: string) => {
-    const n = parseInt(hex.slice(1), 16)
-    return [n >> 16, (n >> 8) & 255, n & 255] as const
-  }
-  const [r0, g0, b0] = rgb(c.primary)
-  const base = 0.299 * r0 + 0.587 * g0 + 0.114 * b0 < 40 ? rgb(c.accent) : [r0, g0, b0]
-  const lit = '#' + base.map((x) => Math.round(x + (255 - x) * LIGHT_MIX).toString(16).padStart(2, '0')).join('')
-  return { '--wash-a': `${lit}cc`, '--wash-b': `${lit}80`, '--wash-c': `${lit}2e` }
-}
+const washOf = (teamId: string) => teamWash(colorsOf(teamId))
 function openPlayer(r: PlayerLeaderRow, inOrder: PlayerLeaderRow[]) {
   if (!r.active) return
   card.open(r.id, inOrder.filter((x) => x.active).map((x) => x.id))
