@@ -72,8 +72,10 @@ export const REAL_LIFE = {
   maxOnTicker: 3,
   /** An unopened ticker story leaves after this many days. */
   days: 14,
-  /** With nothing dated to the moment: the chance of a light or undated story over a look back. */
+  /** With nothing tied to the moment: the chance of a light or undated story; otherwise there is none. */
   undatedShare: 0.5,
+  /** Earlier history is told only this many years later (Jeff, Dec 29). */
+  anniversaries: [25, 50, 75, 100],
   /** Football is favored, and grim news kept rare. */
   footballWeight: 2,
   grimWeight: 0.3,

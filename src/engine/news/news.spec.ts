@@ -83,47 +83,75 @@ describe('the real-life ticker', () => {
       // Only the outside world.
       expect(tickerStories(after).every((n) => n.ticker)).toBe(true)
     })
-    expect(told.length).toBeGreaterThan(15)
+    expect(told.length).toBeGreaterThan(10)
     expect(new Set(told).size).toBe(told.length)
   }, 300_000)
 
-  it('a later start looks back at earlier football, without the grim stories', () => {
-    // A fixed id: it seeds the choice of stories. Light stories share the ticker, so about half look back.
+  it('looks back only on 25, 50, 75 and 100 year anniversaries, without the grim stories (Jeff, Dec 29)', () => {
     let s = { ...start(1983, 28, 'denver-co'), id: 'look-back' }
-    const back: NewsItem[] = []
-    for (let i = 0; i < 24; i++) {
+    const grim = new Set(REAL_LIFE_STORIES.filter((x) => x.grim).map((x) => x.id))
+    const told: string[] = []
+    let quiet = 0
+    for (let i = 0; i < 104; i++) {
       const since = s.clock.date
+      const had = new Set(realLife(s).map((n) => n.id))
       s = tellRealLife({ ...s, clock: { ...s.clock, date: addDays(since, 7) } }, since)
-      back.push(...realLife(s).slice(0, 1).filter((n) => n.lookBack))
+      const n = realLife(s).find((x) => !had.has(x.id))
+      if (!n) quiet++
+      else told.push(n.id)
+      if (!n?.lookBack) continue
+      const years = Number(s.clock.date.slice(0, 4)) - n.lookBack
+      // A week can run over New Year's.
+      expect([25, 50, 75, 100].some((y) => years === y || years === y + 1)).toBe(true)
+      expect(n.id.endsWith('@25') || n.id.endsWith('@50') || n.id.endsWith('@75') || n.id.endsWith('@100')).toBe(true)
+      expect(grim.has(n.id.replace('real-life-', '').split('@')[0]!)).toBe(false)
     }
-    expect(back.length).toBeGreaterThan(5)
-    expect(back.every((n) => n.ticker === 'football' && n.lookBack! < 1983)).toBe(true)
-    const grim = new Set(REAL_LIFE_STORIES.filter((x) => x.grim).map((x) => `real-life-${x.id}`))
-    expect(back.some((n) => grim.has(n.id))).toBe(false)
+    expect(new Set(told).size).toBe(told.length)
+    expect(quiet).toBeGreaterThan(0)
+  })
+
+  it('tells an anniversary in the week it falls, and again 25 years later', () => {
+    const base = start(1966, 24, 'atlanta-ga')
+    const story = REAL_LIFE_STORIES.find((x) => !x.grim && x.date?.length === 10 && x.date.slice(0, 4) < '1960' && x.date.slice(5) > '01-10' && x.date.slice(5) !== '02-29')!
+    // Everything else told, on every anniversary.
+    const others = REAL_LIFE_STORIES.filter((x) => x.id !== story.id).flatMap((x) => [x.id, ...REAL_LIFE.anniversaries.map((y) => `${x.id}@${y}`)])
+    const year = Number(story.date!.slice(0, 4))
+    const at = (years: number, days: number, shown: string[] = []): GameState => ({
+      ...base, clock: { ...base.clock, date: addDays(`${year + years}${story.date!.slice(4)}`, days) }, events: { ...base.events, realLifeShown: [...others, story.id, ...shown] },
+    })
+    const tell = (s: GameState) => pickRealLife(s, addDays(s.clock.date, -7))
+    expect(tell(at(50, 2))).toEqual({ story, years: 50 })
+    expect(tell(at(50, -1))).toBeNull()
+    expect(tell(at(50, 9))).toBeNull()
+    expect(tell(at(49, 2))).toBeNull()
+    expect(tell(at(50, 2, [`${story.id}@50`]))).toBeNull()
+    expect(tell(at(75, 2, [`${story.id}@50`]))?.years).toBe(75)
   })
 
   it('a story leaves when opened, after two weeks, or when a newer one needs its place', () => {
     const base = start(1966, 24, 'atlanta-ga')
     let s = base
     const on = (x: GameState, days: number): GameState => ({ ...x, clock: { ...x.clock, date: addDays(base.clock.date, days) } })
-    for (let i = 1; i <= 4; i++) s = tellRealLife(on(s, i), addDays(base.clock.date, i - 1))
+    // Some days have nothing to tell.
+    let last = 0
+    while (realLife(s).length < 4 && last < 60) { last++; s = tellRealLife(on(s, last), addDays(base.clock.date, last - 1)) }
     expect(realLife(s)).toHaveLength(4)
     const up = tickerStories(s)
     expect(up).toHaveLength(REAL_LIFE.maxOnTicker)
     const read = readNews(s, up[0]!.id)
     expect(tickerStories(read).map((n) => n.id)).toEqual(up.slice(1).map((n) => n.id))
     expect(read.events.news.some((n) => n.id === up[0]!.id)).toBe(true)
-    expect(tickerStories(on(s, 4 + REAL_LIFE.days + 1))).toHaveLength(0)
+    expect(tickerStories(on(s, last + REAL_LIFE.days + 1))).toHaveLength(0)
   })
 
   it('a seasonal light story runs only when its month has come, even if the calendar jumps over it', () => {
     const base = start(1966, 24, 'atlanta-ga')
     const story = REAL_LIFE_STORIES.find((x) => x.light && x.month === 12 && x.from === 1975)!
     // Everything else already told.
-    const only = { ...base, events: { ...base.events, realLifeShown: REAL_LIFE_STORIES.filter((x) => x.id !== story.id).map((x) => x.id) } }
+    const only = { ...base, events: { ...base.events, realLifeShown: REAL_LIFE_STORIES.filter((x) => x.id !== story.id).flatMap((x) => [x.id, ...REAL_LIFE.anniversaries.map((y) => `${x.id}@${y}`)]) } }
     const at = (date: string): GameState => ({ ...only, clock: { ...only.clock, date } })
     expect(pickRealLife(at('1975-07-28'), '1975-07-01')).toBeNull()
-    expect(pickRealLife(at('1976-03-01'), '1975-11-20')?.id).toBe(story.id)
+    expect(pickRealLife(at('1976-03-01'), '1975-11-20')?.story.id).toBe(story.id)
     expect(realLife(tellRealLife(at('1976-03-01'), '1975-11-20'))[0]!.date).toBe('1975-12')
     expect(pickRealLife(at('1977-03-01'), '1976-11-20')).toBeNull()
   })

@@ -112,7 +112,7 @@
     {
       "id": "PLAYER_MEETS_NAMESAKE", "targetType": "Player", "effectDirection": "Neutral", "severityRange": [0, 14],
       "headlines": ["|target.firstName| |target.lastName| Meets... |target.firstName| |target.lastName|"],
-      "descriptions": ["|target.name| of the |target.teamName| met a man with exactly the same name at a |target.city| barber shop. Neither would agree to change it."]
+      "descriptions": ["|target.name| of the |target.teamName| met a man with exactly the same name at a barber shop in |target.city|. Neither would agree to change it."]
     },
     {
       "id": "PLAYER_GROWS_BEARD", "targetType": "Player", "effectDirection": "Neutral", "severityRange": [0, 14],
@@ -138,8 +138,884 @@
       "id": "PLAYER_HORSE_CART_INJURY", "targetType": "Player", "effectDirection": "Neutral", "severityRange": [20, 49], "selectionWeight": 0.5,
       "requirementsList": [{ "checkFunction": "hasInnovation", "parameterList": ["AUTO", false] }],
       "headlines": ["|target.name| Hurt in Runaway Wagon Accident"],
-      "descriptions": ["|target.name| of the |target.teamName| was injured when a runaway horse and wagon overturned on a |target.city| street. Doctors expect him to recover."],
+      "descriptions": ["|target.name| of the |target.teamName| was injured when a runaway horse and wagon overturned on a street in |target.city|. Doctors expect him to recover."],
       "actionList": [{ "actionFunction": "createUnavailability", "parameterList": ["INJURY", 2, 10, "Weeks"] }],
+      "applyDefaultEffects": false
+    },
+    {
+      "id": "PLAYER_BEAUTY_CONTEST", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 25],
+      "headlines": ["|target.lastName| Takes Second in Beauty Contest"],
+      "descriptions": ["|target.name| of the |target.teamName| won second prize in a beauty contest in |target.city|. The judges praised his poise, his smile and his answer about world peace."]
+    },
+    {
+      "id": "PLAYER_STATE_FAIR_RIBBON", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 25],
+      "requirementsList": [{"checkFunction": "isMonthInRange", "parameterList": [[7, 8, 9]]}],
+      "headlines": ["|target.lastName| Wins Purple Ribbon at State Fair"],
+      "descriptions": ["|target.name| of the |target.teamName| took home a purple ribbon at the state fair. He declined to say what he had entered, but it smelled delicious."]
+    },
+    {
+      "id": "PLAYER_CHARITY_SPORTS_EVENT", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 40],
+      "variableList": [{"name": "charity", "source": "charity"}],
+      "headlines": ["|target.name| Plays for a Good Cause"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| took part in a charity sports event in |target.city| to benefit |charity.name|. His side lost, but nobody was counting except him."]
+    },
+    {
+      "id": "PLAYER_CALLED_GRANDMOTHER", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 20],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1919]}],
+      "variableList": [{"name": "minutes", "source": "randomInteger", "parameterList": [20, 95]}],
+      "headlines": ["|target.name| Calls His Grandmother"],
+      "descriptions": ["|target.name| of the |target.teamName| called his grandmother this week, and stayed on the line for |minutes| minutes. She says he still isn't eating enough."]
+    },
+    {
+      "id": "PLAYER_TIDY_LOCKER", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 20],
+      "headlines": ["|target.lastName| Cleans Up After Himself"],
+      "descriptions": ["Sources inside the |target.teamName| locker room confirm that |target.name| picks up his own towels. Management is said to be stunned."]
+    },
+    {
+      "id": "PLAYER_SPORTS_RADIO", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 30],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1986]}],
+      "headlines": ["|target.name| a Hit on Morning Sports Radio"],
+      "descriptions": ["|target.name| of the |target.teamName| was a guest on |target.city|'s most popular morning sports show and had both hosts laughing. He has already been invited back."]
+    },
+    {
+      "id": "PLAYER_NEWSPAPER_FEATURE", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 35],
+      "variableList": [{"name": "copies", "source": "randomInteger", "parameterList": [12, 60]}],
+      "headlines": ["Paper Runs Feature on |target.name|"],
+      "descriptions": ["The |target.city| paper gave a full page to the life story of |target.teamName| |target.position| |target.name|. His mother has bought |copies| copies."]
+    },
+    {
+      "id": "PLAYER_READ_A_BOOK", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 20],
+      "headlines": ["|target.lastName| Finishes Entire Book"],
+      "descriptions": ["|target.name| of the |target.teamName| revealed that he once read a classic book, all the way through. Asked for his favorite part, he said, 'The end.'"]
+    },
+    {
+      "id": "PLAYER_HOLDS_BREATH", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 20],
+      "headlines": ["|target.lastName| Holds Breath for 5 Minutes"],
+      "descriptions": ["|target.name| amazed his |target.teamName| teammates by holding his breath for five full minutes. The trainers have asked him to please stop."]
+    },
+    {
+      "id": "PLAYER_OTHER_SPORT", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 25],
+      "variableList": [{"name": "sport", "source": "sport"}],
+      "headlines": ["|target.lastName| Just as Good at Everything Else"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| joined a local game of |sport.name| this week and won easily. The regulars have asked him not to come back."]
+    },
+    {
+      "id": "PLAYER_NAMED_PET", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 20],
+      "variableList": [{"name": "animal", "source": "animal"}],
+      "headlines": ["|target.name| Introduces His New |animal.name|"],
+      "descriptions": ["|target.name| of the |target.teamName| has a new pet |animal.name| named |target.firstName| Junior. He says the resemblance is a coincidence."]
+    },
+    {
+      "id": "PLAYER_NOT_TO_GO_TO_JAIL", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 20],
+      "headlines": ["Classmates Were Right About |target.lastName|"],
+      "descriptions": ["An old school yearbook shows that |target.name| of the |target.teamName| was voted 'Most Likely to Not Go to Jail.' So far, so good."]
+    },
+    {
+      "id": "PLAYER_DATING_MODEL", "targetType": "Player", "effectDirection": "Positive", "severityRange": [20, 40],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1949]}, {"checkFunction": "isGreaterThan", "parameterList": ["$target.fame", 20]}],
+      "headlines": ["|target.name| Seen with Famous Model"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| was spotted around |target.city| on the arm of a famous fashion model. Friends say she is the one asking for his autograph."]
+    },
+    {
+      "id": "PLAYER_THUMB_TWIDDLING", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 25],
+      "variableList": [{"name": "hours", "source": "randomInteger", "parameterList": [9, 40]}],
+      "headlines": ["|target.lastName| Sets World Thumb-Twiddling Record"],
+      "descriptions": ["|target.name| of the |target.teamName| twiddled his thumbs for |hours| straight hours, a new world record. He says the secret is having nothing else to do."]
+    },
+    {
+      "id": "PLAYER_BOARD_GAME_CHAMP", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 20],
+      "variableList": [{"name": "boardGame", "source": "boardGame"}],
+      "headlines": ["Nobody Will Play |target.lastName| at |boardGame.name|"],
+      "descriptions": ["|target.name| has now beaten every one of his |target.teamName| teammates at |boardGame.name|. Several have accused him of studying."]
+    },
+    {
+      "id": "PLAYER_TIES_OWN_TIE", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 20],
+      "headlines": ["|target.lastName| Can Tie His Own Tie"],
+      "descriptions": ["Witnesses at a |target.teamName| dinner confirm that |target.name| tied his own necktie, without help, on the first try."]
+    },
+    {
+      "id": "PLAYER_DENTAL_HYGIENE", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 20],
+      "headlines": ["Dentist Praises |target.lastName|"],
+      "descriptions": ["A dentist in |target.city| says |target.name| of the |target.teamName| has the finest teeth he has ever seen on a football player. 'He has nearly all of them,' he added."]
+    },
+    {
+      "id": "PLAYER_ATHLETIC_PET", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 25],
+      "variableList": [{"name": "pet", "source": "pet"}, {"name": "sport", "source": "sport"}],
+      "headlines": ["|target.lastName|'s |pet.name| Can Play |sport.name|"],
+      "descriptions": ["A crowd gathered in |target.city| to watch a |pet.name| belonging to |target.teamName| |target.position| |target.name| play |sport.name|. Scouts called its footwork excellent."]
+    },
+    {
+      "id": "PLAYER_HULA_STORY", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 25],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1914]}],
+      "headlines": ["|target.lastName| Tells Story Through Hula"],
+      "descriptions": ["|target.name| told the entire history of the |target.teamName| through hula dancing at a team party. There wasn't a dry eye in the house."]
+    },
+    {
+      "id": "PLAYER_BUYS_RANCH", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 30],
+      "variableList": [{"name": "animal", "source": "animal"}, {"name": "count", "source": "randomInteger", "parameterList": [15, 90]}],
+      "headlines": ["|target.name| Buys Ranch Near |target.city|"],
+      "descriptions": ["|target.name| of the |target.teamName| has bought a ranch outside |target.city|. It came with |count| |animal.namePlural|, which nobody mentioned until after he signed."]
+    },
+    {
+      "id": "PLAYER_MAYORS_MEDAL", "targetType": "Player", "effectDirection": "Positive", "severityRange": [35, 60],
+      "headlines": ["Mayor Honors |target.name|"],
+      "descriptions": ["The mayor of |target.city| presented |target.teamName| |target.position| |target.name| with a medal for his service to the city. |target.lastName| wore it to practice."]
+    },
+    {
+      "id": "PLAYER_SNAPPY_DRESSER", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 25],
+      "headlines": ["|target.lastName| Named Best-Dressed Man in |target.city|"],
+      "descriptions": ["|target.name| of the |target.teamName| is a snappy dresser, and now it's official. He credits his tailor, who has asked for more fabric."]
+    },
+    {
+      "id": "PLAYER_CORN_FLAKES", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 20],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1906]}],
+      "headlines": ["The Secret to |target.lastName|'s Strength: Corn Flakes"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| eats three bowls of corn flakes every single morning. He hasn't missed a day since childhood, or tried anything else."]
+    },
+    {
+      "id": "PLAYER_NEVER_SWIMS_AFTER_EATING", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 20],
+      "requirementsList": [{"checkFunction": "isMonthInRange", "parameterList": [[5, 6, 7, 8]]}],
+      "headlines": ["|target.lastName| Always Waits 30 Minutes"],
+      "descriptions": ["|target.name| of the |target.teamName| never swims after eating, a policy that lifeguards in |target.city| are calling 'an inspiration.'"]
+    },
+    {
+      "id": "PLAYER_EXCITED_FOR_SEASON", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 20],
+      "phaseAllowed": ["FreeAgency", "Draft", "OffseasonWorkouts", "TrainingCamp", "Preseason"],
+      "headlines": ["|target.lastName| Excited About Upcoming Season"],
+      "descriptions": ["In a shocking statement, |target.name| said he is excited about the upcoming season and thinks the |target.teamName| have a real chance this year."]
+    },
+    {
+      "id": "PLAYER_GOOD_FRIENDS", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 20],
+      "headlines": ["|target.lastName| and Teammate Are Best Friends"],
+      "descriptions": ["|target.name| and one of his |target.teamName| teammates have become inseparable. They now finish each other's sentences and, too often, each other's sandwiches."]
+    },
+    {
+      "id": "PLAYER_DANCING_SHOW", "targetType": "Player", "effectDirection": "Positive", "severityRange": [25, 45],
+      "requirementsList": [{"checkFunction": "hasInnovation", "parameterList": ["TV_FOOTBALL"]}, {"checkFunction": "isGreaterThan", "parameterList": ["$target.fame", 15]}],
+      "headlines": ["|target.lastName| Dazzles on 'Dancing with |target.firstName|'"],
+      "descriptions": ["|target.name| of the |target.teamName| was the surprise star of the television show 'Dancing with |target.firstName|.' The judges admitted that the title gave him an edge."]
+    },
+    {
+      "id": "PLAYER_WHISTLES_LIKE_BIRD", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 20],
+      "variableList": [{"name": "count", "source": "randomInteger", "parameterList": [11, 60]}],
+      "headlines": ["|target.lastName| Whistles Like a Bird"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| can whistle so much like a bird that |count| pigeons followed him to practice. The equipment manager is not amused."]
+    },
+    {
+      "id": "PLAYER_WENT_TO_MARKET", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 20],
+      "headlines": ["|target.name| Goes to Market"],
+      "descriptions": ["|target.name| of the |target.teamName| went to market in |target.city| this week. Neighbors report that another little teammate stayed home."]
+    },
+    {
+      "id": "PLAYER_COMMUNITY_STAPLE", "targetType": "Player", "effectDirection": "Positive", "severityRange": [20, 40],
+      "variableList": [{"name": "count", "source": "randomInteger", "parameterList": [20, 200]}],
+      "headlines": ["|target.lastName| Becoming a Fixture in |target.city|"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| has become a staple of the |target.city| community. This month alone he has judged a bake sale, umpired a ball game and given away |count| footballs."]
+    },
+    {
+      "id": "PLAYER_SUNDAY_SCHOOL", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 35],
+      "phaseAllowed": ["TrainingCamp", "Preseason", "RegularSeason", "Playoffs"],
+      "headlines": ["|target.lastName| Asks to Move Games for Sunday School"],
+      "descriptions": ["|target.name| of the |target.teamName| wants the game dates changed so that he can teach Sunday school. His students say he is very strict about offsides."]
+    },
+    {
+      "id": "PLAYER_TALK_SHOW_DOCTOR", "targetType": "Player", "effectDirection": "Positive", "severityRange": [20, 35],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1969]}],
+      "headlines": ["|target.name| Opens Up on 'Live with Dr. |target.firstName|'"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| had the studio audience in tears on the television show 'Live with Dr. |target.firstName|.' He says he only came for the free lunch."]
+    },
+    {
+      "id": "PLAYER_MAY_BE_THE_ONE", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 30],
+      "headlines": ["Is |target.lastName| the One?"],
+      "descriptions": ["A growing number of fans in |target.city| believe that |target.name| of the |target.teamName| may be the One. The one what, they couldn't say."]
+    },
+    {
+      "id": "PLAYER_DATING_CHEERLEADER", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 25],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1929]}],
+      "headlines": ["|target.lastName| Dating the Most Popular Girl in School"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| is dating his old high school sweetheart, once the most popular girl in her class. Her former boyfriend, who had much better hair, is taking it badly."]
+    },
+    {
+      "id": "PLAYER_SCHOOL_BOARD", "targetType": "Player", "effectDirection": "Positive", "severityRange": [20, 40],
+      "headlines": ["|target.name| Runs for School Board"],
+      "descriptions": ["|target.name| of the |target.teamName| is running for the |target.city| school board. He promises longer recess and a much better kickball."]
+    },
+    {
+      "id": "PLAYER_STRAIGHT_AS", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 25],
+      "headlines": ["|target.lastName| Was a Straight-A Student"],
+      "descriptions": ["School records show that |target.teamName| |target.position| |target.name| always got straight A's. Teammates have started asking him to do their taxes."]
+    },
+    {
+      "id": "PLAYER_BEST_BODY_PART", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 25],
+      "variableList": [{"name": "bodyPart", "source": "bodyPart"}],
+      "headlines": ["|target.lastName| Has the Best |bodyPart.name| in |target.city|"],
+      "descriptions": ["|target.name| of the |target.teamName| won the award for best |bodyPart.name| at the |target.city| city fair. It is his second title."]
+    },
+    {
+      "id": "PLAYER_PLAYED_ANIMAL_ON_STAGE", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 20],
+      "variableList": [{"name": "animal", "source": "animal"}],
+      "headlines": ["|target.lastName| Once Starred as a |animal.name|"],
+      "descriptions": ["Old photographs show |target.name| of the |target.teamName| playing a |animal.name| in a college play. Reviews at the time called him 'very convincing.'"]
+    },
+    {
+      "id": "PLAYER_YOUTH_OFFICIAL", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 30],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1919]}],
+      "variableList": [{"name": "sport", "source": "sport"}, {"name": "count", "source": "randomInteger", "parameterList": [2, 14]}],
+      "headlines": ["|target.lastName| Referees Youth |sport.name|"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| spends his free time as an official for youth |sport.name| in |target.city|. So far he has thrown out |count| parents."]
+    },
+    {
+      "id": "PLAYER_PUMPS_YOU_UP", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 25],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1949]}],
+      "headlines": ["|target.lastName| Wants to Pump You Up"],
+      "descriptions": ["|target.name| of the |target.teamName| is leading free exercise classes in |target.city|. Everyone who attended is very sore and very proud."]
+    },
+    {
+      "id": "PLAYER_GOOD_MANNERS", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 20],
+      "headlines": ["|target.lastName| Has Lovely Manners"],
+      "descriptions": ["Mrs. Papadopoulos of |target.city| reports that |target.teamName| |target.position| |target.name| always calls her 'Ma'am' and has never once stepped on her flowers."]
+    },
+    {
+      "id": "PLAYER_CHILDHOOD_DREAM", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 20],
+      "variableList": [{"name": "animal", "source": "animal"}],
+      "headlines": ["|target.lastName| Wanted to Be a |animal.name|"],
+      "descriptions": ["|target.name| of the |target.teamName| says that as a child he dreamed of growing up to be a |animal.name|. 'Football is my second choice,' he admitted."]
+    },
+    {
+      "id": "PLAYER_SWEEPS_FLOOR", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 25],
+      "phaseAllowed": ["TrainingCamp", "Preseason", "RegularSeason", "Playoffs"],
+      "headlines": ["Star Sweeper: |target.lastName| Cleans Locker Room"],
+      "descriptions": ["After every practice, |target.name| stays behind to sweep the |target.teamName| locker room. The janitor calls him the best prospect he has seen in years."]
+    },
+    {
+      "id": "PLAYER_NEIGHBORHOOD_TAVERN", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 20],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1933]}],
+      "headlines": ["Everybody Knows |target.lastName|'s Name"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| has found a little spot in |target.city| where everybody knows his name. It is printed on the back of his shirt."]
+    },
+    {
+      "id": "PLAYER_BOY_BAND", "targetType": "Player", "effectDirection": "Positive", "severityRange": [20, 35],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1963]}],
+      "headlines": ["|target.lastName|'s Boy Band Past Revealed"],
+      "descriptions": ["Fans have found a recording of |target.name| as a member of the boy band '|target.firstName| and the Boys.' |target.teamName| teammates now sing it to him daily."]
+    },
+    {
+      "id": "PLAYER_INVISIBLE_AIRPLANE", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 25],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1941]}],
+      "headlines": ["|target.lastName|'s Girlfriend Owns Invisible Airplane"],
+      "descriptions": ["|target.name| of the |target.teamName| says his girlfriend has an invisible airplane. Teammates have asked to see it and were told that isn't how it works."]
+    },
+    {
+      "id": "PLAYER_PET_MAGAZINE_COVER", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 30],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1924]}],
+      "variableList": [{"name": "animal", "source": "animal"}],
+      "headlines": ["|target.lastName| and |animal.name| Make Magazine Cover"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| posed with his pet |animal.name| for the cover of 'Animal Fancy.' The |animal.name| demanded top billing."]
+    },
+    {
+      "id": "PLAYER_PARODY_VIDEO", "targetType": "Player", "effectDirection": "Positive", "severityRange": [20, 35],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1982]}],
+      "headlines": ["|target.lastName| Stars in 'Weird |target.firstName|' Video"],
+      "descriptions": ["|target.name| of the |target.teamName| danced, sang and wore a chicken suit in the new 'Weird |target.firstName|' music video. It is the best acting of his career."]
+    },
+    {
+      "id": "PLAYER_YOUTH_LEAGUE_PRESIDENT", "targetType": "Player", "effectDirection": "Positive", "severityRange": [25, 49],
+      "requirementsList": [{"checkFunction": "hasInnovation", "parameterList": ["YOUTH"]}],
+      "headlines": ["|target.name| to Lead Youth Sports League"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| has been named president of the |target.city| youth sports league. His first act was to double the orange slices."]
+    },
+    {
+      "id": "PLAYER_PERSON_OF_THE_MOMENT", "targetType": "Player", "effectDirection": "Positive", "severityRange": [25, 45],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1924]}],
+      "variableList": [{"name": "magazine", "source": "magazine"}],
+      "headlines": ["|magazine.name| Names |target.lastName| Person of the Moment"],
+      "descriptions": ["|magazine.name| has named |target.name| of the |target.teamName| its Person of the Moment. The moment has since passed."]
+    },
+    {
+      "id": "PLAYER_QUIZ_SHOW_WINNER", "targetType": "Player", "effectDirection": "Positive", "severityRange": [25, 45],
+      "requirementsList": [{"checkFunction": "hasInnovation", "parameterList": ["TV_FOOTBALL"]}],
+      "headlines": ["|target.lastName| Wins Television Quiz Show"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| won a television quiz show this week. He answered every question in the form of a touchdown dance."]
+    },
+    {
+      "id": "PLAYER_SUNDAY_MORNING_LIVE", "targetType": "Player", "effectDirection": "Positive", "severityRange": [30, 49],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1974]}, {"checkFunction": "isGreaterThan", "parameterList": ["$target.fame", 20]}],
+      "headlines": ["|target.name| Hosts 'Sunday Morning Live'"],
+      "descriptions": ["|target.name| of the |target.teamName| hosted 'Sunday Morning Live' and got big laughs, some of them on purpose."]
+    },
+    {
+      "id": "PLAYER_HIT_SONG", "targetType": "Player", "effectDirection": "Positive", "severityRange": [35, 65],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1924]}],
+      "headlines": ["|target.lastName| Records Hit Song"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| has recorded a song, and |target.city| can't stop humming it. The B-side is four minutes of him calling signals."]
+    },
+    {
+      "id": "PLAYER_CHILDRENS_SHOW", "targetType": "Player", "effectDirection": "Positive", "severityRange": [20, 40],
+      "requirementsList": [{"checkFunction": "hasInnovation", "parameterList": ["TV_FOOTBALL"]}],
+      "headlines": ["|target.lastName| Hosts Beloved Children's Show"],
+      "descriptions": ["|target.name| was guest host of a beloved children's television show in |target.city|. He taught the letter 'F' and tackled a puppet."]
+    },
+    {
+      "id": "PLAYER_PROMOTES_ANIMALS", "targetType": "Player", "effectDirection": "Positive", "severityRange": [25, 45],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1960]}],
+      "headlines": ["|target.lastName| Speaks Up for African Wildlife"],
+      "descriptions": ["|target.name| of the |target.teamName| has signed on to promote wildlife protection in Africa. He says he'd do it for free, and it turns out he is."]
+    },
+    {
+      "id": "PLAYER_GOVERNOR", "targetType": "Player", "effectDirection": "Positive", "severityRange": [50, 75],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$target.fame", 20]}],
+      "headlines": ["|target.name| Asked to Run for Governor"],
+      "descriptions": ["Party leaders from both sides have asked |target.teamName| |target.position| |target.name| to consider running for governor. He says he'd have to check the practice schedule."]
+    },
+    {
+      "id": "PLAYER_JUST_PLAIN_AWESOME", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 30],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1974]}],
+      "headlines": ["|target.lastName| Is Just Plain Awesome"],
+      "descriptions": ["A new study by researchers in |target.city| has concluded that |target.name| of the |target.teamName| is just plain awesome. More funding has been requested."]
+    },
+    {
+      "id": "PLAYER_LATE_NIGHT", "targetType": "Player", "effectDirection": "Positive", "severityRange": [25, 49],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1953]}],
+      "headlines": ["|target.lastName| Kills on Late Night"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| brought down the house on late-night television. The host has asked him not to be that funny next time."]
+    },
+    {
+      "id": "PLAYER_HOSPITAL_WING", "targetType": "Player", "effectDirection": "Positive", "severityRange": [50, 79],
+      "variableList": [{"name": "count", "source": "randomInteger", "parameterList": [8, 30]}],
+      "headlines": ["Hospital Names Wing for |target.name|"],
+      "descriptions": ["|target.name| of the |target.teamName| donated so much money to the |target.city| Children's Hospital that it has named a wing after him. He cut the ribbon with help from |count| young patients."]
+    },
+    {
+      "id": "PLAYER_TREATING_POLIO", "targetType": "Player", "effectDirection": "Positive", "severityRange": [55, 79],
+      "phaseAllowed": ["StartOfLeagueYear", "FreeAgency", "Draft", "OffseasonWorkouts", "EndOfLeagueYear", "TrainingCamp"],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1915]}, {"checkFunction": "isLessThan", "parameterList": ["$game.clock.leagueYear", 1966]}],
+      "variableList": [{"name": "country", "source": "fictionalCountry"}],
+      "headlines": ["|target.lastName| Spent Offseason Fighting Polio"],
+      "descriptions": ["While others rested, |target.teamName| |target.position| |target.name| spent the offseason in |country.name| helping doctors treat children with polio."]
+    },
+    {
+      "id": "PLAYER_HOSTAGE_RESCUE", "targetType": "Player", "effectDirection": "Positive", "severityRange": [80, 100],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1944]}],
+      "variableList": [{"name": "country", "source": "fictionalCountry"}, {"name": "count", "source": "randomInteger", "parameterList": [6, 40]}],
+      "headlines": ["|target.name| Helps Free Hostages in |country.name|"],
+      "descriptions": ["It can now be told: |target.name| of the |target.teamName| was a key member of a secret mission that brought |count| hostages home from |country.name|. The government would confirm only that he 'ran a very good route.'"]
+    },
+    {
+      "id": "PLAYER_RESCUES_ANIMALS", "targetType": "Player", "effectDirection": "Positive", "severityRange": [50, 75],
+      "variableList": [{"name": "animal", "source": "animal"}],
+      "headlines": ["|target.lastName| Saves a Dozen |animal.namePlural| from Drowning"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| waded into a flooded creek near |target.city| and carried out a dozen |animal.namePlural|, one at a time. They now follow him everywhere."]
+    },
+    {
+      "id": "PLAYER_PERSON_OF_THE_YEAR", "targetType": "Player", "effectDirection": "Positive", "severityRange": [80, 100],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1926]}, {"checkFunction": "isGreaterThan", "parameterList": ["$target.fame", 20]}],
+      "variableList": [{"name": "magazine", "source": "magazine"}],
+      "headlines": ["|target.name| Is |magazine.name|'s Person of the Year"],
+      "descriptions": ["|magazine.name| has named |target.name| of the |target.teamName| its Person of the Year, for his work in |target.city| and for finally getting its editors interested in football."]
+    },
+    {
+      "id": "PLAYER_SPACE_STATION", "targetType": "Player", "effectDirection": "Positive", "severityRange": [20, 40],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1977]}],
+      "headlines": ["|target.lastName| Destroys Enemy Space Station"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| set a new high score at an arcade in |target.city| by blowing up a moon-sized enemy space station. Witnesses say he turned off the targeting computer."]
+    },
+    {
+      "id": "PLAYER_AMBASSADOR", "targetType": "Player", "effectDirection": "Positive", "severityRange": [50, 79],
+      "variableList": [{"name": "country", "source": "fictionalCountry"}],
+      "headlines": ["|target.name| Named Ambassador to |country.name|"],
+      "descriptions": ["|target.name| of the |target.teamName| has been named honorary ambassador to |country.name|. His first official act was to teach the prime minister a stiff-arm."]
+    },
+    {
+      "id": "PLAYER_MR_UNIVERSE", "targetType": "Player", "effectDirection": "Positive", "severityRange": [50, 75],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1947]}],
+      "headlines": ["|target.lastName| Wins Mr. Universe, Earth Division"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| won the Earth division of the Mr. Universe contest. The other planets did not send anyone."]
+    },
+    {
+      "id": "PLAYER_EMMY", "targetType": "Player", "effectDirection": "Positive", "severityRange": [50, 79],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1975]}],
+      "headlines": ["|target.name| Wins Acting Award for TV Guest Spot"],
+      "descriptions": ["|target.name| of the |target.teamName| won a national television award for his guest appearance on 'Thursday Night Live.' He thanked his blockers."]
+    },
+    {
+      "id": "PLAYER_PODCAST", "targetType": "Player", "effectDirection": "Positive", "severityRange": [30, 60],
+      "requirementsList": [{"checkFunction": "hasInnovation", "parameterList": ["SMARTPHONES"]}],
+      "variableList": [{"name": "count", "source": "randomInteger", "parameterList": [2, 9]}],
+      "headlines": ["'|target.firstName| Kicks It' Goes Viral"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| started a podcast called '|target.firstName| Kicks It,' and |count| million people have already listened. Most of it is about soup."]
+    },
+    {
+      "id": "PLAYER_FOOD_COURT_MUSEUM", "targetType": "Player", "effectDirection": "Positive", "severityRange": [30, 55],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1979]}],
+      "headlines": ["|target.lastName| Donates Wing to Food Court Museum"],
+      "descriptions": ["|target.name| of the |target.teamName| has paid for a new wing at the |target.city| Food Court Museum. It will house the city's finest collection of trays."]
+    },
+    {
+      "id": "PLAYER_NIGHT_COURT", "targetType": "Player", "effectDirection": "Positive", "severityRange": [20, 45],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1949]}],
+      "headlines": ["|target.lastName| Moonlights as Night Court Judge"],
+      "descriptions": ["In his spare time, |target.teamName| |target.position| |target.name| is a judge at night court in |target.city|. Lawyers say he throws a flag for every objection."]
+    },
+    {
+      "id": "PLAYER_UNITED_NATIONS", "targetType": "Player", "effectDirection": "Positive", "severityRange": [55, 79],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1980]}],
+      "variableList": [{"name": "count", "source": "randomInteger", "parameterList": [30, 120]}],
+      "headlines": ["|target.name| Speaks at United Nations"],
+      "descriptions": ["|target.name| of the |target.teamName| was invited to speak at the United Nations. Delegates from |count| countries gave him a standing ovation, and then did the wave."]
+    },
+    {
+      "id": "PLAYER_COMMERCIAL_AWARD", "targetType": "Player", "effectDirection": "Positive", "severityRange": [20, 45],
+      "requirementsList": [{"checkFunction": "hasInnovation", "parameterList": ["TV_FOOTBALL"]}, {"checkFunction": "hasInnovation", "parameterList": ["NATIONAL_ADVERTISING"]}],
+      "variableList": [{"name": "product", "source": "product"}],
+      "headlines": ["|target.lastName| Honored for Acting in Commercial"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| won an award for his commercial for |product.name|. Critics said they truly believed he was tired of the leading brand."]
+    },
+    {
+      "id": "PLAYER_FIGHT_CLUB", "targetType": "Player", "effectDirection": "Positive", "severityRange": [15, 30],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1998]}],
+      "headlines": ["|target.lastName| Joins Board of Fight Club"],
+      "descriptions": ["|target.name| of the |target.teamName| has been named to the board of directors of his fight club. He refused to talk about it."]
+    },
+    {
+      "id": "PLAYER_BAD_DAY", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 20],
+      "headlines": ["|target.lastName| Has a Bad Day"],
+      "descriptions": ["|target.name| of the |target.teamName| had a bad day. He stubbed his toe, lost his keys, and then it rained."]
+    },
+    {
+      "id": "PLAYER_DOG_ATE_PLAYBOOK", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 25],
+      "phaseAllowed": ["TrainingCamp", "Preseason", "RegularSeason", "Playoffs"],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1919]}],
+      "headlines": ["|target.lastName| Blames Dog for Missing Playbook"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| showed up without his playbook and said his dog ate it. The coach pointed out that |target.lastName| doesn't have a dog."]
+    },
+    {
+      "id": "PLAYER_SKIPS_PRACTICE", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 30],
+      "phaseAllowed": ["TrainingCamp", "Preseason", "RegularSeason", "Playoffs"],
+      "variableList": [{"name": "count", "source": "randomInteger", "parameterList": [3, 11]}],
+      "headlines": ["|target.lastName| Skips Practice, Goes Fishing"],
+      "descriptions": ["|target.name| missed |target.teamName| practice, saying he was home sick. He returned with a sunburn and |count| trout."]
+    },
+    {
+      "id": "PLAYER_HOSPITAL_NO_SHOW", "targetType": "Player", "effectDirection": "Negative", "severityRange": [35, 60],
+      "headlines": ["|target.name| a No-Show at Children's Hospital"],
+      "descriptions": ["Dozens of children waited all afternoon at the |target.city| Children's Hospital, but |target.name| of the |target.teamName| never came. The club has apologized."]
+    },
+    {
+      "id": "PLAYER_BURNT_TOAST", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 20],
+      "phaseAllowed": ["TrainingCamp", "Preseason", "RegularSeason", "Playoffs"],
+      "variableList": [{"name": "count", "source": "randomInteger", "parameterList": [60, 140]}],
+      "headlines": ["|target.lastName| Burns the Toast"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| was put in charge of the toast for the team meal, and burned all |count| slices. Morale is said to be low."]
+    },
+    {
+      "id": "PLAYER_NEBRASKA", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 20],
+      "headlines": ["|target.lastName| Once Lived in Nebraska"],
+      "descriptions": ["It has come to light that |target.name| of the |target.teamName| once lived in Nebraska. He says he was young and it was only for a few years."]
+    },
+    {
+      "id": "PLAYER_SUSPICIOUS_UNCLE", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 30],
+      "headlines": ["Questions Raised About |target.lastName|'s Uncle"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| has a very suspicious uncle. Nobody in |target.city| can say what the man does for a living, and he always pays in coins."]
+    },
+    {
+      "id": "PLAYER_HATES_VEGETABLES", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 30],
+      "headlines": ["|target.lastName|: Kids Shouldn't Eat Vegetables"],
+      "descriptions": ["|target.name| of the |target.teamName| says he hates vegetables and doesn't think kids should have to eat them either. |target.city| mothers are furious. |target.city| children want him for president."]
+    },
+    {
+      "id": "PLAYER_FACE_TATTOO", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 35],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1984]}],
+      "variableList": [{"name": "animal", "source": "animal"}],
+      "headlines": ["|target.lastName| Unveils New Face Tattoo"],
+      "descriptions": ["|target.name| of the |target.teamName| has a new tattoo on his face. It was supposed to be the team logo, but it looks more like a |animal.name|."]
+    },
+    {
+      "id": "PLAYER_ANTI_PEOPLE_PROTEST", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 35],
+      "headlines": ["|target.lastName| Joins Anti-People Protest"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| marched through |target.city| with a group that is against people. Turnout was low, which the group called a victory."]
+    },
+    {
+      "id": "PLAYER_CITY_IS_CURSED", "targetType": "Player", "effectDirection": "Negative", "severityRange": [20, 40],
+      "headlines": ["|target.lastName| Says |target.city| Is Cursed"],
+      "descriptions": ["|target.name| of the |target.teamName| told reporters he believes the city of |target.city| is cursed. Ticket holders say that would explain a lot."]
+    },
+    {
+      "id": "PLAYER_FORTUNE_TELLER", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 30],
+      "headlines": ["Fortune-Teller Puts Curse on |target.lastName|"],
+      "descriptions": ["A fortune-teller in |target.city| says she has put a curse on |target.teamName| |target.position| |target.name| after he refused to pay. He says he feels fine, except for the frogs."]
+    },
+    {
+      "id": "PLAYER_CHASES_ROADRUNNERS", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 25],
+      "phaseAllowed": ["StartOfLeagueYear", "FreeAgency", "Draft", "OffseasonWorkouts", "EndOfLeagueYear"],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1949]}],
+      "headlines": ["|target.lastName| Won't Stop Chasing Roadrunners"],
+      "descriptions": ["|target.name| of the |target.teamName| was seen chasing a roadrunner through the desert with a very large net. He has since ordered a rocket."]
+    },
+    {
+      "id": "PLAYER_SUPER_VILLAIN", "targetType": "Player", "effectDirection": "Negative", "severityRange": [20, 40],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1939]}],
+      "headlines": ["Is |target.lastName| a Super Villain?"],
+      "descriptions": ["Neighbors say |target.teamName| |target.position| |target.name| may be a super villain. They point to the cape, the laugh, and the new volcano in his backyard."]
+    },
+    {
+      "id": "PLAYER_SMELLS_FUNNY", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 20],
+      "headlines": ["|target.lastName| Smells Funny, Teammates Say"],
+      "descriptions": ["Several |target.teamName| players report that |target.name| smells funny. Experts have narrowed it down to onions or sadness."]
+    },
+    {
+      "id": "PLAYER_FIXED_KIDS_CONTEST", "targetType": "Player", "effectDirection": "Negative", "severityRange": [35, 60],
+      "requirementsList": [{"checkFunction": "hasInnovation", "parameterList": ["YOUTH"]}],
+      "variableList": [{"name": "age", "source": "randomInteger", "parameterList": [27, 34]}],
+      "headlines": ["|target.lastName| Accused of Fixing Children's Contest"],
+      "descriptions": ["|target.name| of the |target.teamName| is accused of fixing a children's punting and passing contest in |target.city|. The winner was his nephew, who is |age|."]
+    },
+    {
+      "id": "PLAYER_CALLED_NEIGHBOR_CHICKEN", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 30],
+      "requirementsList": [{"checkFunction": "hasInnovation", "parameterList": ["AUTO"]}],
+      "headlines": ["|target.lastName| Calls Neighbor a Chicken"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| called his neighbor Marty a chicken. Nobody calls Marty a chicken. Police were sent to break up the race that followed."]
+    },
+    {
+      "id": "PLAYER_BROTHER_ON_CEILING", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 35],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1944]}],
+      "headlines": ["|target.lastName| Tapes Brother to Ceiling"],
+      "descriptions": ["Firemen in |target.city| were called to get the brother of |target.name| down from a ceiling. |target.lastName| says the tape held better than expected."]
+    },
+    {
+      "id": "PLAYER_WHITE_AFTER_LABOR_DAY", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 20],
+      "requirementsList": [{"checkFunction": "isMonthInRange", "parameterList": [[9, 10, 11]]}],
+      "headlines": ["|target.lastName| Wears White After Labor Day"],
+      "descriptions": ["|target.name| of the |target.teamName| was seen all over |target.city| in a white suit, weeks after Labor Day. The team's away uniforms are also under review."]
+    },
+    {
+      "id": "PLAYER_WEREWOLF", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 35],
+      "headlines": ["|target.lastName| May Be Part-Time Werewolf"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| may occasionally turn into a werewolf. Teammates say he is much better at night games, and that the locker room drain is always clogged."]
+    },
+    {
+      "id": "PLAYER_BAD_HAIR_DAY", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 20],
+      "requirementsList": [{"checkFunction": "hasInnovation", "parameterList": ["HELMET_LEATHER"]}],
+      "headlines": ["|target.lastName| Has a Bad Hair Day"],
+      "descriptions": ["|target.name| of the |target.teamName| refused to take off his helmet all day, including at dinner. Sources blame his hair."]
+    },
+    {
+      "id": "PLAYER_TALK_SHOW_DISASTER", "targetType": "Player", "effectDirection": "Negative", "severityRange": [25, 45],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1954]}],
+      "headlines": ["|target.lastName|'s Talk Show Visit Goes Badly"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| appeared on the morning television show '|target.firstName| & Co.' and it didn't go well. The couch will need to be replaced."]
+    },
+    {
+      "id": "PLAYER_GLOBAL_WARMING", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 35],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1989]}],
+      "headlines": ["|target.lastName| Blamed for Global Warming"],
+      "descriptions": ["A man in |target.city| claims that |target.name| of the |target.teamName| is to blame for global warming. Scientists disagree, but admit that he drives a very large truck."]
+    },
+    {
+      "id": "PLAYER_LOSING_CANDIDATE", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 30],
+      "headlines": ["|target.lastName| Backed the Losing Candidate"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| supported the man who lost the last presidential election. He says he would have picked the winner if someone had told him."]
+    },
+    {
+      "id": "PLAYER_DISLIKES_ANIMALS", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 35],
+      "variableList": [{"name": "animal", "source": "animal"}],
+      "headlines": ["|target.lastName| Doesn't Even Like |animal.namePlural|"],
+      "descriptions": ["|target.name| of the |target.teamName| admitted that he doesn't even like |animal.namePlural|. The local |animal.name| club has canceled its season tickets."]
+    },
+    {
+      "id": "PLAYER_ENDANGERED_FUR", "targetType": "Player", "effectDirection": "Negative", "severityRange": [35, 60],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1969]}],
+      "headlines": ["Outrage Over |target.lastName|'s Fur Coat"],
+      "descriptions": ["|target.name| of the |target.teamName| arrived at a dinner in |target.city| wearing a coat made from an endangered animal. Protesters met him at the door, and so did the coat check."]
+    },
+    {
+      "id": "PLAYER_FANS_ARE_STUPID", "targetType": "Player", "effectDirection": "Negative", "severityRange": [40, 65],
+      "headlines": ["|target.name| Calls Fans Stupid"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| was overheard saying that football fans are stupid. Fans in |target.city|, once it was explained to them, were very upset."]
+    },
+    {
+      "id": "PLAYER_NEEDS_SHOWER", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 20],
+      "phaseAllowed": ["TrainingCamp", "Preseason", "RegularSeason", "Playoffs"],
+      "variableList": [{"name": "count", "source": "randomInteger", "parameterList": [4, 12]}],
+      "headlines": ["Teammates Beg |target.lastName| to Shower"],
+      "descriptions": ["|target.teamName| players have signed a petition asking |target.name| to shower more. |count| of them signed it twice."]
+    },
+    {
+      "id": "PLAYER_WRONG_SIDE_OF_BED", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 20],
+      "headlines": ["|target.lastName| Wakes Up on Wrong Side of Bed"],
+      "descriptions": ["|target.name| of the |target.teamName| woke up on the wrong side of the bed and has been grumpy ever since. He plans to try the other side tomorrow."]
+    },
+    {
+      "id": "PLAYER_NEVER_CALLS_GRANDMOTHER", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 30],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1919]}],
+      "headlines": ["|target.lastName| Never Calls His Grandmother"],
+      "descriptions": ["The grandmother of |target.teamName| |target.position| |target.name| says he never calls. 'I'm fine,' she told reporters. 'Don't worry about me, sitting here in the dark.'"]
+    },
+    {
+      "id": "PLAYER_MOTHER_DISAPPOINTED", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 30],
+      "headlines": ["|target.lastName|'s Mother Isn't Angry, Just Disappointed"],
+      "descriptions": ["The mother of |target.name| of the |target.teamName| says she is disappointed in him, and that he knows why."]
+    },
+    {
+      "id": "PLAYER_PERMANENT_RECORD", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 30],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1909]}],
+      "variableList": [{"name": "count", "source": "randomInteger", "parameterList": [14, 90]}],
+      "headlines": ["|target.lastName|'s Permanent Record Made Public"],
+      "descriptions": ["The permanent record of |target.teamName| |target.position| |target.name| has turned up, and it follows him everywhere, just as his teachers warned. It includes |count| cases of running in the hall."]
+    },
+    {
+      "id": "PLAYER_KILLED_CLASS_PLANT", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 30],
+      "headlines": ["|target.lastName| Accidentally Kills Artie"],
+      "descriptions": ["|target.name| was asked to look after Artie, the prize fern in the |target.teamName| office. Artie is survived by two ivies and a cactus."]
+    },
+    {
+      "id": "PLAYER_SPEED_TRAP", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 35],
+      "requirementsList": [{"checkFunction": "hasInnovation", "parameterList": ["AUTO"]}],
+      "variableList": [{"name": "speed", "source": "randomInteger", "parameterList": [15, 45]}],
+      "headlines": ["|target.lastName| Caught in Speed Trap"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| was caught in a speed trap outside |target.city|, going |speed| over the limit. He told the officer he was working on his forty."]
+    },
+    {
+      "id": "PLAYER_PANTS_ON_FIRE", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 35],
+      "headlines": ["|target.lastName|'s Pants Catch Fire"],
+      "descriptions": ["The pants of |target.name| of the |target.teamName| caught fire during an interview, moments after he said he loves practice. He was not hurt."]
+    },
+    {
+      "id": "PLAYER_WORKS_WITH_BAD_GUYS", "targetType": "Player", "effectDirection": "Negative", "severityRange": [25, 49],
+      "variableList": [{"name": "place", "source": "localPlace"}],
+      "headlines": ["|target.lastName| Seen with Bad Guys"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| was seen near |place.name| with several known bad guys. One was twirling his mustache."]
+    },
+    {
+      "id": "PLAYER_MINIONS_WANTED", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 35],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1934]}],
+      "headlines": ["|target.lastName| Hiring Minions"],
+      "descriptions": ["|target.name| of the |target.teamName| has placed an ad in the |target.city| paper for minions. The pay is poor, but it includes a jumpsuit."]
+    },
+    {
+      "id": "PLAYER_MUFFIN_MAN", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 20],
+      "headlines": ["|target.lastName| Doesn't Know the Muffin Man"],
+      "descriptions": ["Asked directly, |target.teamName| |target.position| |target.name| admitted that he does not know the muffin man. The muffin man, reached at his home on Drury Lane, was hurt."]
+    },
+    {
+      "id": "PLAYER_LATE_TO_GAME", "targetType": "Player", "effectDirection": "Negative", "severityRange": [25, 49],
+      "phaseAllowed": ["Preseason", "RegularSeason", "Playoffs"],
+      "headlines": ["|target.lastName| Late for Game"],
+      "descriptions": ["|target.name| of the |target.teamName| was late to a game, arriving with his shoes untied and a sandwich in each hand. The club has fined him."]
+    },
+    {
+      "id": "PLAYER_KARATE_CHEAT", "targetType": "Player", "effectDirection": "Negative", "severityRange": [20, 45],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1964]}],
+      "headlines": ["|target.lastName| Tried to Cheat at Karate Tournament"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| was thrown out of a karate tournament in |target.city| for cheating. Officials say he swept the leg."]
+    },
+    {
+      "id": "PLAYER_ALIEN_COVER_UP", "targetType": "Player", "effectDirection": "Negative", "severityRange": [20, 45],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1947]}],
+      "headlines": ["|target.lastName| Linked to Alien Cover-Up"],
+      "descriptions": ["Secret papers suggest that |target.name| of the |target.teamName| may have been part of an alien cover-up. He denies it, in a language no one recognizes."]
+    },
+    {
+      "id": "PLAYER_WOODCHUCK", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 20],
+      "headlines": ["|target.lastName| Stumped by Woodchuck Question"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| had no idea how much wood a woodchuck could chuck, and stormed out when a reporter asked him a second time."]
+    },
+    {
+      "id": "PLAYER_ILL_GOTTEN_FOOD", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 30],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1924]}],
+      "headlines": ["|target.lastName| Eats at Shady Lunch Counter"],
+      "descriptions": ["|target.name| of the |target.teamName| is a regular at a lunch counter in |target.city| known for ill-gotten hamburgers. The owner was last seen in a striped shirt and a mask."]
+    },
+    {
+      "id": "PLAYER_CROOKED_SHERIFF", "targetType": "Player", "effectDirection": "Negative", "severityRange": [25, 49],
+      "requirementsList": [{"checkFunction": "hasInnovation", "parameterList": ["AUTO"]}, {"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1929]}],
+      "headlines": ["|target.lastName| Tied to Crooked Sheriff"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| has been linked to a crooked sheriff and a county commissioner in Georgia. Both are said to be very bad at chasing cars."]
+    },
+    {
+      "id": "PLAYER_JAYWALKING", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 20],
+      "requirementsList": [{"checkFunction": "hasInnovation", "parameterList": ["AUTO"]}],
+      "headlines": ["|target.lastName| Ticketed for Jaywalking"],
+      "descriptions": ["Police in |target.city| gave |target.name| of the |target.teamName| a ticket for jaywalking. He told the judge he had seen a gap and taken it."]
+    },
+    {
+      "id": "PLAYER_UNLICENSED_ANIMAL", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 30],
+      "variableList": [{"name": "animal", "source": "animal"}],
+      "headlines": ["|target.lastName| Fined for Unlicensed |animal.name|"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| was ticketed for keeping a |animal.name| without a license. The |animal.name| has been released on its own recognizance."]
+    },
+    {
+      "id": "PLAYER_CANDY_FROM_BABY", "targetType": "Player", "effectDirection": "Negative", "severityRange": [20, 45],
+      "variableList": [{"name": "place", "source": "localPlace"}],
+      "headlines": ["|target.lastName| Steals Candy from Baby"],
+      "descriptions": ["|target.name| of the |target.teamName| was seen stealing candy from a baby near |place.name|. He says it was harder than people think."]
+    },
+    {
+      "id": "PLAYER_BOUNTY_HUNTER", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 40],
+      "variableList": [{"name": "count", "source": "randomInteger", "parameterList": [2, 9]}],
+      "headlines": ["|target.lastName| Works as Bounty Hunter"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| has a second job as a bounty hunter. So far he has caught |count| men, and all of them were the wrong one."]
+    },
+    {
+      "id": "PLAYER_BACKNE", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 20],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1969]}],
+      "headlines": ["|target.lastName| Battles Backne"],
+      "descriptions": ["|target.name| of the |target.teamName| may have a moderate case of backne. The club lists him as probable."]
+    },
+    {
+      "id": "PLAYER_MISSED_BUS_HIJACK", "targetType": "Player", "effectDirection": "Negative", "severityRange": [55, 79],
+      "requirementsList": [{"checkFunction": "hasInnovation", "parameterList": ["AUTO"]}, {"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1924]}],
+      "headlines": ["|target.lastName| Takes Stranger's Car After Missing Bus"],
+      "descriptions": ["Police say |target.teamName| |target.position| |target.name| missed his bus in |target.city| and helped himself to a stranger's car instead. He has been charged, and the owner would like his hat back."]
+    },
+    {
+      "id": "PLAYER_LATE_TO_FUNCTIONS", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 35],
+      "variableList": [{"name": "count", "source": "randomInteger", "parameterList": [3, 9]}],
+      "headlines": ["|target.lastName| Keeps Showing Up Late"],
+      "descriptions": ["|target.name| of the |target.teamName| has been late to |count| team functions in a row. The club has begun telling him everything starts an hour early."]
+    },
+    {
+      "id": "PLAYER_ASSAULT_ARREST", "targetType": "Player", "effectDirection": "Negative", "severityRange": [55, 79],
+      "variableList": [{"name": "place", "source": "localPlace"}],
+      "headlines": ["|target.name| Arrested for Assault"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| was arrested in |target.city| and charged with assault after an argument near |place.name|. The club says it is gathering the facts."]
+    },
+    {
+      "id": "PLAYER_KNOWN_GAMBLERS", "targetType": "Player", "effectDirection": "Negative", "severityRange": [50, 79],
+      "headlines": ["|target.lastName| Seen with Known Gamblers"],
+      "descriptions": ["|target.name| of the |target.teamName| has been spending time with known gamblers, according to a report. The league has asked him to explain himself."]
+    },
+    {
+      "id": "PLAYER_GUN_ON_TEAM_TRIP", "targetType": "Player", "effectDirection": "Negative", "severityRange": [50, 75],
+      "phaseAllowed": ["Preseason", "RegularSeason", "Playoffs"],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1929]}],
+      "headlines": ["|target.lastName| Brings Gun on Team Trip"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| was sent home from a team trip after a gun was found in his bag. No one was hurt. The club has suspended his travel privileges."]
+    },
+    {
+      "id": "PLAYER_INDECENT_EXPOSURE", "targetType": "Player", "effectDirection": "Negative", "severityRange": [50, 70],
+      "variableList": [{"name": "place", "source": "localPlace"}],
+      "headlines": ["|target.lastName| Picked Up for Indecent Exposure"],
+      "descriptions": ["Police in |target.city| picked up |target.name| of the |target.teamName| for running through |place.name| without his uniform, or anything else."]
+    },
+    {
+      "id": "PLAYER_REFEREE_CRIES", "targetType": "Player", "effectDirection": "Negative", "severityRange": [25, 49],
+      "phaseAllowed": ["Preseason", "RegularSeason", "Playoffs"],
+      "variableList": [{"name": "count", "source": "randomInteger", "parameterList": [2, 6]}],
+      "headlines": ["|target.lastName| Makes Referee Cry"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| criticized the officials until one of them cried. The referee has since been comforted, and has thrown |count| flags at him."]
+    },
+    {
+      "id": "PLAYER_MATTRESS_STORE_CRASH", "targetType": "Player", "effectDirection": "Negative", "severityRange": [50, 70],
+      "requirementsList": [{"checkFunction": "hasInnovation", "parameterList": ["AUTO"]}, {"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1929]}],
+      "headlines": ["|target.lastName| Slams Car into Mattress Store"],
+      "descriptions": ["|target.name| of the |target.teamName| drove his car through the front of a mattress store in |target.city|. He was charged with reckless driving, and describes the landing as very comfortable."]
+    },
+    {
+      "id": "PLAYER_SNOWBALL_FIGHT", "targetType": "Player", "effectDirection": "Negative", "severityRange": [20, 49],
+      "requirementsList": [{"checkFunction": "isMonthInRange", "parameterList": [[12, 1, 2]]}],
+      "variableList": [{"name": "count", "source": "randomInteger", "parameterList": [3, 12]}],
+      "headlines": ["Snowball Fight Gets Out of Hand"],
+      "descriptions": ["A snowball fight started by |target.teamName| |target.position| |target.name| spread across |count| blocks of |target.city| before police could stop it. A snowman is listed in poor condition."]
+    },
+    {
+      "id": "PLAYER_THROWN_OUT_WINDOW", "targetType": "Player", "effectDirection": "Negative", "severityRange": [55, 79],
+      "headlines": ["|target.lastName| Throws Man Out Window in Barroom Brawl"],
+      "descriptions": ["|target.name| of the |target.teamName| threw a man out of a window during a barroom brawl in |target.city|. The man landed on an awning and has asked for an autograph, and damages."]
+    },
+    {
+      "id": "PLAYER_SPORTS_GAMBLING_RING", "targetType": "Player", "effectDirection": "Negative", "severityRange": [80, 100],
+      "headlines": ["|target.name| Named in Sports Gambling Ring"],
+      "descriptions": ["Investigators say |target.teamName| |target.position| |target.name| was part of a sports gambling ring run out of a back room in |target.city|. He denies it. The league is investigating."]
+    },
+    {
+      "id": "PLAYER_SHOOTS_SELF", "targetType": "Player", "effectDirection": "Negative", "severityRange": [50, 75], "selectionWeight": 0.5,
+      "headlines": ["|target.lastName| Accidentally Shoots Himself in Foot"],
+      "descriptions": ["|target.name| of the |target.teamName| accidentally shot himself in the foot while cleaning a gun. Doctors expect him to recover. His pride is out indefinitely."],
+      "actionList": [{"actionFunction": "createUnavailability", "parameterList": ["INJURY", 3, 10, "Weeks"]}]
+    },
+    {
+      "id": "PLAYER_PAID_IN_COLLEGE", "targetType": "Player", "effectDirection": "Negative", "severityRange": [50, 75],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1924]}, {"checkFunction": "isLessThan", "parameterList": ["$game.clock.leagueYear", 2021]}],
+      "variableList": [{"name": "count", "source": "randomInteger", "parameterList": [3, 20]}],
+      "headlines": ["|target.lastName| Was Paid to Play in College"],
+      "descriptions": ["A former booster says |target.teamName| |target.position| |target.name| was given money, a car and |count| free suits to play college football."]
+    },
+    {
+      "id": "PLAYER_AUCTIONS_HELMET", "targetType": "Player", "effectDirection": "Negative", "severityRange": [20, 45],
+      "requirementsList": [{"checkFunction": "hasInnovation", "parameterList": ["HELMET_LEATHER"]}],
+      "headlines": ["|target.lastName| Tries to Auction Teammate's Helmet"],
+      "descriptions": ["|target.name| of the |target.teamName| tried to auction off a teammate's helmet. The teammate, who was still wearing it, objected."]
+    },
+    {
+      "id": "PLAYER_CONDUCT_UNBECOMING", "targetType": "Player", "effectDirection": "Negative", "severityRange": [35, 60],
+      "headlines": ["|target.lastName| Fined for Conduct Unbecoming"],
+      "descriptions": ["The league has fined |target.teamName| |target.position| |target.name| for conduct unbecoming a football player. It would not say what he did, only that he should not do it again."]
+    },
+    {
+      "id": "PLAYER_RUDE_GESTURE", "targetType": "Player", "effectDirection": "Negative", "severityRange": [35, 55],
+      "phaseAllowed": ["Preseason", "RegularSeason", "Playoffs"],
+      "headlines": ["|target.lastName| Makes Rude Gesture at Crowd"],
+      "descriptions": ["|target.name| of the |target.teamName| answered a chorus of boos with a gesture that can't be printed here. He says he was telling fans they are number one."]
+    },
+    {
+      "id": "PLAYER_THINK_ABOUT_IT", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 30],
+      "headlines": ["|target.lastName| Told to Think About What He Did"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| has been sent to his room to think about what he did. He may come out when he is ready to say he's sorry."]
+    },
+    {
+      "id": "PLAYER_EVIL_HENCHMAN", "targetType": "Player", "effectDirection": "Negative", "severityRange": [20, 45],
+      "phaseAllowed": ["StartOfLeagueYear", "FreeAgency", "Draft", "OffseasonWorkouts", "EndOfLeagueYear"],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1959]}],
+      "headlines": ["|target.lastName|'s Offseason Job: Evil Henchman"],
+      "descriptions": ["|target.name| of the |target.teamName| spends his offseasons as an evil henchman. He says the hours are good, but the bosses always talk too long."]
+    },
+    {
+      "id": "PLAYER_KENNY_THE_GOLDFISH", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 35],
+      "headlines": ["|target.lastName| Blamed for Death of Kenny"],
+      "descriptions": ["Kenny, the beloved goldfish of the |target.teamName|, is dead, and teammates blame |target.name|. A new goldfish, also named Kenny, starts Monday."]
+    },
+    {
+      "id": "PLAYER_STABS_SISTER_FORK", "targetType": "Player", "effectDirection": "Negative", "severityRange": [15, 35],
+      "variableList": [{"name": "bodyPart", "source": "bodyPart"}],
+      "headlines": ["|target.lastName| Stabs Sister in |bodyPart.name| with Fork"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| accidentally stabbed his sister in the |bodyPart.name| with a fork while reaching for the last pork chop. She is fine, and got the pork chop."]
+    },
+    {
+      "id": "PLAYER_BODY_PART_MEASURING", "targetType": "Player", "effectDirection": "Negative", "severityRange": [20, 45],
+      "headlines": ["|target.lastName| Caught Measuring Teammates"],
+      "descriptions": ["|target.name| of the |target.teamName| was caught measuring his teammates while they slept. He insists it was for matching sweaters, and not to sell the parts."]
+    },
+    {
+      "id": "PLAYER_POINT_SHAVING", "targetType": "Player", "effectDirection": "Negative", "severityRange": [80, 100],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1944]}],
+      "variableList": [{"name": "count", "source": "randomInteger", "parameterList": [2, 7]}],
+      "headlines": ["|target.name| Implicated in Point-Shaving Scandal"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| has been implicated in a point-shaving scandal from his college days. Investigators are reviewing |count| games."]
+    },
+    {
+      "id": "PLAYER_SHOPLIFTING", "targetType": "Player", "effectDirection": "Negative", "severityRange": [50, 70],
+      "variableList": [{"name": "count", "source": "randomInteger", "parameterList": [4, 20]}],
+      "headlines": ["|target.name| Arrested for Shoplifting"],
+      "descriptions": ["|target.name| of the |target.teamName| was arrested for shoplifting in |target.city| after leaving a store with |count| neckties under his coat."]
+    },
+    {
+      "id": "PLAYER_ONE_ARMED_MAN", "targetType": "Player", "effectDirection": "Negative", "severityRange": [20, 45],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1962]}],
+      "headlines": ["|target.lastName| May Be Hiding One-Armed Man"],
+      "descriptions": ["|target.teamName| |target.position| |target.name| is believed to be hiding a man with one arm. Marshals have searched every farmhouse, henhouse and doghouse in the area."]
+    },
+    {
+      "id": "PLAYER_CHAOS_GROUP", "targetType": "Player", "effectDirection": "Negative", "severityRange": [25, 49],
+      "requirementsList": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1964]}],
+      "headlines": ["|target.lastName| Once Belonged to Chaos Group"],
+      "descriptions": ["|target.name| of the |target.teamName| was once a member of a secret group devoted to chaos. He left because the meetings never started on time."]
+    },
+    {
+      "id": "PLAYER_FALLS_OFF_ANIMAL", "targetType": "Player", "effectDirection": "Neutral", "severityRange": [20, 49], "selectionWeight": 0.5,
+      "variableList": [{"name": "mount", "source": "mount"}, {"name": "bone", "source": "bone"}],
+      "headlines": ["|target.lastName| Falls Off |mount.name|, Breaks |bone.name|"],
+      "descriptions": ["|target.name| of the |target.teamName| fell off a |mount.name| and broke his |bone.name|. The |mount.name| was not available for comment."],
+      "actionList": [{"actionFunction": "createUnavailability", "parameterList": ["INJURY", 4, 10, "Weeks"]}],
       "applyDefaultEffects": false
     },
     {

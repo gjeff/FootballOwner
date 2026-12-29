@@ -21,6 +21,55 @@
       { "name": "turtle" },
       { "name": "puppy" }
     ],
+    "bodyPart": [
+      { "name": "elbow" },
+      { "name": "knee" },
+      { "name": "big toe" },
+      { "name": "left ear" },
+      { "name": "chin" },
+      { "name": "ankle" },
+      { "name": "shoulder" },
+      { "name": "nose" }
+    ],
+    "sport": [
+      { "name": "baseball" },
+      { "name": "horseshoes" },
+      { "name": "croquet" },
+      { "name": "tennis" },
+      { "name": "basketball", "requires": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1899]}] },
+      { "name": "ping-pong", "requires": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1904]}] },
+      { "name": "softball", "requires": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1929]}] },
+      { "name": "pickleball", "requires": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 2009]}] }
+    ],
+    "boardGame": [
+      { "name": "checkers" },
+      { "name": "chess" },
+      { "name": "dominoes" },
+      { "name": "Monopoly", "requires": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1934]}] },
+      { "name": "Scrabble", "requires": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1948]}] },
+      { "name": "trivia games", "requires": [{"checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1981]}] }
+    ],
+    "magazine": [
+      { "name": "The National Weekly" },
+      { "name": "American Fireside" },
+      { "name": "The Modern Observer" },
+      { "name": "Grand Avenue Magazine" },
+      { "name": "The Everyday Review" }
+    ],
+    "mount": [
+      { "name": "horse" },
+      { "name": "mule" },
+      { "name": "camel" },
+      { "name": "bull" },
+      { "name": "very large goat" }
+    ],
+    "bone": [
+      { "name": "arm" },
+      { "name": "collarbone" },
+      { "name": "wrist" },
+      { "name": "ankle" },
+      { "name": "foot" }
+    ],
     "charity": [
       { "name": "the Children's Hospital" },
       { "name": "the Orphans' Home" },
@@ -36,10 +85,10 @@
       { "name": "checkers tournament" },
       { "name": "horseshoe tournament" },
       { "name": "spelling bee for adults" },
-      { "name": "golf tournament", "requires": [{ "checkFunction": "isGreaterThan", "parameterList": ["$game.year", 1900] }] },
+      { "name": "golf tournament", "requires": [{ "checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1900] }] },
       { "name": "bowling tournament" },
-      { "name": "chili cook-off", "requires": [{ "checkFunction": "isGreaterThan", "parameterList": ["$game.year", 1950] }] },
-      { "name": "video game tournament", "requires": [{ "checkFunction": "isGreaterThan", "parameterList": ["$game.year", 1985] }] }
+      { "name": "chili cook-off", "requires": [{ "checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1950] }] },
+      { "name": "video game tournament", "requires": [{ "checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1985] }] }
     ],
     "hobby": [
       { "name": "painting landscapes" },
@@ -48,7 +97,7 @@
       { "name": "playing the banjo" },
       { "name": "writing poetry" },
       { "name": "competitive ballroom dancing" },
-      { "name": "amateur astronomy" }
+      { "name": "studying the stars" }
     ],
     "product": [
       { "name": "shaving cream" },
@@ -58,7 +107,7 @@
       { "name": "work boots" },
       { "name": "automobiles", "requires": [{ "checkFunction": "hasInnovation", "parameterList": ["AUTO"] }] },
       { "name": "television sets", "requires": [{ "checkFunction": "hasInnovation", "parameterList": ["TV_FOOTBALL"] }] },
-      { "name": "sports drinks", "requires": [{ "checkFunction": "isGreaterThan", "parameterList": ["$game.year", 1970] }] },
+      { "name": "sports drinks", "requires": [{ "checkFunction": "isGreaterThan", "parameterList": ["$game.clock.leagueYear", 1970] }] },
       { "name": "a smartphone app", "requires": [{ "checkFunction": "hasInnovation", "parameterList": ["SMARTPHONES"] }] }
     ],
     "fictionalCompany": [

@@ -8,6 +8,10 @@ import { addDuration } from '../calendar/dates'
 import { periodTouchesWindow, phasePeriod } from '../calendar/periods'
 import { buildOptions } from '../league/difficulty'
 import { acknowledgeNews, endPhaseEvents, fireEvent, foundEvents, startYearEvents } from './engine'
+import { render, type EventContext } from './context'
+import { meets } from './functions'
+import { resolveVariables } from './variables'
+import { createRng } from '../util/rng'
 import { adoption, hasInnovation, isGateOpen, newsExposure, reachIn } from './innovations'
 import { validateCatalog } from './validate'
 
@@ -28,6 +32,33 @@ const foundedIn = (year: number, events: EventSource = 'real', seed = 1) => {
 describe('catalog', () => {
   it('bundled definitions, profiles, stories and variables are valid', () => {
     expect(validateCatalog(EVENT_CATALOG)).toEqual([])
+  })
+
+  it('every story can be told in some year, with nothing left unfilled, and every requirement refers to something real', () => {
+    const base = start()
+    const told = new Set<string>()
+    const seen = new Set<string>()
+    for (const year of [1890, 1900, 1925, 1945, 1955, 1965, 1985, 2000, 2015, 2026]) {
+      const s: GameState = { ...base, clock: { ...base.clock, leagueYear: year }, events: foundedIn(year) }
+      for (const st of EVENT_CATALOG.stories) {
+        const id = { Player: s.players.find((p) => p.teamId)?.id, Coach: s.coaches.find((c) => c.teamId)?.id, Franchise: s.userFranchiseId }[st.targetType as 'Player' | 'Coach' | 'Franchise']
+        if (!id) continue
+        for (let seed = 1; seed <= 12; seed++) {
+          const ctx: EventContext = {
+            s, rng: createRng(seed), period: { from: `${year}-01-01`, to: `${year}-12-31` }, phase: 'RegularSeason', consequences: [], queue: [], signals: [], news: [],
+            target: { type: st.targetType, id }, instance: { id: 'i', definitionId: 'story', startYear: year, startPhase: 'RegularSeason', startDate: `${year}-09-01`, vars: {}, data: { context: {} } },
+          }
+          if (!meets(ctx, st.requirementsList, (r) => !JSON.stringify(r.parameterList).includes('$target')) || !resolveVariables(ctx, st.variableList)) continue
+          told.add(st.id)
+          for (const [name, v] of Object.entries(ctx.instance!.vars)) seen.add(`${st.variableList!.find((x) => x.name === name)!.source}:${(v as { name?: string }).name}`)
+          for (const text of [...st.headlines.map((h) => render(ctx, h, true)), ...st.descriptions.map((d) => render(ctx, d))]) expect(text).not.toMatch(/[|]|undefined|\[object/)
+        }
+      }
+    }
+    const types = new Set(EVENT_CATALOG.stories.filter((st) => st.targetType !== 'Coach' || base.coaches.some((c) => c.teamId)).map((st) => st.id))
+    expect([...types].filter((x) => !told.has(x))).toEqual([])
+    // Year-bound choices do come up (they used to name a year that didn't exist).
+    expect(seen.has('contest:golf tournament')).toBe(true)
   })
 
   it('reports unknown functions instead of ignoring them', () => {
