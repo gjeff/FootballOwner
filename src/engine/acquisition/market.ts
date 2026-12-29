@@ -12,7 +12,7 @@ import {
   acquisitionFor, applySalaryLimits, contractYears, coversYear, FREE_AGENCY_SERVICE, guaranteeRule, ownerSettingsKey, positionsOf, signPlayer, targetTemplate,
 } from './contracts'
 import {
-  acceptableSalary, addToBook, displacedStarter, haveAt, inFoundingMarket, marginalUse, maxOffer, negotiatedSalary, offerAppeal, openBook, payrollTargets, pricing, relativeOf, room, selfWorth,
+  acceptableSalary, addToBook, displacedStarter, haveAt, inFoundingMarket, maxOffer, negotiatedSalary, offerAppeal, openBook, payrollTargets, pricing, relativeOf, room, rosterGain, selfWorth,
   certaintyOf, valueOf, viewOf, withoutValue, type Pricing, type TeamBook,
 } from './pricing'
 
@@ -286,10 +286,10 @@ function ownerAlternatives(s: GameState, r: Round, first: Player, count: number,
   const a = acquisitionFor(s)
   const eligible = (p: Player) =>
     !r.taken.has(p.id) && !r.held.has(p.id) && !a.passed.includes(p.id) && (!p.reservedBy || p.reservedBy === s.userFranchiseId)
-  const adds = (p: Player) => marginalUse(s, p.position, book.depth.get(p.position) ?? [], valueOf(s, book, p))
+  const adds = (p: Player) => rosterGain(s, r.pr, p.position, book.depth.get(p.position) ?? [], valueOf(s, book, p))
   const candidates = founding
     ? [...wanted.keys()].flatMap((pos) => r.pool.get(pos) ?? []).filter(eligible).sort((x, y) => adds(y) - adds(x)).slice(0, 40)
-    : [...wanted.keys()].flatMap((pos) => r.pool.get(pos) ?? []).filter(eligible).sort((x, y) => valueOf(s, book, y) - valueOf(s, book, x)).slice(0, 16)
+    : [...wanted.keys()].flatMap((pos) => r.pool.get(pos) ?? []).filter(eligible).sort((x, y) => adds(y) - adds(x)).slice(0, 16)
   // An important signing is the market's next player: he is always one of the choices. A founding
   // turn has no such player; the market only stopped because it is his turn.
   if (!founding && !candidates.includes(first)) candidates.unshift(first)
@@ -306,7 +306,7 @@ function ownerAlternatives(s: GameState, r: Round, first: Player, count: number,
     if (important && p !== first && win.role !== 0) continue
     const years = contractYears(s, s.userFranchiseId, p, relativeOf(r.pr, win.value), certaintyOf(s, book, p))
     // The GM's preference: what he adds to this roster (not his value alone) for the money (Jeff, Dec 18).
-    const score = marginalUse(s, p.position, book.depth.get(p.position) ?? [], win.value) * (win.limit / Math.max(1, salary)) ** 0.5
+    const score = rosterGain(s, r.pr, p.position, book.depth.get(p.position) ?? [], win.value) * (win.limit / Math.max(1, salary)) ** 0.5
     if (founding && viable.filter((v) => v.p.position === p.position).length >= 2) continue
     viable.push({ p, salary, years, limit: win.limit, role: win.role, score })
   }

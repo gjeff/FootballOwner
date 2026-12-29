@@ -11,11 +11,12 @@ import { pickOwner, pickPoints, picksOf, picksTradable, samePick } from './picks
 import { executeTrade } from './trades'
 import { teamNeeds } from './view'
 import { pruneViews, viewFor } from '../scouting/perception'
-import { keyedRng } from '../staff/staff'
+import { isOnePlatoon } from '../league/positions'
+import { keyedRng, sideOfPosition } from '../staff/staff'
 import { ageThresholds } from '../talent/thresholds'
 import { acquisitionFor, applySalaryLimits, contractYears, guaranteeRule, minimumSalary, ownerSettingsKey, positionsOf, signPlayer, targetTemplate } from './contracts'
 import {
-  acceptableSalary, addToBook, certaintyOf, haveAt, marginalUse, openBook, pricing, relativeOf, roleOf, valueOf, viewOf, type Pricing, type TeamBook,
+  acceptableSalary, addToBook, certaintyOf, haveAt, openBook, pricing, relativeOf, roleOf, rosterGain, valueOf, viewOf, type Pricing, type TeamBook,
 } from './pricing'
 
 // The Draft (Player Acquisition §6): a sequential draft under DRAFT_FORMAT and DRAFT_ROUNDS.
@@ -97,8 +98,8 @@ interface Candidate {
 }
 
 /**
- * How the franchise ranks the prospects left (§6): Organizational Value as relative value, by
- * the role he'd fill, less urgent when comparable prospects at his position should still be
+ * How the franchise ranks the prospects left (§6): what each would add to its roster
+ * (rosterGain), less urgent when comparable prospects at his position should still be
  * there at its next selection. Positions it no longer needs count as deep reserve.
  */
 function ranked(s: GameState, pr: Pricing, book: TeamBook, prospects: Player[], picksUntilNext: number): Candidate[] {
@@ -109,7 +110,6 @@ function ranked(s: GameState, pr: Pricing, book: TeamBook, prospects: Player[], 
     list.push(valueOf(s, book, p))
     byPosition.set(p.position, list)
   }
-  const role = VALUATION.role
   return prospects
     .map((p) => {
       const value = valueOf(s, book, p)
@@ -119,12 +119,37 @@ function ranked(s: GameState, pr: Pricing, book: TeamBook, prospects: Player[], 
       const comparable = (byPosition.get(p.position) ?? []).filter((v) => v !== value && Math.abs(v - value) <= VALUATION.comparable).length
       // Roughly one comparable prospect is taken per selection before ours comes round again.
       const later = comparable > picksUntilNext / Math.max(1, byPosition.size) ? DRAFT.laterDiscount : 1
-      // What he adds to this roster, not his value alone (Jeff, Dec 18): a small upgrade on a starter counts little more than a backup.
-      const adds = value > 0 ? marginalUse(s, p.position, book.depth.get(p.position) ?? [], value) / value : r === 0 ? role.starter : r === 1 ? role.backup : role.deep
-      const score = relativeOf(pr, value) * adds * later * (needed || r < 2 ? 1 : 0.5)
+      const specialist = p.position === 'K' || p.position === 'P' ? DRAFT.specialist : 1
+      // What he adds to this roster, not his value alone (Jeff, Dec 18 and 29).
+      const score = rosterGain(s, pr, p.position, book.depth.get(p.position) ?? [], value) * later * specialist * (needed || r < 2 ? 1 : 0.5)
       return { p, value, role: r, needed, score }
     })
     .sort((a, b) => b.score - a.score)
+}
+
+/**
+ * Both sides of the ball among the owner's choices, by his Team Philosophy (DRAFT.sideShare): the
+ * best prospects of a side that is short replace the least useful of the other. His GM's choice
+ * stays, and so does the one prospect at a position he needs.
+ */
+function balanceSides(s: GameState, teamId: string, shown: Candidate[], open: Candidate[], needs: Position[]) {
+  const allocation = s.franchises.find((f) => f.id === teamId)?.settings.allocation
+  if (isOnePlatoon(s) || !allocation) return
+  const side = (c: Candidate) => sideOfPosition(c.p.position)
+  const least = (x: 'offense' | 'defense') => Math.round(shown.length * (allocation[x] / 100) * DRAFT.sideShare)
+  const count = (x: 'offense' | 'defense') => shown.filter((c) => side(c) === x).length
+  const suggested = shown[0]
+  for (const x of ['offense', 'defense'] as const) {
+    const other = x === 'offense' ? 'defense' : 'offense'
+    while (count(x) < least(x)) {
+      const next = open.find((c) => side(c) === x && !shown.includes(c) && shown.filter((o) => o.p.position === c.p.position).length < 2)
+      const spare = shown.filter((c) => c !== suggested && side(c) !== x && (side(c) === null || count(other) > least(other)))
+      const onlyNeed = (c: Candidate) => needs.includes(c.p.position) && shown.filter((o) => needs.includes(o.p.position)).length === 1 && !needs.includes(next!.p.position)
+      const out = next && spare.filter((c) => !onlyNeed(c)).sort((a, b) => a.score - b.score)[0]
+      if (!next || !out) break
+      shown.splice(shown.indexOf(out), 1, next)
+    }
+  }
 }
 
 const prospectsLeft = (s: GameState) => {
@@ -235,6 +260,7 @@ export function runDraft(s: GameState, opts: { delegated?: boolean } = {}): Game
         const weakest = Math.min(...shown.map((c) => c.value))
         if (fit && fit.value >= weakest - DRAFT.needValueGap) shown.splice(Math.min(shown.length, IMPORTANCE.maxOptions - 1), 1, fit)
       }
+      balanceSides(s, teamId, shown, open, needs)
       const options: AcquisitionOption[] = shown.map((c) => {
         const t = rookieTerms(s, pr, book, c.p, c.value)
         return { playerId: c.p.id, kind: 'draft', salary: t.salary, years: t.years, guarantee: guaranteeRule(s), ...assessProspect(s, book, c, t, pr.average) }

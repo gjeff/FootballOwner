@@ -9,6 +9,7 @@ import { unitSkill } from '../staff/effects'
 import type { GameState } from '@/types/game'
 import type { Player, PlayerAttributes } from '@/types/people'
 import type { Evaluator, FirstLook, OrganizationView, Perception, ScoutingState } from '@/types/scouting'
+import { baselineTeamSettings } from '../league/defaults'
 import { philosophyLocked } from '../league/teamSettings'
 import { capabilities } from '../league/universe/ratings'
 import { expectedGrowth, learningLeft } from '../league/universe/development'
@@ -326,6 +327,58 @@ export function viewFor(s: GameState, views: Record<string, OrganizationView>, t
 export const perceptionOf = (v: OrganizationView, who: Evaluator): Perception => v[who] ?? v.gm ?? v.coach ?? v.scout!
 
 /**
+ * How far each position's ratings sit from the rest (Jeff, Dec 29: the draft lists were all
+ * quarterbacks, backs and receivers). Pass and Run read different skills at each position, so equally good
+ * starters at two positions could rate 10 points apart, and every list that compares positions
+ * took that for ability. This is what to add so that an average starter is worth the same
+ * anywhere; what a position means to winning is counted on its own.
+ *
+ * It also keeps a philosophy to its own side of the ball: a pass-first owner rates receivers above
+ * backs, but his offense as a whole isn't worth more than his defense for it (that is Team
+ * Philosophy's job). Before, the more he leaned to the pass, the fewer defenders he was offered.
+ *
+ * Formed once per League Year from everyone in football, like the priors below, so signings don't
+ * move it.
+ */
+interface Levels { all: number; starters: Map<Player['position'], { n: number; pass: number; run: number }> }
+const levels = new WeakMap<object, Map<number, Levels>>()
+const blend = (x: { pass: number; run: number }, pw: number) => x.run * (1 - pw) + x.pass * pw
+/** The pass weight a league-default owner would have this year. */
+const usualPassWeight = (s: GameState) => (philosophyLocked(s) ? 0 : lerp(ORG_VALUE.passWeight, baselineTeamSettings(s.clock.leagueYear).offensivePhilosophy / 100))
+
+function leagueLevels(s: GameState): Levels {
+  const byYear = levels.get(s.league) ?? new Map<number, Levels>()
+  levels.set(s.league, byYear)
+  const hit = byYear.get(s.clock.leagueYear)
+  if (hit) return hit
+  const pw = usualPassWeight(s)
+  const seenAt = new Map<Player['position'], { pass: number; run: number }[]>()
+  for (const p of s.players) seenAt.set(p.position, [...(seenAt.get(p.position) ?? []), actualPassRun(p)])
+  const count = startersFor(s)
+  const starters: Levels['starters'] = new Map()
+  for (const [pos, xs] of seenAt) {
+    const best = xs.sort((a, b) => blend(b, pw) - blend(a, pw)).slice(0, count[pos] * s.franchises.length)
+    if (best.length) starters.set(pos, { n: count[pos], pass: best.reduce((t, x) => t + x.pass, 0) / best.length, run: best.reduce((t, x) => t + x.run, 0) / best.length })
+  }
+  const xs = [...starters.values()]
+  const out = { all: xs.reduce((t, x) => t + x.n * blend(x, pw), 0) / Math.max(1, xs.reduce((t, x) => t + x.n, 0)), starters }
+  byYear.set(s.clock.leagueYear, out)
+  return out
+}
+
+export function positionLevel(s: GameState, teamId: string, position: Player['position']): number {
+  // One-platoon players all play both ways, so their ratings already read the same skills.
+  if (isOnePlatoon(s)) return 0
+  const { all, starters } = leagueLevels(s)
+  const own = starters.get(position)
+  if (!own) return 0
+  const [usual, pw] = [usualPassWeight(s), passWeight(s, teamId, position)]
+  const unit = [...starters].filter(([pos]) => sideOfPosition(pos) === sideOfPosition(position)).map(([, x]) => x)
+  const drift = unit.reduce((t, x) => t + x.n * (blend(x, pw) - blend(x, usual)), 0) / unit.reduce((t, x) => t + x.n, 0)
+  return all - blend(own, usual) - drift
+}
+
+/**
  * Weight of passing in this franchise's priorities: roster philosophy, nothing while passing is
  * illegal. Each side has its own (Jeff, Dec 18): an offensive player by the offensive philosophy,
  * a defender by the defensive one. Kickers, one-platoon players and the scouting department's
@@ -433,7 +486,7 @@ export interface ValueParts {
   expect: number
   /** Weight of Pass in the capability blend. */
   passWeight: number
-  /** Expected capability under that blend. */
+  /** Expected capability under that blend, on the scale all positions share (positionLevel). */
   capability: number
   /** League positional importance × the GM's own positional view. */
   position: number
@@ -464,7 +517,8 @@ export function valueParts(s: GameState, teamId: string, p: Player, v: Organizat
   const capability = perceivedCapability({ ...perc, pass: expected.pass, run: expected.run }, pw)
   const position = O.importance[p.position] * (who === 'gm' ? gmPositionalView(s, teamId, p.position) : 1)
   const unit = unitWeight(s, teamId, p.position)
-  const football = capability * position * unit
+  const level = positionLevel(s, teamId, p.position)
+  const football = (capability + level) * position * unit
   const starters = startersFor(s)[p.position]
   const depthAdj = depth === undefined ? 0 : depth < starters ? 0 : depth < starters * 2 ? O.backup : O.deep
   const years = s.clock.leagueYear - p.birthYear
@@ -484,7 +538,7 @@ export function valueParts(s: GameState, teamId: string, p: Player, v: Organizat
   total += character
   total += fame
   return {
-    pass: perc.pass, run: perc.run, certainty: perc.certainty, expect: expected.weight, passWeight: pw, capability, position, unit, football,
+    pass: perc.pass, run: perc.run, certainty: perc.certainty, expect: expected.weight, passWeight: pw, capability: capability + level, position, unit, football,
     depth: depthAdj, age: youth + old, durability, character, fame, total,
   }
 }

@@ -22,12 +22,13 @@ export type ScreenId = 'game' | 'team-settings' | 'staff' | 'roster' | 'franchis
 const ALL_SCREENS: { id: ScreenId; title: string }[] = [
   { id: 'game', title: 'Overview' },
   { id: 'league-finances', title: 'League Finances' },
+  // The league's money, then his own (Jeff, Dec 29).
+  { id: 'franchise-finances', title: 'Franchise Finances' },
   { id: 'team-settings', title: 'Team Settings' },
   // The GM and coaches, and the shortlist for any open job (General Management & Coaching §14).
   { id: 'staff', title: 'Staff' },
   // Every phase, whenever the owner's roster has anyone on it (Jeff, Dec 9).
   { id: 'roster', title: 'Roster' },
-  { id: 'franchise-finances', title: 'Franchise Finances' },
   // One permanent screen for the venue (Stadium & Facilities §8).
   { id: 'stadium', title: 'Stadium & Facilities' },
   { id: 'league-rules', title: 'League Rules' },

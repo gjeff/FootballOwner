@@ -92,7 +92,7 @@ function done() {
               </span>
               <span class="who">
                 <span class="kicker">{{ x.title }}</span>
-                <span class="name">{{ x.w.name }} <span class="pos">{{ label(x.w) }}</span><span v-if="mine(x.w)" class="ours">Your team</span></span>
+                <span class="name">{{ x.w.name }} <span class="pos">{{ label(x.w) }}</span></span>
                 <span class="team">{{ teamName(x.w.teamId) }}</span>
                 <span v-if="x.w.text" class="why">{{ x.w.text }}</span>
               </span>
@@ -116,7 +116,7 @@ function done() {
                 <span class="slot">{{ slotLabel(p) }}</span>
                 <span class="mug"><PlayerFace v-if="players.has(p.id)" :player-id="p.id" :colors="colorsOf(p.teamId)" :look="players.get(p.id)!.look" /></span>
                 <span class="who">
-                  <span class="name">{{ p.name }}<span v-if="mine(p)" class="ours">Your team</span></span>
+                  <span class="name">{{ p.name }}</span>
                   <span class="team">{{ teamName(p.teamId) }}</span>
                   <span v-if="p.text" class="why">{{ p.text }}</span>
                 </span>
@@ -154,7 +154,6 @@ h3 { margin: 14px 0 4px; font-size: 13px; color: var(--accent); }
 /* The owner's own people (Jeff, Dec 29). */
 .mine { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
 .mine .name { color: var(--accent); }
-.ours { display: inline-block; white-space: nowrap; vertical-align: 1px; margin-left: 8px; padding: 0 5px; background: var(--accent); color: var(--panel); font-size: 10px; font-weight: bold; }
 .pos { font-size: 10px; font-weight: normal; opacity: 0.65; }
 .team { font-size: 11px; opacity: 0.75; }
 .why { font-size: 12px; line-height: 1.35; }

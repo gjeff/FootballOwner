@@ -13,6 +13,7 @@ import TrendChart, { type TrendPoint } from '@/components/charts/TrendChart.vue'
 import MultiTrendChart, { type MultiTrendPoint, type MultiTrendSeries } from '@/components/charts/MultiTrendChart.vue'
 import PopulationBar from '@/components/charts/PopulationBar.vue'
 import BreakdownSection from './BreakdownSection.vue'
+import { sum } from '@/engine/finance/projection'
 import { isDistressed } from '@/engine/finance/credit'
 import { priceLevel } from '@/engine/finance/economy'
 import { leagueAgreementEnds } from '@/engine/finance/league/media'
@@ -204,6 +205,8 @@ interface HealthRow {
   id: string
   name: string
   value: number
+  /** Operating revenue: money from the league is a result of sharing it, not a reason for it. */
+  revenue: number
   profit: number
   cash: number
   debt: number
@@ -220,11 +223,13 @@ const healthRows = computed<HealthRow[]>(() => {
     const f = s.finances[t.id]
     const p = game.franchiseProjections[t.id]
     if (!f) return []
+    const last = f.history.at(-1)
     return [{
       id: t.id,
       name: teamFullName(t),
       value: f.franchiseValue,
-      profit: f.closed ? (f.history.at(-1)?.profit ?? 0) : (p?.totals.profit ?? 0),
+      revenue: f.closed ? (last ? sum(last.revenue) - last.revenue.league : 0) : (p ? p.totals.revenue - p.revenue.league.projected : 0),
+      profit: f.closed ? (last?.profit ?? 0) : (p?.totals.profit ?? 0),
       cash: f.cash,
       debt: Math.max(0, -f.cash),
       rating: f.creditRating,
@@ -239,6 +244,8 @@ const ratingIndex = (r: CreditRating) => CREDIT_RATINGS.indexOf(r)
 const healthColumns: Column<HealthRow>[] = [
   { key: 'name', label: 'Franchise', initial: 'asc', value: (r) => r.name },
   { key: 'value', label: 'Value', initial: 'desc', numeric: true, value: (r) => r.value, format: (r) => formatMoney(r.value) },
+  // What revenue sharing takes from and distributions can go by (Jeff, Dec 29).
+  { key: 'revenue', label: 'Revenue', initial: 'desc', numeric: true, value: (r) => r.revenue, format: (r) => formatMoney(r.revenue) },
   {
     key: 'profit', label: 'Profit', initial: 'desc', numeric: true, value: (r) => r.profit, format: (r) => formatMoney(r.profit),
     cellClass: (r) => (r.profit < 0 ? 'bad' : ''),
@@ -476,7 +483,7 @@ const laborTrends = computed<MultiTrendSeries[]>(() => {
       <template v-else-if="section.id === 'health'">
         <SortableTable :columns="healthColumns" :rows="healthRows" :row-key="(r) => r.id" :highlight="(r) => r.mine" default-sort="name" />
         <p class="hint">
-          {{ lf.closed ? 'Actual' : 'Projected' }} profit for {{ lf.year }}. Credit shows today's rating and where it's heading.
+          {{ lf.closed ? 'Actual' : 'Projected' }} revenue and profit for {{ lf.year }}. Revenue is what a franchise earns itself, before money from the league: revenue sharing takes its cut of it. Credit shows today's rating and where it's heading.
           Losing money isn't failure; ending a year at D is. Tap a column to sort.
         </p>
       </template>

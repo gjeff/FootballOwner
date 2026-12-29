@@ -1,4 +1,5 @@
 import type { Anchor } from '@/engine/util/interpolate'
+import type { Position } from '@/types/people'
 
 // PROVISIONAL Player Acquisition & Roster Management constants (Draft 1 build, Dec 13 2026).
 // Temporary numbers per the rebuild working rule: centralized here, to be tuned through the
@@ -75,6 +76,41 @@ export const VALUATION = {
   smallUpgrade: 3,
 }
 
+/**
+ * PROVISIONAL (Jeff, Dec 29), measured with the game engine (4,000 to 5,000 games each in 1966,
+ * 1983 and 2026 leagues): the points a game a team gains when one starter is 10 points better. A
+ * defensive back moves games as much as a receiver, a quarterback a little under twice as much,
+ * and backs count for less as passing grows. By League Year. Two-platoon football only; before it
+ * everyone counts alike.
+ */
+export const POSITION_IMPACT: Record<Position, Anchor[]> = {
+  QB: [[1966, 2.05], [1983, 2.3], [2026, 1.9]],
+  RB: [[1966, 1.9], [1983, 1.45], [2026, 1.2]],
+  WR: [[1966, 1.2], [1983, 1.2], [2026, 1.1]],
+  TE: [[1966, 1.6], [1983, 1.3], [2026, 1.05]],
+  OL: [[1966, 1.05], [1983, 1.05], [2026, 0.75]],
+  DL: [[1966, 1.25], [1983, 1.05], [2026, 0.9]],
+  EDGE: [[1966, 1.45], [1983, 1.3], [2026, 1]],
+  LB: [[1966, 0.75], [1983, 0.95], [2026, 0.65]],
+  DB: [[1966, 1.45], [1983, 1.4], [2026, 1.05]],
+  K: [[1966, 0.7]],
+  P: [[1966, 0.5]],
+}
+
+/**
+ * PROVISIONAL (Jeff, Dec 29: his starter had won MVP and the first round still offered him two
+ * quarterbacks). How much of a starter's part the first backup at a position really plays: his
+ * share of the snaps in simulated seasons, a little more for injuries and the years ahead (less for backs, whose careers are short). Was 0.6
+ * for everyone. Anyone deeper counts `deep` of the backup's share.
+ */
+export const BENCH_SHARE = {
+  position: { QB: 0.05, RB: 0.4, WR: 0.15, TE: 0.15, OL: 0.15, DL: 0.25, EDGE: 0.2, LB: 0.15, DB: 0.3, K: 0, P: 0 } as Record<Position, number>,
+  onePlatoon: 0.3,
+  deep: 0.25,
+  /** The value anyone can sign for next to nothing, as a share of the league's standard: a player is only worth having above it. */
+  freeLevel: 0.85,
+}
+
 /** Soft payroll target (§4): operating money for players × this, by Player Compensation 0-100. */
 export const PAYROLL_TARGET = {
   low: 0.8,
@@ -137,12 +173,20 @@ export const DRAFT = {
   commitmentOfAverage: 0.1,
   /** Comparable prospects (within VALUATION.comparable points) likely still there at his next pick lower urgency. */
   laterDiscount: 0.92,
+  /** PROVISIONAL (Jeff, Dec 29): a useful kicker or punter can always be had late, so an early pick on one counts this much of what he'd add. */
+  specialist: 0.35,
   /** Money kept back during Free Agency per draft selection the franchise holds, as a share of the average salary. */
   reservePerPick: 0.3,
   /** On top of that, in a brand-new league with a salary cap, where the whole roster is signed first: together about what a prospect costs. */
   foundingCapRoomPerPick: 0.6,
   /** The owner's choices include the best prospect at a Team Needs position unless he is this many value points below the weakest choice shown. */
   needValueGap: 8,
+  /**
+   * PROVISIONAL (Jeff, Dec 29): a team with a good defense was offered hardly anyone but offense, year
+   * after year. Each side of the ball gets at least this much of its Team Philosophy share of the
+   * choices shown: two of five at 49/49/2.
+   */
+  sideShare: 0.8,
   /** Share of the year's remaining scouting capacity spent on prospects just before the Draft (the rest stays in reserve). */
   preDraftFocus: 0.6,
   /** What a franchise will pay over the chart to move up for a prospect who would start for it now. */

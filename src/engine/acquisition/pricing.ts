@@ -1,4 +1,4 @@
-import { ACCEPTANCE, FOUNDING_MARKET, OFFER_UTILITY, PAYROLL_TARGET, SELF_WORTH, VALUATION } from '@/data/acquisition'
+import { ACCEPTANCE, BENCH_SHARE, FOUNDING_MARKET, OFFER_UTILITY, PAYROLL_TARGET, POSITION_IMPACT, SELF_WORTH, VALUATION } from '@/data/acquisition'
 import type { GameState } from '@/types/game'
 import type { Player, Position } from '@/types/people'
 import type { OrganizationView } from '@/types/scouting'
@@ -6,8 +6,10 @@ import { averagePlayerSalary, estimateYear } from '../finance/estimators'
 import { projectLeague } from '../finance/league/projection'
 import { marketContext, perceivedMarketValue, type MarketContext } from '../labor/market'
 import { isAvailable, today } from '../league/availability'
+import { isOnePlatoon } from '../league/positions'
 import { deciderOf, organizationalValue, perceptionOf, startersFor, viewFor } from '../scouting/perception'
 import { gmOf, keyedRng } from '../staff/staff'
+import { interpolate } from '../util/interpolate'
 import { ageThresholds } from '../talent/thresholds'
 import { acquisitionFor, applySalaryLimits, committedPayroll, positionsOf, regularTemplate, salaryCap } from './contracts'
 
@@ -181,15 +183,22 @@ export function marginalWorth(s: GameState, pr: Pricing, teamId: string, positio
 }
 
 /**
- * The same in value points, for ranking choices: a starter into an open spot counts his whole
- * value; one replacing a starter, the gain; a backup or depth player, his role's share.
+ * What he adds to this roster, for ranking choices (Jeff, Dec 18; reworked Dec 29): how much better
+ * the players on the field get with him, his starters counting fully and backups by the share of
+ * games they really play, times what the position means to winning. A starter for an open spot
+ * adds all he is above what anyone could sign; one replacing a starter, the difference; a second
+ * quarterback behind a good one, next to nothing.
  */
-export function marginalUse(s: GameState, position: Position, depth: number[], value: number): number {
-  const R = VALUATION.role
-  const role = roleOf(s, position, depth, value)
-  if (role !== 0) return value * (role === 1 ? R.backup : R.deep)
-  const d = displacedStarter(s, position, depth, value)
-  return d === null ? value : Math.max(value * R.backup, value - (R.starter - R.backup) * d)
+export function rosterGain(s: GameState, pr: Pricing, position: Position, depth: number[], value: number): number {
+  const single = isOnePlatoon(s)
+  const free = BENCH_SHARE.freeLevel * pr.ctx.reference
+  const n = startersFor(s)[position]
+  const bench = single ? BENCH_SHARE.onePlatoon : BENCH_SHARE.position[position]
+  const total = (list: number[]) =>
+    [...list].sort((a, b) => b - a).reduce((t, v, i) => t + Math.max(0, v - free) * (i < n ? 1 : i < 2 * n ? bench : bench * BENCH_SHARE.deep), 0)
+  const impact = single ? 1 : interpolate(POSITION_IMPACT[position], s.clock.leagueYear)
+  // The last part only settles ties among players who add nothing: the better one first.
+  return (total([...depth, value]) - total(depth)) * impact + value * 0.001
 }
 
 /**

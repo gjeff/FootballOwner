@@ -6,10 +6,11 @@ import { GAME_WEEK_STEPS, PHASE_HOOKS, type Step } from './hooks'
 import type { GameState, PendingDecision } from '@/types/game'
 import { createStaffedGame } from '../testSupport'
 
+/** A seed whose preseason cuts are all routine: one his GM and coach disagree on stops an advance, by design. */
 const newGame = (): GameState =>
   createStaffedGame(
     { startYear: 1890, cityId: 'canton-oh', teamLocationName: 'Canton', leagueName: 'The League', teamCount: 6, options: buildOptions('normal', getEra(1890)) },
-    42,
+    43,
   )
 
 const decision = (id: string, mandatory: boolean): PendingDecision => ({

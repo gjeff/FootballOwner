@@ -10,15 +10,16 @@ import { acceptDeal, exploreTradeOffers } from './requests'
 
 // Shopping a player around, and the record of how he came (Jeff, Dec 28).
 
-const start = () =>
-  createStaffedGame({ startYear: 1966, cityId: 'chicago-il', teamLocationName: 'X', leagueName: 'L', teamCount: 24, options: buildOptions('normal', getEra(1966)) }, 3)
+const start = (seed = 3) =>
+  createStaffedGame({ startYear: 1966, cityId: 'chicago-il', teamLocationName: 'X', leagueName: 'L', teamCount: 24, options: buildOptions('normal', getEra(1966)) }, seed)
 const best = (s: GameState, position?: string) => {
   const book = openBook(s, s.userFranchiseId, Infinity)
   return s.players.filter((p) => p.teamId === s.userFranchiseId && (!position || p.position === position)).sort((a, b) => valueOf(s, book, b) - valueOf(s, book, a))[0]!
 }
 
 describe('shopping a star', () => {
-  const s = start()
+  // A league where his quarterback is one of the ten best (the other's is among the worst: nobody asks for him).
+  const s = start(5)
   const qb = best(s, 'QB')
   const offers = exploreTradeOffers(s, qb.id).deals
 

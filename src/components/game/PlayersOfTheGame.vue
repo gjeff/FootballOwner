@@ -5,6 +5,7 @@ import { teamColorsOf, teamNickname } from '@/engine/league/teamNames'
 import type { PlayersOfGame } from '@/engine/season/playersOfGame'
 import { useGameStore } from '@/stores/game'
 import { usePlayerCardStore } from '@/stores/playerCard'
+import { teamWash } from '@/utils/teamWash'
 
 // A team's players of the game (Jeff, Dec 28): the overall choice with his face, then the best
 // on each side of the ball. The one he already is isn't repeated. A tap opens his Player Card.
@@ -30,7 +31,7 @@ const units = computed(() => {
 </script>
 
 <template>
-  <div class="stars">
+  <div class="stars" :style="teamWash(colors)">
     <button class="star lead" @click="card.open(players.overall.id)">
       <span class="mug"><PlayerFace :player-id="players.overall.id" :colors="colors" :look="players.overall.look" /></span>
       <span class="who">
@@ -55,7 +56,8 @@ const units = computed(() => {
 .stars { display: grid; gap: 8px; }
 .star { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; background: none; border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 /* Not `face`: that is PlayerFace's own class, and these rules would reach it. */
-.mug { flex: none; width: 48px; }
+/* Lit in the team's color, as on the Leaders and Awards screens (Jeff, Dec 29). */
+.mug { flex: none; width: 48px; background: radial-gradient(ellipse 120% 110% at 0% 0%, var(--wash-a), var(--wash-b) 40%, var(--wash-c) 75%, transparent); }
 .mug.small { width: 28px; margin: 0 10px; }
 .who { display: grid; gap: 1px; min-width: 0; }
 .kicker { font-size: 11px; color: var(--accent); }
