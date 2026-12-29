@@ -1,4 +1,6 @@
 import { AI_DISMISSAL, CONSENSUS, SALARY } from '@/data/staff'
+import { AWARDS } from '@/data/awards'
+import type { AwardId } from '@/types/awards'
 import type { GameState } from '@/types/game'
 import type { Coach, ConsensusValue, Gm, StaffRole, StaffSeason } from '@/types/people'
 import { fireEvent } from '../events/engine'
@@ -93,6 +95,12 @@ function reviseConsensus<K extends string>(
   return out
 }
 
+/** Coach or coordinator of the year: his standing in the industry rises (Jeff, Dec 29). */
+function awardBonus(s: GameState, id: string, year: number): number {
+  const won = Object.entries(s.awards?.find((a) => a.year === year)?.winners ?? {}).filter(([, w]) => w.id === id)
+  return won.reduce((t, [k]) => t + (AWARDS.consensus[k as AwardId] ?? 0), 0)
+}
+
 /**
  * The season into each named employee's career (§7), his year counted, and the consensus
  * revised. Runs after the season closes, before the books and before anyone is let go.
@@ -114,7 +122,7 @@ export function closeStaffSeason(s: GameState): GameState {
     }
     const interim = !isGm(p) && !!p.interimFrom
     const entry: StaffSeason = { year, teamId: p.teamId!, role, wins: r.wins, losses: r.losses, ties: r.ties, champion: r.champion, ...(interim ? { interim } : {}) }
-    const shift = CONSENSUS.reputationPerWinPct * (winPct(r) - 0.5) + (r.champion ? CONSENSUS.championBonus : 0)
+    const shift = CONSENSUS.reputationPerWinPct * (winPct(r) - 0.5) + (r.champion ? CONSENSUS.championBonus : 0) + awardBonus(s, p.id, year)
     const games = r.totals?.games ?? 0
     const penaltyShift =
       penaltyRate && games > 0 && r.totals && role !== 'GM' ? -CONSENSUS.penaltiesPerTenPct * ((r.totals.penalties / games / penaltyRate - 1) * 10) * (role === 'HC' ? 1 : 0.4) : 0

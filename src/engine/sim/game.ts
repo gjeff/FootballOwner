@@ -583,14 +583,18 @@ class Game {
 
   /** Returner: perceived ball-carrying, avoiding routine risk to stars (§9). */
   chooseReturner(t: Team): Live | null {
-    const pool = (this.onePlatoon ? t.defense : t.players).filter((l) => this.eligible(l) && l.p.position !== 'QB')
+    const all = (this.onePlatoon ? t.defense : t.players).filter((l) => this.eligible(l) && l.p.position !== 'QB')
+    // Under two platoons a coach's view is of a man's own job, and a lineman who stops the run
+    // isn't a runner: backs, receivers and defensive backs return kicks (Jeff, Dec 28).
+    const fast = this.onePlatoon ? [] : all.filter((l) => l.p.position === 'RB' || l.p.position === 'WR' || l.p.position === 'DB')
+    const pool = fast.length ? fast : all
     if (!pool.length) return null
     const ranked = [...t.players].sort((a, b) => this.coachValue(b, 'offense') - this.coachValue(a, 'offense'))
     const stars = new Set(ranked.slice(0, 3))
     let best: Live | null = null
     let score = -Infinity
     for (const l of pool) {
-      const s = l.p.perceived.run * this.condition(l) - (stars.has(l) ? 6 : 0) + (l.p.medicalDurability - 50) * 0.05
+      const s = (fast.length ? (l.p.perceived.run + l.p.perceived.pass) / 2 : l.p.perceived.run) * this.condition(l) - (stars.has(l) ? 6 : 0) + (l.p.medicalDurability - 50) * 0.05
       if (s > score) { score = s; best = l }
     }
     return best

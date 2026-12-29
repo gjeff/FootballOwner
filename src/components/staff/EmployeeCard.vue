@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import HonorsList from '@/components/players/HonorsList.vue'
 import ConsensusBand from './ConsensusBand.vue'
 import SpectrumBar from './SpectrumBar.vue'
 import { useGameStore } from '@/stores/game'
@@ -49,6 +50,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             <div><dt>Seasons</dt><dd>{{ summary.seasons }}</dd></div>
             <div v-if="summary.record"><dt>Record</dt><dd>{{ summary.record }}</dd></div>
           </dl>
+          <HonorsList :person-id="summary.id" />
           <nav class="tabs" role="tablist">
             <button role="tab" :aria-selected="tab === 'summary'" :class="{ active: tab === 'summary' }" @click="tab = 'summary'">Summary</button>
             <button role="tab" :aria-selected="tab === 'career'" :class="{ active: tab === 'career' }" @click="tab = 'career'">Career</button>

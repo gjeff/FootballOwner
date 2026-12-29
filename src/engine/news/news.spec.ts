@@ -50,9 +50,11 @@ describe('the week in review', () => {
       const own = games[0]!.g
       expect([own.homeId, own.awayId]).toContain(after.userFranchiseId)
       expect(r.headlines[0]!.gameId).toBe(own.id)
-      expect(r.headlines.length).toBe(1 + REVIEW.weekHeadlines)
-      // One story a game.
-      expect(new Set(r.headlines.map((h) => h.gameId)).size).toBe(r.headlines.length)
+      const ofGames = r.headlines.filter((h) => h.gameId)
+      expect(ofGames.length).toBe(1 + REVIEW.weekHeadlines)
+      // One story a game, and at most one more from the league, such as its Player of the Month.
+      expect(new Set(ofGames.map((h) => h.gameId)).size).toBe(ofGames.length)
+      expect(r.headlines.length - ofGames.length).toBeLessThanOrEqual(1)
     })
     expect(weeks).toBe(10)
     expect(new Set(reported).size).toBe(reported.length)

@@ -16,10 +16,13 @@ const sum = (l: StatLine, w: Partial<Record<StatKey, number>>) => (Object.entrie
 
 export const offenseScore = (l: StatLine) => sum(l, GAME_SCORE.offense)
 export const defenseScore = (l: StatLine) => sum(l, GAME_SCORE.defense)
-function specialScore(l: StatLine) {
+export function specialScore(l: StatLine) {
   const w = GAME_SCORE.special
   return v(l, 'fgm') * w.fgm + (v(l, 'fga') - v(l, 'fgm')) * w.fgMissed + (v(l, 'krYds') + v(l, 'prYds')) * w.returnYds + v(l, 'krTd') * w.krTd + v(l, 'prTd') * w.prTd + v(l, 'kicksBlocked') * w.kicksBlocked
 }
+
+/** Everything he did, both sides of the ball and the kicking game. */
+export const overallScore = (l: StatLine) => offenseScore(l) + OVERALL_DEFENSE * defenseScore(l) + specialScore(l)
 
 function top(ids: string[], score: (id: string) => number): string | null {
   let best: string | null = null
@@ -40,7 +43,7 @@ export function pickPlayersOfGame(r: GameResult): [GameBest | null, GameBest | n
     const line = (id: string) => r.playerStats[id]!
     const offense = top(ids, (id) => offenseScore(line(id)))
     const defense = top(ids, (id) => defenseScore(line(id)))
-    const overall = top(ids, (id) => offenseScore(line(id)) + OVERALL_DEFENSE * defenseScore(line(id)) + specialScore(line(id)))
+    const overall = top(ids, (id) => overallScore(line(id)))
     return overall && offense && defense ? { overall, offense, defense } : null
   }
   return [side(r.homeId), side(r.awayId)]
@@ -59,7 +62,7 @@ export function fameGained(best: GameBest, lost: boolean, fameOf: (id: string) =
 
 // ---- What they did, in words ----
 
-const count = (n: number, one: string, many = `${one}s`) => `${Math.round(n * 10) / 10} ${n === 1 ? one : many}`
+const count = (n: number, one: string, many = `${one}s`) => `${(Math.round(n * 10) / 10).toLocaleString('en-US')} ${n === 1 ? one : many}`
 
 /** "18 of 27 for 243 yards, 2 TD", then his next best line, if he had one. */
 export function offenseText(l: StatLine): string {
@@ -97,7 +100,7 @@ function specialText(l: StatLine): string {
 }
 
 /** Everything worth saying about the overall choice, the side of the ball that won it first. */
-function overallText(l: StatLine): string {
+export function overallText(l: StatLine): string {
   const parts = [
     { w: offenseScore(l), text: offenseText(l) },
     { w: OVERALL_DEFENSE * defenseScore(l), text: defenseText(l) },

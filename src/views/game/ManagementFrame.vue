@@ -88,6 +88,7 @@ const customizing = ref(false)
 const destinations = computed(() => [
   ...SCREENS.value.map((s) => ({ name: s.id as string, title: s.title })),
   ...(store.game.review ? [{ name: 'review', title: store.game.review.title }] : []),
+  ...(store.game.awards?.length ? [{ name: 'awards', title: 'Season Awards' }] : []),
   { name: 'news', title: 'News & Innovations' },
 ])
 function jump(name: string) {

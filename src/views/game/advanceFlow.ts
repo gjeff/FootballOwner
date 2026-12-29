@@ -47,6 +47,7 @@ export function useAdvance() {
     }
     attention.clear()
     const week = store.game.season?.lastWeek?.key
+    const awards = store.game.awards?.length ?? 0
     const review = store.game.review?.key
     const outcome = await store.advance(request)
     if (!outcome) return true
@@ -57,6 +58,8 @@ export function useAdvance() {
     const watch = request.kind === 'playWeek' && store.game.season?.lastWeek?.key !== week ? gameToShow(store.game) : null
     const simulated = request.kind === 'simWeek' || request.kind === 'weeks'
     if (watch) await router.push({ name: 'game-day', params: { gameId: watch }, query: { autoplay: '1', review: '1' } })
+    // The season is over: its awards first, then the review if there is one (Jeff, Dec 29).
+    else if (!simulated && (store.game.awards?.length ?? 0) > awards && store.game.clock.phase === 'EndOfLeagueYear') await router.push({ name: 'awards', query: store.game.review?.key !== review ? { review: '1' } : {} })
     else if (!simulated && store.game.review && store.game.review.key !== review) await router.push({ name: 'review' })
     else {
       if (outcome.stop.reason === 'decision') attention.request('New things need your attention.')

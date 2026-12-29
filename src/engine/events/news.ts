@@ -116,6 +116,13 @@ function applyDefaultEffects(ctx: EventContext, story: NewsStoryDefinition, seve
   }
 }
 
+/** Kept through the League Year for Man of the Year (Jeff, Dec 29), whether or not the owner saw the story. */
+function noteDeed(s: GameState, id: string, severity: number, headline: string) {
+  const deeds = (s.events.deeds ??= {})
+  const d = deeds[id] ?? { points: 0, best: 0 }
+  deeds[id] = { ...d, points: d.points + severity, ...(severity > d.best ? { best: severity, headline } : {}) }
+}
+
 type MakeInstance = (ctx: EventContext, date: string) => EventInstance
 
 function storyMonths(story: NewsStoryDefinition, ctx: EventContext): number[] | undefined {
@@ -150,11 +157,13 @@ function incident(ctx: EventContext, profile: NewsGenerationProfile, pool: Candi
     if (story.applyDefaultEffects !== false) applyDefaultEffects(ctx, story, severity, exposure)
 
     const consequence = [story.consequenceDescription ? render(ctx, story.consequenceDescription) : '', ...ctx.consequences].filter(Boolean).join(' ')
+    const headline = render(ctx, ctx.rng.pick(story.headlines), true)
+    if (profile.targetType === 'Player' && story.effectDirection !== 'Neutral') noteDeed(ctx.s, target.id, story.effectDirection === 'Positive' ? severity : -severity, headline)
     ctx.news.push({
       date: inst.startDate,
       instanceId: inst.id,
       definitionId: story.id,
-      headline: render(ctx, ctx.rng.pick(story.headlines), true),
+      headline,
       description: render(ctx, ctx.rng.pick(story.descriptions)),
       consequence: consequence || undefined,
       historicalComment: story.historicalComment,

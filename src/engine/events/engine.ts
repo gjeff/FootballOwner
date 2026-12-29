@@ -340,7 +340,7 @@ function historyEntry(def: EventDefinition, year: number) {
 /** Create and process one occurrence of a definition (§12.1). */
 function instantiate(ctx: EventContext, def: EventDefinition, context: Record<string, unknown>) {
   const s = ctx.s
-  const inst = newInstance(ctx, def.id, context, occurrenceDate(ctx, monthRequirement(def.requirementsList)))
+  const inst = newInstance(ctx, def.id, context, typeof context.date === 'string' ? context.date : occurrenceDate(ctx, monthRequirement(def.requirementsList)))
   ctx.instance = inst
   ctx.consequences = []
   resolveVariables(ctx, def.variableList)

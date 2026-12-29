@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import HonorsList from '@/components/players/HonorsList.vue'
 import ConsensusBand from './ConsensusBand.vue'
 import SpectrumBar from './SpectrumBar.vue'
 import { useGameStore } from '@/stores/game'
@@ -25,6 +26,7 @@ const spectra = computed(() => coordinatorTraits(summary.value?.spectra ?? [], p
 
 <template>
   <div v-if="summary" class="details">
+    <HonorsList :person-id="summary.id" />
     <div class="bands">
       <ConsensusBand v-for="b in summary.bands" :key="b.key" :row="b" show-hire />
       <p v-if="hasHire" class="note">Dashed outline: the industry's estimate when you hired him.</p>

@@ -29,6 +29,7 @@ import type { GameResult as SimGameResult, InjuryOutcome, Severity, StatLine, We
 import { judgeEnjoyment, weekEnjoyment } from '../world/enjoyment'
 import { weekPopularity } from '../world/popularity'
 import { fameGained, pickPlayersOfGame } from './playersOfGame'
+import { namePlayersOfMonth } from './playerOfMonth'
 import { freezePostseason } from './playoffs'
 import { emptyTeamTotals, ensureSchedule, postseasonGames } from './schedule'
 
@@ -211,7 +212,7 @@ export function playGameWeek(start: GameState): GameState {
     return { g, result, attendance, price: g0.price }
   })
   const applied = applyWeek({ ...s, rngState: rng2.state() }, played)
-  return applied.clock.phase === 'RegularSeason' ? popularityWeek(applied, played) : applied
+  return applied.clock.phase === 'RegularSeason' ? namePlayersOfMonth(popularityWeek(applied, played)) : applied
 }
 
 /** A regular-season Game Week's popularity (Popularity §24.4), from the games just played. */

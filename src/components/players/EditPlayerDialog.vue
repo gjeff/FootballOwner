@@ -42,7 +42,7 @@ const changed = computed(() => Object.values(look.value).some(Boolean))
 
 type Part = 'face' | 'hair' | 'skin' | 'features'
 const PARTS: { id: Part; label: string }[] = [
-  { id: 'face', label: 'New Face' },
+  { id: 'face', label: 'Random' },
   { id: 'hair', label: 'Hair' },
   { id: 'skin', label: 'Skin Tone' },
   { id: 'features', label: 'Face' },

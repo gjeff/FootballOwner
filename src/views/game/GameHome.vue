@@ -143,6 +143,8 @@ const advance = useAdvance()
 const go = (request: AdvanceRequest) => advance(request)
 // Several weeks in a row, still watched (Jeff, Dec 28).
 const playWeeks = usePlayWeeks()
+/** The season's awards, from its end until the new year is under way (always in Go To). */
+const seasonAwards = computed(() => (clock.value.phase === 'EndOfLeagueYear' || clock.value.phase === 'StartOfLeagueYear' ? g.value.awards?.at(-1)?.year : undefined))
 const severalWeeks = computed(() => weeksToPlay(g.value))
 // Simulating weeks is for development (Jeff, Dec 15): playing the season means playing its games.
 const dev = useDevModeStore()
@@ -314,6 +316,7 @@ const reviewMedia = (d: PendingDecision) =>
         </button>
       </template>
       <button v-if="g.review" class="btn" @click="router.push({ name: 'review' })">{{ g.review.title }}</button>
+      <button v-if="seasonAwards" class="btn" @click="router.push({ name: 'awards' })">{{ seasonAwards }} Awards</button>
       <button v-if="detailsGame" class="btn" @click="router.push({ name: 'game-day', params: { gameId: detailsGame } })">Game Details</button>
       <!-- One step at a time (Jeff, Dec 28); green when there are no games to play first. -->
       <button v-if="canSkipAhead" class="btn" :class="{ primary: !weeksLeft, go: !weeksLeft && !firstRequired }" :disabled="store.busy" @click="go({ kind: 'endOfPhase' })">{{ nextLabel }}</button>

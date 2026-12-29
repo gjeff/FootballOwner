@@ -28,6 +28,7 @@ import { dropSettledMediaDecisions, raiseMediaDecisions } from '../finance/decis
 import { lockFinancialExpectations, startFinancialYear } from '../finance/yearStart'
 import { closeFinancialYear } from '../finance/yearEnd'
 import { closeLaborYear, refreshSalaryReference, seedFoundingLabor, startLaborYear } from '../labor/yearSteps'
+import { giveAwards } from '../season/awards'
 import { closeSeason } from '../season/close'
 import { playGameWeek } from '../season/gameWeek'
 import { freezePostseason } from '../season/playoffs'
@@ -115,9 +116,11 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
   Championship: { enter: [freezePostseason], exit: [] },
   // Year-end order (Draft 11): results and awards, league settlement, financial statistics,
   // credit and franchise failures, retirements, archive.
+  // Awards come as the phase opens, so they are there to see before the year is closed (Jeff, Dec 29).
   EndOfLeagueYear: {
-    enter: [],
+    enter: [giveAwards],
     exit: [
+      giveAwards, // a save already in this phase; otherwise done
       closeSeason, // standings, champion and the season's statistics into history
       closeStaffSeason, // the season onto each named employee's career; Industry Consensus revised (GM & Coaching §7)
       aiDismissals, // AI owners judge their staff; severance lands in this year's books

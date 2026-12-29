@@ -297,6 +297,8 @@ export interface EventsState {
   /** Processing keys already run (year:phase:stage), to prevent duplicates. Current year only. */
   processed: string[]
   nextId: number
+  /** Off-field news about players this League Year, for Man of the Year: severity of the good less the bad, and the best good story. */
+  deeds?: Record<string, { points: number; best: number; headline?: string }>
   /** Real-life stories already used, by id: none is told twice. Absent in older saves. */
   realLifeShown?: string[]
 }

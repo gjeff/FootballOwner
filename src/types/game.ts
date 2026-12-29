@@ -12,6 +12,7 @@
 //  - Records that must persist forever (champions, season results, enactment history) are
 //    small; transient data (plays, drives) is never saved.
 
+import type { SeasonAwards } from './awards'
 import type { AcquisitionState } from './acquisition'
 import type { Review } from './review'
 import type { ScoutingState } from './scouting'
@@ -438,6 +439,8 @@ export interface GameState {
   /** Final scores, permanently. */
   results: GameResult[]
   champions: Champion[]
+  /** Season awards and All-Pro teams, oldest first (Jeff, Dec 29). Absent before the first, and in older saves. */
+  awards?: SeasonAwards[]
   /** The season being played: schedule, box scores, standings, the latest Game Week's plays. */
   season: SeasonState | null
   /** Last season's per-game detail, kept through the offseason until the next regular season begins. */

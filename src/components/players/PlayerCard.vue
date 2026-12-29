@@ -10,6 +10,7 @@ import {
 import { EVALUATOR_COLORS, EVALUATOR_LABELS, playerRow } from '@/engine/scouting/rosterView'
 import { evaluatorsOf } from '@/engine/scouting/perception'
 import type { Evaluator } from '@/types/scouting'
+import HonorsList from './HonorsList.vue'
 import PlayerFace from './PlayerFace.vue'
 import EditPlayerDialog from './EditPlayerDialog.vue'
 import { acquisitionOf } from '@/engine/players/acquisition'
@@ -236,6 +237,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
         <div class="body">
           <template v-if="tab === 'summary'">
+            <HonorsList :person-id="player.id" />
             <section>
               <h3>{{ latestYear !== null ? `${latestYear} Season` : 'Season' }}</h3>
               <p v-if="latestYear === null" class="note">No games played yet.</p>
