@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import MoneyRuleAbout from '@/components/rules/MoneyRuleAbout.vue'
+import { MONEY_TEXT } from '@/data/rules/moneyText'
 import HoldButton from '@/components/ui/HoldButton.vue'
 import { computed, ref } from 'vue'
 import { useGameStore } from '@/stores/game'
@@ -87,6 +89,11 @@ function limitsText(d: RuleDefinition): string {
 }
 
 const optionAvailable = (d: RuleDefinition, o: string) => isOptionAvailable(s.value, d.id, o, config.value)
+
+/** For the Financial Rules' About: league money as set for next year. */
+const sharingShown = computed(() => Number(shown(getRule('REVENUE_SHARING')) ?? 0))
+const methodShown = computed(() => String(shown(getRule('DISTRIBUTION_METHOD')) ?? 'Equal'))
+const openAbout = ref<Set<RuleId>>(new Set())
 
 // ---- Why a rule is unavailable ----
 
@@ -329,10 +336,13 @@ const pendingProposals = computed(() => [
         <p v-else class="limits">{{ whyUnavailable(d) }}</p>
 
         <p v-for="(i, n) in issuesFor(d.id)" :key="n" class="issue">{{ i.message }}</p>
-        <details class="about">
-          <summary>About</summary>
-          <p v-if="d.effects">{{ d.effects }}</p>
-          <p v-if="d.notes" class="hint">{{ d.notes }}</p>
+        <details class="about" @toggle="(e) => (e.target as HTMLDetailsElement).open ? openAbout.add(d.id) : openAbout.delete(d.id)">
+          <summary>{{ MONEY_TEXT[d.id] ? 'How it works' : 'About' }}</summary>
+          <MoneyRuleAbout v-if="MONEY_TEXT[d.id] && openAbout.has(d.id)" :rule-id="d.id" :text="MONEY_TEXT[d.id]!" :sharing="sharingShown" :method="methodShown" :current="current(d)" />
+          <template v-else-if="!MONEY_TEXT[d.id]">
+            <p v-if="d.effects">{{ d.effects }}</p>
+            <p v-if="d.notes" class="hint">{{ d.notes }}</p>
+          </template>
         </details>
       </article>
     </CollapsibleSection>

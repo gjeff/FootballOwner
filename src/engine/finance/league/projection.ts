@@ -13,7 +13,7 @@ import {
 import { eraOverhead, nationalAudience, nominal, spendingFactor, wageFactor } from '../economy'
 import { estimateYear, marketingStrength, spendingMultiplier } from '../estimators'
 import { leaguePopularity } from '../../world/popularity'
-import { lines, remainingFraction } from '../ledger'
+import { lines, remainingFraction, seasonPlayed, toDate } from '../ledger'
 import { activeLeagueAgreements, leagueAppeal } from './media'
 import { allocate } from './shares'
 import { projectConsolidated, shareOf } from '../../labor/consolidated'
@@ -108,9 +108,13 @@ export function projectLeague(s: GameState, override?: { teamId: string; policie
     LEAGUE_EXPENSE_CATEGORIES.reduce((t, k) => t + expenses[k].forecastRemaining, 0)
   const settlement = lf.closed ? 0 : lf.cash + remaining
 
+  const soFar = { revenue: toDate(revenue, seasonPlayed(s)), expenses: toDate(expenses, seasonPlayed(s)) }
+  const revenueToDate = LEAGUE_REVENUE_CATEGORIES.reduce((t, k) => t + soFar.revenue[k].actualYtd, 0)
+  const expensesToDate = LEAGUE_EXPENSE_CATEGORIES.reduce((t, k) => t + soFar.expenses[k].actualYtd, 0)
+
   return {
-    revenue,
-    expenses,
+    ...soFar,
+    toDate: { revenue: revenueToDate, expenses: expensesToDate, net: revenueToDate - expensesToDate },
     totals: { revenue: totalRevenue, expenses: totalExpenses, net: totalRevenue - totalExpenses },
     distributions: allocate(settlement, lf.shares),
     contributions: Object.fromEntries(Object.entries(estimates).map(([id, e]) => [id, e.contributions])),

@@ -68,7 +68,7 @@ export function qualify(s: GameState, season: SeasonState): Postseason | null {
 }
 
 /** Rounds a bracket of `n` entrants plays before the league championship. */
-const bracketRounds = (n: number, conferences: boolean) => (n < 2 ? 0 : Math.ceil(Math.log2(n)) - (conferences ? 0 : 1))
+export const bracketRounds = (n: number, conferences: boolean) => (n < 2 ? 0 : Math.ceil(Math.log2(n)) - (conferences ? 0 : 1))
 
 /**
  * Playoff weeks the year needs, from the alignment and rules (before qualification is known):
@@ -82,13 +82,25 @@ export function playoffWeeks(s: GameState): number {
   return Math.max(0, ...ps.map((p) => bracketRounds(Math.min(slots, teamsOf(p.conf).length), ps.length > 1)))
 }
 
+/** Who a postseason game put out; null for any other game, or one not played. */
+export function loserOf(season: SeasonState, g: ScheduledGame): string | null {
+  if (!g.played || (g.phase !== 'Playoffs' && g.phase !== 'Championship')) return null
+  const box = season.box[g.id]
+  return box ? (box.score[0] > box.score[1] ? g.awayId : g.homeId) : null
+}
+
+/** The teams a bracket leaves out, best first. */
+export function runnersUp(s: GameState, season: SeasonState, b: PlayoffBracket): string[] {
+  const pool = pools(s).find((p) => p.id === b.id)
+  return pool ? rankTeams(rankContext(s, season), teamsOf(pool.conf).filter((id) => !b.seeds.includes(id))) : []
+}
+
 /** Postseason losers so far. */
 function losers(season: SeasonState): Set<string> {
   const out = new Set<string>()
   for (const g of season.games) {
-    if (!g.played || (g.phase !== 'Playoffs' && g.phase !== 'Championship')) continue
-    const box = season.box[g.id]
-    if (box) out.add(box.score[0] > box.score[1] ? g.awayId : g.homeId)
+    const id = loserOf(season, g)
+    if (id) out.add(id)
   }
   return out
 }
@@ -97,8 +109,8 @@ function losers(season: SeasonState): Set<string> {
 const alive = (b: PlayoffBracket, out: Set<string>) => b.seeds.filter((id) => !out.has(id))
 
 /** Pair the highest remaining seed with the lowest, and so on; the higher seed hosts. */
-function pairings(teams: string[]): [string, string][] {
-  const out: [string, string][] = []
+export function pairings<T>(teams: T[]): [T, T][] {
+  const out: [T, T][] = []
   for (let i = 0; i < Math.floor(teams.length / 2); i++) out.push([teams[i]!, teams[teams.length - 1 - i]!])
   return out
 }
@@ -138,7 +150,7 @@ export function postseasonGames(s: GameState, phase: 'Playoffs' | 'Championship'
 }
 
 /** Playoff weeks the frozen brackets use (matches `playoffWeeks` for the alignment that made them). */
-const playoffWeeksFor = (post: Postseason) => Math.max(0, ...post.brackets.map((b) => bracketRounds(b.seeds.length, post.brackets.length > 1)))
+export const playoffWeeksFor = (post: Postseason) => Math.max(0, ...post.brackets.map((b) => bracketRounds(b.seeds.length, post.brackets.length > 1)))
 
 /** Freeze qualification and seeds once the regular season is over (idempotent). */
 export function freezePostseason(s: GameState): GameState {

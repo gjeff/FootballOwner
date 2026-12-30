@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import ManagementFrame from '@/views/game/ManagementFrame.vue'
+import PlayoffPicture from '@/components/league/PlayoffPicture.vue'
 import SortableTable, { type Column } from '@/components/ui/SortableTable.vue'
 import { useGameStore } from '@/stores/game'
+import { playoffPicture } from '@/engine/season/bracketView'
 import {
   defaultStandingsYear, standingsGroups, standingsRows, standingsViews, standingsYears,
   type StandingsRow, type StandingsView,
@@ -26,6 +28,11 @@ const views = computed(() => standingsViews(g.value, year.value))
 const VIEW_LABELS: Record<StandingsView, string> = { division: 'Division', conference: 'Conference', league: 'League' }
 const view = ref<StandingsView>(views.value[0]!)
 watch(views, (v) => { if (!v.includes(view.value)) view.value = v[0]! })
+
+// The playoffs beside the tables, in a season that has them (Jeff, Dec 29).
+const picture = computed(() => playoffPicture(g.value, year.value))
+const wantPlayoffs = ref(false)
+const playoffs = computed(() => (wantPlayoffs.value ? picture.value : null))
 
 const inProgress = computed(() => year.value === g.value.clock.leagueYear && !g.value.franchises.some((f) => f.seasons.some((r) => r.year === year.value)))
 const rows = computed(() => standingsRows(g.value, year.value))
@@ -74,13 +81,15 @@ const columns = computed(() => (hasTies.value ? ALL_COLUMNS : ALL_COLUMNS.filter
           </select>
           <span v-if="inProgress" class="note">{{ noGames ? 'not started' : g.clock.phase === 'EndOfLeagueYear' ? 'final' : 'in progress' }}</span>
         </div>
-        <div v-if="views.length > 1" class="group">
+        <div v-if="views.length > 1 || picture" class="group">
           <span class="label">View</span>
-          <button v-for="v in views" :key="v" class="chip" :class="{ active: v === view }" @click="view = v">{{ VIEW_LABELS[v] }}</button>
+          <button v-for="v in views" :key="v" class="chip" :class="{ active: !playoffs && v === view }" @click="view = v; wantPlayoffs = false">{{ VIEW_LABELS[v] }}</button>
+          <button v-if="picture" class="chip" :class="{ active: playoffs }" @click="wantPlayoffs = true">{{ picture.pools.length ? 'Playoffs' : 'Championship' }}</button>
         </div>
       </section>
 
-      <template v-for="(grp, i) in groups" :key="`${view}-${year}-${grp.id}`">
+      <PlayoffPicture v-if="playoffs" :picture="playoffs" :rows="rows" />
+      <template v-for="(grp, i) in playoffs ? [] : groups" :key="`${view}-${year}-${grp.id}`">
         <h2 v-if="grp.conference && grp.conference !== groups[i - 1]?.conference" class="conference">{{ grp.conference }}</h2>
         <section class="panel">
           <h3 class="group-name">{{ grp.name }}</h3>
@@ -90,7 +99,7 @@ const columns = computed(() => (hasTies.value ? ALL_COLUMNS : ALL_COLUMNS.filter
       </template>
 
       <p v-if="!rows.length" class="note">No standings for {{ year }}.</p>
-      <p v-else class="note">
+      <p v-else-if="!playoffs" class="note">
         <template v-if="hasTies">Ties count as half a win in Pct. </template>Tap a column to sort.<template v-if="anyChampion"> * League champion.</template>
         <template v-for="m in marksShown" :key="m"> {{ m }} = {{ MARK_LEGEND[m] }}.</template>
       </p>

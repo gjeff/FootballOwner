@@ -183,6 +183,8 @@ export interface LeagueFinances {
 export interface LeagueProjection {
   revenue: Record<LeagueRevenueCategory, CategoryLine>
   expenses: Record<LeagueExpenseCategory, CategoryLine>
+  /** What has come in and gone out with the games played so far. The net is what the league holds until year end. */
+  toDate: { revenue: number; expenses: number; net: number }
   totals: { revenue: number; expenses: number; net: number }
   /** Projected year-end settlement, by team id. Positive pays the franchise, negative bills it. */
   distributions: Record<string, number>

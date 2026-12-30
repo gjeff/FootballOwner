@@ -13,6 +13,7 @@ import TrendChart, { type TrendPoint } from '@/components/charts/TrendChart.vue'
 import MultiTrendChart, { type MultiTrendPoint, type MultiTrendSeries } from '@/components/charts/MultiTrendChart.vue'
 import PopulationBar from '@/components/charts/PopulationBar.vue'
 import BreakdownSection from './BreakdownSection.vue'
+import { seasonPlayed } from '@/engine/finance/ledger'
 import { sum } from '@/engine/finance/projection'
 import { isDistressed } from '@/engine/finance/credit'
 import { priceLevel } from '@/engine/finance/economy'
@@ -92,8 +93,8 @@ const myDistribution = computed(() => (game.state ? (proj.value?.distributions[g
 // ---- Performance ----
 
 const net = (r: Record<string, number>, e: Record<string, number>) => Object.values(r).reduce((a, b) => a + b, 0) - Object.values(e).reduce((a, b) => a + b, 0)
-const actualRevenue = computed(() => Object.values(lf.value?.actual.revenue ?? {}).reduce((a, b) => a + b, 0))
-const actualExpenses = computed(() => Object.values(lf.value?.actual.expenses ?? {}).reduce((a, b) => a + b, 0))
+/** What the league holds from the games played so far; null before the season starts and once the year is paid out. */
+const held = computed(() => (lf.value && !lf.value.closed && game.state && seasonPlayed(game.state) > 0 ? (proj.value?.toDate.net ?? 0) : null))
 
 const performanceHistory = computed<HistoryPoint[]>(() => {
   const l = lf.value
@@ -174,7 +175,7 @@ const DISTRIBUTION_LABELS: Record<DistributionMethod, string> = {
   revenue: 'By franchise revenue',
   value: 'By franchise value',
   wins: 'By previous-season wins',
-  inverseRevenue: 'Inverse franchise revenue',
+  inverseRevenue: 'Financial Assistance',
   inverseWins: 'Inverse previous-season wins',
 }
 const myShare = computed(() => (game.state ? (lf.value?.shares[game.state.userFranchiseId] ?? 0) : 0))
@@ -328,9 +329,17 @@ const laborTrends = computed<MultiTrendSeries[]>(() => {
         <span v-if="averageChange !== null" class="sub" :class="averageChange < 0 ? 'bad' : 'good'">{{ signedPct(averageChange) }} real, last year</span>
       </div>
       <div class="panel tile">
-        <span class="label">League {{ lf.cash < 0 ? 'debt' : 'cash' }}</span>
-        <span class="value" :class="{ bad: lf.cash < 0 }">{{ formatMoney(Math.abs(lf.cash)) }}</span>
-        <span class="sub">Settled to zero at year end</span>
+        <!-- It builds up as games are played and is all paid out at year end (Jeff, Dec 29: it always read $0). -->
+        <template v-if="held === null && lastRecord">
+          <span class="label">{{ lastRecord.net < 0 ? `Teams covered, ${lastRecord.year}` : `Paid to teams, ${lastRecord.year}` }}</span>
+          <span class="value" :class="{ bad: lastRecord.net < 0 }">{{ formatMoney(Math.abs(lastRecord.net)) }}</span>
+          <span class="sub">Cash builds up again during the season</span>
+        </template>
+        <template v-else>
+          <span class="label">League {{ (held ?? 0) < 0 ? 'debt' : 'cash' }} so far</span>
+          <span class="value" :class="{ bad: (held ?? 0) < 0 }">{{ formatMoney(Math.abs(held ?? 0)) }}</span>
+          <span class="sub">{{ held === null ? 'Builds up during the season' : (held < 0 ? 'Split among the teams at year end' : 'Paid out to the teams at year end') }}</span>
+        </template>
       </div>
       <div class="panel tile">
         <span class="label">{{ lf.closed ? 'Distribution' : 'Projected distribution' }}</span>
@@ -351,13 +360,13 @@ const laborTrends = computed<MultiTrendSeries[]>(() => {
       <!-- Performance -->
       <template v-if="section.id === 'performance'">
         <table class="summary">
-          <thead><tr><th /><th>Actual YTD</th><th>Projected</th></tr></thead>
+          <thead><tr><th /><th>So far</th><th>Projected</th></tr></thead>
           <tbody>
-            <tr><td>League revenue</td><td>{{ formatMoney(actualRevenue) }}</td><td>{{ formatMoney(proj.totals.revenue) }}</td></tr>
-            <tr><td>League expenses</td><td>{{ formatMoney(actualExpenses) }}</td><td>{{ formatMoney(proj.totals.expenses) }}</td></tr>
+            <tr><td>League revenue</td><td>{{ formatMoney(proj.toDate.revenue) }}</td><td>{{ formatMoney(proj.totals.revenue) }}</td></tr>
+            <tr><td>League expenses</td><td>{{ formatMoney(proj.toDate.expenses) }}</td><td>{{ formatMoney(proj.totals.expenses) }}</td></tr>
             <tr class="strong">
               <td>Net result</td>
-              <td :class="{ bad: net(lf.actual.revenue, lf.actual.expenses) < 0 }">{{ formatMoney(net(lf.actual.revenue, lf.actual.expenses)) }}</td>
+              <td :class="{ bad: proj.toDate.net < 0 }">{{ formatMoney(proj.toDate.net) }}</td>
               <td :class="{ bad: proj.totals.net < 0 }">{{ formatMoney(proj.totals.net) }}</td>
             </tr>
           </tbody>
@@ -476,7 +485,7 @@ const laborTrends = computed<MultiTrendSeries[]>(() => {
           <li><span>Distribution method</span><span>{{ DISTRIBUTION_LABELS[lf.distributionMethod] }}</span></li>
           <li><span>Your distribution share</span><span>{{ formatPercent(myShare, 2) }}</span></li>
         </ul>
-        <p class="hint">These change only through League Rules.</p>
+        <p class="hint">{{ lf.revenueSharing > 0 ? `Each team pays ${formatPercent(lf.revenueSharing)} of what it earns itself into the league. ` : '' }}The league adds its own income, pays its bills and splits what is left by the distribution method. These change only in League Rules, under Financial Rules, where each one is explained.</p>
       </template>
 
       <!-- Franchise health -->

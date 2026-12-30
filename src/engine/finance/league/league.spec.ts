@@ -1,3 +1,5 @@
+import { seasonPlayed } from '../ledger'
+import { leagueMoney } from './preview'
 import { describe, expect, it } from 'vitest'
 import { getEra } from '@/data/eras'
 import { finishYear } from '../../testSupport'
@@ -117,6 +119,29 @@ describe('projections', () => {
     expect(mid.strength).toBeCloseTo(1)
     expect(high.annualCost - mid.annualCost).toBeGreaterThan(mid.annualCost - low.annualCost)
     expect(high.strength - mid.strength).toBeLessThan(mid.strength - low.strength)
+  })
+})
+
+describe('money so far (Jeff, Dec 29)', () => {
+  it('builds up with the games played, without changing where the year is heading', () => {
+    const s = start()
+    const before = projectLeague(s)!
+    expect(before.toDate).toEqual({ revenue: 0, expenses: 0, net: 0 })
+    const game = (i: number) => ({ id: `g${i}`, phase: 'RegularSeason', played: i < 1 })
+    const half = { ...s, season: { year: s.clock.leagueYear, games: [game(0), game(1)], box: {}, standings: {}, players: {}, payroll: {}, paidWeeks: 0 } } as unknown as GameState
+    expect(seasonPlayed(half)).toBe(0.5)
+    const p = projectLeague(half)!
+    expect(p.toDate.expenses).toBeGreaterThan(p.totals.expenses * 0.49)
+    expect(p.toDate.expenses).toBeLessThan(p.totals.expenses * 0.51)
+    expect(sum(p.distributions)).toBe(p.totals.net)
+  })
+  it('says what sharing costs and returns, everyone together coming out even', () => {
+    const s = start()
+    const all = s.franchises.map((f) => leagueMoney(s, f.id).sharing(20, 'Equal'))
+    const pays = all.reduce((t, x) => t + x.pays, 0)
+    expect(pays).toBeGreaterThan(0)
+    expect(all.reduce((t, x) => t + x.back, 0)).toBeCloseTo(pays, 3)
+    expect(leagueMoney(s, s.userFranchiseId).sharing(0, 'Equal')).toEqual({ pays: 0, back: 0 })
   })
 })
 

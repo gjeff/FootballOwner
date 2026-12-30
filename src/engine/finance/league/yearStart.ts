@@ -8,20 +8,9 @@ import { MEDIA_CATEGORIES } from '@/data/finance'
 import type { LeagueMediaAgreement } from '@/types/league'
 import type { Rng } from '../../util/rng'
 import { franchiseEstimates, estimateLeagueYear, zeroLeagueExpenses, zeroLeagueRevenue } from './projection'
-import { computeShares } from './shares'
+import { computeShares, METHODS } from './shares'
 import { foundLabor } from '../../labor/yearSteps'
 import { numberRule, optionRule } from '../../rules/rules'
-import type { DistributionMethod } from '@/types/league'
-
-const METHODS: Record<string, DistributionMethod> = {
-  Equal: 'equal',
-  Revenue: 'revenue',
-  Wins: 'wins',
-  Value: 'value',
-  // STAND-IN: the catalog's Financial Assistance (separate surplus and deficit weights, bounded
-  // formula still to calibrate) isn't built; the closest existing method stands in.
-  'Financial Assistance': 'inverseRevenue',
-}
 
 /** The financial rules in force, frozen into the league's books for the year (Rules §5). */
 function financialRules(s: GameState) {

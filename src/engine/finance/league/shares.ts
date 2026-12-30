@@ -2,6 +2,17 @@ import type { GameState } from '@/types/game'
 import type { DistributionMethod } from '@/types/league'
 import { sum } from '../projection'
 
+/** The DISTRIBUTION_METHOD rule's options as the books know them. */
+export const METHODS: Record<string, DistributionMethod> = {
+  Equal: 'equal',
+  Revenue: 'revenue',
+  Wins: 'wins',
+  Value: 'value',
+  // STAND-IN: the catalog's Financial Assistance (separate surplus and deficit weights, bounded
+  // formula still to calibrate) isn't built; the closest existing method stands in.
+  'Financial Assistance': 'inverseRevenue',
+}
+
 /** Wins last season; ties count half. Null before a team's first season. */
 function lastWins(s: GameState, teamId: string): number | null {
   const r = s.franchises.find((t) => t.id === teamId)?.seasons.at(-1)

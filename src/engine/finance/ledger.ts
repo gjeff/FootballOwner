@@ -13,6 +13,25 @@ export function remainingFraction(s: GameState, book: { closed: boolean; gamesPr
   return Math.max(0, 1 - book.gamesProcessed / games)
 }
 
+/**
+ * How much of the regular season has been played, 0 to 1. The books are settled in one go at year
+ * end; until then this says how much of a year's estimate has come in (Jeff, Dec 29: the league
+ * showed $0 all season).
+ */
+export function seasonPlayed(s: GameState): number {
+  if (s.season?.year !== s.clock.leagueYear) return 0
+  const games = s.season.games.filter((g) => g.phase === 'RegularSeason')
+  return games.length ? games.filter((g) => g.played).length / games.length : 0
+}
+
+/** The same lines with the part earned (or spent) so far counted as actual. The year's total stays put. */
+export function toDate<K extends string>(book: Record<K, CategoryLine>, played: number): Record<K, CategoryLine> {
+  return Object.fromEntries(Object.entries<CategoryLine>(book).map(([k, l]) => {
+    const earned = Math.round(l.forecastRemaining * played)
+    return [k, { ...l, actualYtd: l.actualYtd + earned, forecastRemaining: l.forecastRemaining - earned }]
+  })) as Record<K, CategoryLine>
+}
+
 /** Expected / Actual YTD / Forecast Remaining / Projected for each category. */
 export function lines<K extends string>(
   keys: readonly K[],
