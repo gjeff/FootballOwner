@@ -14,6 +14,7 @@ import MultiTrendChart, { type MultiTrendPoint, type MultiTrendSeries } from '@/
 import PopulationBar from '@/components/charts/PopulationBar.vue'
 import BreakdownSection from './BreakdownSection.vue'
 import { seasonPlayed } from '@/engine/finance/ledger'
+import { settlementShares } from '@/engine/finance/league/shares'
 import { sum } from '@/engine/finance/projection'
 import { isDistressed } from '@/engine/finance/credit'
 import { priceLevel } from '@/engine/finance/economy'
@@ -178,7 +179,9 @@ const DISTRIBUTION_LABELS: Record<DistributionMethod, string> = {
   inverseRevenue: 'Financial Assistance',
   inverseWins: 'Inverse previous-season wins',
 }
-const myShare = computed(() => (game.state ? (lf.value?.shares[game.state.userFranchiseId] ?? 0) : 0))
+/** How this year's result is heading to be split: Financial Assistance shares a loss the other way round. */
+const splitNow = computed(() => (game.state && lf.value ? settlementShares(game.state, lf.value, proj.value?.totals.net ?? 0) : {}))
+const myShare = computed(() => (game.state ? (splitNow.value[game.state.userFranchiseId] ?? 0) : 0))
 
 // ---- Media ----
 
@@ -231,11 +234,11 @@ const healthRows = computed<HealthRow[]>(() => {
       value: f.franchiseValue,
       revenue: f.closed ? (last ? sum(last.revenue) - last.revenue.league : 0) : (p ? p.totals.revenue - p.revenue.league.projected : 0),
       profit: f.closed ? (last?.profit ?? 0) : (p?.totals.profit ?? 0),
-      cash: f.cash,
-      debt: Math.max(0, -f.cash),
+      cash: p?.cashToDate ?? f.cash,
+      debt: Math.max(0, -(p?.cashToDate ?? f.cash)),
       rating: f.creditRating,
       projectedRating: p?.projectedRating ?? f.creditRating,
-      share: lf.value?.shares[t.id] ?? 0,
+      share: splitNow.value[t.id] ?? 0,
       mine: t.id === s.userFranchiseId,
     }]
   })

@@ -14,15 +14,16 @@ import { eraOverhead, nationalAudience, nominal, spendingFactor, wageFactor } fr
 import { estimateYear, marketingStrength, spendingMultiplier } from '../estimators'
 import { leaguePopularity } from '../../world/popularity'
 import { lines, remainingFraction, seasonPlayed, toDate } from '../ledger'
+import { numberRule } from '../../rules/rules'
 import { activeLeagueAgreements, leagueAppeal } from './media'
-import { allocate } from './shares'
+import { allocate, settlementShares } from './shares'
 import { projectConsolidated, shareOf } from '../../labor/consolidated'
 
 // Full-year league estimates. STUBS throughout: each stands in for a later system (League
 // Rules for officiating and season structure, a commercial model for sponsorship).
 
 export const zeroLeagueRevenue = () => ({ media: 0, sponsorship: 0, contributions: 0, expansionFees: 0, other: 0 })
-export const zeroLeagueExpenses = () => ({ marketing: 0, education: 0, officiating: 0, administration: 0, expansionIncentives: 0, other: 0 })
+export const zeroLeagueExpenses = () => ({ marketing: 0, education: 0, officiating: 0, administration: 0, pensions: 0, expansionIncentives: 0, other: 0 })
 
 
 /** Officials per game, weighted by what full-time officials cost (Gameplay Baselines §11.4). */
@@ -56,6 +57,16 @@ export function franchiseEstimates(s: GameState, override?: { teamId: string; po
   return out
 }
 
+/**
+ * Player pensions (Jeff, Dec 30; League Finances, Pension expense): last year's payroll across the
+ * league times PLAYER_PENSION_CONTRIBUTION. An expense of the league, never counted as salary. A
+ * league with no completed year goes by this year's payroll.
+ */
+export function leaguePensions(s: GameState, lf: LeagueFinances, estimates: Record<string, AnnualEstimate>, percent = numberRule(s, 'PLAYER_PENSION_CONTRIBUTION', 0)): number {
+  const payroll = lf.history.at(-1)?.playerSalaries ?? Object.values(estimates).reduce((t, e) => t + e.expenses.players, 0)
+  return Math.round((payroll * percent) / 100)
+}
+
 /** The league's own full-year revenue and expenses. */
 export function estimateLeagueYear(s: GameState, lf: LeagueFinances, estimates: Record<string, AnnualEstimate>): LeagueLedger {
   const teams = s.franchises.length
@@ -76,6 +87,7 @@ export function estimateLeagueYear(s: GameState, lf: LeagueFinances, estimates: 
       education: leagueEducation(s, lf),
       officiating: Math.round(nominal(s, s.clock.leagueYear, LEAGUE_BASE.officiatingPerGame, wageFactor(s)) * games * officialsCost(s)),
       administration: Math.round(nominal(s, s.clock.leagueYear, LEAGUE_BASE.administrationPerTeam, wageFactor(s) * eraOverhead(s.clock.leagueYear)) * teams),
+      pensions: leaguePensions(s, lf, estimates),
       expansionIncentives: 0, // STUB: Expansion
       other: 0,
     },
@@ -116,7 +128,7 @@ export function projectLeague(s: GameState, override?: { teamId: string; policie
     ...soFar,
     toDate: { revenue: revenueToDate, expenses: expensesToDate, net: revenueToDate - expensesToDate },
     totals: { revenue: totalRevenue, expenses: totalExpenses, net: totalRevenue - totalExpenses },
-    distributions: allocate(settlement, lf.shares),
+    distributions: allocate(settlement, settlementShares(s, lf, settlement)),
     contributions: Object.fromEntries(Object.entries(estimates).map(([id, e]) => [id, e.contributions])),
     marketing: leagueMarketing(s, lf),
     education: { annualCost: leagueEducation(s, lf), revenueShare: totalRevenue > 0 ? leagueEducation(s, lf) / totalRevenue : 0 },

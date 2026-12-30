@@ -58,6 +58,7 @@ export const LEAGUE_EXPENSE_LABELS: Record<LeagueExpenseCategory, string> = {
   education: 'Football Education',
   officiating: 'Officiating',
   administration: 'Administration',
+  pensions: 'Pensions',
   expansionIncentives: 'Expansion Incentives',
   other: 'Other',
 }
@@ -70,6 +71,7 @@ export const LEAGUE_NOTES: Record<string, string> = {
   marketing: 'The League Marketing Budget.',
   officiating: 'Officials for every game, set by League Rules.',
   administration: 'Running the league office, schedule and records.',
+  pensions: 'Set aside for retired players: a percentage of last year\'s pay across the league, set by League Rules.',
   expansionIncentives: 'Paid to attract new owners when the league is a hard sell.',
   other: 'Anything else.',
 }

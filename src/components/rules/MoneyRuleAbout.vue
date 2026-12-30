@@ -17,15 +17,18 @@ const props = defineProps<{
   sharing: number
   method: string
   current: RuleValue
+  /** This rule as set for next year. */
+  shown: RuleValue
 }>()
 
 const game = useGameStore()
 const s = computed(() => game.game)
 const me = computed(() => s.value.userFranchiseId)
 
-const isLeagueMoney = computed(() => props.ruleId === 'REVENUE_SHARING' || props.ruleId === 'DISTRIBUTION_METHOD')
+const isLeagueMoney = computed(() => props.ruleId === 'REVENUE_SHARING' || props.ruleId === 'DISTRIBUTION_METHOD' || props.ruleId === 'PLAYER_PENSION_CONTRIBUTION')
 const money = computed(() => (isLeagueMoney.value ? leagueMoney(s.value, me.value) : null))
 const shared = computed(() => money.value?.sharing(props.sharing, props.method) ?? null)
+const pension = computed(() => (props.ruleId === 'PLAYER_PENSION_CONTRIBUTION' ? money.value?.pension(Number(props.shown ?? 0), props.method, props.sharing) : null))
 const methods = computed(() => new Map((money.value?.methods(props.sharing) ?? []).map((m) => [m.option, m])))
 
 /** What a pay rule in force comes to in dollars. */
@@ -72,6 +75,7 @@ const now = computed(() => {
       <p class="small">The amounts are what your team would get this year, before what it pays into revenue sharing ({{ sharing }}%).</p>
     </template>
 
+    <p v-if="pension && pension.total > 0">At {{ shown }}%, pensions cost the league about {{ formatMoney(pension.total) }} a year. Your team's part of that is {{ formatMoney(pension.mine) }}.</p>
     <p v-if="now">{{ now }}</p>
   </div>
 </template>

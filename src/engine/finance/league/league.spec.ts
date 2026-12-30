@@ -15,8 +15,8 @@ import { lockFinancialExpectations } from '../yearStart'
 import { generateOpportunities } from '../media'
 import { createRng } from '../../util/rng'
 import { replaceFranchise, respondToLeagueMedia, setLeagueMarketing, shrinkLeague } from './edit'
-import { projectLeague } from './projection'
-import { allocate, computeShares } from './shares'
+import { projectLeague, zeroLeagueExpenses, zeroLeagueRevenue } from './projection'
+import { allocate, computeShares, settlementShares } from './shares'
 
 const start = (seed = 42, fold = true) => {
   const options = { ...buildOptions('normal', getEra(1890)), allowTeamsToFold: fold }
@@ -135,6 +135,19 @@ describe('money so far (Jeff, Dec 29)', () => {
     expect(p.toDate.expenses).toBeLessThan(p.totals.expenses * 0.51)
     expect(sum(p.distributions)).toBe(p.totals.net)
   })
+  it("moves a franchise's cash with the games played, and still ends the year in the same place", () => {
+    const s = withLeague(start(), { revenueSharing: 0.1 })
+    const id = s.userFranchiseId
+    expect(projectFinances(s, id)!.cashToDate).toBe(s.finances[id]!.cash)
+    const games = [0, 1].map((i) => ({ id: `g${i}`, phase: 'RegularSeason', played: i < 1 }))
+    const half = { ...s, season: { year: s.clock.leagueYear, games, box: {}, standings: {}, players: {}, payroll: {}, paidWeeks: 0 } } as unknown as GameState
+    const p = projectFinances(half, id)!
+    const lines = [...Object.values(p.revenue), ...Object.values(p.expenses)]
+    expect(lines.every((l) => l.actualYtd + l.forecastRemaining === l.projected)).toBe(true)
+    expect(p.expenses.staff.actualYtd / p.expenses.staff.projected).toBeCloseTo(0.5, 1)
+    expect(p.cashToDate - half.finances[id]!.cash).toBe(sum(Object.fromEntries(Object.entries(p.revenue).map(([k, l]) => [k, l.actualYtd]))) - sum(Object.fromEntries(Object.entries(p.expenses).map(([k, l]) => [k, l.actualYtd]))))
+    expect(p.projectedCash).toBe(half.finances[id]!.cash + p.totals.profit)
+  })
   it('says what sharing costs and returns, everyone together coming out even', () => {
     const s = start()
     const all = s.franchises.map((f) => leagueMoney(s, f.id).sharing(20, 'Equal'))
@@ -159,6 +172,57 @@ describe('shares', () => {
     const s = start()
     expect(computeShares(s, 'wins')).toEqual(computeShares(s, 'equal'))
     expect(computeShares(s, 'revenue')).toEqual(computeShares(s, 'equal'))
+  })
+})
+
+describe('Financial Assistance (Jeff, Dec 30)', () => {
+  const assisted = () => {
+    let s = finishYear(start())
+    s = withLeague(s, { closed: false, cash: 0, distributionMethod: 'inverseRevenue', shares: computeShares(s, 'inverseRevenue') })
+    const own = (id: string) => { const r = s.finances[id]!.history.at(-1)!.revenue; return sum(r) - r.league }
+    const ids = s.franchises.map((f) => f.id).sort((a, b) => own(a) - own(b))
+    return { s, lf: s.leagueFinances!, poorest: ids[0]!, richest: ids.at(-1)! }
+  }
+  it('gives a surplus mostly to the teams that earned least, and a loss mostly to those that earned most', () => {
+    const { s, lf, poorest, richest } = assisted()
+    const gain = allocate(100_000, settlementShares(s, lf, 100_000))
+    const loss = allocate(-100_000, settlementShares(s, lf, -100_000))
+    expect(gain[poorest]!).toBeGreaterThan(gain[richest]!)
+    expect(loss[richest]!).toBeLessThan(loss[poorest]!)
+    expect(sum(loss)).toBe(-100_000)
+  })
+  it('leaves every other method the same either way', () => {
+    const { s, lf } = assisted()
+    const byRevenue = { ...lf, distributionMethod: 'revenue' as const, shares: computeShares(s, 'revenue') }
+    expect(settlementShares(s, byRevenue, -1)).toBe(byRevenue.shares)
+  })
+})
+
+describe('player pensions (Jeff, Dec 30)', () => {
+  const withPension = (s: GameState, percent: number): GameState => ({
+    ...s,
+    events: { ...s.events, completed: { ...s.events.completed, PLAYER_PENSION_DISCOVERY: {} as never } },
+    rules: { ...s.rules, enacted: { ...s.rules.enacted, PLAYER_PENSION_CONTRIBUTION: percent } },
+  })
+  it('costs the league a share of last year\'s payroll, out of what the teams get', () => {
+    const s = finishYear(start())
+    const open = withLeague(s, { closed: false, gamesProcessed: 0, cash: 0, actual: { revenue: zeroLeagueRevenue(), expenses: zeroLeagueExpenses() } })
+    const without = projectLeague(withPension(open, 0))!
+    const p = projectLeague(withPension(open, 5))!
+    const cost = Math.round(open.leagueFinances!.history.at(-1)!.playerSalaries * 0.05)
+    expect(cost).toBeGreaterThan(0)
+    expect(p.expenses.pensions.projected).toBe(cost)
+    expect(without.totals.net - p.totals.net).toBe(cost)
+    // Not pay: the players' share of revenue doesn't move.
+    expect(p.labor).toEqual(without.labor)
+  })
+  it('is settled at year end, also in a save from before it existed', () => {
+    const s = withPension(start(), 5)
+    const { pensions: _, ...older } = zeroLeagueExpenses()
+    const closed = closeFinancialYear(withLeague(s, { actual: { revenue: zeroLeagueRevenue(), expenses: older as ReturnType<typeof zeroLeagueExpenses> } }))
+    const rec = closed.leagueFinances!.history[0]!
+    expect(rec.expenses.pensions).toBeGreaterThan(0)
+    expect(sum(rec.distributions)).toBe(rec.net)
   })
 })
 

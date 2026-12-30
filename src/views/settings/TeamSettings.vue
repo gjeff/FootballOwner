@@ -176,8 +176,8 @@ const BUDGET_KEYS: (keyof TeamSettings)[] = ['coachingSupportBudget', 'scoutingB
             <span class="value" :class="proj.totals.profit < 0 ? 'bad' : 'good'">{{ formatMoney(proj.totals.profit) }}</span>
           </div>
           <div>
-            <span class="label">{{ fin.cash < 0 ? 'Debt' : 'Cash balance' }}</span>
-            <span class="value" :class="{ bad: fin.cash < 0 }">{{ formatMoney(Math.abs(fin.cash)) }}</span>
+            <span class="label">{{ proj.cashToDate < 0 ? 'Debt' : 'Cash balance' }}</span>
+            <span class="value" :class="{ bad: proj.cashToDate < 0 }">{{ formatMoney(Math.abs(proj.cashToDate)) }}</span>
           </div>
         </div>
         <div class="budget">

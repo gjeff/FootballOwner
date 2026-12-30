@@ -197,6 +197,8 @@ export interface FinanceProjection {
   interest: number
   /** Investment income that will be earned at year end if nothing changes. Included in revenue.other. */
   investmentIncome: number
+  /** Cash with the season so far counted in; the saved balance only moves at year end. */
+  cashToDate: number
   projectedCash: number
   projectedRating: CreditRating
   /** This franchise's share of the league's projected year-end result. Included in revenue.league. */

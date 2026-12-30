@@ -16,7 +16,8 @@ export function remainingFraction(s: GameState, book: { closed: boolean; gamesPr
 /**
  * How much of the regular season has been played, 0 to 1. The books are settled in one go at year
  * end; until then this says how much of a year's estimate has come in (Jeff, Dec 29: the league
- * showed $0 all season).
+ * showed $0 all season, and his own cash never moved). Display only: decisions and the year-end
+ * settlement use the books themselves.
  */
 export function seasonPlayed(s: GameState): number {
   if (s.season?.year !== s.clock.leagueYear) return 0
@@ -43,7 +44,9 @@ export function lines<K extends string>(
   const out = {} as Record<K, CategoryLine>
   for (const k of keys) {
     const forecastRemaining = Math.round(annual[k] * fraction)
-    out[k] = { expected: expected ? expected[k] : null, actualYtd: actual[k], forecastRemaining, projected: actual[k] + forecastRemaining }
+    // A save from before a category existed has no amount for it.
+    const done = actual[k] ?? 0
+    out[k] = { expected: expected ? (expected[k] ?? 0) : null, actualYtd: done, forecastRemaining, projected: done + forecastRemaining }
   }
   return out
 }

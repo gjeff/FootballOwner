@@ -6,7 +6,7 @@ import { isInsolvent } from '../credit'
 import { priceLevel } from '../economy'
 import { remainingFraction, sum } from '../ledger'
 import { estimateLeagueYear } from './projection'
-import { allocate } from './shares'
+import { allocate, settlementShares } from './shares'
 import { consolidateYear, shareOf } from '../../labor/consolidated'
 import { laborSnapshot } from '../../labor/yearSteps'
 
@@ -39,11 +39,11 @@ export function settleLeague(
   cash += paid
   for (const k of LEAGUE_EXPENSE_CATEGORIES) {
     const v = Math.round(annual.expenses[k] * fraction)
-    expenses[k] += v
+    expenses[k] = (expenses[k] ?? 0) + v
     cash -= v
   }
 
-  const distributions = allocate(cash, lf.shares)
+  const distributions = allocate(cash, settlementShares(s, lf, cash))
   return {
     league: { ...lf, cash: 0, actual: { revenue, expenses }, gamesProcessed: regularSeasonGames(s) },
     distributions,

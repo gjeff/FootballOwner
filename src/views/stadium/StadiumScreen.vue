@@ -74,7 +74,7 @@ const preview = computed(() => {
   const after = { ...fin.value, stadium: q.stadium }
   const cost = estimateFacilities(s.value, after, fin.value.policies.stadiumFacilities).annualCost
   const crowd = estimateTickets(s.value, teamId.value, after, fin.value.policies.ticketPricing)
-  return { why, quote: q, upkeep: cost, crowd, cashAfter: fin.value.cash - q.cost }
+  return { why, quote: q, upkeep: cost, crowd, cashAfter: (game.userProjection?.cashToDate ?? fin.value.cash) - q.cost }
 })
 function start(kind: Kind) {
   choosing.value = kind

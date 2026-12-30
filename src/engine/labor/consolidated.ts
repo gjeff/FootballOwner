@@ -18,7 +18,7 @@ const franchiseRevenue = (l: Ledger) => l.revenue.tickets + l.revenue.media + l.
 /** Every franchise expense; `other` carries interest. Capital investments are kept apart already. */
 const franchiseExpenses = (l: Ledger) => l.expenses.players + l.expenses.staff + l.expenses.facilities + l.expenses.other
 const leagueRevenue = (l: LeagueLedger) => l.revenue.media + l.revenue.sponsorship + l.revenue.other
-const leagueExpenses = (l: LeagueLedger) => l.expenses.marketing + l.expenses.officiating + l.expenses.administration + l.expenses.other
+const leagueExpenses = (l: LeagueLedger) => l.expenses.marketing + l.expenses.officiating + l.expenses.administration + (l.expenses.pensions ?? 0) + l.expenses.other
 
 /** A completed year, from the franchises' archived records and the league's actual books. */
 export function consolidateYear(franchises: AnnualFinancialRecord[], league: LeagueLedger): Consolidated {

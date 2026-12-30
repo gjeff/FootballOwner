@@ -162,7 +162,7 @@ async function respond(offerId: string | null) {
 
 // ---- Credit ----
 
-const debt = computed(() => Math.max(0, -(fin.value?.cash ?? 0)))
+const debt = computed(() => Math.max(0, -(proj.value?.cashToDate ?? 0)))
 const ratingIndex = (r: string) => CREDIT_RATINGS.indexOf(r as (typeof CREDIT_RATINGS)[number])
 </script>
 
@@ -172,8 +172,9 @@ const ratingIndex = (r: string) => CREDIT_RATINGS.indexOf(r as (typeof CREDIT_RA
     <!-- Overview: always visible -->
     <section class="overview">
       <div class="panel tile">
-        <span class="label">{{ fin.cash < 0 ? 'Debt' : 'Cash balance' }}</span>
-        <span class="value" :class="{ bad: fin.cash < 0 }">{{ formatMoney(Math.abs(fin.cash)) }}</span>
+        <span class="label">{{ proj.cashToDate < 0 ? 'Debt' : 'Cash balance' }}</span>
+        <span class="value" :class="{ bad: proj.cashToDate < 0 }">{{ formatMoney(Math.abs(proj.cashToDate)) }}</span>
+        <span v-if="!fin.closed" class="sub">{{ formatMoney(proj.projectedCash) }} expected at year end{{ proj.projectedDistribution > 0 ? ', with league money' : '' }}</span>
       </div>
       <div class="panel tile">
         <span class="label">{{ profitLabel }}</span>

@@ -9,7 +9,7 @@ import {
 import { rateCredit, stepRating } from './credit'
 import { estimateYear } from './estimators'
 import { operatingValue } from './valuation'
-import { lines, remainingFraction, sum } from './ledger'
+import { lines, remainingFraction, seasonPlayed, sum, toDate } from './ledger'
 import type { LeagueProjection } from '@/types/league'
 import { projectLeague } from './league/projection'
 
@@ -39,7 +39,9 @@ export function projectFinances(
   if (!fin || !estimate) return null
 
   const fraction = remainingFraction(s, fin)
-  const revenue = lines(REVENUE_CATEGORIES, estimate.revenue, fin.actual.revenue, fin.expected?.revenue, fraction)
+  const played = seasonPlayed(s)
+  const booked = lines(REVENUE_CATEGORIES, estimate.revenue, fin.actual.revenue, fin.expected?.revenue, fraction)
+  const revenue = toDate(booked, played)
   // A policy preview changes this franchise's contribution, so the league has to be re-projected.
   const leagueProj = policies || league === undefined ? projectLeague(s, policies ? { teamId, policies } : undefined) : league
   const projectedDistribution = fin.closed ? 0 : (leagueProj?.distributions[teamId] ?? 0)
@@ -48,12 +50,18 @@ export function projectFinances(
     forecastRemaining: revenue.league.forecastRemaining + projectedDistribution,
     projected: revenue.league.projected + projectedDistribution,
   }
-  const expenses = lines(EXPENSE_CATEGORIES, estimate.expenses, fin.actual.expenses, fin.expected?.expenses, fraction)
+  const bookedExpenses = lines(EXPENSE_CATEGORIES, estimate.expenses, fin.actual.expenses, fin.expected?.expenses, fraction)
+  const expenses = toDate(bookedExpenses, played)
+  // Cash with the games played so far in it. League money and interest only come at year end.
+  const cashToDate =
+    fin.cash +
+    REVENUE_CATEGORIES.reduce((t, k) => t + revenue[k].actualYtd - booked[k].actualYtd, 0) -
+    EXPENSE_CATEGORIES.reduce((t, k) => t + expenses[k].actualYtd - bookedExpenses[k].actualYtd, 0)
 
   const remainingNet =
     REVENUE_CATEGORIES.reduce((t, k) => t + revenue[k].forecastRemaining, 0) -
     EXPENSE_CATEGORIES.reduce((t, k) => t + expenses[k].forecastRemaining, 0)
-  const cashBeforeInterest = fin.cash + remainingNet
+  const cashBeforeInterest = cashToDate + remainingNet
   const interest = fin.closed ? 0 : cashBeforeInterest < 0 ? Math.round(-cashBeforeInterest * fin.borrowingRate) : 0
   expenses.other = { ...expenses.other, forecastRemaining: expenses.other.forecastRemaining + interest, projected: expenses.other.projected + interest }
   const investmentIncome = fin.closed ? 0 : cashBeforeInterest > 0 ? Math.round(cashBeforeInterest * fin.borrowingRate * INVESTMENT_RETURN_FACTOR) : 0
@@ -82,6 +90,7 @@ export function projectFinances(
     totals: { revenue: totalRevenue, expenses: totalExpenses, profit, expectedProfit },
     interest,
     investmentIncome,
+    cashToDate,
     projectedCash,
     projectedRating,
     projectedDistribution,

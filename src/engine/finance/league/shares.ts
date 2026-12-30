@@ -1,5 +1,5 @@
 import type { GameState } from '@/types/game'
-import type { DistributionMethod } from '@/types/league'
+import type { DistributionMethod, LeagueFinances } from '@/types/league'
 import { sum } from '../projection'
 
 /** The DISTRIBUTION_METHOD rule's options as the books know them. */
@@ -8,8 +8,8 @@ export const METHODS: Record<string, DistributionMethod> = {
   Revenue: 'revenue',
   Wins: 'wins',
   Value: 'value',
-  // STAND-IN: the catalog's Financial Assistance (separate surplus and deficit weights, bounded
-  // formula still to calibrate) isn't built; the closest existing method stands in.
+  // Separate weights for a surplus and a loss (settlementShares). PROVISIONAL: the design's bounded
+  // formula is still to calibrate, so the weights are plain revenue and its inverse.
   'Financial Assistance': 'inverseRevenue',
 }
 
@@ -60,6 +60,18 @@ export function computeShares(s: GameState, method: DistributionMethod): Record<
   const total = weights.reduce((t, [, w]) => t + w, 0)
   if (!(total > 0)) return equal
   return Object.fromEntries(weights.map(([id, w]) => [id, w / total]))
+}
+
+/** The weights a method uses for a loss: under Financial Assistance the teams that earned most pay most. */
+export const lossMethod = (method: DistributionMethod): DistributionMethod => (method === 'inverseRevenue' ? 'revenue' : method)
+
+/**
+ * The shares a year-end result of this size is split by. Both sets are fixed for the year: they
+ * come from last year's record, which doesn't change until this year's books are closed.
+ */
+export function settlementShares(s: GameState, lf: LeagueFinances, amount: number): Record<string, number> {
+  const method = lossMethod(lf.distributionMethod)
+  return amount < 0 && method !== lf.distributionMethod ? computeShares(s, method) : lf.shares
 }
 
 /** Split an amount by shares, putting rounding leftovers on the largest share so it totals exactly. */

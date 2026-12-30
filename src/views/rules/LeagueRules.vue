@@ -338,7 +338,7 @@ const pendingProposals = computed(() => [
         <p v-for="(i, n) in issuesFor(d.id)" :key="n" class="issue">{{ i.message }}</p>
         <details class="about" @toggle="(e) => (e.target as HTMLDetailsElement).open ? openAbout.add(d.id) : openAbout.delete(d.id)">
           <summary>{{ MONEY_TEXT[d.id] ? 'How it works' : 'About' }}</summary>
-          <MoneyRuleAbout v-if="MONEY_TEXT[d.id] && openAbout.has(d.id)" :rule-id="d.id" :text="MONEY_TEXT[d.id]!" :sharing="sharingShown" :method="methodShown" :current="current(d)" />
+          <MoneyRuleAbout v-if="MONEY_TEXT[d.id] && openAbout.has(d.id)" :rule-id="d.id" :text="MONEY_TEXT[d.id]!" :sharing="sharingShown" :method="methodShown" :current="current(d)" :shown="shown(d)" />
           <template v-else-if="!MONEY_TEXT[d.id]">
             <p v-if="d.effects">{{ d.effects }}</p>
             <p v-if="d.notes" class="hint">{{ d.notes }}</p>

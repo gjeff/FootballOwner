@@ -19,14 +19,14 @@ export const MONEY_TEXT: Record<string, MoneyText> = {
   DISTRIBUTION_METHOD: {
     about: [
       'The league keeps nothing. At year end, everything it has left is split among the teams, and this decides how. It covers national media money as well as revenue sharing.',
-      'The split goes by last year\'s results and is set for the year on March 1. If the league loses money, the loss is split the same way.',
+      'The split goes by last year\'s results and is set for the year on March 1. If the league loses money, the loss is split the same way, except under Financial Assistance.',
     ],
     options: {
       Equal: 'Every team gets the same amount.',
       Revenue: 'The more a team earned last year, the more it gets. This undoes most of what revenue sharing does.',
       Wins: 'The more games a team won last year, the more it gets.',
       Value: 'The more a franchise is worth, the more it gets.',
-      'Financial Assistance': 'The less a team earned last year, the more it gets. Helps small markets the most.',
+      'Financial Assistance': 'The less a team earned last year, the more it gets. If the league loses money, it turns around: the teams that earned the most pay the most. Helps small markets the most.',
     },
   },
   SALARY_CAP: {
@@ -43,5 +43,8 @@ export const MONEY_TEXT: Record<string, MoneyText> = {
   },
   MINIMUM_SALARY: { about: ['The least a player can be paid for a season, as a multiple of what an ordinary worker earns in a year.', 'It mostly raises the pay of backups. Players like a higher minimum.'] },
   MAXIMUM_PLAYER_SALARY: { about: ['The most one player can be paid for a season, as a multiple of the middle player salary.', 'It mostly holds down the pay of stars. Contracts already signed aren\'t changed.'] },
-  PLAYER_PENSION_CONTRIBUTION: { about: ['Money set aside for players after football, as a percentage of what they are paid. A higher pension makes players happier with the league.'] },
+  PLAYER_PENSION_CONTRIBUTION: { about: [
+    'Money the league sets aside for players after football, as a percentage of what all players were paid last year. It isn\'t part of anyone\'s salary.',
+    'The league pays it, so there is less to split among the teams at year end. A higher pension makes players happier with the league.',
+  ] },
 }

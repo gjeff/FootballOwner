@@ -8,7 +8,7 @@ export const LEAGUE_REVENUE_CATEGORIES = ['media', 'sponsorship', 'contributions
 export type LeagueRevenueCategory = (typeof LEAGUE_REVENUE_CATEGORIES)[number]
 
 // No interest: the league can run negative during the year but carries no rate or rating.
-export const LEAGUE_EXPENSE_CATEGORIES = ['marketing', 'education', 'officiating', 'administration', 'expansionIncentives', 'other'] as const
+export const LEAGUE_EXPENSE_CATEGORIES = ['marketing', 'education', 'officiating', 'administration', 'pensions', 'expansionIncentives', 'other'] as const
 export type LeagueExpenseCategory = (typeof LEAGUE_EXPENSE_CATEGORIES)[number]
 
 export interface LeagueLedger {
