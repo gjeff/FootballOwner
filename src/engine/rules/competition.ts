@@ -2,7 +2,7 @@ import type { RulesView } from './rules'
 import { hasRule, numberRule, optionRule } from './rules'
 
 // The competition rules in force (Schedule & Championship, Officiating), read from the enacted
-// rules. Rules change only on March 1, so these hold for the whole League Year.
+// rules. Rules change only as the New Year phase ends, so these hold for the whole season.
 
 export type ChampionshipFormat = 'none' | 'championshipGame' | 'playoffTournament'
 

@@ -44,3 +44,6 @@ export function formatDate(iso: string, opts: { year?: boolean } = {}): string {
   const text = `${MONTHS[+iso.slice(5, 7) - 1]} ${+iso.slice(8, 10)}`
   return opts.year === false ? text : `${text}, ${+iso.slice(0, 4)}`
 }
+
+/** "1st", "22nd", "13th". */
+export const ordinal = (n: number): string => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`

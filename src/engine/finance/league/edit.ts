@@ -129,7 +129,7 @@ export function replaceFranchise(s: GameState, teamId: string): GameState {
   const old = s.finances[teamId]
   if (!canEdit(s) || !team || !old || !s.leagueFinances?.failures.includes(teamId)) return s
   const rng = createRng(s.rngState)
-  let fin: FranchiseFinances = { ...foundFranchise(s, team, rng), stadium: old.stadium, media: { agreements: old.media.agreements, opportunities: [] } }
+  let fin: FranchiseFinances = { ...foundFranchise(s, team, rng), stadium: old.stadium, media: { agreements: old.media.agreements, opportunities: [] }, stadiumLoans: [] }
   fin = { ...fin, media: { ...fin.media, opportunities: generateOpportunities(s, teamId, fin, rng) } }
   const next: GameState = { ...s, finances: { ...s.finances, [teamId]: fin }, rngState: rng.state() }
   return refreshShares(withoutFailure(next, teamId))

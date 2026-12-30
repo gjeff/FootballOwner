@@ -27,11 +27,13 @@ import { formatDate } from '@/utils/format'
 
 // League Rules (Rules & Innovations §8): collapsible categories with current and pending
 // values, limits and why a rule is unavailable. Changes wait in a pending batch, validated
-// together, and take effect next March 1. Proposals are a short list; each opens in a dialog with
+// together, and take effect when the New Year phase ends: this year's, while in it (Jeff, Dec 30). Proposals are a short list; each opens in a dialog with
 // what it means and what it might change.
 
 const game = useGameStore()
 const s = computed(() => game.state!)
+/** In the New Year phase, changes still count for the year just starting. */
+const thisYear = computed(() => effectiveYear(s.value) === s.value.clock.leagueYear)
 const pending = computed(() => new Map(s.value.rules.pending.map((p) => [p.ruleId, p.value])))
 const config = computed(() => proposedRules(s.value.rules.enacted, s.value.rules.pending))
 const issues = computed(() => game.ruleIssues)
@@ -63,12 +65,12 @@ provideAccordion()
 // ---- Values and limits ----
 
 const current = (d: RuleDefinition) => s.value.rules.enacted[d.id] ?? null
-/** A number while its button is held: set for next year (and saved) once it is let go. */
+/** A number while its button is held: set (and saved) once it is let go. */
 const held = ref<{ id: RuleId; value: RuleValue } | null>(null)
 const shown = (d: RuleDefinition) => (held.value?.id === d.id ? held.value.value : pending.value.has(d.id) ? pending.value.get(d.id)! : current(d))
 const fmt = (d: RuleDefinition, v: RuleValue | undefined) => formatRuleValue(d, v, config.value)
 
-/** Can be set for next year: in force in the pending configuration, and set directly. */
+/** Can be set now: in force in the pending configuration, and set directly. */
 const editable = (d: RuleDefinition) => isDirectlyEditable(d) && isActive(s.value, d.id, config.value)
 
 /** The next value a stepper reaches, inside bounds and the annual limit from the enacted value. */
@@ -99,7 +101,7 @@ const titleNote = computed(() => {
   return optionAvailable(d, 'Playoff Tournament') ? null : PLAYOFF_HISTORY
 })
 
-/** For the Financial Rules' How it works: league money as set for next year. */
+/** For the Financial Rules' How it works: league money as set here. */
 const sharingShown = computed(() => Number(shown(getRule('REVENUE_SHARING')) ?? 0))
 const methodShown = computed(() => String(shown(getRule('DISTRIBUTION_METHOD')) ?? 'Equal'))
 const openAbout = ref<Set<RuleId>>(new Set())
@@ -268,7 +270,7 @@ const pendingProposals = computed(() => [
         <li v-for="(i, n) in issues" :key="n">{{ getRule(i.ruleId).name }}: {{ i.message }}</li>
       </ul>
       <p class="hint">
-        {{ issues.length ? 'Fix these before Mar. 1, or the affected changes are dropped.' : `Takes effect Mar. 1, ${effectiveYear(s)}.` }}
+        {{ issues.length ? `Fix these before the New Year phase ends, or the affected changes are dropped.` : thisYear ? `Takes effect this year, as soon as you move on from the New Year.` : `Takes effect in ${effectiveYear(s)}, when that New Year phase ends.` }}
       </p>
       <button class="btn" @click="game.clearPendingRules()">Cancel all changes</button>
     </section>
@@ -282,7 +284,7 @@ const pendingProposals = computed(() => [
         </span>
         <span class="open" aria-hidden="true">›</span>
       </button>
-      <p class="hint">Tap one to see what it might change. Accepted proposals take effect next March 1.</p>
+      <p class="hint">Tap one to see what it might change. Accepted proposals take effect {{ thisYear ? 'this year, when you move on from the New Year' : 'next year' }}.</p>
     </section>
 
     <ProposalDialog :proposal="opened" @close="openId = null" @accept="(id) => answer(id, true)" @reject="(id) => answer(id, false)" />

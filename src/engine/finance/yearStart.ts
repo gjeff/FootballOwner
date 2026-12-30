@@ -6,6 +6,7 @@ import type { Franchise, GameState } from '@/types/game'
 import type { FranchiseFinances, MediaAgreement, OwnerArchetype, RoofType, Stadium } from '@/types/finance'
 import { TAKEOVER_CONDITION, TAKEOVER_VENUES } from '@/data/stadium'
 import { aiFoundingChoice, availableTech, endExpiredNaming, foundingOptions, rentFor } from '../stadium/stadium'
+import { financing, newLoan } from '../stadium/loans'
 import { createRng, type Rng } from '../util/rng'
 import { borrowingRateFor } from './credit'
 import { baseRate } from './economy'
@@ -91,15 +92,16 @@ export function foundFranchise(s: GameState, team: Franchise, rng: Rng): Franchi
   // An existing league's franchises inherit their venues; where the era has no takeover setup
   // (an existing league in 1890 or 1920), each owner chose from the founding options.
   const takeover = !!takeoverSetupOf(s) && s.clock.leagueYear === s.league.foundedYear
-  // A venue built at setup is paid for out of the starting money; automatic borrowing covers the rest.
+  // A venue built at setup is paid for out of the starting money; a stadium loan covers the rest.
   const { stadium, cost: built } = takeover ? { stadium: takeoverStadium(s, team, rng), cost: 0 } : foundingStadium(s, team, isUser, owner, capital)
-  const cash = capital - built
   const creditRating = INITIAL_CREDIT[s.options.difficulty]
+  const pay = financing({ cash: capital }, built)
+  const cash = capital - pay.cash
   return {
     year: s.clock.leagueYear,
     cash,
     beginningCash: capital,
-    franchiseValue: franchiseValueOf(assetValue(s, stadium), cash),
+    franchiseValue: franchiseValueOf(assetValue(s, stadium), cash, pay.loan),
     creditRating,
     borrowingRate: borrowingRateFor(baseRate(s), creditRating),
     policies: owner ? aiPolicies(s.clock.leagueYear, owner, rng) : policyNorms(s.clock.leagueYear),
@@ -108,6 +110,7 @@ export function foundFranchise(s: GameState, team: Franchise, rng: Rng): Franchi
     actual: { revenue: zeroRevenue(), expenses: zeroExpenses() },
     gamesProcessed: 0,
     capitalInvestments: built,
+    ...(pay.loan ? { stadiumLoans: [newLoan(s, { creditRating }, pay.loan)] } : {}),
     closed: false,
     media: { agreements: takeover ? takeoverRadio(s, team, rng) : [], opportunities: [] },
     history: [],

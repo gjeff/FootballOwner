@@ -53,7 +53,7 @@ describe('1933 rulebook and baselines', () => {
       PASSING_FREEDOM: 5, HASH_MARK_WIDTH: 63, GOALPOST_LOCATION: 'Goal Line', KICK_CONVERSION_DISTANCE: 2,
       MAX_ROSTER_SIZE: 22, SUBSTITUTION_RULE: 'Limited Re-entry', DRAFT_FORMAT: 'None', OFFICIAL_COUNT: 4,
       DIVISION_STRUCTURE: 'Divisions', CHAMPIONSHIP_FORMAT: 'Championship Game', REGULAR_SEASON_GAMES: 12,
-      REVENUE_SHARING: 15, PLAYER_TRADING: 'Unrestricted', MISSED_FG_POSSESSION: 'Touchback', PLAY_CLOCK_DURATION: 30,
+      REVENUE_SHARING: 15, MISSED_FG_POSSESSION: 'Touchback', PLAY_CLOCK_DURATION: 30,
     })
     for (const d of RULE_CATALOG) expect(d.catalog.startValues?.['1933'], d.id).toBeDefined()
   })

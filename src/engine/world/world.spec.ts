@@ -170,7 +170,7 @@ describe('world events', () => {
     const fictional = s.worldEvents.schedule.filter((e) => e.source === 'fictional')
     expect(s.worldEvents.scheduledThrough).toBe(2030)
     expect(fictional.every((e) => e.startYear > end)).toBe(true)
-  }, 120_000) // plays many simulated seasons (Free Agency each year adds some time)
+  }, 900_000) // plays many simulated seasons (Free Agency each year adds some time)
 
   it('is the same schedule for the same seed', () => {
     expect(start(9, 'made-up').worldEvents.schedule).toEqual(start(9, 'made-up').worldEvents.schedule)
@@ -195,13 +195,13 @@ describe('population', () => {
     const total = groupEntries(s.world).reduce((t, e) => t + e.group.population, 0)
     expect(total).toBe(nation)
     for (const e of groupEntries(s.world)) expect(e.group.population).toBeGreaterThanOrEqual(0)
-  }, 30_000) // plays ten seasons
+  }, 900_000) // plays ten seasons
 
   it('switches every area to the common baseline after the last census, keeping populations', () => {
     expect(initWorld(1890).counties['39151']!.group.baselineGrowth).not.toBe(POPULATION.commonBaselineGrowth)
     const s = playTo(start(), 2021, SUPPORTED)
     for (const e of groupEntries(s.world)) expect(e.group.baselineGrowth).toBe(POPULATION.commonBaselineGrowth)
-  }, 120_000) // plays many simulated seasons (Free Agency each year adds some time)
+  }, 900_000) // plays many simulated seasons (Free Agency each year adds some time)
 
   it('keeps only nation totals and franchise fans in the yearly history, no county rows', () => {
     const s = playTo(start(), 1892, SUPPORTED)

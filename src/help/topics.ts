@@ -130,7 +130,7 @@ export const HELP_TOPICS: Record<string, HelpTopic> = {
       {
         body: [
           'You decide the rules of the game. People will bring you proposals: accept them, reject them, or leave them open.',
-          'Accepted changes take effect on March 1, when the next League Year starts. You never have to accept one.',
+          'Changes you make during the Start of League Year take effect that same year, as soon as you move on. Anything later waits until next year. You never have to accept a proposal.',
         ],
       },
     ],

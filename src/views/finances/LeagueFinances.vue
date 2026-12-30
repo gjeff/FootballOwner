@@ -16,6 +16,7 @@ import BreakdownSection from './BreakdownSection.vue'
 import { seasonPlayed } from '@/engine/finance/ledger'
 import { settlementShares } from '@/engine/finance/league/shares'
 import { sum } from '@/engine/finance/projection'
+import { stadiumDebt } from '@/engine/stadium/loans'
 import { isDistressed } from '@/engine/finance/credit'
 import { priceLevel } from '@/engine/finance/economy'
 import { leagueAgreementEnds } from '@/engine/finance/league/media'
@@ -236,7 +237,7 @@ const healthRows = computed<HealthRow[]>(() => {
       revenue: f.closed ? (last ? sum(last.revenue) - last.revenue.league : 0) : (p ? p.totals.revenue - p.revenue.league.projected : 0),
       profit: f.closed ? (last?.profit ?? 0) : (p?.totals.profit ?? 0),
       cash: p?.cashToDate ?? f.cash,
-      debt: Math.max(0, -(p?.cashToDate ?? f.cash)),
+      debt: Math.max(0, -(p?.cashToDate ?? f.cash)) + stadiumDebt(f),
       rating: f.creditRating,
       projectedRating: p?.projectedRating ?? f.creditRating,
       share: splitNow.value[t.id] ?? 0,

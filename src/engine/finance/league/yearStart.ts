@@ -62,8 +62,8 @@ function foundLeague(s: GameState, rng: Rng): LeagueFinances {
 /**
  * Start of League Year background step, before the franchises' own. Founds the league's books
  * or rolls a closed year forward: expired deals, fixed distribution shares,
- * league media proposals. Safe to run twice. Runs after the rules changes take effect, so the
- * year's revenue sharing and distribution method are the ones just enacted.
+ * league media proposals. Safe to run twice. Revenue sharing and the distribution method are
+ * last year's until the owner is done with the New Year (`refreshFinancialRules`).
  */
 export function startLeagueYear(state: GameState): GameState {
   const existing = state.leagueFinances
@@ -88,6 +88,15 @@ export function startLeagueYear(state: GameState): GameState {
   }
   lf = { ...lf, media: { ...lf.media, opportunities: generateLeagueOpportunities(state, lf, rng) } }
   return { ...state, leagueFinances: lf, rngState: rng.state() }
+}
+
+/** The New Year is over and its rule changes are in: this year's money follows them. */
+export function refreshFinancialRules(state: GameState): GameState {
+  const lf = state.leagueFinances
+  if (!lf || lf.closed || lf.year !== state.clock.leagueYear) return state
+  const rules = financialRules(state)
+  if (rules.revenueSharing === lf.revenueSharing && rules.distributionMethod === lf.distributionMethod) return state
+  return refreshShares({ ...state, leagueFinances: { ...lf, ...rules } })
 }
 
 /** Shares are fixed for the year, but the franchises taking part can change before it starts. */

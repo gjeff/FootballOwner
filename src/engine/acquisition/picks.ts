@@ -1,7 +1,7 @@
 import { PICK_CHART, TRADES } from '@/data/acquisition'
 import type { PickRef } from '@/types/acquisition'
 import type { GameState } from '@/types/game'
-import { hasRule, numberRule, optionRule } from '../rules/rules'
+import { numberRule, optionRule } from '../rules/rules'
 import { interpolate } from '../util/interpolate'
 import { acquisitionFor } from './contracts'
 
@@ -19,8 +19,8 @@ export function pickOwner(s: GameState, p: PickRef): string {
   return acquisitionFor(s).picks.find((x) => samePick(x, p))?.owner ?? p.original
 }
 
-/** Whether picks can be traded at all (DRAFT_PICK_TRADING, with a Draft in the rules). */
-export const picksTradable = (s: GameState) => hasRule(s, 'DRAFT_PICK_TRADING') && optionRule(s, 'DRAFT_FORMAT', 'None') !== 'None'
+/** Picks can be traded whenever the league has a Draft (Jeff, Dec 30: no rule for it, nor for trading players). */
+export const picksTradable = (s: GameState) => optionRule(s, 'DRAFT_FORMAT', 'None') !== 'None'
 
 /** Picks a franchise holds that can still be traded: this year's unused ones and the next few years'. */
 export function picksOf(s: GameState, teamId: string): PickRef[] {

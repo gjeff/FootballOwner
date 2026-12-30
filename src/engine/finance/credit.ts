@@ -1,4 +1,4 @@
-import { RISK_PREMIUM } from '@/data/finance'
+import { RISK_PREMIUM, STADIUM_LOAN } from '@/data/finance'
 import { CREDIT_RATINGS, type CreditRating } from '@/types/finance'
 
 export interface CreditInputs {
@@ -6,14 +6,16 @@ export interface CreditInputs {
   /** Value of the business itself, before cash or debt. */
   operatingValue: number
   annualExpenses: number
-  /** Profit / revenue for recent years, most recent first. */
+  /** Still owed on stadium loans, which lenders judge lightly (Jeff, Dec 30). */
+  stadiumDebt?: number
+  /** Profit / revenue for recent years, most recent first, before stadium loan interest. */
   margins: number[]
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
 /** Placeholder scoring: profitability helps, debt relative to the business hurts, cash cushions. */
-export function creditScore({ cash, operatingValue, annualExpenses, margins }: CreditInputs): number {
+export function creditScore({ stadiumDebt = 0, cash, operatingValue, annualExpenses, margins }: CreditInputs): number {
   const weights = [3, 2, 1]
   const used = margins.slice(0, 3)
   const wsum = used.reduce((sum, _, i) => sum + (weights[i] ?? 1), 0)
@@ -23,6 +25,7 @@ export function creditScore({ cash, operatingValue, annualExpenses, margins }: C
   let score = 65
   score += clamp(margin * 150, -30, 25)
   score -= clamp((debt / Math.max(operatingValue, 1)) * 60, 0, 70)
+  score -= clamp((stadiumDebt / Math.max(operatingValue, 1)) * 60 * STADIUM_LOAN.creditWeight, 0, 70 * STADIUM_LOAN.creditWeight)
   if (cash > 0) score += clamp((cash / Math.max(annualExpenses, 1)) * 10, 0, 15)
   return score
 }

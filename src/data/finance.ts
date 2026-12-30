@@ -53,6 +53,21 @@ export const TAKEOVER_MEDIA = {
 /** Franchise value = earnings / (base rate + this premium), within limits. */
 export const VALUATION = { riskPremium: 0.1, minMultiple: 4, maxMultiple: 25 }
 
+/**
+ * Stadium loans (Jeff, Dec 30). PROVISIONAL. The building secures them, so they cost less than
+ * ordinary debt, the rate never moves, and lenders judge them lightly.
+ */
+export const STADIUM_LOAN = {
+  years: 30,
+  /** Over the economy's base rate: this share of the rating's risk premium, up to `maxPremium`. */
+  premiumShare: 0.5,
+  maxPremium: 0.01,
+  /** How much a dollar still owed on a stadium counts against the rating, next to a dollar of ordinary debt. */
+  creditWeight: 0.25,
+  /** An AI owner puts cash beyond this share of a year's spending toward the loan. */
+  aiReserve: 0.25,
+}
+
 /** Positive cash earns this fraction of the franchise's borrowing rate (Demographics §6.4). */
 export const INVESTMENT_RETURN_FACTOR = 0.5
 

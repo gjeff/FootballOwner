@@ -302,7 +302,7 @@ describe('trades (§7)', () => {
   const league = () => createStaffedGame(config(), 42)
   const withPickTrading = (s: GameState): GameState => {
     const completed = { ...s.events.completed, DRAFT: { occurrenceCount: 1, firstOccurrenceYear: 1890, lastOccurrenceYear: 1890 } }
-    return { ...s, events: { ...s.events, completed }, rules: { ...s.rules, enacted: { ...s.rules.enacted, DRAFT_FORMAT: 'NFL-Style', DRAFT_ROUNDS: 3, DRAFT_PICK_TRADING: true } } }
+    return { ...s, events: { ...s.events, completed }, rules: { ...s.rules, enacted: { ...s.rules.enacted, DRAFT_FORMAT: 'NFL-Style', DRAFT_ROUNDS: 3 } } }
   }
 
   it('values picks on a declining chart adapted to league size', () => {

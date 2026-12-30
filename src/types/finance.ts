@@ -105,6 +105,26 @@ export interface AnnualFinancialRecord {
   investmentIncome: number
   franchiseValue: number
   creditRating: CreditRating
+  /** The part of interestExpense paid on stadium loans, and what was still owed on them at year end. Absent without any. */
+  stadiumInterest?: number
+  stadiumDebt?: number
+}
+
+/**
+ * Long-term borrowing for a stadium project (Jeff, Dec 30): its rate is fixed when it is taken out,
+ * it is paid back in equal yearly payments, and it barely weighs on the credit rating.
+ */
+export interface StadiumLoan {
+  id: string
+  year: number
+  /** What was borrowed, and what is still owed. */
+  amount: number
+  balance: number
+  rate: number
+  /** Interest and principal together, each year end. */
+  payment: number
+  /** The last year with a payment. */
+  endYear: number
 }
 
 /** AI ownership styles. Not every owner is sensible. */
@@ -129,6 +149,8 @@ export interface FranchiseFinances {
   /** Regular-season games whose revenue and expenses have been recognized. */
   gamesProcessed: number
   capitalInvestments: number
+  /** Absent in older saves and for a franchise that never borrowed for its stadium. */
+  stadiumLoans?: StadiumLoan[]
   /** Year-end processing has run for `year`. */
   closed: boolean
   media: { agreements: MediaAgreement[]; opportunities: MediaOpportunity[] }
@@ -195,6 +217,8 @@ export interface FinanceProjection {
   totals: { revenue: number; expenses: number; profit: number; expectedProfit: number | null }
   /** Interest that will be charged at year end if nothing changes. Included in expenses.other. */
   interest: number
+  /** What the year's stadium loan payments come to; their interest is in expenses.other too. */
+  stadium: { payment: number; interest: number; debtAfter: number }
   /** Investment income that will be earned at year end if nothing changes. Included in revenue.other. */
   investmentIncome: number
   /** Cash with the season so far counted in; the saved balance only moves at year end. */

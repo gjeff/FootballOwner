@@ -8,6 +8,7 @@ import { marginOf, remainingFraction, sum } from './projection'
 import { franchiseValueOf, operatingValue } from './valuation'
 import { closeLeagueYear, settleLeague } from './league/yearEnd'
 import { driftStadium } from '../stadium/stadium'
+import { payLoans } from '../stadium/loans'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
@@ -45,7 +46,13 @@ export function finalizeFranchise(s: GameState, fin: FranchiseFinances, estimate
   const expenses = { ...fin.actual.expenses }
   let cash = fin.cash
 
-  // 2. Interest, only on debt still owed at year end (a league assessment included); or
+  // 2a. The year's stadium loan payments (Jeff, Dec 30).
+  const loan = payLoans(fin)
+  const stadiumDebt = loan.loans.reduce((t, l) => t + l.balance, 0)
+  expenses.other += loan.interest
+  cash -= loan.interest + loan.principal
+
+  // 2b. Interest, only on debt still owed at year end (a league assessment included); or
   //    investment income on cash left over, at a fraction of the borrowing rate.
   const interestExpense = cash < 0 ? Math.round(-cash * fin.borrowingRate) : 0
   expenses.other += interestExpense
@@ -62,7 +69,7 @@ export function finalizeFranchise(s: GameState, fin: FranchiseFinances, estimate
   const stadium = driftStadium(fin.stadium, estimate.facilities.qualityTrend)
 
   // 5-6. Value and credit, judged on the completed year plus history.
-  const record = { year: s.clock.leagueYear, revenue, profit }
+  const record = { year: s.clock.leagueYear, revenue, profit, ...(loan.interest ? { stadiumInterest: loan.interest } : {}) }
   const history = [...fin.history]
   const operating = operatingValue(s, stadium, [...history, record])
   const creditRating = stepRating(
@@ -71,10 +78,11 @@ export function finalizeFranchise(s: GameState, fin: FranchiseFinances, estimate
       cash,
       operatingValue: operating,
       annualExpenses: sum(expenses),
+      stadiumDebt,
       margins: [marginOf(record), ...history.slice().reverse().map(marginOf)],
     }),
   )
-  const franchiseValue = franchiseValueOf(operating, cash)
+  const franchiseValue = franchiseValueOf(operating, cash, stadiumDebt)
 
   // 8. Archive.
   history.push({
@@ -85,15 +93,17 @@ export function finalizeFranchise(s: GameState, fin: FranchiseFinances, estimate
     expenses,
     profit,
     capitalInvestments: fin.capitalInvestments,
-    interestExpense,
+    interestExpense: interestExpense + loan.interest,
     investmentIncome,
     franchiseValue,
     creditRating,
+    ...(loan.interest ? { stadiumInterest: loan.interest, stadiumDebt } : {}),
   })
 
   return {
     ...fin,
     cash,
+    ...(fin.stadiumLoans ? { stadiumLoans: loan.loans } : {}),
     actual: { revenue, expenses },
     stadium,
     franchiseValue,

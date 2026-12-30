@@ -9,11 +9,12 @@ import { createRng } from '../util/rng'
 import { nominal } from '../finance/economy'
 import { numberRule } from '../rules/rules'
 import { stadiumName } from '../league/teamNames'
+import { payForStadium } from './loans'
 
 // Stadium & Facilities (Detail - Stadium and Facilities, Draft 1; review decisions in
 // claude/Stadium and Facilities Review.md). Occasional capital decisions, not a construction
-// simulation: every project takes effect at once, is paid once (automatic borrowing covers a
-// shortfall) and is allowed only at the Start of League Year.
+// simulation: every project takes effect at once, is paid once (a stadium loan covers a
+// shortfall, loans.ts) and is allowed only at the Start of League Year.
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 const round100 = (v: number) => Math.round(v / 100) * 100
@@ -250,7 +251,7 @@ export function quoteProject(s: GameState, teamId: string, p: StadiumProject): P
 
 /**
  * Carry out a project (§4, §6): the new venue or the improved one takes effect at once; the net
- * outlay is paid once from cash (automatic borrowing covers any shortfall) and recorded as a capital
+ * outlay is paid once from cash (a stadium loan covers any shortfall) and recorded as a capital
  * investment, never an operating expense. A replaced venue is simply gone. Naming rights stay with
  * an improved venue and end with a replaced one.
  */
@@ -259,7 +260,7 @@ export function applyProject(s: GameState, teamId: string, p: StadiumProject): G
   const fin = s.finances[teamId]!
   const q = quoteProject(s, teamId, p)
   const stadium: Stadium = p.kind === 'replace' ? q.stadium : { ...q.stadium, naming: fin.stadium.naming ?? null }
-  const next = { ...fin, stadium, cash: fin.cash - q.cost, capitalInvestments: fin.capitalInvestments + q.cost }
+  const next = { ...payForStadium(s, fin, q.cost), stadium }
   return { ...s, finances: { ...s.finances, [teamId]: next } }
 }
 

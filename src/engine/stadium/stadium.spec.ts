@@ -1,3 +1,4 @@
+import { stadiumDebt } from './loans'
 import { describe, expect, it } from 'vitest'
 import { getEra } from '@/data/eras'
 import { DRIFT } from '@/data/stadium'
@@ -96,7 +97,9 @@ describe('projects (§4, §6)', () => {
     const after = applyProject(s, s.userFranchiseId, p)
     expect(mine(after).stadium.capacity).toBe(q.stadium.capacity)
     expect(mine(after).stadium.capacity).toBeGreaterThan(before.stadium.capacity)
-    expect(mine(after).cash).toBe(before.cash - q.cost)
+    // What cash can't cover is a stadium loan (Jeff, Dec 30).
+    expect(mine(after).cash - stadiumDebt(mine(after))).toBe(before.cash - stadiumDebt(before) - q.cost)
+    expect(mine(after).cash).toBeGreaterThanOrEqual(0)
     expect(mine(after).capitalInvestments).toBe(before.capitalInvestments + q.cost)
     expect(estimateYear(after, after.userFranchiseId)!.expenses.facilities).toBeGreaterThan(estimateYear(s, s.userFranchiseId)!.expenses.facilities)
   })

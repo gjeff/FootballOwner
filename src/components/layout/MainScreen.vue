@@ -97,13 +97,21 @@ const game = useGameStore()
 const opened = ref<NewsItem | null>(null)
 const pending = computed(() => (props.holdDialogs ? null : game.pendingDialog))
 const dialogItem = computed(() => pending.value ?? opened.value)
-/** Opening a story takes it off the ticker, so Next is simply the next one still there. */
+// Reading a story takes it off the ticker, so Previous and Next go by the ticker as it was when the
+// first one was tapped (Jeff, Dec 30: the headline often changes just as you tap it).
+const reel = ref<NewsItem[]>([])
 function openStory(item: NewsItem) {
+  reel.value = [...game.ticker]
+  show(item)
+}
+function show(item: NewsItem) {
   opened.value = item
   void game.readNews(item.id)
 }
-function nextNews() {
-  if (game.ticker[0]) openStory(game.ticker[0])
+function turn(by: 1 | -1) {
+  const n = reel.value.length
+  const i = reel.value.findIndex((x) => x.id === opened.value?.id)
+  if (n) show(reel.value[(i + by + n) % n]!)
 }
 function closeNews() {
   if (pending.value) void game.acknowledgeNews(pending.value.id)
@@ -190,9 +198,10 @@ function onAdvance() {
         :item="dialogItem"
         :open="!!dialogItem && !confirmOpen"
         :acknowledge="!!pending"
-        :show-next="!pending && game.ticker.length > 0"
+        :show-next="!pending && reel.length > 1"
         @close="closeNews"
-        @next="nextNews"
+        @next="turn(1)"
+        @previous="turn(-1)"
       />
     </template>
   </main>

@@ -3,10 +3,10 @@ import { getEra } from '@/data/eras'
 import type { GameState } from '@/types/game'
 import { buildOptions } from '../league/difficulty'
 import { createNewGame } from '../league/newGame'
-import { finishYear, SUPPORTED } from '../testSupport'
+import { finishYear, nextPhase, SUPPORTED } from '../testSupport'
 import { regularSeasonGames } from './competition'
 import { cancelPendingRule, enactPendingRules, setPendingRule } from './edit'
-import { validatePending } from './validate'
+import { effectiveYear, validatePending } from './validate'
 
 const start = (seed = 42) =>
   createNewGame(
@@ -62,16 +62,35 @@ describe('pending rule changes', () => {
 })
 
 describe('March 1 enactment', () => {
-  it('enacts the batch next League Year, records it and builds the calendar from it', () => {
+  it('enacts the batch as the New Year phase ends, records it and builds the schedule from it', () => {
     let s = setPendingRule(start(), 'REGULAR_SEASON_GAMES', 8)
     expect(regularSeasonGames(s)).toBe(6)
-    s = finishYear(s, SUPPORTED)
-    expect(s.clock.leagueYear).toBe(1891)
+    // Set in the New Year: in force the same year (Jeff, Dec 30).
+    s = nextPhase(s, SUPPORTED)
+    expect(s.clock.leagueYear).toBe(1890)
     expect(s.rules.enacted.REGULAR_SEASON_GAMES).toBe(8)
     expect(s.rules.pending).toEqual([])
-    expect(s.rules.history).toContainEqual({ leagueYear: 1891, ruleId: 'REGULAR_SEASON_GAMES', from: 6, to: 8 })
+    expect(s.rules.history).toContainEqual({ leagueYear: 1890, ruleId: 'REGULAR_SEASON_GAMES', from: 6, to: 8 })
     expect(s.yearPlan!.weeks.filter((w) => w.phase === 'RegularSeason')).toHaveLength(8)
-    expect(s.events.news.some((n) => n.id === 'news-rules-1891')).toBe(true)
+    expect(s.events.news.some((n) => n.id === 'news-rules-1890')).toBe(true)
+  })
+
+  it('keeps later changes waiting until the next New Year phase ends', () => {
+    let s = setPendingRule(nextPhase(start(), SUPPORTED), 'REGULAR_SEASON_GAMES', 8)
+    expect(effectiveYear(s)).toBe(1891)
+    s = finishYear(s, SUPPORTED)
+    expect(s.clock).toMatchObject({ leagueYear: 1891, phase: 'StartOfLeagueYear' })
+    expect(s.rules.enacted.REGULAR_SEASON_GAMES).toBe(6)
+    expect(effectiveYear(s)).toBe(1891)
+    s = nextPhase(s, SUPPORTED)
+    expect(s.rules.enacted.REGULAR_SEASON_GAMES).toBe(8)
+    expect(s.season!.games.filter((g) => g.phase === 'RegularSeason' && g.homeId === s.userFranchiseId || g.phase === 'RegularSeason' && g.awayId === s.userFranchiseId)).toHaveLength(8)
+  })
+
+  it('puts new money rules into the same year\'s books', () => {
+    let s = withConcept(start(), 'REVENUE_SHARE')
+    s = nextPhase(setPendingRule(s, 'REVENUE_SHARING', 10), SUPPORTED)
+    expect(s.leagueFinances!.revenueSharing).toBeCloseTo(0.1)
   })
 
   it('drops changes that have become invalid and enacts the rest', () => {

@@ -9,9 +9,9 @@ import { tickerLabel } from './labels'
 // The one way a complete News story is shown (Events & News §24.14): from the ticker, Recent
 // News, Innovations, or automatically for a modal event. Opening it never changes the phase.
 
-// `showNext` adds a Next button that steps through the list the story was opened from.
+// `showNext` adds Previous and Next, which step through the list the story was opened from.
 const props = defineProps<{ item: NewsItem | null; open: boolean; acknowledge?: boolean; showNext?: boolean }>()
-const emit = defineEmits<{ close: []; next: [] }>()
+const emit = defineEmits<{ close: []; next: []; previous: [] }>()
 
 const when = computed(() => (props.item ? formatDate(props.item.date) : ''))
 const label = computed(() => (props.item?.ticker ? tickerLabel({ ...props.item, lookBack: undefined }) : props.item?.fromRealLife ? 'News from Real Life' : ''))
@@ -34,6 +34,7 @@ function openLink() {
     </template>
     <template #footer>
       <button v-if="item?.link" class="btn" @click="openLink">Open {{ item.link.label }}</button>
+      <button v-if="showNext" class="btn" @click="emit('previous')">Previous</button>
       <button v-if="showNext" class="btn" @click="emit('next')">Next</button>
       <button class="btn primary" @click="emit('close')">{{ acknowledge ? 'Continue' : 'Close' }}</button>
     </template>

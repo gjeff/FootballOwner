@@ -1,5 +1,5 @@
 import { RULE_CATALOG } from '@/data/rules/catalog'
-import type { PendingRuleChange, RuleEnactment, RuleId, RuleValue } from '@/types/game'
+import type { PendingRuleChange, Phase, RuleEnactment, RuleId, RuleValue } from '@/types/game'
 import type { NumberRule, RuleDefinition } from '@/types/rules'
 import { templateOf } from './effects'
 import { getRule, isActive, isOptionAvailable, resolveBound, type RulesView } from './rules'
@@ -7,7 +7,7 @@ import { divisionCount } from '../league/alignment'
 
 // Validating pending rule changes (Rules & Innovations §4): the whole pending configuration is
 // checked together against the enacted rules, never one edit in isolation. Changes take effect
-// together next March 1.
+// together as the New Year phase ends (`effectiveYear`).
 
 export interface RuleIssue {
   ruleId: RuleId
@@ -17,21 +17,24 @@ export interface RuleIssue {
 /** What validation needs beyond the rules: the year changes would take effect. */
 export type ValidationView = RulesView & {
   rules: RulesView['rules'] & { history: RuleEnactment[]; pending?: PendingRuleChange[] }
-  clock: { leagueYear: number }
+  clock: { leagueYear: number; phase?: Phase }
 }
 
 const EPS = 1e-6
 const isMultiple = (delta: number, step: number) => Math.abs(delta / step - Math.round(delta / step)) < EPS
 
-/** Enacted values with the pending changes applied: the configuration next March 1. */
+/** Enacted values with the pending changes applied: the configuration once they are enacted. */
 export function proposedRules(enacted: Record<RuleId, RuleValue>, pending: PendingRuleChange[]): Record<RuleId, RuleValue> {
   const next = { ...enacted }
   for (const p of pending) next[p.ruleId] = p.value
   return next
 }
 
-/** The League Year pending changes take effect: the next March 1. */
-export const effectiveYear = (s: { clock: { leagueYear: number } }) => s.clock.leagueYear + 1
+/**
+ * The League Year pending changes take effect (Jeff, Dec 30). They are enacted when the New Year
+ * phase ends, so what is decided during it counts this year; anything later waits for next year's.
+ */
+export const effectiveYear = (s: { clock: { leagueYear: number; phase?: Phase } }) => s.clock.leagueYear + (s.clock.phase === 'StartOfLeagueYear' ? 0 : 1)
 
 /** Whether the owner sets this rule directly; composite and proposal-driven rules move only through proposals. */
 export const isDirectlyEditable = (def: RuleDefinition) => def.control === 'direct'

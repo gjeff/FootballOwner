@@ -157,11 +157,6 @@ export const RULE_TEXT: Record<string, MoneyText> = {
       'Fully Guaranteed': 'Every year left on the contract. A long deal becomes a real risk.',
     },
   },
-  PLAYER_TRADING: {
-    about: ['Whether clubs can trade a player without asking him. For now this changes how players feel about the league and how strong their hand is in pay talks. It doesn\'t stop trades yet.'],
-    options: { Prohibited: 'No player is traded against his will. Players like this most.', 'Consent Required': 'A player has a say in where he goes.', Unrestricted: 'Clubs trade players as they like. Players like this least.' },
-  },
-  DRAFT_PICK_TRADING: { about: ['Whether draft picks can be part of a trade.', 'It makes trades easier to agree on, and lets a team give up future picks for help now, or do the reverse.'] },
 
   // ---- Schedule & Championship ----
   REGULAR_SEASON_GAMES: { about: ['How many games each team plays before the postseason.', 'More games mean more ticket and media money, and more injuries and wear. A long season also makes it likelier that the best team finishes on top.'] },

@@ -14,7 +14,7 @@ import { formatRuleValue, proposedRules, validatePending } from './validate'
 // Rule proposals (Draft 13 §8): about three a year, spread through the season, from the
 // catalog's Rule Proposals sheet. A proposal shows who backs it, the current and proposed
 // values and what the rule affects; no hidden quality label, no forecast. The commissioner can
-// accept (it joins the pending changes for next March 1), reject or leave it. Proposals never
+// accept (it joins the pending changes), reject or leave it. Proposals never
 // interrupt advancement. Rules that change only through proposals change here.
 
 const BY_ID = new Map(PROPOSAL_TEMPLATES.map((t) => [t.id, t]))
@@ -88,7 +88,7 @@ function fitsNow(t: ProposalTemplate, config: Record<RuleId, RuleValue>): boolea
   return from === 'lower' ? now < to : now > to
 }
 
-/** Whether a template could be offered now: gates met, not open or cooling down, and valid next March 1. */
+/** Whether a template could be offered now: gates met, not open or cooling down, and valid when it would take effect. */
 export function isOfferable(s: GameState, t: ProposalTemplate): boolean {
   if (!t.requires.every((r) => s.events.completed[r.event])) return false
   if ((s.rules.cooldowns[t.id] ?? 0) > s.clock.leagueYear) return false
@@ -145,7 +145,7 @@ export function offerProposal(s: GameState, rng = createRng(s.rngState)): GameSt
     id: `news-${id}`,
     headline: `${proponent} Propose: ${proposalTitle(t)}`,
     description: text ? [text.means, `For: ${says(voices.for, text.for)}`, `Against: ${says(voices.against, text.against)}`].join('\n\n') : `${describeChanges(changes, config)}.`,
-    consequence: 'League Rules shows what it might change. Accepted changes take effect next March 1.',
+    consequence: 'League Rules shows what it might change. Accepted changes take effect at the end of the next New Year phase.',
     category: 'league',
     kind: 'RULE_PROPOSAL',
     link: { route: 'league-rules', label: 'League Rules' },

@@ -10,6 +10,7 @@ import { rateCredit, stepRating } from './credit'
 import { estimateYear } from './estimators'
 import { operatingValue } from './valuation'
 import { lines, remainingFraction, seasonPlayed, sum, toDate } from './ledger'
+import { payLoans } from '../stadium/loans'
 import type { LeagueProjection } from '@/types/league'
 import { projectLeague } from './league/projection'
 
@@ -61,9 +62,12 @@ export function projectFinances(
   const remainingNet =
     REVENUE_CATEGORIES.reduce((t, k) => t + revenue[k].forecastRemaining, 0) -
     EXPENSE_CATEGORIES.reduce((t, k) => t + expenses[k].forecastRemaining, 0)
-  const cashBeforeInterest = cashToDate + remainingNet
+  // Stadium loans are paid first, then ordinary interest falls on whatever is short.
+  const loan = fin.closed ? { loans: fin.stadiumLoans ?? [], interest: 0, principal: 0 } : payLoans(fin)
+  const debtAfter = loan.loans.reduce((t, l) => t + l.balance, 0)
+  const cashBeforeInterest = cashToDate + remainingNet - loan.interest - loan.principal
   const interest = fin.closed ? 0 : cashBeforeInterest < 0 ? Math.round(-cashBeforeInterest * fin.borrowingRate) : 0
-  expenses.other = { ...expenses.other, forecastRemaining: expenses.other.forecastRemaining + interest, projected: expenses.other.projected + interest }
+  expenses.other = { ...expenses.other, forecastRemaining: expenses.other.forecastRemaining + interest + loan.interest, projected: expenses.other.projected + interest + loan.interest }
   const investmentIncome = fin.closed ? 0 : cashBeforeInterest > 0 ? Math.round(cashBeforeInterest * fin.borrowingRate * INVESTMENT_RETURN_FACTOR) : 0
   revenue.other = { ...revenue.other, forecastRemaining: revenue.other.forecastRemaining + investmentIncome, projected: revenue.other.projected + investmentIncome }
 
@@ -73,13 +77,14 @@ export function projectFinances(
   const projectedCash = cashBeforeInterest - interest + investmentIncome
 
   const expectedProfit = fin.expected ? sum(fin.expected.revenue) - sum(fin.expected.expenses) : null
-  const margins = [totalRevenue > 0 ? profit / totalRevenue : -1, ...fin.history.slice().reverse().map(marginOf)]
+  const margins = [totalRevenue > 0 ? (profit + loan.interest) / totalRevenue : -1, ...fin.history.slice().reverse().map(marginOf)]
   const projectedRating = stepRating(
     fin.creditRating,
     rateCredit({
       cash: projectedCash,
       operatingValue: operatingValue(s, fin.stadium, fin.history),
       annualExpenses: totalExpenses,
+      stadiumDebt: debtAfter,
       margins,
     }),
   )
@@ -89,6 +94,7 @@ export function projectFinances(
     expenses,
     totals: { revenue: totalRevenue, expenses: totalExpenses, profit, expectedProfit },
     interest,
+    stadium: { payment: loan.interest + loan.principal, interest: loan.interest, debtAfter },
     investmentIncome,
     cashToDate,
     projectedCash,
@@ -98,7 +104,8 @@ export function projectFinances(
   }
 }
 
-export function marginOf(r: { revenue: Record<string, number>; profit: number }): number {
+/** Profit as a share of revenue, the way lenders see it: before stadium loan interest. */
+export function marginOf(r: { revenue: Record<string, number>; profit: number; stadiumInterest?: number }): number {
   const rev = sum(r.revenue)
-  return rev > 0 ? r.profit / rev : -1
+  return rev > 0 ? (r.profit + (r.stadiumInterest ?? 0)) / rev : -1
 }

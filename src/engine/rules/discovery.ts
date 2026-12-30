@@ -123,6 +123,8 @@ export function discoveryChance(s: GameState, c: DiscoveryCondition): number {
 function discover(s: GameState, when: DiscoveryCondition['when']): GameState {
   const rng = createRng(s.rngState)
   const found = DISCOVERY_CONDITIONS.filter((c) => c.when === when && rng.next() < discoveryChance(s, c))
+  // Trading players used to be one of these. Its draw is kept so a seed plays out as before.
+  if (when === 'StartOfLeagueYear') rng.next()
   let next: GameState = { ...s, rngState: rng.state() }
   for (const c of found) next = fireEvent(next, c.event)
   return next

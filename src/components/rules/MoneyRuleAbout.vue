@@ -13,11 +13,11 @@ import { formatMoney, formatPercent, formatSignedMoney } from '@/utils/format'
 const props = defineProps<{
   ruleId: string
   text: MoneyText
-  /** Revenue sharing (%) and the distribution method as set for next year. */
+  /** Revenue sharing (%) and the distribution method as set on this screen. */
   sharing: number
   method: string
   current: RuleValue
-  /** This rule as set for next year. */
+  /** This rule as set on this screen. */
   shown: RuleValue
 }>()
 

@@ -22,7 +22,7 @@ import { finalCuts } from '../acquisition/cuts'
 import { aiDismissals, closeStaffSeason, startStaffYear } from '../staff/yearSteps'
 import { closePeopleYear } from '../league/universe/lifecycle'
 import { closeScoutingYear, startScoutingYear } from '../scouting/yearSteps'
-import { startLeagueYear as startLeagueFinances } from '../finance/league/yearStart'
+import { refreshFinancialRules, startLeagueYear as startLeagueFinances } from '../finance/league/yearStart'
 import { raiseFailureDecisions } from '../finance/league/edit'
 import { dropSettledMediaDecisions, raiseMediaDecisions } from '../finance/decisions'
 import { lockFinancialExpectations, startFinancialYear } from '../finance/yearStart'
@@ -59,7 +59,7 @@ const none = (): PhaseHooks => ({ enter: [], exit: [] })
 
 export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
   // March 1 order: the world rolls forward first (economy, population, popularity); then
-  // (Draft 11) references freeze, pending rules apply and the calendar is built; then the year's
+  // (Draft 11) references freeze and the calendar is built; then the year's
   // events (innovations and league events count from here) and technology, which reads them;
   // then the talent pool, rookies drawn at its quality, and every franchise staffed. Rosters are
   // built in Free Agency (Player Acquisition §5): expiring contracts wait for it. Named staff come
@@ -68,8 +68,6 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
     enter: [
       startWorldYear,
       (s) => ({ ...s, acquisition: acquisitionFor(s) }), // the year's market state; old release obligations dropped
-      // March 1: pending rule changes take effect before the calendar, rosters and finances read them.
-      enactPendingRules,
       buildCalendar,
       startYearEvents,
       discoverAtYearStart, // conditional rule discoveries, judged on the year just finished
@@ -89,10 +87,11 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
       raiseMediaDecisions, // offers that lapse when this phase ends stop advancement once
     ],
     // Once the New Year's decisions are made (franchise failures included), the league is set for
-    // the year: realignment and the schedule, with the calendar rebuilt to fit it (Schedule
+    // the year: rule changes take effect, those made in this phase too (Jeff, Dec 30; nothing
+    // before this needs them); then the year's revenue sharing, realignment and the schedule, with the calendar rebuilt to fit it (Schedule
     // Generation §10). The owner's decisions this phase can move projected revenue, so the
     // reference is refreshed after.
-    exit: [scheduleYear, lockFinancialExpectations, refreshSalaryReference, dropSettledMediaDecisions],
+    exit: [enactPendingRules, refreshFinancialRules, scheduleYear, lockFinancialExpectations, refreshSalaryReference, dropSettledMediaDecisions],
   },
   // Retention, then the open market; it pauses for the owner's important choices (Player Acquisition §5).
   // Whatever is left when he moves on runs without him.

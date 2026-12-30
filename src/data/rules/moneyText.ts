@@ -19,7 +19,7 @@ export const MONEY_TEXT: Record<string, MoneyText> = {
   DISTRIBUTION_METHOD: {
     about: [
       'The league keeps nothing. At year end, everything it has left is split among the teams, and this decides how. It covers national media money as well as revenue sharing.',
-      'The split goes by last year\'s results and is set for the year on March 1. If the league loses money, the loss is split the same way, except under Value and Financial Assistance, where it turns around.',
+      'The split goes by last year\'s results and is set for the year when the New Year phase ends. If the league loses money, the loss is split the same way, except under Value and Financial Assistance, where it turns around.',
     ],
     options: {
       Equal: 'Every team gets the same amount.',

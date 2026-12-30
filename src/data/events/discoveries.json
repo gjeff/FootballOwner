@@ -642,25 +642,6 @@
       }
     },
     {
-      "id": "PLAYER_TRADING_DISCOVERY",
-      "eventType": "Rule",
-      "triggerType": "Explicit",
-      "maxOccurrences": 1,
-      "headlines": [
-        "Clubs Want to Trade Players"
-      ],
-      "descriptions": [
-        "Clubs with too many players at one position and too few at another ask to exchange players."
-      ],
-      "consequenceDescription": "Player trading can now be allowed in League Rules (Player Acquisition & Contracts).",
-      "importance": "Minor",
-      "historyData": {
-        "retainCompletion": true,
-        "includeInInnovationHistory": true,
-        "historicalImportance": 60
-      }
-    },
-    {
       "id": "PLAYER_PENSION_DISCOVERY",
       "eventType": "Rule",
       "triggerType": "Explicit",

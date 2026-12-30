@@ -169,7 +169,6 @@ export const RULE_LABOR_EFFECTS: Record<string, (v: number | string | boolean | 
   CONTRACT_GUARANTEES: (v) => ({ 'Season Guaranteed': 5, 'Fully Guaranteed': 10 })[String(v)] ?? 0,
   CONTACT_SAFETY: (v) => (typeof v === 'number' ? Math.min(10, 0.1 * (v - 1)) : 0),
   PROTECTIVE_EQUIPMENT: (v) => (typeof v === 'number' ? v - 1 : 0),
-  PLAYER_TRADING: (v) => ({ 'Consent Required': -1, Unrestricted: -3 })[String(v)] ?? 0,
   DRAFT_FORMAT: (v) => (v && v !== 'None' ? -4 : 0),
   CONTACT_PRACTICE_RESTRICTIONS: (v) => ({ Moderate: 1, Limited: 2, 'No Full Contact': 3 })[String(v)] ?? 0,
 }
@@ -189,7 +188,6 @@ export const BARGAINING = {
    */
   rules: {
     FREE_AGENCY: { Unrestricted: 0, 'Service-Based': -2, Limited: -5, Reserve: -10 } as Record<string, number>,
-    PLAYER_TRADING: { Prohibited: 0, 'Consent Required': -1, Unrestricted: -2 } as Record<string, number>,
     DRAFT_FORMAT: { None: 0 } as Record<string, number>,
   },
   /** A draft limits where incoming players can sign. */

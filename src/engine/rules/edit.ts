@@ -9,7 +9,7 @@ import { resizeRosterTemplate } from '../league/universe/rosterTemplate'
 import { addLostTrust, applyRuleLeverage } from '../labor/conditions'
 
 // Changing League Rules (Rules & Innovations §4-5). The commissioner edits pending values at any
-// time; nothing changes until the next March 1, when the whole batch is validated and enacted.
+// time; nothing changes until the New Year phase ends, when the whole batch is validated and enacted.
 
 /** Set a rule's pending value. Setting it back to the enacted value cancels the change. */
 export function setPendingRule(s: GameState, ruleId: RuleId, value: RuleValue): GameState {
@@ -28,8 +28,8 @@ export function clearPendingRules(s: GameState): GameState {
 }
 
 /**
- * March 1 (first Start of League Year step, before the calendar, finances and rosters read the
- * rules): enact the pending batch. If something has become invalid since it was set (a franchise
+ * The end of the New Year phase (first exit step, before the schedule, the year's budgets and the
+ * market read the rules): enact the pending batch, once a year (Jeff, Dec 30). If something has become invalid since it was set (a franchise
  * folded, say), those changes are dropped until the rest validate, and the news says so.
  */
 export function enactPendingRules(s: GameState): GameState {

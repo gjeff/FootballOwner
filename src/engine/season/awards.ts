@@ -34,14 +34,14 @@ function blockingScore(l: StatLine): number {
 }
 
 /** His season's work at his own job, in points. Comparable only within a position. */
-function positionScore(position: Position, l: StatLine, twoWay: boolean): number {
+export function positionScore(position: Position, l: StatLine, twoWay: boolean): number {
   const offense = position === 'OL' ? blockingScore(l) : offenseScore(l) + (position === 'TE' ? AWARDS.tightEndBlocking * blockingScore(l) : 0)
   if (twoWay) return offense + defenseScore(l)
   return DEFENSE.includes(position) ? defenseScore(l) : offense
 }
 
 /** A typical starter's season at each position, so positions can be compared. */
-function typicalSeason(lines: { position: Position; line: StatLine }[], teams: number, twoWay: boolean): Map<Position, number> {
+export function typicalSeason(lines: { position: Position; line: StatLine }[], teams: number, twoWay: boolean): Map<Position, number> {
   const starters = twoWay ? STARTERS : STARTERS_TWO_PLATOON
   const by = new Map<Position, number[]>()
   for (const x of lines) by.set(x.position, [...(by.get(x.position) ?? []), positionScore(x.position, x.line, twoWay)])
@@ -58,13 +58,13 @@ interface Entry {
 
 // ---- The kicking game, against a league-average man given the same chances ----
 
-interface SpecialRates { fg: number; net: number; kr: number; pr: number }
-function specialRates(lines: StatLine[]): SpecialRates {
+export interface SpecialRates { fg: number; net: number; kr: number; pr: number }
+export function specialRates(lines: StatLine[]): SpecialRates {
   const sum = (k: StatKey) => lines.reduce((t, l) => t + v(l, k), 0)
   const rate = (a: StatKey, b: StatKey) => (sum(b) ? sum(a) / sum(b) : 0)
   return { fg: rate('fgm', 'fga'), net: rate('puntNet', 'punts'), kr: rate('krYds', 'kr'), pr: rate('prYds', 'pr') }
 }
-function specialValue(l: StatLine, r: SpecialRates): Record<'K' | 'P' | 'RET', number> {
+export function specialValue(l: StatLine, r: SpecialRates): Record<'K' | 'P' | 'RET', number> {
   const S = AWARDS.special
   return {
     K: (v(l, 'fgm') - v(l, 'fga') * r.fg) * S.perFieldGoal + v(l, 'fga') * S.perTry,

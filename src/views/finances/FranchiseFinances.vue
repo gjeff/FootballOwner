@@ -8,6 +8,8 @@ import CollapsibleSection from '@/components/ui/CollapsibleSection.vue'
 import { provideAccordion } from '@/components/ui/accordion'
 import PixelDialog from '@/components/ui/PixelDialog.vue'
 import FinanceHistoryChart, { type HistoryPoint } from '@/components/charts/FinanceHistoryChart.vue'
+import StadiumLoans from '@/components/finance/StadiumLoans.vue'
+import { stadiumDebt } from '@/engine/stadium/loans'
 import BreakdownSection from './BreakdownSection.vue'
 import { CREDIT_DESCRIPTIONS } from '@/data/finance'
 import { isDistressed, WORST_RATING } from '@/engine/finance/credit'
@@ -163,6 +165,7 @@ async function respond(offerId: string | null) {
 // ---- Credit ----
 
 const debt = computed(() => Math.max(0, -(proj.value?.cashToDate ?? 0)))
+const loansOwed = computed(() => (fin.value ? stadiumDebt(fin.value) : 0))
 const ratingIndex = (r: string) => CREDIT_RATINGS.indexOf(r as (typeof CREDIT_RATINGS)[number])
 </script>
 
@@ -174,6 +177,7 @@ const ratingIndex = (r: string) => CREDIT_RATINGS.indexOf(r as (typeof CREDIT_RA
       <div class="panel tile">
         <span class="label">{{ proj.cashToDate < 0 ? 'Debt' : 'Cash balance' }}</span>
         <span class="value" :class="{ bad: proj.cashToDate < 0 }">{{ formatMoney(Math.abs(proj.cashToDate)) }}</span>
+        <span v-if="loansOwed" class="sub">{{ formatMoney(loansOwed) }} owed on the stadium</span>
         <span v-if="!fin.closed" class="sub">{{ formatMoney(proj.projectedCash) }} expected at year end{{ proj.projectedDistribution > 0 ? ', with league money' : '' }}</span>
       </div>
       <div class="panel tile">
@@ -356,12 +360,13 @@ const ratingIndex = (r: string) => CREDIT_RATINGS.indexOf(r as (typeof CREDIT_RA
         </div>
         <p class="hint">{{ fin.creditRating }}: {{ CREDIT_DESCRIPTIONS[fin.creditRating] }}.</p>
         <ul class="details">
-          <li><span>Outstanding debt</span><span :class="{ bad: debt > 0 }">{{ formatMoney(debt) }}</span></li>
+          <li><span>{{ loansOwed ? 'Ordinary debt' : 'Outstanding debt' }}</span><span :class="{ bad: debt > 0 }">{{ formatMoney(debt) }}</span></li>
           <li><span>Borrowing rate ({{ fin.year }})</span><span>{{ formatPercent(fin.borrowingRate, 1) }}</span></li>
           <template v-if="!fin.closed">
             <li><span>Projected year-end cash</span><span :class="{ bad: proj.projectedCash < 0 }">{{ formatMoney(proj.projectedCash) }}</span></li>
             <li v-if="proj.investmentIncome > 0"><span>Projected investment income</span><span>{{ formatMoney(proj.investmentIncome) }}</span></li>
             <li v-else><span>Projected interest</span><span>{{ formatMoney(proj.interest) }}</span></li>
+            <li v-if="proj.stadium.payment"><span>Stadium loan payment</span><span>{{ formatMoney(proj.stadium.payment) }}</span></li>
             <li class="strong"><span>Projected rating</span><span :class="{ bad: isDistressed(proj.projectedRating) }">{{ proj.projectedRating }}</span></li>
           </template>
         </ul>
@@ -369,6 +374,7 @@ const ratingIndex = (r: string) => CREDIT_RATINGS.indexOf(r as (typeof CREDIT_RA
           Borrowing is automatic and unlimited. Interest is charged only on debt still owed at year end,
           and your rating sets next year's rate. Cash left over at year end earns half that rate.
         </p>
+        <StadiumLoans />
       </template>
     </CollapsibleSection>
 

@@ -98,7 +98,7 @@ export function withRuleChange(s: GameState, p: Pick<RuleProposal, 'id' | 'chang
 
 /** What the proposal would change, biggest first. */
 export function proposalImpact(s: GameState, p: Pick<RuleProposal, 'id' | 'templateId' | 'changes'>): ImpactLine[] {
-  // Judged on top of what is already accepted for next March 1.
+  // Judged on top of what is already accepted and waiting.
   const base = s.rules.pending.reduce((g, c) => ({ ...g, rules: { ...g.rules, enacted: { ...g.rules.enacted, [c.ruleId]: c.value }, history: c.proposalIds ? [...g.rules.history, { leagueYear: g.clock.leagueYear, ruleId: c.ruleId, from: s.rules.enacted[c.ruleId] ?? null, to: c.value, proposalIds: c.proposalIds }] : g.rules.history } }), s)
   const t = getProposalTemplate(p.templateId)
   const after = withRuleChange(base, { id: p.id, changes: (t && resolveChanges(t, base.rules.enacted)) ?? p.changes })

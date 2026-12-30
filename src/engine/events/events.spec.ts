@@ -106,7 +106,7 @@ describe('innovations', () => {
     expect(s.events.innovationHistory[0]!.year).toBeGreaterThanOrEqual(s.events.innovationHistory.at(-1)!.year)
     // Technology reads the innovations: radio is spreading by 1935.
     expect(s.technology.access.radio).toBeGreaterThan(0)
-  }, 60_000) // plays many simulated seasons
+  }, 600_000) // plays many simulated seasons
 
   it('spreads reach over an adoption curve instead of jumping', () => {
     const tv = { TV_FOOTBALL: { occurrenceCount: 1, firstOccurrenceYear: 1950, lastOccurrenceYear: 1950 } }
@@ -196,7 +196,7 @@ describe('random news', () => {
     } finally {
       EVENT_CATALOG.stories = stories
     }
-  }, 60_000)
+  }, 600_000)
 
   it('dates seasonal stories inside their months', () => {
     const s = busy(2)

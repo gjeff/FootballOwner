@@ -67,6 +67,5 @@ export const DISCOVERY_CONDITIONS: DiscoveryCondition[] = [
     event: 'MINIMUM_SALARY_DISCOVERY', earliestYear: 1890, requires: [], when: 'StartOfLeagueYear', base: 0,
     weights: { lowPay: 0.04, salarySpread: 0.03, laborDissatisfaction: 0.04 }, combine: 'sum', cap: 0.08,
   },
-  { event: 'PLAYER_TRADING_DISCOVERY', earliestYear: 1890, requires: [], when: 'StartOfLeagueYear', base: 0.01, weights: { leagueSize: 0.04 }, combine: 'sum', cap: 0.06 },
   { event: 'PLAYER_PENSION_DISCOVERY', earliestYear: 1940, requires: [], when: 'StartOfLeagueYear', base: 0.01, weights: { prosperity: 0.05 }, combine: 'sum', cap: 0.08 },
 ]

@@ -7,12 +7,15 @@ import { useGameStore } from '@/stores/game'
 import { estimateFacilities, estimateTickets } from '@/engine/finance/estimators'
 import { assetValue } from '@/engine/finance/valuation'
 import { RENOVATIONS, EXPANSION } from '@/data/stadium'
+import { STADIUM_LOAN } from '@/data/finance'
+import { financing, levelPayment, stadiumLoanRate } from '@/engine/stadium/loans'
+import StadiumLoans from '@/components/finance/StadiumLoans.vue'
 import {
   availableTech, namingOffer, newVenueOptions, OUTSIDE_WINDOW, projectBlocked, quoteProject,
   type RenovationLevel, type StadiumProject, type TechChange,
 } from '@/engine/stadium/stadium'
 import type { Stadium } from '@/types/finance'
-import { formatMoney, formatNumber } from '@/utils/format'
+import { formatMoney, formatNumber, formatPercent } from '@/utils/format'
 
 // Stadium & Facilities (Detail - Stadium and Facilities §8): one permanent screen. What the venue
 // is, how full it gets and what it costs; renovation, expansion and a new venue at the Start of
@@ -74,8 +77,14 @@ const preview = computed(() => {
   const after = { ...fin.value, stadium: q.stadium }
   const cost = estimateFacilities(s.value, after, fin.value.policies.stadiumFacilities).annualCost
   const crowd = estimateTickets(s.value, teamId.value, after, fin.value.policies.ticketPricing)
-  return { why, quote: q, upkeep: cost, crowd, cashAfter: (game.userProjection?.cashToDate ?? fin.value.cash) - q.cost }
+  return { why, quote: q, upkeep: cost, crowd, ...borrowing(q.cost) }
 })
+/** What comes out of cash, and the loan for the rest. */
+function borrowing(cost: number) {
+  const { cash, loan } = financing(fin.value, cost)
+  const rate = stadiumLoanRate(s.value, fin.value)
+  return { cashAfter: fin.value.cash - cash, loan, rate, payment: loan ? levelPayment(loan, rate, STADIUM_LOAN.years) : 0 }
+}
 function start(kind: Kind) {
   choosing.value = kind
   level.value = 'minor'
@@ -144,6 +153,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
           <li v-if="st.ownership === 'rented'"><span>Rent</span><span>{{ formatMoney(st.annualRent) }} a year</span></li>
           <li class="strong"><span>Stadium &amp; facilities, this year</span><span>{{ formatMoney(facilities.annualCost) }}</span></li>
         </ul>
+        <StadiumLoans />
         <button class="btn small" @click="router.push({ name: 'franchise-finances' })">Spending &amp; ticket prices</button>
       </section>
 
@@ -166,7 +176,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
             <button class="btn" @click="naming = true">Sell Naming Rights</button>
           </div>
         </div>
-        <p class="hint">Projects take effect at once and are paid in full now; borrowing covers any shortfall.</p>
+        <p class="hint">Projects take effect at once and are paid for now, from your cash first. A stadium loan at a fixed rate covers the rest.</p>
       </section>
     </div>
 
@@ -209,7 +219,15 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
             <li><span>Average crowd</span><span>{{ formatNumber(preview.crowd.attendance) }}</span></li>
             <li><span>Cash afterwards</span><span :class="{ bad: preview.cashAfter < 0 }">{{ formatMoney(preview.cashAfter) }}</span></li>
           </ul>
-          <p v-if="preview.cashAfter < 0" class="hint">The shortfall is borrowed: interest is charged at year end, and debt weighs on your credit rating.</p>
+          <template v-if="preview.loan">
+            <h3>Stadium loan</h3>
+            <ul class="details">
+              <li><span>Borrowed</span><span>{{ formatMoney(preview.loan) }}</span></li>
+              <li><span>Rate, fixed for {{ STADIUM_LOAN.years }} years</span><span>{{ formatPercent(preview.rate, 1) }}</span></li>
+              <li class="strong"><span>Payment each year end</span><span>{{ formatMoney(preview.payment) }}</span></li>
+            </ul>
+            <p class="hint">Make sure the bigger crowds can carry the payment. If you run short of cash, that is ordinary debt, and it does hurt your credit rating.</p>
+          </template>
           <p v-if="preview.why" class="hint bad">{{ preview.why }}</p>
         </div>
       </div>

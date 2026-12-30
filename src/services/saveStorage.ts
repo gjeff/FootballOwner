@@ -1,3 +1,4 @@
+import { RULE_CATALOG } from '@/data/rules/catalog'
 import { SAVE_VERSION, type GameState } from '@/types/game'
 
 // One IndexedDB store holding the save as a JSON string. A string rather than the object
@@ -50,12 +51,18 @@ function run<T>(mode: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRequest<
   )
 }
 
+/** Changes waiting on rules that no longer exist (trading players and picks, Dec 30) are dropped. */
+function tidyOldSave(s: GameState): GameState {
+  const known = new Set(RULE_CATALOG.map((d) => d.id))
+  return s.rules.pending.every((p) => known.has(p.ruleId)) ? s : { ...s, rules: { ...s.rules, pending: s.rules.pending.filter((p) => known.has(p.ruleId)) } }
+}
+
 function parse(raw: unknown): GameState | null {
   if (typeof raw !== 'string') return null
   try {
     const parsed = JSON.parse(raw) as GameState
     // Migrations go here when the format changes. Until then, other versions don't load.
-    return parsed.version === SAVE_VERSION ? parsed : null
+    return parsed.version === SAVE_VERSION ? tidyOldSave(parsed) : null
   } catch {
     return null
   }

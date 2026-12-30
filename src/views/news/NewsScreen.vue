@@ -78,12 +78,12 @@ function open(n: NewsItem) {
   void game.readNews(n.id)
 }
 
-/** Next steps through the list on screen (filtered news, or the innovations shown), wrapping around. */
+/** Previous and Next step through the list on screen (filtered news, or the innovations shown), wrapping around. */
 const openList = computed<NewsItem[]>(() => (tab.value === 'news' ? stories.value : innovations.value.map(innovationItem)))
-function openNext() {
+function turn(by: 1 | -1) {
   const list = openList.value
   const i = list.findIndex((n) => n.id === opened.value?.id)
-  if (list.length) open(list[(i + 1) % list.length]!)
+  if (list.length) open(list[(i + by + list.length) % list.length]!)
 }
 </script>
 
@@ -124,7 +124,7 @@ function openNext() {
       <button v-if="hidden > 0 || showAll" class="btn small" @click="showAll = !showAll">{{ showAll ? 'Show fewer' : `Show all (${hidden} more)` }}</button>
     </section>
 
-    <NewsDialog :item="opened" :open="!!opened" :show-next="openList.length > 1" @close="opened = null" @next="openNext" />
+    <NewsDialog :item="opened" :open="!!opened" :show-next="openList.length > 1" @close="opened = null" @next="turn(1)" @previous="turn(-1)" />
   </MainScreen>
 </template>
 
