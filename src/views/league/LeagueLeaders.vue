@@ -17,7 +17,7 @@ import type { StatKey } from '@/engine/sim/types'
 // League Leaders (Jeff, Dec 15): player stats by category and team offense/defense, for any
 // season, regular season or postseason, every column sortable. Only the common stats. A rate
 // (completion %, yards per carry...) ranks only players with a real share of the work: at least
-// QUALIFY of the category leader's volume. Tapping an active player opens his card, and the card
+// QUALIFY of the category leader's volume. Tapping a player opens his card, and the card
 // steps through the table in its current order.
 
 const QUALIFY = 0.3
@@ -155,10 +155,10 @@ const colorsOf = (teamId: string) => {
   const f = teams.value.get(teamId)
   return f ? teamColorsOf(f) : { primary: '#6b7280', accent: '#d1d5db' }
 }
+const looks = computed(() => new Map([...g.value.retired, ...g.value.players].flatMap((p) => (p.look ? [[p.id, p.look] as const] : []))))
 const washOf = (teamId: string) => teamWash(colorsOf(teamId))
 function openPlayer(r: PlayerLeaderRow, inOrder: PlayerLeaderRow[]) {
-  if (!r.active) return
-  card.open(r.id, inOrder.filter((x) => x.active).map((x) => x.id))
+  card.open(r.id, inOrder.map((x) => x.id))
 }
 
 // ---- Teams ----
@@ -246,7 +246,7 @@ const teamSort = computed(() => (side.value === 'offense' ? 'ptsPg' : 'ptsAllowe
           >
             <template #cell-name="{ row }">
               <span class="who" :style="washOf(row.teamId)">
-                <span class="face"><PlayerFace v-if="row.active" :player-id="row.id" :colors="colorsOf(row.teamId)" /></span>
+                <span class="face"><PlayerFace :player-id="row.id" :colors="colorsOf(row.teamId)" :look="looks.get(row.id)" /></span>
                 <span class="text">
                   <span class="name">{{ row.name }}</span>
                   <span class="sub">{{ row.position ? positionLabel(g, row.position as never) : '' }} · {{ row.team || '—' }}</span>

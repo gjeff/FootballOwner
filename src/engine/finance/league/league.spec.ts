@@ -16,7 +16,7 @@ import { generateOpportunities } from '../media'
 import { createRng } from '../../util/rng'
 import { replaceFranchise, respondToLeagueMedia, setLeagueMarketing, shrinkLeague } from './edit'
 import { projectLeague, zeroLeagueExpenses, zeroLeagueRevenue } from './projection'
-import { allocate, computeShares, settlementShares } from './shares'
+import { allocate, computeShares, METHODS, settlementShares } from './shares'
 
 const start = (seed = 42, fold = true) => {
   const options = { ...buildOptions('normal', getEra(1890)), allowTeamsToFold: fold }
@@ -166,6 +166,19 @@ describe('shares', () => {
     const others = Object.entries(shares).filter(([id]) => id !== s.userFranchiseId).map(([, v]) => v)
     expect(sum(shares)).toBeCloseTo(1)
     expect(shares[s.userFranchiseId]).toBeCloseTo(others.reduce((a, b) => a + b, 0) / others.length)
+  })
+
+  it('Value favors the least valuable franchise, and charges the most valuable for a loss (Jeff, Dec 30)', () => {
+    let s = finishYear(start())
+    const [poor, rich] = s.franchises.map((f) => f.id)
+    s = { ...s, finances: Object.fromEntries(Object.entries(s.finances).map(([id, f]) => [id, { ...f, history: f.history.map((h) => ({ ...h, franchiseValue: id === poor ? 100_000 : id === rich ? 900_000 : 400_000 })) }])) }
+    const lf = { ...s.leagueFinances!, distributionMethod: METHODS.Value!, shares: computeShares(s, METHODS.Value!) }
+    const gain = settlementShares(s, lf, 1000)
+    const loss = settlementShares(s, lf, -1000)
+    expect(sum(gain)).toBeCloseTo(1)
+    expect(gain[poor!]).toBe(Math.max(...Object.values(gain)))
+    expect(gain[rich!]).toBe(Math.min(...Object.values(gain)))
+    expect(loss[rich!]).toBe(Math.max(...Object.values(loss)))
   })
 
   it('falls back to equal when the method has nothing to go on', () => {

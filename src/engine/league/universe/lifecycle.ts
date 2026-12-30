@@ -34,7 +34,7 @@ function retirementChance(s: GameState, p: Player, age: number, decline: number,
 }
 
 const retiredRecord = (p: Player | Staff, kind: RetiredPerson['kind'], year: number, extra: Partial<RetiredPerson>): RetiredPerson => ({
-  id: p.id, kind, firstName: p.firstName, lastName: p.lastName, birthYear: p.birthYear, retiredYear: year, seasons: p.seasons, ...extra,
+  id: p.id, kind, firstName: p.firstName, lastName: p.lastName, birthYear: p.birthYear, retiredYear: year, seasons: p.seasons, ...('look' in p && p.look ? { look: p.look } : {}), ...extra,
 })
 
 /**
@@ -69,7 +69,7 @@ function closePlayerYear(s: GameState, rng: Rng) {
     // staff's Development and the Coaching Support Budget, and a little Discipline from the
     // staff's Disciplinarian (General Management & Coaching §5.2, §5.5).
     const coaching = developmentCoaching(s, p.teamId, p.position, leagueSupport)
-    const grown = developPlayer(p, age, th, coaching, rng)
+    const grown = developPlayer(p, age, th, coaching, rng, p.campYear === year)
     const extra = disciplineGrowth(s, p.teamId, p.position)
     const step = rng.next() < Math.abs(extra) % 1 ? Math.sign(extra) : 0
     const discipline = Math.min(100, Math.max(1, grown.attributes.discipline + Math.trunc(extra) + step))

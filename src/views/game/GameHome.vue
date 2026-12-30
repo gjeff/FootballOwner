@@ -45,7 +45,8 @@ const weeksLeft = computed(() => (clock.value.gameWeek === null ? 0 : phaseWeeks
 const next = computed(() => nextStop(plan.value, clock.value.phase))
 const thisWeek = computed(() => weekName(clock.value.phase, clock.value.gameWeek))
 const nextLabel = computed(() =>
-  next.value ? `Advance to ${PHASE_TITLES[next.value]}` : `Start the ${clock.value.leagueYear + 1} League Year`,
+  clock.value.phase === 'TrainingCamp' ? 'Set Up Training Camp'
+  : next.value ? `Advance to ${PHASE_TITLES[next.value]}` : `Start the ${clock.value.leagueYear + 1} League Year`,
 )
 
 const regularWeeks = computed(() => weeksIn(plan.value, 'RegularSeason'))
@@ -145,6 +146,12 @@ const go = (request: AdvanceRequest) => advance(request)
 const playWeeks = usePlayWeeks()
 /** The season's awards, from its end until the new year is under way (always in Go To). */
 const seasonAwards = computed(() => (clock.value.phase === 'EndOfLeagueYear' || clock.value.phase === 'StartOfLeagueYear' ? g.value.awards?.at(-1)?.year : undefined))
+/** This year's camp, until the season's first games are in. */
+const campReview = computed(() => g.value.trainingCamp?.report?.year === clock.value.leagueYear && (clock.value.phase === 'Preseason' || (clock.value.phase === 'RegularSeason' && clock.value.gameWeek === 1)))
+function moveOn() {
+  if (clock.value.phase === 'TrainingCamp') void router.push({ name: 'training-camp' })
+  else void go({ kind: 'endOfPhase' })
+}
 const severalWeeks = computed(() => weeksToPlay(g.value))
 // Simulating weeks is for development (Jeff, Dec 15): playing the season means playing its games.
 const dev = useDevModeStore()
@@ -316,10 +323,11 @@ const reviewMedia = (d: PendingDecision) =>
         </button>
       </template>
       <button v-if="g.review" class="btn" @click="router.push({ name: 'review' })">{{ g.review.title }}</button>
+      <button v-if="campReview" class="btn" @click="router.push({ name: 'training-camp' })">Training Camp Review</button>
       <button v-if="seasonAwards" class="btn" @click="router.push({ name: 'awards' })">{{ seasonAwards }} Awards</button>
       <button v-if="detailsGame" class="btn" @click="router.push({ name: 'game-day', params: { gameId: detailsGame } })">Game Details</button>
       <!-- One step at a time (Jeff, Dec 28); green when there are no games to play first. -->
-      <button v-if="canSkipAhead" class="btn" :class="{ primary: !weeksLeft, go: !weeksLeft && !firstRequired }" :disabled="store.busy" @click="go({ kind: 'endOfPhase' })">{{ nextLabel }}</button>
+      <button v-if="canSkipAhead" class="btn" :class="{ primary: !weeksLeft, go: !weeksLeft && !firstRequired }" :disabled="store.busy" @click="moveOn">{{ nextLabel }}</button>
     </section>
     <HireDialog :decision-id="hiringFor" @close="closeHiring" />
     <PersonnelDialog :decision-id="choosingFor" @close="choosingFor = null" />

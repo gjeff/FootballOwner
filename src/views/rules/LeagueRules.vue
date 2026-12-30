@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import RuleAbout from '@/components/rules/RuleAbout.vue'
+import { CHAMPIONSHIP_HISTORY, PLAYOFF_HISTORY, RULE_TEXT } from '@/data/rules/ruleText'
 import MoneyRuleAbout from '@/components/rules/MoneyRuleAbout.vue'
 import { MONEY_TEXT } from '@/data/rules/moneyText'
 import HoldButton from '@/components/ui/HoldButton.vue'
@@ -90,7 +92,14 @@ function limitsText(d: RuleDefinition): string {
 
 const optionAvailable = (d: RuleDefinition, o: string) => isOptionAvailable(s.value, d.id, o, config.value)
 
-/** For the Financial Rules' About: league money as set for next year. */
+/** While nobody has thought of a title game, or of a tournament: why that isn't as odd as it sounds. */
+const titleNote = computed(() => {
+  const d = getRule('CHAMPIONSHIP_FORMAT')
+  if (!optionAvailable(d, 'Championship Game')) return CHAMPIONSHIP_HISTORY
+  return optionAvailable(d, 'Playoff Tournament') ? null : PLAYOFF_HISTORY
+})
+
+/** For the Financial Rules' How it works: league money as set for next year. */
 const sharingShown = computed(() => Number(shown(getRule('REVENUE_SHARING')) ?? 0))
 const methodShown = computed(() => String(shown(getRule('DISTRIBUTION_METHOD')) ?? 'Equal'))
 const openAbout = ref<Set<RuleId>>(new Set())
@@ -336,13 +345,12 @@ const pendingProposals = computed(() => [
         <p v-else class="limits">{{ whyUnavailable(d) }}</p>
 
         <p v-for="(i, n) in issuesFor(d.id)" :key="n" class="issue">{{ i.message }}</p>
+        <!-- Why there is no title game to choose yet (Jeff, Dec 30) -->
+        <p v-if="d.id === 'CHAMPIONSHIP_FORMAT' && titleNote" class="history">{{ titleNote }}</p>
         <details class="about" @toggle="(e) => (e.target as HTMLDetailsElement).open ? openAbout.add(d.id) : openAbout.delete(d.id)">
-          <summary>{{ MONEY_TEXT[d.id] ? 'How it works' : 'About' }}</summary>
+          <summary>How it works</summary>
           <MoneyRuleAbout v-if="MONEY_TEXT[d.id] && openAbout.has(d.id)" :rule-id="d.id" :text="MONEY_TEXT[d.id]!" :sharing="sharingShown" :method="methodShown" :current="current(d)" :shown="shown(d)" />
-          <template v-else-if="!MONEY_TEXT[d.id]">
-            <p v-if="d.effects">{{ d.effects }}</p>
-            <p v-if="d.notes" class="hint">{{ d.notes }}</p>
-          </template>
+          <RuleAbout v-else-if="RULE_TEXT[d.id]" :text="RULE_TEXT[d.id]!" :options="d.kind === 'options' ? d.options.filter((o) => optionAvailable(d, o) || current(d) === o) : []" :shown="shown(d)" :name="(o) => fmt(d, o)" />
         </details>
       </article>
     </CollapsibleSection>
@@ -367,6 +375,7 @@ h2 { margin: 0 0 8px; color: var(--accent); font-size: 15px; text-transform: upp
 .issue { margin: 4px 0 0; font-size: 12px; }
 .link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
 .about { margin-top: 4px; font-size: 12px; }
+.history { margin: 8px 0 4px; padding: 8px 10px; border-left: 3px solid var(--accent); font-size: 12px; line-height: 1.45; }
 .strike-panel h2 { color: var(--bad); }
 .proposal { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 10px 0; border: 0; border-top: 1px solid var(--panel-light); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .proposal:first-of-type { border-top: 0; padding-top: 0; }

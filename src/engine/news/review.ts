@@ -1,3 +1,4 @@
+import { UNBUILT_PHASES } from '@/data/calendar'
 import { REVIEW } from '@/data/news'
 import type { NewsItem } from '@/types/events'
 import { PHASES, PHASE_TITLES, type GameState, type Phase } from '@/types/game'
@@ -14,8 +15,11 @@ import { leagueHeadlines, ownHeadline, seasonHeadline } from './headlines'
 const STAFF_MOVES = new Set(['COORDINATOR_PROMOTED', 'STAFF_DISMISSED'])
 const STAFF_NEWS = new Set([...STAFF_MOVES, 'STAFF_RETIRED', 'HIGHEST_PAID_COACH', 'STAFF_TENURE'])
 
-/** Phases whose weeks were each reviewed: what's left over waits for the next review. */
-const NO_REVIEW = new Set<Phase>(['Preseason', 'Playoffs', 'Championship'])
+/** "Start of League Year in Review" made no sense (Jeff, Dec 30): it's the news as the new year opens. */
+const PHASE_REVIEW: Partial<Record<Phase, string>> = { StartOfLeagueYear: 'New Year News' }
+
+/** Phases whose weeks were each reviewed, and Training Camp with its own: what's left over waits for the next review. */
+const NO_REVIEW = new Set<Phase>(['TrainingCamp', 'Preseason', 'Playoffs', 'Championship'])
 
 const PHASE_BEFORE = (s: GameState) => ({ year: s.clock.leagueYear, at: PHASES.indexOf(s.clock.phase) })
 /** Whether advancing from `a` to `b` finished this phase of `a`'s League Year. */
@@ -154,11 +158,12 @@ export function withReview(before: GameState, after: GameState, continued = fals
   if (!headlines.length && !desk.length && !groups.length && !lights.length) {
     return before.review ? { ...after, review: { ...before.review, told, newsThrough: through } } : after
   }
-  const several = after.clock.phase !== phase && PHASES.indexOf(after.clock.phase) - PHASES.indexOf(phase) > 1 && !after.yearPlan?.phases[PHASES[PHASES.indexOf(phase) + 1]!].skipped
+  // More than one phase the owner would have stopped in.
+  const several = PHASES.slice(PHASES.indexOf(phase) + 1, Math.max(0, PHASES.indexOf(after.clock.phase))).some((p) => !UNBUILT_PHASES.includes(p) && !after.yearPlan?.phases[p].skipped)
   const review: Review = {
     key: isWeek ? played! : `${year}:${phase}`,
     kind: isWeek ? 'week' : 'phase',
-    title: `${isWeek ? weekName(phase, week) : several ? 'Offseason' : PHASE_TITLES[phase]} in Review`,
+    title: isWeek ? `${weekName(phase, week)} in Review` : several ? 'Offseason in Review' : (PHASE_REVIEW[phase] ?? `${PHASE_TITLES[phase]} in Review`),
     date: isWeek ? (after.season!.games.find((g) => g.id === after.season!.lastWeek!.results[0]?.gameId)?.date ?? after.clock.date) : after.clock.date,
     headlines,
     desk,

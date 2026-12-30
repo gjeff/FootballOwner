@@ -1,4 +1,5 @@
 import { ATTRIBUTE_KEYS, DEVELOPMENT_INTERIM as I, DURABILITY, PHYSICAL } from '@/data/players'
+import { CAMP } from '@/data/trainingCamp'
 import { DEVELOPMENT, STAFF } from '@/data/talent'
 import { STAFF_DEVELOPMENT } from '@/data/staff'
 import { clampSpecialty } from '../../staff/staff'
@@ -41,15 +42,32 @@ function turn(character: number, coaching: number, rng: Rng): number {
   return 0
 }
 
+/** Whether an attribute group is still growing at an age (or in his first pro seasons). */
+const growing = (g: 'physical' | 'technical' | 'mental', age: number, th: { peak: number }, learning: boolean) =>
+  learning || age <= (g === 'physical' ? th.peak : th.peak + I.skillYearsAfterPeak)
+
+/**
+ * What an even, ordinary Training Camp is worth to him, in points per attribute group (Jeff, Dec
+ * 30). It isn't extra: `developPlayer` takes the same amount out of the rest of his year.
+ */
+export function campGrowth(p: Player, age: number, th: { peak: number; decline: number }, coaching: number): Record<'physical' | 'technical' | 'mental', number> {
+  // The season ahead isn't counted in `seasons` yet.
+  const learning = p.entryYear !== undefined && p.seasons + 1 <= DEVELOPMENT.learningYears
+  const share = CAMP.growthShare * growthPerYear(footballCapability(p), p.character) * coaching
+  const of = (g: 'physical' | 'technical' | 'mental') => (growing(g, age, th, learning) ? share : CAMP.tuneUp[g])
+  return { physical: of('physical'), technical: of('technical'), mental: of('mental') }
+}
+
 /**
  * One year of a player's natural development (Talent Pool §15, interim formula approved Dec 9):
  * no ceiling. Before his peak he grows by about `gainPerYear`, less once he is already very
  * good, more with good Character and coaching (`coaching` near 1, 0.8-1.2). Skills and football
  * intelligence keep growing a little past the physical peak. In his prime he drifts. Past his
  * Decline Age he loses ground, physical attributes first. Durability matures while young and
- * fades with age (injuries come with the game simulation).
+ * fades with age (injuries come with the game simulation). `camp`: he was under contract at Training
+ * Camp, which already gave him its part of the year.
  */
-export function developPlayer(p: Player, age: number, th: { peak: number; decline: number }, coaching: number, rng: Rng): Player {
+export function developPlayer(p: Player, age: number, th: { peak: number; decline: number }, coaching: number, rng: Rng, camp = false): Player {
   const D = DEVELOPMENT
   const capability = footballCapability(p)
   const growth = growthPerYear(capability, p.character) * coaching * Math.max(0, rng.normal(1, D.growthVariation))
@@ -62,12 +80,14 @@ export function developPlayer(p: Player, age: number, th: { peak: number; declin
   for (const k of ATTRIBUTE_KEYS) {
     if (k === 'durability') continue
     const g = groupOf(k)
-    const peak = g === 'physical' ? th.peak : th.peak + I.skillYearsAfterPeak
     let delta: number
-    if (age <= peak || learning) delta = growth + leap + rng.normal(0, 0.5)
+    const up = growing(g, age, th, learning)
+    if (up) delta = growth * (camp ? 1 - CAMP.growthShare : 1) + leap + rng.normal(0, 0.5)
     else if (pastDecline <= 0) delta = rng.normal(0, D.primeNoise)
     else delta = -loss * I.declineWeight[g]
-    next[k] = Math.round(clampFine(p.attributes[k] + delta))
+    // What camp sharpened in a veteran wears off over the season.
+    const worn = camp && !up && CAMP.tuneUp[g] ? Math.floor(CAMP.tuneUp[g] + rng.next()) : 0
+    next[k] = Math.round(clampFine(p.attributes[k] + delta - worn))
   }
   const dur = age <= DURABILITY.maturesUntil ? DURABILITY.maturation : pastDecline > 0 ? -(DURABILITY.decline + DURABILITY.declinePerYear * (pastDecline - 1)) : 0
   next.durability = Math.round(clampFine(p.attributes.durability + dur + rng.normal(0, 0.3)))

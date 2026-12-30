@@ -59,10 +59,20 @@ const shown = (list: AllProPick[]) => {
 const squads = computed(() => (awards.value ? [{ title: 'First Team', list: shown(awards.value.first) }, { title: 'Second Team', list: shown(awards.value.second) }].filter((x) => x.list.length) : []))
 const slotLabel = (p: AllProPick) => (p.slot === 'RET' ? 'RET' : positionLabel(g.value, p.slot))
 
-const canOpen = (id: string) => players.value.has(id) || staff.value.has(id)
+// Players and coaches leave the league's lists when they retire; their awards, face and card stay (Jeff, Dec 30).
+const former = computed(() => new Map(g.value.retired.map((r) => [r.id, r])))
+const isStaff = (id: string) => staff.value.has(id) || (former.value.get(id)?.kind ?? 'player') !== 'player'
+const lookOf = (id: string) => players.value.get(id)?.look ?? former.value.get(id)?.look
+/** A coach's face ages with him, and stops when he leaves. */
+const ageOf = (id: string) => {
+  const c = staff.value.get(id)
+  const r = former.value.get(id)
+  return c ? g.value.clock.leagueYear - c.birthYear : r ? r.retiredYear - r.birthYear : 50
+}
+const canOpen = (id: string) => players.value.has(id) || staff.value.has(id) || former.value.has(id)
 function open(id: string, inOrder: string[] = []) {
-  if (players.value.has(id)) playerCard.open(id, [...new Set(inOrder)].filter((x) => players.value.has(x)))
-  else if (staff.value.has(id)) staffCard.open(id)
+  if (isStaff(id)) staffCard.open(id)
+  else playerCard.open(id, [...new Set(inOrder)].filter(canOpen))
 }
 const order = computed(() => squads.value.flatMap((x) => x.list.map((p) => p.id)))
 
@@ -87,8 +97,8 @@ function done() {
           <li v-for="x in league" :key="x.id">
             <button class="winner" :class="{ mine: mine(x.w), lead: x.id === 'mvp' }" :disabled="!canOpen(x.w.id)" :style="teamWash(colorsOf(x.w.teamId))" @click="open(x.w.id)">
               <span class="mug">
-                <PlayerFace v-if="players.has(x.w.id)" :player-id="x.w.id" :colors="colorsOf(x.w.teamId)" :look="players.get(x.w.id)!.look" />
-                <CoachFace v-else-if="staff.has(x.w.id)" :person-id="x.w.id" :age="g.clock.leagueYear - staff.get(x.w.id)!.birthYear" :colors="colorsOf(x.w.teamId)" />
+                <CoachFace v-if="isStaff(x.w.id)" :person-id="x.w.id" :age="ageOf(x.w.id)" :colors="colorsOf(x.w.teamId)" />
+                <PlayerFace v-else :player-id="x.w.id" :colors="colorsOf(x.w.teamId)" :look="lookOf(x.w.id)" />
               </span>
               <span class="who">
                 <span class="kicker">{{ x.title }}</span>
@@ -114,7 +124,7 @@ function done() {
             <li v-for="p in t.list" :key="`${p.slot}-${p.id}`">
               <button class="winner" :class="{ mine: mine(p) }" :disabled="!canOpen(p.id)" :style="teamWash(colorsOf(p.teamId))" @click="open(p.id, order)">
                 <span class="slot">{{ slotLabel(p) }}</span>
-                <span class="mug"><PlayerFace v-if="players.has(p.id)" :player-id="p.id" :colors="colorsOf(p.teamId)" :look="players.get(p.id)!.look" /></span>
+                <span class="mug"><PlayerFace :player-id="p.id" :colors="colorsOf(p.teamId)" :look="lookOf(p.id)" /></span>
                 <span class="who">
                   <span class="name">{{ p.name }}</span>
                   <span class="team">{{ teamName(p.teamId) }}</span>

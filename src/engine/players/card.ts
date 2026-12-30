@@ -1,11 +1,11 @@
 import type { GameState } from '@/types/game'
-import type { Player } from '@/types/people'
+import type { Player, PlayerLook } from '@/types/people'
 import type { Evaluator } from '@/types/scouting'
 import type { ScheduledGame, SeasonState } from '@/types/season'
 import type { StatKey, StatLine } from '@/engine/sim/types'
 import { evaluatorsOf, organizationalValue, reportedSkills, viewFor } from '../scouting/perception'
 import { EVALUATOR_LABELS, reportText } from '../scouting/rosterView'
-import { positionPairLabel } from '../league/positions'
+import { positionLabel, positionPairLabel } from '../league/positions'
 import { teamFullName } from '../league/teamNames'
 import { latestStatsYear, regularPlayed, seasonLine } from './seasons'
 
@@ -148,6 +148,51 @@ export function cardHeader(s: GameState, p: Player): CardHeader {
   }
 }
 
+// ---- After football ----
+
+export interface FormerPerson {
+  id: string
+  kind: 'player' | 'coach' | 'gm'
+  name: string
+  /** "Linebacker", "Coach". */
+  what: string
+  /** The last club he played or worked for, for his colors. */
+  teamId: string | null
+  /** "Retired after the 2028 season." */
+  left: string
+  birthYear: number
+  /** His age when he left. */
+  age: number
+  seasons: number
+  careerWins: number | null
+  look?: PlayerLook
+}
+
+/**
+ * Someone who has left the game (Jeff, Dec 30). Retired players leave the league's player list, so
+ * a card opened from an old award, box score or leaders table is made from his retirement record;
+ * his statistics and honors are all still there.
+ */
+export function formerPerson(s: GameState, id: string): FormerPerson | null {
+  const r = s.retired.find((x) => x.id === id)
+  if (!r) return null
+  const y = r.retiredYear
+  const left =
+    r.reason === 'deceased' ? `Died of an injury suffered on the field in ${y}.`
+    : r.reason === 'disability' ? `His career was ended by a permanent injury in ${y}.`
+    : r.reason === 'injury' ? `Retired after the ${y} season because of an injury.`
+    : r.reason === 'involuntary' ? `Out of football after the ${y} season, when no club had a place for him.`
+    : `Retired after the ${y} season.`
+  const award = (s.awards ?? []).flatMap((a) => [...Object.values(a.winners), ...a.first, ...a.second]).filter((w) => w?.id === id).at(-1)
+  return {
+    id, kind: r.kind, name: `${r.firstName} ${r.lastName}`,
+    what: r.kind === 'player' ? (r.position ? positionLabel(s, r.position) : 'Player') : r.kind === 'gm' ? 'General Manager' : 'Coach',
+    teamId: s.stats.players[id]?.at(-1)?.teamId ?? r.job?.teamId ?? award?.teamId ?? null,
+    left, birthYear: r.birthYear, age: y - r.birthYear, seasons: r.seasons ?? 0, careerWins: r.careerWins ?? null,
+    ...(r.look ? { look: r.look } : {}),
+  }
+}
+
 // ---- Career ----
 
 export interface CareerRow {
@@ -268,7 +313,7 @@ export function cardReports(s: GameState, p: Player): CardReport[] {
   for (const who of ['coach', 'gm', 'scout'] as Evaluator[]) {
     const perc = v[who]
     if (!perc || !available.includes(who)) continue
-    out.push({ who, label: EVALUATOR_LABELS[who], text: reportText(who, reportedSkills(s, teamId, who, p, perc), v, p.id) || 'Nothing stands out yet.', value: Math.round(organizationalValue(s, teamId, p, v, who)), certainty: perc.certainty })
+    out.push({ who, label: EVALUATOR_LABELS[who], text: reportText(who, reportedSkills(s, teamId, who, p, perc), v, p.id, false, own) || 'Nothing stands out yet.', value: Math.round(organizationalValue(s, teamId, p, v, who)), certainty: perc.certainty })
   }
   return out
 }

@@ -66,12 +66,12 @@ describe('advance', () => {
   it('moves one phase at a time, skipping phases not in use and passing through those with nothing to see yet', () => {
     let s = newGame()
     const phases: string[] = []
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 3; i++) {
       s = advance(s, { kind: 'endOfPhase' }).state
       phases.push(s.clock.phase)
     }
     // 1890: no draft, no preseason.
-    expect(phases).toEqual(['FreeAgency', 'RegularSeason'])
+    expect(phases).toEqual(['FreeAgency', 'TrainingCamp', 'RegularSeason'])
     expect(s.clock.date).toBe('1890-09-01')
     expect(s.clock.gameWeek).toBe(1)
   })
@@ -118,7 +118,7 @@ describe('advance', () => {
     expect(blocked.outcome.stop.reason).toBe('decision')
 
     const resolved = advance(closeDecision(stopped.state, 'd1'), { kind: 'endOfPhase' })
-    expect(resolved.state.clock.phase).toBe('RegularSeason')
+    expect(resolved.state.clock.phase).toBe('TrainingCamp')
   })
 
   it('lets the owner advance past optional decisions that already exist', () => {

@@ -19,23 +19,23 @@ import { WEEKLY_PHASES } from './watch'
 
 export type ScreenId = 'game' | 'team-settings' | 'staff' | 'roster' | 'franchise-finances' | 'stadium' | 'league-finances' | 'league-rules' | 'league-leaders' | 'league-standings'
 
-const ALL_SCREENS: { id: ScreenId; title: string }[] = [
-  { id: 'game', title: 'Overview' },
-  { id: 'league-finances', title: 'League Finances' },
-  // The league's money, then his own (Jeff, Dec 29).
-  { id: 'franchise-finances', title: 'Franchise Finances' },
-  { id: 'team-settings', title: 'Team Settings' },
+// The arrows' order (Jeff, Dec 30): the Overview, the front office, then the teams. Go To shows
+// the same order as a tree.
+const ALL_SCREENS: { id: ScreenId; title: string; group: 'front' | 'teams' | null }[] = [
+  { id: 'game', title: 'Overview', group: null },
+  { id: 'league-finances', title: 'League Finances', group: 'front' },
+  { id: 'franchise-finances', title: 'Franchise Finances', group: 'front' },
+  { id: 'team-settings', title: 'Team Settings', group: 'front' },
   // The GM and coaches, and the shortlist for any open job (General Management & Coaching §14).
-  { id: 'staff', title: 'Staff' },
-  // Every phase, whenever the owner's roster has anyone on it (Jeff, Dec 9).
-  { id: 'roster', title: 'Roster' },
+  { id: 'staff', title: 'Staff', group: 'front' },
   // One permanent screen for the venue (Stadium & Facilities §8).
-  { id: 'stadium', title: 'Stadium & Facilities' },
-  { id: 'league-rules', title: 'League Rules' },
+  { id: 'stadium', title: 'Stadium & Facilities', group: 'front' },
+  { id: 'league-rules', title: 'League Rules', group: 'front' },
+  // Every phase, whenever the owner's roster has anyone on it (Jeff, Dec 9).
+  { id: 'roster', title: 'Roster', group: 'teams' },
+  { id: 'league-standings', title: 'Standings', group: 'teams' },
   // Player and team stats for any season (Jeff, Dec 15).
-  { id: 'league-leaders', title: 'Leaders' },
-  // Every phase (Jeff, Dec 12); last, so it's one step left of the Overview.
-  { id: 'league-standings', title: 'Standings' },
+  { id: 'league-leaders', title: 'Leaders', group: 'teams' },
 ]
 
 const props = defineProps<{ screen: ScreenId }>()
@@ -64,9 +64,12 @@ const go = (step: number) => {
 // In the regular season and postseason the menu plays the next Game Week and opens the game
 // screen (Jeff, Dec 14); otherwise it goes on to the next phase.
 const weekly = computed(() => WEEKLY_PHASES.includes(clock.value.phase) && clock.value.gameWeek !== null)
+/** Training Camp has its own screen to set it up and start it (Jeff, Dec 30). */
+const campOpen = computed(() => clock.value.phase === 'TrainingCamp')
 const continueLabel = computed(() => {
   const s = store.game
   if (weekly.value) return `Play ${weekName(clock.value.phase, clock.value.gameWeek)}`
+  if (campOpen.value) return 'Go to Training Camp'
   const next = s.yearPlan ? nextStop(s.yearPlan, clock.value.phase) : null
   return next ? `Continue to ${PHASE_TITLES[next]}` : `Start the ${clock.value.leagueYear + 1} League Year`
 })
@@ -81,16 +84,18 @@ const menu = computed(() => [
   ...(dev.on ? [{ action: 'resetHelp', label: 'Reset Tutorials' }] : []),
   { action: 'exit', label: 'Save & Exit' },
 ])
-// Go To (Jeff, Dec 17): every screen open in this phase, in the arrows' order, then the ones
-// that aren't on the arrows.
+// Go To (Jeff, Dec 17; a tree since Dec 30, always open in full): every screen in the arrows' order,
+// with the ones that aren't on the arrows. The review opens from the Overview only.
 const goingTo = ref(false)
 // Customize (Jeff, Dec 28): what things are called and look like.
 const customizing = ref(false)
-const destinations = computed(() => [
-  ...SCREENS.value.map((s) => ({ name: s.id as string, title: s.title })),
-  ...(store.game.review ? [{ name: 'review', title: store.game.review.title }] : []),
-  ...(store.game.awards?.length ? [{ name: 'awards', title: 'Season Awards' }] : []),
-  { name: 'news', title: 'News & Innovations' },
+interface Place { name: string; title: string }
+const inGroup = (group: 'front' | 'teams' | null): Place[] => SCREENS.value.filter((s) => s.group === group).map((s) => ({ name: s.id, title: s.title }))
+const tree = computed<{ title: string | null; places: Place[] }[]>(() => [
+  { title: null, places: inGroup(null) },
+  { title: 'Front Office', places: inGroup('front') },
+  { title: 'Team Data', places: [...inGroup('teams'), ...(store.game.awards?.length ? [{ name: 'awards', title: 'Season Awards' }] : [])] },
+  { title: null, places: [{ name: 'news', title: 'News & Innovations' }] },
 ])
 function jump(name: string) {
   goingTo.value = false
@@ -99,6 +104,7 @@ function jump(name: string) {
 
 const advance = useAdvance()
 async function continueOn() {
+  if (campOpen.value) return void router.push({ name: 'training-camp' })
   const started = await advance(weekly.value ? { kind: 'playWeek' } : { kind: 'endOfPhase' })
   if (!started && props.screen !== 'game') void router.push({ name: 'game' })
 }
@@ -138,7 +144,10 @@ function onMenu(action: string) {
     <slot />
     <PixelDialog :open="goingTo" title="Go To" @close="goingTo = false">
       <nav class="places">
-        <button v-for="d in destinations" :key="d.name" :class="{ here: d.name === screen }" :aria-current="d.name === screen ? 'page' : undefined" @click="jump(d.name)">{{ d.title }}</button>
+        <section v-for="(g, i) in tree" :key="i" :class="{ branch: g.title }">
+          <h3 v-if="g.title">{{ g.title }}</h3>
+          <button v-for="d in g.places" :key="d.name" :class="{ here: d.name === screen }" :aria-current="d.name === screen ? 'page' : undefined" @click="jump(d.name)">{{ d.title }}</button>
+        </section>
       </nav>
       <template #footer>
         <button class="btn" @click="goingTo = false">Close</button>
@@ -161,5 +170,13 @@ function onMenu(action: string) {
 .places { display: grid; max-height: 65vh; overflow-y: auto; }
 .places button { min-height: 42px; padding: 8px 4px; border: 0; border-top: 1px solid var(--panel-light); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .places button:first-child { border-top: 0; }
+/* A branch: its name, then its screens hung off a line. */
+.places section { display: grid; }
+.places section + section, .places section + section > button:first-child { border-top: 1px solid var(--panel-light); }
+.places h3 { margin: 0; padding: 10px 4px 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7; }
+.branch button { position: relative; margin-left: 10px; padding-left: 20px; border-top: 0; border-left: 2px solid var(--panel-light); min-height: 36px; }
+.branch button::before { content: ''; position: absolute; left: 0; top: 50%; width: 12px; border-top: 2px solid var(--panel-light); }
+.branch button:last-child { border-left-color: transparent; }
+.branch button:last-child::after { content: ''; position: absolute; left: -2px; top: 0; height: 50%; border-left: 2px solid var(--panel-light); }
 .places .here { color: var(--accent); }
 </style>

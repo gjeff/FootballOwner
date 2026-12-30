@@ -35,6 +35,8 @@ export interface RetiredPerson {
   careerWins?: number
   /** Staff: the job he retired from, so his franchise can be told why it is open. */
   job?: { teamId: string; role: StaffRole }
+  /** What the owner changed about his face (Edit Player), so he still looks like himself. */
+  look?: PlayerLook
 }
 
 // Ratings below are ACTUAL values on a 1-100 scale. The owner never sees them; decisions use
@@ -203,6 +205,8 @@ export interface Player extends Person {
   /** Every time he joined a franchise, oldest first (absent in older saves and for an established league's first rosters). */
   moves?: PlayerMove[]
   look?: PlayerLook
+  /** The last League Year he was under contract in Training Camp: part of that year's growth came then (engine/season/trainingCamp.ts). */
+  campYear?: number
   /** Accumulated fatigue 0-100 (Simulation Engine §5): persists between games, recovers by elapsed days. */
   fatigue: number
 }

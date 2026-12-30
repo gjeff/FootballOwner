@@ -32,6 +32,7 @@ import { giveAwards } from '../season/awards'
 import { closeSeason } from '../season/close'
 import { playGameWeek } from '../season/gameWeek'
 import { freezePostseason } from '../season/playoffs'
+import { openTrainingCamp, runTrainingCamp } from '../season/trainingCamp'
 import { ensureSchedule, scheduleYear } from '../season/schedule'
 
 // What runs when (Overall Design §6 phase architecture): a phase's background work on entry,
@@ -101,7 +102,8 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
   // selections; then undrafted prospects are free agents and routine signings can follow.
   Draft: { enter: [openDraft], exit: [closeDraft, routineSignings] },
   OffseasonWorkouts: none(),
-  TrainingCamp: none(),
+  // The other clubs plan their camps; the owner sets his; then all are held at once (Jeff, Dec 30).
+  TrainingCamp: { enter: [openTrainingCamp], exit: [runTrainingCamp] },
   // The schedule was built at the end of the New Year; ensureSchedule only covers older saves.
   // Before the preseason starts every franchise has at least its regular-season roster (§8).
   // A brand-new league's players start content once its first rosters are complete.

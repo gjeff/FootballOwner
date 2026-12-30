@@ -110,6 +110,30 @@ const WEAKNESS: Record<Evaluator, Phrase[]> = {
   coach: [(w) => `Needs work on his ${w}.`, (w) => `We're still working on his ${w}.`, (w) => `Could use more ${w}.`],
   gm: [(w) => `Concerns about his ${w}.`, (w) => `Held back by his ${w}.`, (w) => `We'd like more ${w}.`],
 }
+/**
+ * The same phrases, in the same places, for a man who isn't on the owner's roster (Jeff, Dec 30):
+ * "We brought him in for his speed" about another club's player reads as if he had been ours.
+ */
+const OUTSIDE_STRENGTHS: Record<Evaluator, Phrase[]> = {
+  scout: STRENGTHS.scout,
+  coach: [
+    pair((a, b) => `Would give us ${a} and ${b}.`, (a) => `Would give us ${a}.`),
+    pair((a, b) => `You have to plan for his ${a}, and there's some ${b} besides.`, (a) => `You have to plan for his ${a}.`),
+    STRENGTHS.coach[2]!,
+    pair((a, b) => `Real ${a}, with some ${b} to go with it.`, (a) => `Real ${a}.`),
+  ],
+  gm: [
+    STRENGTHS.gm[0]!,
+    pair((a, b) => `I like his ${a} and ${b}.`, (a) => `I like his ${a}.`),
+    pair((a, b) => `If we went after him, it would be for his ${a}. There's some ${b} besides.`, (a) => `If we went after him, it would be for his ${a}.`),
+    STRENGTHS.gm[3]!,
+  ],
+}
+const OUTSIDE_WEAKNESS: Record<Evaluator, Phrase[]> = {
+  scout: WEAKNESS.scout,
+  coach: [WEAKNESS.coach[0]!, (w) => `He'd still have to work on his ${w}.`, WEAKNESS.coach[2]!],
+  gm: [WEAKNESS.gm[0]!, WEAKNESS.gm[1]!, (w) => `I'd want to see more ${w}.`],
+}
 const GOOD_CHARACTER = ['A good influence.', 'Teammates follow his lead.', 'Sets the right example.', 'Never any trouble.']
 const POOR_CHARACTER = ['Character is a worry.', 'Can be a handful.', 'Questions about his attitude.', 'Needs watching off the field.']
 const FRAGILE = ['Medical flags him as fragile.', 'The trainers worry about his health.', 'Has trouble staying healthy.']
@@ -128,16 +152,16 @@ function hash(s: string): number {
 
 /** A short report from the cached strengths, voiced by the evaluator (§8). `unfamiliar` marks
  *  a player the evaluator knows clearly less well than the rest of the roster; when everyone
- *  is still uncertain, nobody gets the line. */
-export function reportText(who: Evaluator, perc: Perception, v: OrganizationView, playerId: string, unfamiliar = false): string {
+ *  is still uncertain, nobody gets the line. `own`: whether he is on the owner's roster. */
+export function reportText(who: Evaluator, perc: Perception, v: OrganizationView, playerId: string, unfamiliar = false, own = true): string {
   const pick = <T>(list: T[], salt: string) => list[hash(`${playerId}|${who}|${salt}`) % list.length]!
   const [a, b] = perc.strengths.map((k) => ATTRIBUTE_LABELS[k])
-  const parts = a ? [pick(STRENGTHS[who], 's')(a, b)] : []
-  if (perc.weakness) parts.push(pick(WEAKNESS[who], 'w')(ATTRIBUTE_LABELS[perc.weakness]))
+  const parts = a ? [pick((own ? STRENGTHS : OUTSIDE_STRENGTHS)[who], 's')(a, b)] : []
+  if (perc.weakness) parts.push(pick((own ? WEAKNESS : OUTSIDE_WEAKNESS)[who], 'w')(ATTRIBUTE_LABELS[perc.weakness]))
   if (perc.character >= 70) parts.push(pick(GOOD_CHARACTER, 'c'))
   else if (perc.character <= 30) parts.push(pick(POOR_CHARACTER, 'c'))
   if (v.durability <= 40) parts.push(pick(FRAGILE, 'd'))
-  if (unfamiliar) parts.push(pick(UNKNOWN[who], 'u'))
+  if (unfamiliar) parts.push(pick(UNKNOWN[own ? who : 'scout'], 'u'))
   return parts.join(' ')
 }
 
@@ -274,7 +298,7 @@ function row(s: GameState, teamId: string, p: Player, v: OrganizationView, who: 
     others: others.map((o) => ({ ...o, value: Math.round(o.value) })),
     bars: { pass: perc.pass, run: perc.run, character: perc.character, durability: v.durability, fame: p.fame },
     certainty: perc.certainty,
-    report: reportText(who, reportedSkills(s, teamId, who, p, perc), v, p.id, perc.certainty < 30 && perc.certainty <= typicalCertainty - 10),
+    report: reportText(who, reportedSkills(s, teamId, who, p, perc), v, p.id, perc.certainty < 30 && perc.certainty <= typicalCertainty - 10, p.teamId === teamId),
     medical: medicalText(v, age, declineAge),
     seasonStats: seasonStatsText(s, p.id),
   }

@@ -6,8 +6,11 @@ const props = withDefaults(
     label: string
     modelValue: number
     description?: string
-    /** League average. Draws a dotted marker on the track. */
+    /** Shown instead of the bare number. */
+    valueText?: string
+    /** Draws a dotted marker on the track: the league average, unless baselineTitle says otherwise. */
     baseline?: number
+    baselineTitle?: string
     lowLabel?: string
     /** Optional label under the middle of the track. */
     midLabel?: string
@@ -16,7 +19,7 @@ const props = withDefaults(
     /** Shown under the slider while it is disabled. */
     disabledNote?: string
   }>(),
-  { disabled: false },
+  { disabled: false, baselineTitle: 'League average' },
 )
 
 const emit = defineEmits<{
@@ -40,13 +43,13 @@ function onInput(e: Event) {
   <div class="setting" :class="{ disabled }">
     <div class="head">
       <span>{{ label }}</span>
-      <span class="value">{{ modelValue }}</span>
+      <span class="value">{{ valueText ?? modelValue }}</span>
     </div>
     <p v-if="description" class="hint">{{ description }}</p>
 
     <div class="track" :style="{ '--v': modelValue / 100, '--avg': (baseline ?? 0) / 100 }">
       <div class="rail"><div class="fill" /></div>
-      <span v-if="baseline !== undefined" class="avg" title="League average" />
+      <span v-if="baseline !== undefined" class="avg" :title="baselineTitle" />
       <input
         ref="input"
         type="range"

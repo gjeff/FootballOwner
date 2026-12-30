@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import FormerPersonCard from '@/components/players/FormerPersonCard.vue'
 import HonorsList from '@/components/players/HonorsList.vue'
+import { formerPerson } from '@/engine/players/card'
 import CareerTable from './CareerTable.vue'
 import CoachFace from './CoachFace.vue'
 import ConsensusBand from './ConsensusBand.vue'
@@ -24,6 +26,7 @@ const tab = ref<Tab>('summary')
 watch(() => card.personId, () => (tab.value = 'summary'))
 
 const person = computed(() => (game.state && card.personId ? (findEmployee(game.state, card.personId) ?? null) : null))
+const former = computed(() => (game.state && card.personId && !person.value ? formerPerson(game.state, card.personId) : null))
 const summary = computed(() => (game.state && person.value ? employeeSummary(game.state, person.value) : null))
 const colors = computed(() => (game.state && summary.value ? teamColorsOf(game.game.franchises.find((f) => f.id === summary.value!.teamId) ?? game.userFranchise) : null))
 // A coordinator's side-of-the-ball lean says nothing new about him (Jeff, Dec 14), nor does the other side's tendency (Dec 18).
@@ -86,6 +89,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           </section>
         </div>
       </div>
+    </div>
+    <div v-else-if="former" class="overlay" @click.self="card.close()">
+      <FormerPersonCard :person="former" @close="card.close()" />
     </div>
   </Teleport>
 </template>

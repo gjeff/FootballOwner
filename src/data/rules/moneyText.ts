@@ -1,6 +1,6 @@
-// What the Financial Rules mean, in plain words, for League Rules' About (Jeff, Dec 29: he
+// What the Financial Rules mean, in plain words, for League Rules' "How it works" (Jeff, Dec 29: he
 // couldn't tell how revenue sharing worked or what the options were). Describes what the game
-// really does. Rules not listed keep the catalog's short notes.
+// really does. The other rules are in ruleText.ts.
 
 export interface MoneyText {
   about: string[]
@@ -19,14 +19,14 @@ export const MONEY_TEXT: Record<string, MoneyText> = {
   DISTRIBUTION_METHOD: {
     about: [
       'The league keeps nothing. At year end, everything it has left is split among the teams, and this decides how. It covers national media money as well as revenue sharing.',
-      'The split goes by last year\'s results and is set for the year on March 1. If the league loses money, the loss is split the same way, except under Financial Assistance.',
+      'The split goes by last year\'s results and is set for the year on March 1. If the league loses money, the loss is split the same way, except under Value and Financial Assistance, where it turns around.',
     ],
     options: {
       Equal: 'Every team gets the same amount.',
       Revenue: 'The more a team earned last year, the more it gets. This undoes most of what revenue sharing does.',
       Wins: 'The more games a team won last year, the more it gets.',
-      Value: 'The more a franchise is worth, the more it gets.',
-      'Financial Assistance': 'The less a team earned last year, the more it gets. If the league loses money, it turns around: the teams that earned the most pay the most. Helps small markets the most.',
+      Value: 'The less a franchise is worth, the more it gets. If the league loses money, the most valuable franchises pay the most. Helps the clubs with the least behind them, even after one good year.',
+      'Financial Assistance': 'The less a team earned last year, the more it gets. If the league loses money, the teams that earned the most pay the most. Helps small markets the most.',
     },
   },
   SALARY_CAP: {

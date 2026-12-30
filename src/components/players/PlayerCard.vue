@@ -4,12 +4,13 @@ import SortableTable, { type Column } from '@/components/ui/SortableTable.vue'
 import { useGameStore } from '@/stores/game'
 import { usePlayerCardStore } from '@/stores/playerCard'
 import {
-  cardHeader, cardReports, careerRows, formatStat, gameLog, latestStatsYear, seasonLine, statColumnsFor, statGroupsFor, sumLines,
+  cardHeader, cardReports, careerRows, formatStat, formerPerson, gameLog, latestStatsYear, seasonLine, statColumnsFor, statGroupsFor, sumLines,
   type CareerRow, type GameLogRow, type StatColumn,
 } from '@/engine/players/card'
 import { EVALUATOR_COLORS, EVALUATOR_LABELS, playerRow } from '@/engine/scouting/rosterView'
 import { evaluatorsOf } from '@/engine/scouting/perception'
 import type { Evaluator } from '@/types/scouting'
+import FormerPersonCard from './FormerPersonCard.vue'
 import HonorsList from './HonorsList.vue'
 import PlayerFace from './PlayerFace.vue'
 import EditPlayerDialog from './EditPlayerDialog.vue'
@@ -42,6 +43,8 @@ watch(() => card.playerId, (id, old) => {
 
 const s = computed(() => game.state)
 const player = computed(() => (s.value && card.playerId ? (s.value.players.find((p) => p.id === card.playerId) ?? null) : null))
+/** He has left the game: his own, shorter card (Jeff, Dec 30). */
+const former = computed(() => (s.value && card.playerId && !player.value ? formerPerson(s.value, card.playerId) : null))
 const header = computed(() => (s.value && player.value ? cardHeader(s.value, player.value) : null))
 
 // The face wears his team's colors; a free agent a plain gray jersey.
@@ -304,6 +307,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
         </div>
       </div>
       <EditPlayerDialog :open="editing" :player="player" :colors="faceColors" @close="editing = false" />
+    </div>
+    <div v-else-if="former" class="overlay" :style="{ zIndex: card.layer }" @click.self="card.close()">
+      <FormerPersonCard :person="former" :position="position" @close="card.close()" @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd" />
     </div>
   </Teleport>
 </template>

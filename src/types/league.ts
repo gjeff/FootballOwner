@@ -16,7 +16,7 @@ export interface LeagueLedger {
   expenses: Amounts<LeagueExpenseCategory>
 }
 
-export const DISTRIBUTION_METHODS = ['equal', 'revenue', 'value', 'wins', 'inverseRevenue', 'inverseWins'] as const
+export const DISTRIBUTION_METHODS = ['equal', 'revenue', 'value', 'inverseValue', 'wins', 'inverseRevenue', 'inverseWins'] as const
 export type DistributionMethod = (typeof DISTRIBUTION_METHODS)[number]
 
 export interface LeagueMediaProposal {

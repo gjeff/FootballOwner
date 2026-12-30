@@ -22,6 +22,7 @@ import { resetPolicies, respondToMediaOpportunity, setPolicy } from '@/engine/fi
 import { applyProject, sellNamingRights, type StadiumProject } from '@/engine/stadium/stadium'
 import { replaceFranchise, respondToLeagueMedia, setFootballEducation as setEducation, setLeagueMarketing, shrinkLeague } from '@/engine/finance/league/edit'
 import { dropSettledMediaDecisions } from '@/engine/finance/decisions'
+import { editCampPlan } from '@/engine/season/trainingCamp'
 import { leagueAverageSettings, resetTeamSettings as resetSettings, setTeamAllocation as setAllocation, setTeamSetting as setSetting, type AllocationKey, type SliderKey } from '@/engine/league/teamSettings'
 import type { RuleId, RuleValue, TeamSettings } from '@/types/game'
 import { cancelPendingRule as cancelRule, clearPendingRules as clearRules, setPendingRule as setRule } from '@/engine/rules/edit'
@@ -141,6 +142,9 @@ export const useGameStore = defineStore('game', () => {
   const settingUp = computed(() => !!state.value && !!teamDirectionOf(state.value))
   const finishSetup = () => apply(confirmTeamDirection)
   const resetTeamSettings = (keys: (keyof TeamSettings)[]) => apply((s) => resetSettings(s, s.userFranchiseId, keys))
+
+  // ---- Training Camp ----
+  const setCampPlan = (change: Parameters<typeof editCampPlan>[1]) => update((s) => editCampPlan(s, change))
 
   // ---- Roster (Player Attributes §8): perceptions only ----
   const hasRoster = computed(() => !!state.value?.players.some((p) => p.teamId === state.value!.userFranchiseId))
@@ -266,7 +270,7 @@ export const useGameStore = defineStore('game', () => {
     state, hasSave, busy, quiet, lastOutcome, isLoaded, game, userFranchise, checkSave, continueGame, newGame, startClaimed, advance, unload,
     news, innovationHistory, pendingDialog, ticker, readNews, acknowledgeNews, dismissDecision,
     update, apply, save, year, phase,
-    userTeamSettings, leagueSettings, setTeamSetting, setTeamAllocation, resetTeamSettings, settingUp, finishSetup,
+    userTeamSettings, leagueSettings, setTeamSetting, setTeamAllocation, resetTeamSettings, settingUp, finishSetup, setCampPlan,
     hasRoster, rosterFor, rosterEvaluators,
     userFinances, leagueProjection, userProjection, franchiseProjections, leaguePolicies,
     setFinancePolicy, resetFinancePolicies, respondToMedia, stadiumProject, sellStadiumNaming, setIdentity, editPlayer,

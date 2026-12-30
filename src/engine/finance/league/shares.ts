@@ -7,8 +7,9 @@ export const METHODS: Record<string, DistributionMethod> = {
   Equal: 'equal',
   Revenue: 'revenue',
   Wins: 'wins',
-  Value: 'value',
-  // Separate weights for a surplus and a loss (settlementShares). PROVISIONAL: the design's bounded
+  // The least valuable teams get the most, like Financial Assistance (Jeff, Dec 30; it was the reverse).
+  Value: 'inverseValue',
+  // Both use separate weights for a surplus and a loss (settlementShares). PROVISIONAL: the design's bounded
   // formula is still to calibrate, so the weights are plain revenue and its inverse.
   'Financial Assistance': 'inverseRevenue',
 }
@@ -37,6 +38,8 @@ function rawWeight(s: GameState, teamId: string, method: DistributionMethod): nu
       return revenue > 0 ? 1 / revenue : null
     case 'value':
       return Math.max(0, last.franchiseValue)
+    case 'inverseValue':
+      return last.franchiseValue > 0 ? 1 / last.franchiseValue : null
     case 'equal':
       return 1
   }
@@ -62,8 +65,8 @@ export function computeShares(s: GameState, method: DistributionMethod): Record<
   return Object.fromEntries(weights.map(([id, w]) => [id, w / total]))
 }
 
-/** The weights a method uses for a loss: under Financial Assistance the teams that earned most pay most. */
-export const lossMethod = (method: DistributionMethod): DistributionMethod => (method === 'inverseRevenue' ? 'revenue' : method)
+/** The weights a method uses for a loss: the teams it helps least with a surplus (highest revenue or value) pay most. */
+export const lossMethod = (method: DistributionMethod): DistributionMethod => (method === 'inverseRevenue' ? 'revenue' : method === 'inverseValue' ? 'value' : method)
 
 /**
  * The shares a year-end result of this size is split by. Both sets are fixed for the year: they

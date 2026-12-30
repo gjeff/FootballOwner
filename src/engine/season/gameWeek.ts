@@ -62,13 +62,13 @@ const partOf = (phase: ScheduledGame['phase']): SeasonPart => (phase === 'Presea
 
 // ---- Preparation: elapsed-day recovery and practice (§5, §14) ----
 
-function severityFrom(rng: Rng, shares: readonly number[]): Severity {
+export function severityFrom(rng: Rng, shares: readonly number[]): Severity {
   const u = rng.next()
   const [a, b, c] = shares as [number, number, number, number]
   return u < a ? 'minor' : u < a + b ? 'moderate' : u < a + b + c ? 'serious' : 'major'
 }
 
-function injuryRecord(s: GameState, p: Player, severity: Severity, days: number, start: string, sourceId: string): PlayerUnavailability {
+export function injuryRecord(s: GameState, p: Player, severity: Severity, days: number, start: string, sourceId: string): PlayerUnavailability {
   const b = simBaselines(s.league.foundedYear)
   const risk = injuryRetirementRisk({ age: s.clock.leagueYear - p.birthYear, declineAge: ageThresholds(s, p.position).decline, durability: p.attributes.durability }, severity, b, s.talent.measures.careerAttractiveness)
   return { type: 'INJURY', startDate: start, expirationDate: addDays(start, Math.max(1, days)), sourceId, severity, ...(risk > 0 ? { retirementRisk: Math.round(risk * 1000) / 1000 } : {}) }
@@ -349,7 +349,7 @@ export function applyWeek(s: GameState, played: { g: ScheduledGame; result: SimG
       if (!p) continue
       if (inj.catastrophic) {
         byId.delete(p.id)
-        retired.push({ id: p.id, kind: 'player', firstName: p.firstName, lastName: p.lastName, birthYear: p.birthYear, retiredYear: year, position: p.position, seasons: p.seasons, reason: inj.catastrophic === 'death' ? 'deceased' : 'disability' })
+        retired.push({ id: p.id, kind: 'player', firstName: p.firstName, lastName: p.lastName, birthYear: p.birthYear, retiredYear: year, position: p.position, seasons: p.seasons, reason: inj.catastrophic === 'death' ? 'deceased' : 'disability', ...(p.look ? { look: p.look } : {}) })
         events.push({ id: inj.catastrophic === 'death' ? 'CATASTROPHIC_INJURY_DEATH' : 'CATASTROPHIC_INJURY_DISABILITY', ctx: { playerName: `${p.firstName} ${p.lastName}`, teamName: name(inj.teamId), teamId: inj.teamId } })
         decisions.push({ id: `catastrophe-${g.id}-${p.id}`, kind: 'catastrophicInjury', mandatory: false, createdOn: g.date, refs: { playerId: p.id, franchiseId: inj.teamId } })
         continue

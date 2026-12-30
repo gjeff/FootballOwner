@@ -175,11 +175,12 @@ const DISTRIBUTION_LABELS: Record<DistributionMethod, string> = {
   equal: 'Equal distribution',
   revenue: 'By franchise revenue',
   value: 'By franchise value',
+  inverseValue: 'By value, least valuable first',
   wins: 'By previous-season wins',
   inverseRevenue: 'Financial Assistance',
   inverseWins: 'Inverse previous-season wins',
 }
-/** How this year's result is heading to be split: Financial Assistance shares a loss the other way round. */
+/** How this year's result is heading to be split: Value and Financial Assistance share a loss the other way round. */
 const splitNow = computed(() => (game.state && lf.value ? settlementShares(game.state, lf.value, proj.value?.totals.net ?? 0) : {}))
 const myShare = computed(() => (game.state ? (splitNow.value[game.state.userFranchiseId] ?? 0) : 0))
 
