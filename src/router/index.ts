@@ -33,6 +33,9 @@ const routes: RouteRecordRaw[] = [
   { path: '/game/leaders', name: 'league-leaders', meta: { needsGame: true }, component: () => import('../views/league/LeagueLeaders.vue') },
   { path: '/game/standings', name: 'league-standings', meta: { needsGame: true }, component: () => import('../views/league/LeagueStandings.vue') },
   { path: '/game/expansion', name: 'league-expansion', meta: { needsGame: true }, component: () => import('../views/league/LeagueExpansion.vue') },
+  { path: '/game/expansion/setup', name: 'expansion-setup', meta: { needsGame: true }, component: () => import('../views/league/ExpansionSetup.vue') },
+  { path: '/game/expansion/cities', name: 'expansion-cities', meta: { needsGame: true }, component: () => import('../views/league/ExpansionCities.vue') },
+  { path: '/game/expansion/protect', name: 'expansion-protect', meta: { needsGame: true }, component: () => import('../views/league/ProtectPlayers.vue') },
   { path: '/game/location/:teamId', name: 'location', meta: { needsGame: true }, component: () => import('../views/league/LocationScreen.vue') },
   { path: '/news', name: 'news', meta: { needsGame: true }, component: () => import('../views/news/NewsScreen.vue') },
 ]

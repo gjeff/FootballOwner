@@ -131,7 +131,7 @@ export function offersFor(s: GameState, team: string, p: Player, limit: number =
         if (less.length && ok(less)) list = less
       }
       const give = side(list)
-      const key = JSON.stringify([[...give.players].sort(), give.picks.map((x) => `${x.year}-${x.round}-${x.original}`).sort()])
+      const key = JSON.stringify([[...give.players].sort(), give.picks.map((x) => `${x.year}-${x.round}-${x.original}${x.extra ? '-x' : ''}`).sort()])
       if (found.has(key)) continue
       const trade: TradeProposal = { a: give, b: { teamId: p.teamId!, players: [p.id], picks: [] } }
       if (tradeValid(s, trade)) found.set(key, { trade, ctx, net: tradeNet(s, ctx, team, trade.a, trade.b) })

@@ -16,6 +16,7 @@ import { rentFor } from '../stadium/stadium'
 import { attendancePropensity, teamMph, travelCostIndexFor } from '../technology/transport'
 import { interpolate } from '../util/interpolate'
 import { areaPull, cityGeo } from '../world/fans'
+import { arrivedIn } from '../league/arrival'
 import { roomIn } from '../world/room'
 import { placeOf, type Place } from './places'
 
@@ -129,7 +130,7 @@ export function prospectOf(s: GameState, cityId: string, leaving?: string, share
   const area = areaPull(s.world, cityId, place.here.length + place.inMarket.length)
   // The club's own home is its own, unless it has only just moved in between others.
   const team = s.franchises.find((f) => f.id === leaving)
-  const { room, tooClose } = team?.cityId === cityId && !team.moves?.length ? { room: 1, tooClose: false } : roomIn(s, cityId, leaving)
+  const { room, tooClose } = team?.cityId === cityId && arrivedIn(team) === undefined ? { room: 1, tooClose: false } : roomIn(s, cityId, leaving)
   const demand = localDemand(s, cityId, settledFans(s, place, shares), shares, area) * ahead * room
   const crowd = Math.min(demand, max)
   const spending = spendingFactor(s, place.strength)

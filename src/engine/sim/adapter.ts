@@ -1,9 +1,10 @@
-import { CLIMATE, KICKING_VIEW_SD } from '@/data/sim'
+import { CLIMATE, KICKING_VIEW_SD, RETURNERS_COMPARED } from '@/data/sim'
 import { getCity } from '@/data/cities'
 import { TRAVEL_COST } from '@/data/technology'
 import type { GameState } from '@/types/game'
 import type { Player, PlayerAttributes, Position } from '@/types/people'
 import { isAvailable } from '../league/availability'
+import { isOnePlatoon } from '../league/positions'
 import { tripMiles } from '../league/travel'
 import { teamFullName } from '../league/teamNames'
 import { estimateTickets } from '../finance/estimators'
@@ -159,11 +160,16 @@ export function leagueReference(s: GameState): LeagueReference {
     }, null as Player | null)
   }).filter((p): p is Player => !!p)
   const backs = rostered.filter((p) => p.position === 'RB' || p.position === 'WR')
+  // The men who really return kicks: under two platoons each club's few best, not its average back,
+  // or every returner is above "average" and every return too long (Jeff, Dec 31).
+  const returners = isOnePlatoon(s) ? backs : s.franchises.flatMap((f) =>
+    rostered.filter((p) => p.teamId === f.id && (p.position === 'RB' || p.position === 'WR' || p.position === 'DB'))
+      .sort((a, b) => caps.get(b.id)!.returner - caps.get(a.id)!.returner).slice(0, RETURNERS_COMPARED))
   return {
     kickPower: avg(bestKickers.map((p) => caps.get(p.id)!.kickPower)),
     kickAccuracy: avg(bestKickers.map((p) => caps.get(p.id)!.kickAccuracy)),
     security: avg(backs.map((p) => caps.get(p.id)!.security)),
-    returner: avg(backs.map((p) => caps.get(p.id)!.returner)),
+    returner: avg(returners.map((p) => caps.get(p.id)!.returner)),
     discipline: avg(rostered.map((p) => p.attributes.discipline)),
     tackle: avg(rostered.map((p) => caps.get(p.id)!.tackle)),
   }

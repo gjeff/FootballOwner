@@ -12,6 +12,8 @@ import { confirmTeamDirection, raiseTeamDirection, teamDirectionOf } from '@/eng
 import { advance as advanceEngine } from '@/engine/phases/advance'
 import { payDownStadium, refinanceStadium } from '@/engine/stadium/loans'
 import { relocate, type MovePlan } from '@/engine/relocation/move'
+import { expandLeague, type ExpansionPlan } from '@/engine/expansion/found'
+import { protectPlayers } from '@/engine/expansion/protect'
 import { saveStorage } from '@/services/saveStorage'
 import { acknowledgeNews as acknowledge } from '@/engine/events/engine'
 import { readNews as markRead, tellRealLife, tickerStories } from '@/engine/news/realLife'
@@ -179,6 +181,9 @@ export const useGameStore = defineStore('game', () => {
   const stadiumProject = (p: StadiumProject) => apply((s) => applyProject(s, s.userFranchiseId, p))
   /** A club to another city (Jeff, Dec 31). The owner decides for the whole league. */
   const relocateTeam = (plan: MovePlan) => apply((s) => relocate(s, plan))
+  /** New clubs join the league (Jeff, Dec 31). */
+  const addClubs = (plan: ExpansionPlan) => apply((s) => expandLeague(s, plan))
+  const protectRoster = (ids: string[]) => apply((s) => protectPlayers(s, ids))
   const refinanceStadiumDebt = () => apply((s) => refinanceStadium(s, s.userFranchiseId))
   const payDownStadiumLoan = (amount: number) => apply((s) => payDownStadium(s, s.userFranchiseId, amount))
   const sellStadiumNaming = () => apply((s) => sellNamingRights(s, s.userFranchiseId))
@@ -279,7 +284,7 @@ export const useGameStore = defineStore('game', () => {
     userTeamSettings, leagueSettings, setTeamSetting, setTeamAllocation, resetTeamSettings, settingUp, finishSetup, setCampPlan,
     hasRoster, rosterFor, rosterEvaluators,
     userFinances, leagueProjection, userProjection, franchiseProjections, leaguePolicies,
-    setFinancePolicy, resetFinancePolicies, respondToMedia, stadiumProject, sellStadiumNaming, refinanceStadiumDebt, relocateTeam, payDownStadiumLoan, setIdentity, editPlayer,
+    setFinancePolicy, resetFinancePolicies, respondToMedia, stadiumProject, sellStadiumNaming, refinanceStadiumDebt, relocateTeam, addClubs, protectRoster, payDownStadiumLoan, setIdentity, editPlayer,
     leagueFinances, setLeagueMarketingBudget, setFootballEducation, respondToLeagueMediaOffer, resolveFailure,
     hireStaff, dismissStaff, choosePlayer, refreshDecision, acceptDeal, chooseTrade,
     ruleIssues, setPendingRule, cancelPendingRule, clearPendingRules, acceptProposal, rejectProposal, offerStrikePackage,

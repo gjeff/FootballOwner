@@ -12,6 +12,7 @@ import { useGameStore } from '@/stores/game'
 import { getCity } from '@/data/cities'
 import { nextStop, weeksIn } from '@/engine/calendar/plan'
 import { teamFullName, teamShortName } from '@/engine/league/teamNames'
+import { expansionNow } from '@/engine/expansion/protect'
 import { adviceText } from '@/engine/relocation/review'
 import { canShrink } from '@/engine/finance/league/edit'
 import { PHASE_TITLES, type PendingDecision } from '@/types/game'
@@ -189,6 +190,7 @@ function describe(d: PendingDecision) {
       : 'A media offer for your franchise lapses at the end of the Start of League Year.'
   }
   if (d.kind === 'relocationAdvice') return adviceText(g.value, d)
+  if (d.kind === 'expansionProtect') return `New clubs are joining the league. Choose the ${expansionNow(g.value)?.draft?.protect ?? ''} players they can't have.`
   return d.kind
 }
 /** Green marks where to go next (Jeff, Dec 17): the first required decision, or else moving on. */
@@ -241,6 +243,9 @@ const reviewMedia = (d: PendingDecision) =>
         <div v-else-if="d.kind === 'relocationAdvice'" class="actions">
           <button class="btn" @click="router.push({ name: 'location', params: { teamId: String(d.refs.teamId) }, query: { city: String(d.refs.cityId) } })">Review</button>
           <button class="btn" :disabled="store.busy" @click="store.dismissDecision(d.id)">Not Now</button>
+        </div>
+        <div v-else-if="d.kind === 'expansionProtect'" class="actions">
+          <button class="btn" :class="{ go: d.id === firstRequired }" @click="router.push({ name: 'expansion-protect' })">Choose</button>
         </div>
         <div v-else-if="d.kind === 'mediaOfferExpiring'" class="actions">
           <button class="btn" @click="reviewMedia(d)">Review Offer</button>

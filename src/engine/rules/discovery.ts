@@ -6,7 +6,7 @@ import { leagueReferenceCapability } from '../league/universe/ratings'
 import { fireEvent } from '../events/engine'
 import { createRng } from '../util/rng'
 import { regularSeasonGames } from './competition'
-import { optionRule } from './rules'
+import { optionRule, startingGateEvents } from './rules'
 
 // Conditional rule discoveries (Draft 14 discovery gates; Events Draft 4 Discovery Conditions).
 // Unlike dated discoveries, these depend on how the league is doing: lopsided standings make a
@@ -115,12 +115,34 @@ export function pressure(s: GameState, p: Pressure): number {
 export function discoveryChance(s: GameState, c: DiscoveryCondition): number {
   if (s.events.completed[c.event] || s.clock.leagueYear < c.earliestYear) return 0
   if (!c.requires.every((id) => s.events.completed[id])) return 0
+  if (c.latestYear !== undefined && s.clock.leagueYear >= c.latestYear) return 1
   const terms = (Object.entries(c.weights) as [Pressure, number][]).map(([p, w]) => w * pressure(s, p))
   const push = c.combine === 'paths' ? Math.max(0, ...terms) : terms.reduce((t, v) => t + v, 0)
   return Math.min(c.cap, c.base + push)
 }
 
-function discover(s: GameState, when: DiscoveryCondition['when']): GameState {
+/**
+ * Discoveries the league has no need to make: what its rulebook already uses, whatever had to be
+ * known before that, and anything long since common knowledge. Noted without news, so a league
+ * that has always had playoffs isn't told a title game is possible (Jeff, Dec 31).
+ */
+export function noteKnown(s: GameState): GameState {
+  const known = new Set(startingGateEvents(s.rules.enacted))
+  for (const c of DISCOVERY_CONDITIONS) if (c.latestYear !== undefined && s.clock.leagueYear > c.latestYear) known.add(c.event)
+  const before = (id: string) => {
+    for (const need of DISCOVERY_CONDITIONS.find((c) => c.event === id)?.requires ?? []) if (!known.has(need)) { known.add(need); before(need) }
+  }
+  for (const id of [...known]) before(id)
+  const fresh = DISCOVERY_CONDITIONS.map((c) => c.event).filter((id) => known.has(id) && !s.events.completed[id])
+  if (!fresh.length) return s
+  const year = s.clock.leagueYear - 1
+  const completed = { ...s.events.completed }
+  for (const id of fresh) completed[id] = { occurrenceCount: 1, firstOccurrenceYear: year, lastOccurrenceYear: year }
+  return { ...s, events: { ...s.events, completed } }
+}
+
+function discover(start: GameState, when: DiscoveryCondition['when']): GameState {
+  const s = noteKnown(start)
   const rng = createRng(s.rngState)
   const found = DISCOVERY_CONDITIONS.filter((c) => c.when === when && rng.next() < discoveryChance(s, c))
   // Trading players used to be one of these. Its draw is kept so a seed plays out as before.

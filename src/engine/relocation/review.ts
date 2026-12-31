@@ -1,3 +1,4 @@
+import { arrivedIn, promiseOf } from '../league/arrival'
 import { clubReach } from '../technology/transport'
 import { getCity } from '@/data/cities'
 import { allWorldData } from '@/data/world'
@@ -64,7 +65,7 @@ interface Survey {
   homes: Map<string, Prospect>
 }
 const surveys = new WeakMap<GameState, Survey>()
-function surveyOf(s: GameState): Survey {
+export function surveyOf(s: GameState): Survey {
   const hit = surveys.get(s)
   if (hit) return hit
   const shares = leagueShares(s)
@@ -74,7 +75,7 @@ function surveyOf(s: GameState): Survey {
   return made
 }
 
-const homeOf = (s: GameState, v: Survey, team: Franchise): Prospect => {
+export const homeOf = (s: GameState, v: Survey, team: Franchise): Prospect => {
   const hit = v.homes.get(team.id)
   if (hit) return hit
   const p = prospectOf(s, team.cityId, team.id, v.shares)
@@ -135,7 +136,7 @@ export function moveCase(s: GameState, teamId: string, cityId: string): MoveCase
 export const homeProspect = (s: GameState, teamId: string) => homeOf(s, surveyOf(s), s.franchises.find((f) => f.id === teamId)!)
 
 /** Cities the game's own data treats as places for a club: when several towns share an area, one of these speaks for it. */
-const known = new Set(allWorldData().flatMap((d) => d.cities.map((c) => c.id)))
+export const known = new Set(allWorldData().flatMap((d) => d.cities.map((c) => c.id)))
 
 /** The map's suggestions: the best few, never on top of another club, never two next to each other. A close call may fill the list, and says so. */
 export function suggestedCities(s: GameState, teamId: string): MoveCase[] {
@@ -180,23 +181,23 @@ export function reviewClubs(s: GameState): ClubReview[] {
 // ---- In words ----
 
 export interface Reasons { pros: string[]; cons: string[]; verdict: string; tone: 'good' | 'even' | 'bad' }
-interface Point { good: boolean; weight: number; text: string }
+export interface Point { good: boolean; weight: number; text: string }
 
-const about = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M` : n >= 10_000 ? `${Math.round(n / 1000)}K` : formatNumber(Math.round(n / 100) * 100))
-const roundMiles = (n: number) => formatNumber(n >= 200 ? Math.round(n / 100) * 100 : Math.round(n / 10) * 10)
+export const about = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M` : n >= 10_000 ? `${Math.round(n / 1000)}K` : formatNumber(Math.round(n / 100) * 100))
+export const roundMiles = (n: number) => formatNumber(n >= 500 ? Math.round(n / 100) * 100 : Math.round(n / 10) * 10)
 const cityName = (id: string) => getCity(id).name
 /** "Boston Carabins", with its city for a club that goes by another name: nobody knows a league's mascots by heart (Jeff, Dec 31). */
 export const clubName = (t: Franchise) => (t.name === cityName(t.cityId) ? teamFullName(t) : `${teamFullName(t)} (${cityName(t.cityId)})`)
 const nearby = (p: Prospect) => [...p.place.here, ...p.place.inMarket]
-const names = (list: string[]) => (list.length < 2 ? (list[0] ?? '') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`)
-const clubsNear = (s: GameState, p: Prospect) => names(nearby(p).slice(0, 3).map((c) => `the ${clubName(c.team)}`)) + (nearby(p).length > 3 ? ' and others' : '')
-const split = (points: Point[]) => {
+export const names = (list: string[]) => (list.length < 2 ? (list[0] ?? '') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`)
+export const clubsNear = (s: GameState, p: Prospect) => names(nearby(p).slice(0, 3).map((c) => `the ${clubName(c.team)}`)) + (nearby(p).length > 3 ? ' and others' : '')
+export const split = (points: Point[]) => {
   const list = points.filter((p) => p.weight > 0).sort((a, b) => b.weight - a.weight)
   return { pros: list.filter((p) => p.good).slice(0, 5).map((p) => p.text), cons: list.filter((p) => !p.good).slice(0, 5).map((p) => p.text) }
 }
 
 /** What both kinds of page say about a place: football country, growth, rivals. `rev` weighs them against each other. */
-function common(s: GameState, p: Prospect, nation: Nation, rev: number): Point[] {
+export function common(s: GameState, p: Prospect, nation: Nation, rev: number): Point[] {
   const out: Point[] = []
   const { place } = p
   const keen = nation.football > 0 ? place.football.marketPct / nation.football : 1
@@ -216,7 +217,7 @@ function common(s: GameState, p: Prospect, nation: Nation, rev: number): Point[]
 }
 
 /** People for a club to draw on: a town in a big city's shadow has few of the area's people to itself. */
-const own = (p: Prospect) => p.place.city.now + (p.place.market.now - p.place.city.now) * p.place.pull
+export const own = (p: Prospect) => p.place.city.now + (p.place.market.now - p.place.city.now) * p.place.pull
 
 /** The club where it is. */
 export function homeReasons(s: GameState, teamId: string): Reasons {
@@ -246,7 +247,7 @@ export function homeReasons(s: GameState, teamId: string): Reasons {
   const trip = middle((p) => p.place.toLeague)
   if (trip && home.place.toLeague < trip * 0.8 && home.travel + home.roadLoss * rev > 0) points.push({ good: true, weight: (home.travel * trip) / Math.max(1, home.place.toLeague) - home.travel, text: 'It is a short trip to most other clubs, which saves on travel' })
   else if (trip && home.place.toLeague > trip * 1.4) points.push({ good: false, weight: home.travel + home.roadLoss * rev, text: `It is a long way from most clubs, about ${roundMiles(home.place.toLeague)} miles` })
-  const last = lastMove(team)
+  const last = promiseOf(team)
   if (last && last.stayUntil > s.clock.leagueYear && last.assistance > 0) points.push({ good: true, weight: 0.3 * rev, text: `The club took ${formatMoney(last.assistance)} from the city and promised to stay until ${last.stayUntil}. Leaving early means paying part of it back` })
 
   const lists = split(points)
@@ -323,8 +324,8 @@ function advise(c: MoveCase, city: string, from: string, near: Franchise | null)
 }
 
 /** Two figures, for sums that are only estimates. */
-const round2 = (v: number) => { const k = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, Math.abs(v)))) - 1); return Math.round(v / k) * k }
-const days = (hours: number) => { const d = hours / 24; return d < 1.75 ? 'more than a day' : `about ${Math.round(d)} days` }
+export const round2 = (v: number) => { const k = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, Math.abs(v)))) - 1); return Math.round(v / k) * k }
+export const days = (hours: number) => { const d = hours / 24; return d < 1.75 ? 'more than a day' : `about ${Math.round(d)} days` }
 
 
 // ---- The New Year suggestion ----
@@ -339,7 +340,7 @@ export function adviseRelocation(s: GameState): GameState {
   const cool = s.events.suggestionCooldowns
   if ((cool[ANY] ?? 0) > year) return s
   const settled = (f: Franchise) => {
-    const since = lastMove(f)?.year
+    const since = arrivedIn(f)
     const seasons = since === undefined ? f.seasons.length : f.seasons.filter((x) => x.year >= since).length
     return seasons >= RELOCATION_ADVICE.settled && (cool[forClub(f.id)] ?? 0) <= year && !moveBlocked(s, f.id)
   }

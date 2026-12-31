@@ -40,6 +40,8 @@ export interface DiscoveryCondition {
   /** 'sum' adds the weighted pressures; 'paths' takes the strongest one (alternative paths). */
   combine: 'sum' | 'paths'
   cap: number
+  /** By the end of this year it is discovered however the league is doing; a later start already knows it. */
+  latestYear?: number
 }
 
 export const DISCOVERY_CONDITIONS: DiscoveryCondition[] = [
@@ -55,7 +57,7 @@ export const DISCOVERY_CONDITIONS: DiscoveryCondition[] = [
     event: 'REVENUE_SHARE', earliestYear: 1890, requires: [], when: 'StartOfLeagueYear', base: 0.01,
     weights: { revenueSpread: 0.06, sustainedLosses: 0.06, poorCredit: 0.04 }, combine: 'sum', cap: 0.15,
   },
-  { event: 'CHAMPIONSHIP', earliestYear: 1890, requires: [], when: 'EndOfLeagueYear', base: 0, weights: { tiedLeaders: 0.25 }, combine: 'sum', cap: 0.25 },
+  { event: 'CHAMPIONSHIP', earliestYear: 1890, requires: [], when: 'EndOfLeagueYear', base: 0, weights: { tiedLeaders: 0.25 }, combine: 'sum', cap: 0.25, latestYear: 1932 },
   {
     event: 'PLAYOFF_TOURNAMENT_DISCOVERY', earliestYear: 1890, requires: ['CHAMPIONSHIP'], when: 'EndOfLeagueYear', base: 0,
     weights: { deservingExcluded: 0.15, leagueSize: 0.05, divisions: 0.05 }, combine: 'sum', cap: 0.2,

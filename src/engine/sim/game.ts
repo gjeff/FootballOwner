@@ -6,7 +6,7 @@ import {
   KICKOFF_OUT_OF_BOUNDS, KICKOFF_SD, KICK_FATIGUE_SENSITIVITY, KICK_SETBACK, MINOR_LEAVES, MOTIVATOR, OTHER_DUTY_FACTOR,
   OUT_OF_BOUNDS, PASS_DEPTHS, PASS_MATCHUP_BETA, PENALTY_TABLE, PERIOD_BREAK_SECONDS, PLAY_DURATION_BY_TYPE,
   PLAY_SECONDS_PER_YARD, PRE_SNAP_SHARE, PUNT_OUTCOMES, PUNT_SD, RETURN_INJURY_FACTOR, RETURN_OPPORTUNITY,
-  REPLAY_ERROR_REVIEW_SHARE, RETURN_SD_SHARE, RUGBY_KICKOFF, RUNNER_BUCKET_SHIFT, RUN_BLOCK_RANK_DECAY, RUSH_BUCKETS, RUSH_SHAPES, RUSH_TAIL_MEAN,
+  REPLAY_ERROR_REVIEW_SHARE, RETURN_SD_SHARE, RETURN_SPREAD, RUGBY_KICKOFF, RUNNER_BUCKET_SHIFT, RUN_BLOCK_RANK_DECAY, RUSH_BUCKETS, RUSH_SHAPES, RUSH_TAIL_MEAN,
   SCORE_STOPPAGE_SECONDS, SCRIMMAGE_RECOVERY_DISTANCE, SECURITY_HALVING, SEVERITY_DAYS, SHORT_YARDAGE_SHAPE,
   STAGE_SCALE, STAMINA_LOAD_PER_POINT, SUPPORT_BLOCK_SHARE, TACTICIAN_EFFECT, TEMPO, TIMEOUT_SECONDS,
   TURNOVER_RETURN_MEAN, TURF, WEATHER_EFFECTS, WORKLOAD,
@@ -2268,9 +2268,11 @@ class Game {
     if (!returner) return { yards: 0, fumbleLost: false }
     const retDraw = this.draw(returner, 'returner')
     const cov = coverage.length ? coverage.reduce((t, l) => t + this.draw(l, 'tackle'), 0) / coverage.length : this.ref.tackle
-    const factor = 2 ** ((retDraw - cov - (this.ref.returner - this.ref.tackle)) / 30) * this.adj.returnYards
-    let yards = Math.round(this.rng.normal(mean * factor, mean * RETURN_SD_SHARE))
-    if (this.rng.next() < 0.04) yards += Math.round(-Math.log(1 - this.rng.next()) * 25)
+    const factor = 2 ** ((retDraw - cov - (this.ref.returner - this.ref.tackle)) / RETURN_SPREAD.doubling) * this.adj.returnYards
+    // The long ones are part of the average, not on top of it.
+    const usual = mean * factor - RETURN_SPREAD.breakaway * RETURN_SPREAD.breakawayMean
+    let yards = Math.round(this.rng.normal(usual, mean * RETURN_SD_SHARE))
+    if (this.rng.next() < RETURN_SPREAD.breakaway) yards += Math.round(-Math.log(1 - this.rng.next()) * RETURN_SPREAD.breakawayMean)
     yards = clamp(yards, -3, this.L - start)
     yards = this.returnFoul(team, coverage, start, yards)
     this.participate([returner], 'st')

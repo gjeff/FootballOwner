@@ -16,6 +16,7 @@ function moveText(s: GameState, p: Player, m: PlayerMove, by: boolean): string {
   const club = by ? ` by ${teamName(s, m.teamId)}` : ''
   if (m.how === 'draft') return draftText(s, p, by)
   if (m.how === 'trade') return by ? `Traded from ${teamName(s, m.from)} to ${teamName(s, m.teamId)}, ${when(m)}` : `Acquired via trade with ${teamName(s, m.from)}, ${when(m)}`
+  if (m.how === 'expansion') return by ? `Chosen from ${teamName(s, m.from)} by ${teamName(s, m.teamId)} in the ${m.year} Expansion Draft` : `Chosen from ${teamName(s, m.from)} in the ${m.year} Expansion Draft`
   const pay = m.salary ? ` for ${formatSalary(m.salary)} a year` : ''
   if (m.phase === 'FreeAgency') return `${by ? 'Signed' : 'Acquired'} in Free Agency${club}, ${m.year},${pay}`.replace(/,$/, '')
   return `Signed as a free agent${club}, ${when(m)},${pay}`.replace(/,$/, '')

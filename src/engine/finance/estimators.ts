@@ -17,6 +17,7 @@ import type {
 import { tripMiles } from '../league/travel'
 import { eraOverhead, nominal, spendingFactor, wageFactor } from './economy'
 import { areaPull, exclusivePopulations, footballAudience, rivalsNear, groupEntries, levelFor, metroGroup } from '../world/fans'
+import { arrivedIn } from '../league/arrival'
 import { roomIn } from '../world/room'
 import { staffSalary } from '../staff/staff'
 import { attendancePropensity, travelCostIndexFor } from '../technology/transport'
@@ -64,8 +65,8 @@ export function facilitiesQualityTrend(spending: number): number {
 }
 
 /** How readily people who don't follow a club yet come to see it: less in a town it has just moved to. */
-export function warmth(team: Pick<Franchise, 'moves'>, year: number): number {
-  const moved = team.moves?.at(-1)?.year
+export function warmth(team: Pick<Franchise, 'moves' | 'joined'>, year: number): number {
+  const moved = arrivedIn(team)
   return moved === undefined ? 1 : Math.min(1, SETTLING.start + ((1 - SETTLING.start) * (year - moved)) / SETTLING.years)
 }
 
@@ -82,8 +83,9 @@ export function baseGameDemand(s: GameState, team: Franchise): number {
   const p = attendancePropensity(s)
   // A town warms to a club that has just moved in over some years (Jeff, Dec 31); its own fans come regardless.
   const warm = warmth(team, s.clock.leagueYear)
-  const area = team.moves?.length ? areaPull(w, team.cityId, rivalsNear(w, team.cityId, s.franchises, team.id)) : 1
-  const room = team.moves?.length ? roomIn(s, team.cityId, team.id).room : 1 // people near other clubs are already spoken for
+  const newcomer = arrivedIn(team) !== undefined
+  const area = newcomer ? areaPull(w, team.cityId, rivalsNear(w, team.cityId, s.franchises, team.id)) : 1
+  const room = newcomer ? roomIn(s, team.cityId, team.id).room : 1 // people near other clubs are already spoken for
   let demand = 0
   for (const entry of groupEntries(w)) {
     const level = levelFor(w, team, entry)

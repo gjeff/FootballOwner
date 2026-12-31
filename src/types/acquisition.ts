@@ -36,6 +36,8 @@ export interface PickRef {
   round: number
   /** The franchise the pick originally belonged to (its place in the order). */
   original: string
+  /** A new club's extra pick at the end of the round (Jeff, Dec 31). */
+  extra?: true
 }
 
 /** A traded pick and who holds it now. Picks never traded stay with their original franchise. */
@@ -77,12 +79,37 @@ export interface DraftState {
   rounds: number
   /** The original franchise of each selection, every round (traded picks are used by their owner). */
   order: string[]
+  /** Selections in each round, when some clubs have extra ones; otherwise one per club. Extra ones end the round. */
+  sizes?: number[]
   /** Next selection (index into order). */
   next: number
   selections: DraftSelection[]
   done: boolean
   /** The owner asked his GM to complete the Draft: no more selections come to him. */
   ownerDone?: boolean
+}
+
+/** Where new clubs pick in each round of the Draft, the year they join. */
+export type RookiePlace = 'first' | 'middle' | 'last'
+
+export interface ExpansionPick {
+  teamId: string
+  from: string
+  playerId: string
+}
+
+/** Clubs that joined this League Year, and how they fill their rosters (Jeff, Dec 31). */
+export interface ExpansionState {
+  year: number
+  teamIds: string[]
+  /** The Expansion Draft: how many players each club protects, how many more after each one it loses, how many each new club picks, and the most a club can lose. Null without one. */
+  draft: { protect: number; more: number; picks: number; lose: number } | null
+  rookies: RookiePlace
+  extraPicks: boolean
+  /** The players the owner protects; the other clubs decide when the draft is held. */
+  protected: string[] | null
+  selections: ExpansionPick[]
+  done: boolean
 }
 
 export interface AcquisitionState {
@@ -113,6 +140,8 @@ export interface AcquisitionState {
   /** Limited / Service-Based free agency: player id → franchise with the right to match. */
   matchRights: Record<string, string>
   obligations: ReleaseObligation[]
+  /** New clubs this year. Absent in most years. */
+  expansion?: ExpansionState
   /** This League Year's Draft, once it opens (null with no Draft). */
   draft: DraftState | null
   /** Draft selections the owner has made himself this year. */

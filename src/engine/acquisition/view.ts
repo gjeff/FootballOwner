@@ -247,7 +247,7 @@ function playerItem(s: GameState, teamId: string, id: string): DealItem {
   return { id, label: `${p.firstName} ${p.lastName}`, sub, row: playerRow(s, teamId, p) }
 }
 
-const pickItem = (p: PickRef): DealItem => ({ id: `${p.year}-${p.round}-${p.original}`, label: `${pickLabel(p)} pick`, sub: '', row: null })
+const pickItem = (p: PickRef): DealItem => ({ id: `${p.year}-${p.round}-${p.original}${p.extra ? '-x' : ''}`, label: `${pickLabel(p)} pick`, sub: '', row: null })
 
 /** The owner's side and the other side of a trade. */
 function sides(s: GameState, t: TradeProposal) {

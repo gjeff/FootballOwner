@@ -1,5 +1,6 @@
 import { ACCEPTANCE, BENCH_SHARE, FOUNDING_MARKET, OFFER_UTILITY, PAYROLL_TARGET, POSITION_IMPACT, SELF_WORTH, VALUATION } from '@/data/acquisition'
-import type { GameState } from '@/types/game'
+import { FIRST_YEARS } from '@/data/expansion'
+import type { Franchise, GameState } from '@/types/game'
 import type { Player, Position } from '@/types/people'
 import type { OrganizationView } from '@/types/scouting'
 import { averagePlayerSalary, estimateYear } from '../finance/estimators'
@@ -60,6 +61,9 @@ export function acceptableSalary(s: GameState, pr: Pricing, p: Player, opts: { r
   return applySalaryLimits(s, selfWorth(s, pr, p) * Math.max(A.floor, share))
 }
 
+/** Seasons since a club joined by expansion, 0 in its first year; Infinity for every other club. */
+const clubAge = (s: GameState, f: Franchise) => (f.joined ? s.clock.leagueYear - f.joined.year : Infinity)
+
 /** How he weighs an offer beyond salary: playing time, winning, staying home (§3). */
 export function offerAppeal(s: GameState, p: Player, teamId: string, starter: boolean): number {
   const U = OFFER_UTILITY
@@ -67,7 +71,9 @@ export function offerAppeal(s: GameState, p: Player, teamId: string, starter: bo
   const games = last ? last.wins + last.losses + last.ties : 0
   const win = games ? (last!.wins + last!.ties / 2) / games : 0.5
   const home = p.teamId === teamId || p.reservedBy === teamId ? U.home * clamp((p.happiness - 50) / 50, 0, 1) : 0
-  return 1 + (starter ? U.starter : 0) + U.winning * (win - 0.5) + home
+  const team = s.franchises.find((f) => f.id === teamId)
+  const fresh = team && home === 0 ? (FIRST_YEARS.appeal[clubAge(s, team)] ?? 0) : 0
+  return 1 + fresh + (starter ? U.starter : 0) + U.winning * (win - 0.5) + home
 }
 
 // ---- The franchise's side ----
@@ -272,6 +278,8 @@ export function negotiatedSalary(s: GameState, teamId: string, floor: number, li
 export function payrollTargets(s: GameState, pr: Pricing): Record<string, number> {
   const T = PAYROLL_TARGET
   const league = projectLeague(s)
+  // What new clubs paid to join comes once: not money for salaries.
+  const fees = s.leagueFinances?.actual.revenue.expansionFees ?? 0
   const out: Record<string, number> = {}
   const slots = positionsOf(regularTemplate(s)).reduce((t, [, n]) => t + n, 0)
   for (const f of s.franchises) {
@@ -281,12 +289,13 @@ export function payrollTargets(s: GameState, pr: Pricing): Record<string, number
       out[f.id] = slots * pr.average
       continue
     }
-    const revenue = est.revenue.tickets + est.revenue.media + est.revenue.league + est.revenue.other + (league?.distributions[f.id] ?? 0)
+    const revenue = est.revenue.tickets + est.revenue.media + est.revenue.league + est.revenue.other + (league?.distributions[f.id] ?? 0) - fees * (s.leagueFinances?.shares[f.id] ?? 0)
     const available = revenue - est.expenses.staff - est.expenses.facilities - est.expenses.other
     const comp = fin.policies.playerCompensation
     const scaled = Math.max(0, available) * (T.low + ((T.high - T.low) * comp) / 100)
     const cash = comp > 50 ? Math.max(0, fin.cash) * T.cashShare * ((comp - 50) / 50) : 0
-    out[f.id] = Math.round(Math.max(scaled + cash, slots * pr.average * T.rosterFloorShare))
+    const start = FIRST_YEARS.payroll[clubAge(s, f)]
+    out[f.id] = Math.round(Math.max(Math.min(scaled + cash, start === undefined ? Infinity : slots * pr.average * start), slots * pr.average * T.rosterFloorShare))
   }
   return out
 }

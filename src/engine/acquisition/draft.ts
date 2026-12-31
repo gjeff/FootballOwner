@@ -1,13 +1,13 @@
 import { DRAFT, IMPORTANCE, TRADES, VALUATION } from '@/data/acquisition'
 import { SCOUTING } from '@/data/scouting'
-import type { AcquisitionOption, DraftSelection, DraftState, PickRef } from '@/types/acquisition'
+import type { AcquisitionOption, DraftSelection, DraftState, ExpansionState, PickRef } from '@/types/acquisition'
 import type { Franchise, GameState, PendingDecision } from '@/types/game'
 import type { Player, Position } from '@/types/people'
 import { INVOLVEMENT_LIMITS } from '../league/difficulty'
 import { isAvailable, today } from '../league/availability'
 import { numberRule, optionRule } from '../rules/rules'
 import { allocateScouting } from '../scouting/yearSteps'
-import { pickOwner, pickPoints, picksOf, picksTradable, samePick } from './picks'
+import { pickOwner, pickPoints, picksOf, picksTradable, roundPicks, samePick, slotAt } from './picks'
 import { executeTrade } from './trades'
 import { teamNeeds } from './view'
 import { pruneViews, viewFor } from '../scouting/perception'
@@ -44,6 +44,8 @@ export function isProspect(s: GameState, p: Player): boolean {
 
 // ---- Order ----
 
+const expansionOf = (s: GameState) => { const x = acquisitionFor(s).expansion; return x?.year === s.clock.leagueYear ? x : undefined }
+
 /** Last season's record, worst first; ties by point differential, then a fixed draw. */
 function worstFirst(s: GameState, teams: Franchise[]): Franchise[] {
   const year = s.clock.leagueYear
@@ -59,6 +61,15 @@ function worstFirst(s: GameState, teams: Franchise[]): Franchise[] {
   })
 }
 
+/** New clubs pick where the league decided, whatever the format, taking turns to go first; their extra picks end the round (Jeff, Dec 31). */
+function withNewClubs(round: string[], x: ExpansionState, r: number): string[] {
+  const rest = round.filter((id) => !x.teamIds.includes(id))
+  const turn = r % x.teamIds.length
+  const fresh = [...x.teamIds.slice(turn), ...x.teamIds.slice(0, turn)]
+  const at = x.rookies === 'first' ? 0 : x.rookies === 'middle' ? Math.ceil(rest.length / 2) : rest.length
+  return [...rest.slice(0, at), ...fresh, ...rest.slice(at), ...(x.extraPicks ? fresh : [])]
+}
+
 /** The order of every selection (Rules catalog DRAFT_FORMAT): random orders are drawn once; snakes alternate. */
 export function draftOrder(s: GameState, format: string, rounds: number): string[] {
   const year = s.clock.leagueYear
@@ -67,9 +78,10 @@ export function draftOrder(s: GameState, format: string, rounds: number): string
     : worstFirst(s, s.franchises)
   const snake = format.endsWith('Snake')
   const order: string[] = []
+  const x = expansionOf(s)
   for (let r = 0; r < rounds; r++) {
     const round = snake && r % 2 === 1 ? [...base].reverse() : base
-    order.push(...round.map((f) => f.id))
+    order.push(...(x ? withNewClubs(round.map((f) => f.id), x, r) : round.map((f) => f.id)))
   }
   return order
 }
@@ -159,7 +171,7 @@ const prospectsLeft = (s: GameState) => {
 
 /** The franchise making selection `index`: whoever holds that pick now (picks can be traded). */
 export function selectorAt(s: GameState, d: DraftState, index: number): string {
-  return pickOwner(s, { year: d.year, round: Math.floor(index / s.franchises.length) + 1, original: d.order[index]! })
+  return pickOwner(s, slotAt(s, d, index).pick)
 }
 
 /** The franchise's next selection after this one (for scarcity), or the end of the Draft. */
@@ -195,12 +207,12 @@ function select(s: GameState, playerId: string | null, terms: { salary: number; 
   const a = acquisitionFor(s)
   const d = a.draft!
   const teamId = selectorAt(s, d, d.next)
-  const round = Math.floor(d.next / s.franchises.length) + 1
+  const { round, at } = slotAt(s, d, d.next)
   const selection: DraftSelection = { round, overall: d.next + 1, teamId, playerId }
   let next: GameState = { ...s, acquisition: { ...a, draft: { ...d, next: d.next + 1, selections: [...d.selections, selection] } } }
   if (playerId && terms) {
     next = signPlayer(next, playerId, teamId, terms, 'draft')
-    const drafted = { year: s.clock.leagueYear, round, overall: selection.overall, teamId, pick: (d.next % s.franchises.length) + 1 }
+    const drafted = { year: s.clock.leagueYear, round, overall: selection.overall, teamId, pick: at + 1 }
     next = { ...next, players: next.players.map((p) => (p.id === playerId ? { ...p, drafted } : p)) }
   }
   return next
@@ -238,7 +250,7 @@ export function runDraft(s: GameState, opts: { delegated?: boolean } = {}): Game
     const best = choices[0]!
     const terms = rookieTerms(s, pr, book, best.p, best.value)
     const affordable = book.committed + terms.salary <= book.cap
-    const round = Math.floor(d.next / s.franchises.length) + 1
+    const { round } = slotAt(s, d, d.next)
 
     // Every selection is the owner's until he asks his GM to Complete the Draft (Jeff, Dec 17;
     // replaces the allowance). Only prospects he has cap room for; with none, the pick is passed.
@@ -315,7 +327,7 @@ function tradeDowns(s: GameState, d: DraftState, index: number, topFor: (teamId:
   if (!picksTradable(s)) return []
   const owner = s.userFranchiseId
   const n = s.franchises.length
-  const ours: PickRef = { year: d.year, round: Math.floor(index / n) + 1, original: d.order[index]! }
+  const ours: PickRef = slotAt(s, d, index).pick
   const oursPts = pickPoints(s, owner, ours)
   const seen = new Set<string>()
   const out: { option: AcquisitionOption; gain: number }[] = []
@@ -325,7 +337,7 @@ function tradeDowns(s: GameState, d: DraftState, index: number, topFor: (teamId:
     seen.add(buyer)
     const top = topFor(buyer)
     if (!top || top.role !== 0) continue
-    const theirs: PickRef = { year: d.year, round: Math.floor(j / n) + 1, original: d.order[j]! }
+    const theirs: PickRef = slotAt(s, d, j).pick
     const short = oursPts - pickPoints(s, owner, theirs)
     const extra = picksOf(s, buyer)
       .filter((p) => !samePick(p, theirs))
@@ -377,7 +389,8 @@ export function openDraft(s: GameState): GameState {
   const format = optionRule(s, 'DRAFT_FORMAT', 'None')
   if (format === 'None') return s
   const rounds = numberRule(s, 'DRAFT_ROUNDS', 9)
-  const draft: DraftState = { year: s.clock.leagueYear, format, rounds, order: draftOrder(s, format, rounds), next: 0, selections: [], done: false }
+  const order = draftOrder(s, format, rounds)
+  const draft: DraftState = { year: s.clock.leagueYear, format, rounds, order, ...(order.length > rounds * s.franchises.length ? { sizes: Array.from({ length: rounds }, () => order.length / rounds) } : {}), next: 0, selections: [], done: false }
   return runDraft({ ...focusOnProspects(s), acquisition: { ...acquisitionFor(s), draft } })
 }
 
@@ -402,6 +415,6 @@ export function picksHeld(s: GameState, teamId: string): number {
   }
   const rounds = numberRule(s, 'DRAFT_ROUNDS', 9)
   let n = 0
-  for (let round = 1; round <= rounds; round++) for (const f of s.franchises) if (pickOwner(s, { year, round, original: f.id }) === teamId) n++
+  for (let round = 1; round <= rounds; round++) for (const p of roundPicks(s, year, round)) if (pickOwner(s, p) === teamId) n++
   return n
 }

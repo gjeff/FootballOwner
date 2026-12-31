@@ -140,7 +140,7 @@ export interface Contract {
 
 /** How a player came to a franchise (Jeff, Dec 28). Drafted details are in `Player.drafted`. */
 export interface PlayerMove {
-  how: 'draft' | 'signed' | 'trade'
+  how: 'draft' | 'signed' | 'trade' | 'expansion'
   teamId: string
   year: number
   /** Where in the year: the phase, and the Game Week when there was one. */

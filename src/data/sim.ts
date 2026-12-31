@@ -155,6 +155,10 @@ export const RUGBY_KICKOFF = { lossChance: 0.08, gainMean: 2, gainSd: 3, injuryE
 /** Scrimmage possession-recovery attempt: one play, this many yards to gain, from the touchback spot. */
 export const SCRIMMAGE_RECOVERY_DISTANCE = 15
 export const RETURN_SD_SHARE = 0.75
+/** Rating points that double or halve a return, the chance of a long one, and what it adds on average. */
+export const RETURN_SPREAD = { doubling: 40, breakaway: 0.04, breakawayMean: 25 }
+/** Each club's best returners, whose average is the league's standard return man. */
+export const RETURNERS_COMPARED = 4
 
 // ---- Penalties (§7) ----
 

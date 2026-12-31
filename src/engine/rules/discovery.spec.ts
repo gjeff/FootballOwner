@@ -52,6 +52,16 @@ describe('conditional rule discoveries', () => {
     expect(discoveryChance(clear, cond('CHAMPIONSHIP'))).toBe(0)
   })
 
+  it('never discovers what the rulebook already uses, and has a title game by 1933 (Jeff, Dec 31)', () => {
+    const s = atYear(start(), 2001)
+    const modern = { ...s, events: { ...s.events, completed: {} }, rules: { ...s.rules, enacted: { ...s.rules.enacted, CHAMPIONSHIP_FORMAT: 'Playoff Tournament' } } }
+    const next = discoverAtYearEnd(modern)
+    expect(next.events.completed.CHAMPIONSHIP).toBeTruthy()
+    expect(next.events.completed.PLAYOFF_TOURNAMENT_DISCOVERY).toBeTruthy()
+    expect(next.events.news.length).toBe(modern.events.news.length)
+    expect(discoverAtYearEnd(atYear(start(), 1932)).events.completed.CHAMPIONSHIP).toBeTruthy()
+  })
+
   it('discovers by firing the event, which unlocks without enacting', () => {
     let s = withSeason(start(), [[5, 1], [5, 1], [3, 3], [2, 4], [2, 4], [1, 5]])
     for (let i = 0; i < 40 && !s.events.completed.CHAMPIONSHIP; i++) s = discoverAtYearEnd(s)

@@ -5,6 +5,7 @@ import type { GameState } from '@/types/game'
 import { populationAt } from '../world/demographics'
 import { project } from '../world/map'
 import { populationsAgo, YEARS_KEPT } from '../world/past'
+import { isPlanned } from '../expansion/plan'
 import { openCities } from './places'
 
 // What the Relocation map shows (Jeff, Dec 31): a bubble for every county, sized by people or by
@@ -52,8 +53,7 @@ export type MarkerKind = 'home' | 'club' | 'suggest' | 'picked' | 'town'
 export interface MapMarker { id: string; x: number; y: number; kind: MarkerKind; label: string }
 
 /** The cities on the map: the club's own, the other clubs', the suggestions, the one being looked at, and every other place a club could go. */
-export function mapMarkers(s: GameState, teamId: string, suggested: string[], picked: string | null): MapMarker[] {
-  const team = s.franchises.find((f) => f.id === teamId)!
+export function mapMarkers(s: GameState, teamId: string | null, suggested: string[], picked: string | null): MapMarker[] {
   const metro = (id: string) => s.world.cities[id]?.metro ?? id
   const seen = new Set<string>()
   const out: MapMarker[] = []
@@ -63,7 +63,8 @@ export function mapMarkers(s: GameState, teamId: string, suggested: string[], pi
     const c = getCity(id)
     out.push({ id, kind, label: c.name, ...project(c.lat, c.lon) })
   }
-  add(team.cityId, 'home')
+  // The club that might move, or the new clubs already placed.
+  for (const f of s.franchises) if (teamId ? f.id === teamId : isPlanned(f)) add(f.cityId, 'home')
   if (picked) add(picked, 'picked')
   for (const id of suggested) add(id, 'suggest')
   for (const f of s.franchises) add(f.cityId, 'club')

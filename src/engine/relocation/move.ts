@@ -13,6 +13,7 @@ import { estimateYear } from '../finance/estimators'
 import { dropSettledMediaDecisions, raiseMediaDecisions } from '../finance/decisions'
 import { generateOpportunities } from '../finance/media'
 import { sum } from '../finance/ledger'
+import { promiseOf } from '../league/arrival'
 import { alignmentStructure, generateAlignment } from '../league/alignment'
 import { cleanAbbreviation, stadiumName, teamFullName, teamNickname } from '../league/teamNames'
 import { keyedRng } from '../staff/staff'
@@ -33,7 +34,7 @@ import { placeOf, type Place } from './places'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 /** Two figures: nobody offers a club $41,236. */
-const roundOffer = (v: number) => { const p = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, v))) - 1); return Math.round(v / p) * p }
+export const roundOffer = (v: number) => { const p = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, v))) - 1); return Math.round(v / p) * p }
 
 export const lastMove = (team: Pick<Franchise, 'moves'>): FranchiseMove | undefined => team.moves?.at(-1)
 
@@ -90,7 +91,7 @@ export function leavingCosts(s: GameState, teamId: string): Pick<MoveQuote, 'lea
   const st = s.finances[teamId]!.stadium
   const book = bookOf(s, st, year)
   const est = estimateYear(s, teamId)
-  const last = lastMove(team)
+  const last = promiseOf(team)
   const left = last && last.stayUntil > year ? (last.stayUntil - year) / Math.max(1, last.stayUntil - last.year) : 0
   return {
     lease: st.ownership === 'rented' ? Math.round(st.annualRent * MOVE_COST.leaseYears) : 0,

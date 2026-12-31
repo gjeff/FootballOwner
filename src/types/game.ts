@@ -179,6 +179,14 @@ export interface FranchiseMove {
   stayUntil: number
 }
 
+/** A club that joined a league already playing (Jeff, Dec 31): what its owner paid the league, and what its city put in. */
+export interface FranchiseEntry {
+  year: number
+  fee: number
+  assistance: number
+  stayUntil: number
+}
+
 export interface Franchise {
   id: string
   /** Key into the cities data and the world's metros. Changes on relocation. */
@@ -195,6 +203,8 @@ export interface Franchise {
   establishedYear?: number
   /** Every move to another city, oldest first (Jeff, Dec 31). Absent for a club that never moved. */
   moves?: FranchiseMove[]
+  /** Set when it joined by expansion. */
+  joined?: FranchiseEntry
   /** Set when the franchise folds and moves to GameState.foldedFranchises. */
   foldedYear: number | null
   // Named employees (GM, HC, OC, DC) are found from the people: each holds teamId and, for
@@ -335,6 +345,7 @@ export type DecisionKind =
   | 'injuryRosterNeed'
   | 'franchiseFailure' // AI franchise at D with debt: replace, shrink, ...
   | 'relocationAdvice' // the New Year's one club that should think about moving (Jeff, Dec 31)
+  | 'expansionProtect' // the owner names the players the new clubs can't have (Jeff, Dec 31)
   | 'catastrophicInjury' // acknowledgement only: stops automatic advancement once (Simulation Engine §6)
 
 export interface PendingDecision {

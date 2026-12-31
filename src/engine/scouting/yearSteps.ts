@@ -90,6 +90,21 @@ export function startScoutingYear(s: GameState): GameState {
   return { ...s, scouting: { views: pruneViews(s, views), capacity } }
 }
 
+/** The first look around of clubs that have just joined the league (Jeff, Dec 31): the year's scouting, like everyone else's at March 1. */
+export function openScouting(s: GameState, teamIds: string[]): GameState {
+  const capacity = { ...s.scouting.capacity }
+  for (const id of teamIds) capacity[id] = { year: s.clock.leagueYear, total: capacityFor(s, id), used: 0, look: currentFirstLook(s, id) }
+  const frozen: GameState = { ...s, scouting: { ...s.scouting, capacity } }
+  const views = { ...frozen.scouting.views }
+  for (const id of teamIds) {
+    const v = { ...views[id] }
+    for (const p of known(frozen, id)) v[p.id] = viewFor(frozen, v, id, p, p.teamId === id)
+    capacity[id] = { ...capacity[id]!, used: allocate(frozen, id, v, capacity[id]!.total) }
+    views[id] = v
+  }
+  return { ...s, scouting: { views: pruneViews(s, views), capacity } }
+}
+
 /**
  * Everyone knows what a year does to an aging player (Jeff, Dec 30): each opinion of him comes down by
  * what is usual for his age and position. Whether he aged better or worse than that is still for the

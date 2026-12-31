@@ -34,6 +34,7 @@ import { adviseRelocation, dropRelocationAdvice } from '../relocation/review'
 import { playGameWeek } from '../season/gameWeek'
 import { freezePostseason } from '../season/playoffs'
 import { openTrainingCamp, runTrainingCamp } from '../season/trainingCamp'
+import { holdExpansionDraft } from '../expansion/protect'
 import { ensureSchedule, scheduleYear } from '../season/schedule'
 
 // What runs when (Overall Design §6 phase architecture): a phase's background work on entry,
@@ -98,7 +99,8 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
   // Retention, then the open market; it pauses for the owner's important choices (Player Acquisition §5).
   // Whatever is left when he moves on runs without him.
   // After the market, a trade window (§7).
-  FreeAgency: { enter: [openFreeAgency], exit: [closeFreeAgency, (s) => tradeWindow(s, 'free-agency')] },
+  // New clubs choose from the unprotected players first (Jeff, Dec 31).
+  FreeAgency: { enter: [holdExpansionDraft, openFreeAgency], exit: [closeFreeAgency, (s) => tradeWindow(s, 'free-agency')] },
   // The Draft (§6): pick by pick in the format's order, pausing for the owner's important
   // selections; then undrafted prospects are free agents and routine signings can follow.
   Draft: { enter: [openDraft], exit: [closeDraft, routineSignings] },
