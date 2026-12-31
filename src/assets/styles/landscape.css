@@ -1,0 +1,65 @@
+/* A phone on its side (Jeff, Dec 31): short and wide. Everything here is only about using the width
+   and giving back height; portrait never sees it. Screens fill the whole width, the banner and the
+   screen's name share one line, the ticker is one line, and popups use the screen edge to edge.
+
+   Two columns: put `columns` on a MainScreen or ManagementFrame (or the class on a wrapper of
+   panels). Panels flow down the first column, then the second.
+
+   Popups are matched twice over (.overlay.overlay) to win over each popup's own scoped sizes. */
+
+@media (orientation: landscape) {
+  .screen { max-width: 1100px; }
+  body .story.story, body .walk.walk { max-width: 1100px; }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .screen { max-width: none; padding: 8px 12px; gap: 8px; }
+  body .screen.screen { --ticker-height: 30px; padding-bottom: calc(var(--ticker-height) + 8px + env(safe-area-inset-bottom, 0px)); }
+  body .screen.no-ticker { --ticker-height: 0px; }
+
+  /* Banner and screen name side by side */
+  body .top-bar.top-bar { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; align-items: stretch; }
+  .top-bar > .panel:only-of-type:last-child { grid-column: 1 / -1; }
+  .top-bar .subHeading { padding: 4px 10px; min-height: 36px; }
+  .top-bar .titles { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; }
+  .top-bar .titles h2 { font-size: 13px; }
+  body .top-bar .subtitle.subtitle { margin: 0; font-size: 12px; }
+  .top-bar .menu-trigger { height: 28px; }
+  .top-bar .panel-nav-row { min-width: 0; }
+  .top-bar .panel-nav-row-title { padding: 4px 10px; min-height: 36px; }
+  .top-bar .arrow-btn { min-height: 36px; padding: 2px 8px; }
+  .top-bar .arrow-btn img { height: 24px; }
+  .top-bar .context-menu { max-height: calc(100dvh - 60px); overflow-y: auto; }
+  body .main-content.main-content { gap: 8px; }
+
+  /* One-line ticker */
+  body .story.story { max-width: none; grid-template-rows: none; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)); }
+  body .story.story .headline { -webkit-line-clamp: 1; line-clamp: 1; }
+  .story .count { margin-left: 8px; }
+
+  body .columns.columns { display: block; columns: 2; column-gap: 12px; }
+  .columns > * { break-inside: avoid; margin-bottom: 12px; }
+  .columns > .btn { display: block; width: 100%; }
+  /* Across both columns: what must be seen first. */
+  .columns > .across { column-span: all; }
+
+  /* Charts keep a sensible height instead of growing with the width. */
+  .main-content svg[role='img'][viewBox] { max-height: 230px; }
+
+  /* Popups */
+  body .overlay.overlay { padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left)); align-items: center; }
+  body .overlay.overlay > [role='dialog'] { width: min(1100px, 100%); height: auto; max-height: 100%; }
+  body .overlay.overlay > .dialog { width: min(680px, 100%); display: flex; flex-direction: column; padding: 10px 12px; }
+  .dialog > .dialog-title { flex: none; margin-bottom: 6px; }
+  .dialog > .dialog-body { overflow-y: auto; min-height: 0; padding: 2px; }
+  .dialog > .dialog-footer { flex: none; margin-top: 8px; }
+  .dialog-footer .btn, .sheet > footer .btn, .foot .btn { min-height: 36px; padding: 6px 16px; }
+  body .dialog .places.places { display: block; columns: 2; column-gap: 20px; }
+  .dialog .places > * { break-inside: avoid; }
+  body .dialog .places > section:first-child { column-span: all; }
+  body .dialog .places button { width: 100%; min-height: 36px; padding-top: 6px; padding-bottom: 6px; }
+  .dialog .places, .dialog .help-body, .dialog .scroll { max-height: none; overflow: visible; }
+
+  body .entry.entry { max-width: 640px; padding-top: 4vh; gap: 10px; }
+  .entry .tagline.tagline { margin-bottom: 8px; }
+}

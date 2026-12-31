@@ -113,7 +113,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
 
 <template>
   <ManagementFrame screen="stadium">
-    <div class="stadium">
+    <div class="stadium columns">
       <section class="panel">
         <h2>{{ st.name }}</h2>
         <p class="sub">{{ st.ownership === 'owned' ? 'Owned' : 'Rented' }} · built {{ st.yearBuilt }} · {{ techList(st) }}</p>

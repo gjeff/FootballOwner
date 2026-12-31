@@ -16,6 +16,8 @@ import { mapDots, mapMarkers } from './map'
 import { fansAround, lastMove, moveBlocked, moveVenues, relocate, type MovePlan } from './move'
 import { adviceText, adviseRelocation, dropRelocationAdvice, homeReasons, moveCase, moveCases, moveReasons, reviewClubs, suggestedCities } from './review'
 import { openCities } from './places'
+import { milesBetween } from './outlook'
+import { roomIn } from '../world/room'
 
 // Relocation (Jeff, Dec 31).
 
@@ -88,10 +90,30 @@ describe('advice', () => {
     if (!asked.length) return
     expect(asked[0]!.mandatory).toBe(false)
     expect(adviceText(once, asked[0]!)).toContain(' ')
+    // Told Not Now, the same club isn't brought up again for ten years.
+    expect(once.events.suggestionCooldowns[`relocation:${String(asked[0]!.refs.teamId)}`]).toBe(s.clock.leagueYear + 10)
     const next = dropRelocationAdvice(once)
     expect(next.decisions.some((d) => d.kind === 'relocationAdvice')).toBe(false)
     expect(adviseRelocation(next).decisions.some((d) => d.kind === 'relocationAdvice')).toBe(false)
   })
+
+  it('keeps clubs apart once travel is easy, and lets neighbors be in the train age (Jeff, Dec 31)', () => {
+    expect(roomIn(s, 'akron-oh', me).tooClose).toBe(s.franchises.some((f) => f.id !== me && f.cityId === 'akron-oh'))
+    const later = createStaffedGame({ startYear: 1983, cityId: 'new-orleans-la', teamLocationName: 'New Orleans', leagueName: 'L', teamCount: 28, options: buildOptions('normal', getEra(1983)) }, 5)
+    const mine = later.userFranchiseId
+    expect(roomIn(later, 'newark-nj', mine).tooClose).toBe(true)
+    expect(moveCase(later, mine, 'newark-nj')!.verdict).toBe('no')
+    const list = suggestedCities(later, mine)
+    for (const c of list) for (const f of later.franchises) if (f.id !== mine) expect(milesBetween(c.there.cityId, f.cityId)).toBeGreaterThan(60)
+    // Stronger words for worse ideas, and the clubs it names come with their cities.
+    const tiny = moveReasons(later, moveCase(later, mine, 'aberdeen-sd')!)
+    const slc = moveReasons(later, moveCase(later, mine, 'salt-lake-city-ut')!)
+    expect(tiny.verdict).toMatch(/Absolutely not/)
+    expect(slc.verdict).not.toBe(tiny.verdict)
+    expect(slc.verdict).not.toMatch(/Absolutely/)
+    expect(slc.pros.join(' ')).toContain('Denver')
+    if (moveCase(later, mine, 'salt-lake-city-ut')!.verdict !== 'strong') expect(slc.cons.length).toBeGreaterThan(2)
+  }, 120_000)
 
   it('has nothing to offer with standardized cities', () => {
     const std = { ...s, options: { ...s.options, standardCities: true } }

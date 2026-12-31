@@ -376,4 +376,15 @@ table.line th.group { text-align: center; opacity: 0.7; color: var(--ink); borde
 .report h4 { margin: 0 0 2px; font-size: 13px; display: flex; justify-content: space-between; }
 .report .value { color: var(--ink); opacity: 0.7; font-size: 11px; font-weight: normal; }
 .report p { margin: 0; font-size: 13px; line-height: 1.4; }
+/* On its side (Jeff, Dec 31): who he is on the left, the rest on the right, each scrolling by itself. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .card.card { display: grid; grid-template-columns: minmax(300px, 42%) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: 100% !important; }
+  .top { display: contents; }
+  .identity { grid-row: 1 / -1; grid-column: 1; margin: 0; padding: 10px 12px; overflow-y: auto; border-right: 2px solid var(--panel-light); }
+  .tabs { grid-column: 2; grid-row: 1; padding: 6px 12px 0; border-bottom: 2px solid var(--panel-light); }
+  .body { grid-column: 2; grid-row: 2; }
+  .title { flex-wrap: wrap; }
+  .close { position: absolute; top: 8px; right: 14px; z-index: 1; min-width: 40px; }
+  .card { position: relative; }
+}
 </style>

@@ -17,6 +17,7 @@ import type {
 import { tripMiles } from '../league/travel'
 import { eraOverhead, nominal, spendingFactor, wageFactor } from './economy'
 import { areaPull, exclusivePopulations, footballAudience, rivalsNear, groupEntries, levelFor, metroGroup } from '../world/fans'
+import { roomIn } from '../world/room'
 import { staffSalary } from '../staff/staff'
 import { attendancePropensity, travelCostIndexFor } from '../technology/transport'
 import { ATTENDANCE_ECONOMY, ATTENDANCE_IMPORTANCE, CHAMPIONSHIP_GATE_SHARE, IMPORTANCE } from '@/data/season'
@@ -82,6 +83,7 @@ export function baseGameDemand(s: GameState, team: Franchise): number {
   // A town warms to a club that has just moved in over some years (Jeff, Dec 31); its own fans come regardless.
   const warm = warmth(team, s.clock.leagueYear)
   const area = team.moves?.length ? areaPull(w, team.cityId, rivalsNear(w, team.cityId, s.franchises, team.id)) : 1
+  const room = team.moves?.length ? roomIn(s, team.cityId, team.id).room : 1 // people near other clubs are already spoken for
   let demand = 0
   for (const entry of groupEntries(w)) {
     const level = levelFor(w, team, entry)
@@ -94,6 +96,7 @@ export function baseGameDemand(s: GameState, team: Franchise): number {
     const dieHard = team.fans[level].dieHardFanPct
     const share =
       warm *
+        room *
         (level === 'market' ? area : 1) *
         ((1 - g.sportsFanPct) * u.nonSports +
           (g.sportsFanPct - g.footballFanPct) * u.sports +

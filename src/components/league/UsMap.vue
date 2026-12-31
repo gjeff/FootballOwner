@@ -18,26 +18,30 @@ const emit = defineEmits<{ pick: [id: string] }>()
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 const width = ref(360)
-const height = computed(() => Math.round(width.value * (MAP_HEIGHT / MAP_WIDTH)))
+/** The country's own shape, unless the screen is too short for it (a phone on its side): then as tall as fits. */
+const room = ref(Infinity)
+const height = computed(() => Math.round(Math.min(width.value * (MAP_HEIGHT / MAP_WIDTH), room.value)))
 const MAX_ZOOM = 14
 /** Other places a club could go only show once there is room for them. */
 const TOWNS_FROM = 2.6
 
 /** Zoom 1 fits the country; x and y are the map point in the middle. */
 const view = ref({ zoom: 1, x: MAP_WIDTH / 2, y: MAP_HEIGHT / 2 })
-const scale = computed(() => (width.value / MAP_WIDTH) * view.value.zoom)
+const fit = computed(() => Math.min(width.value / MAP_WIDTH, height.value / MAP_HEIGHT))
+const scale = computed(() => fit.value * view.value.zoom)
 const toX = (x: number) => (x - view.value.x) * scale.value + width.value / 2
 const toY = (y: number) => (y - view.value.y) * scale.value + height.value / 2
 function look(zoom: number, x: number, y: number) {
   const z = Math.min(MAX_ZOOM, Math.max(1, zoom))
-  const [w, h] = [MAP_WIDTH / z / 2, MAP_HEIGHT / z / 2]
+  // Half of what shows, or the middle when there is room to spare.
+  const [w, h] = [Math.min(MAP_WIDTH / 2, width.value / fit.value / z / 2), Math.min(MAP_HEIGHT / 2, height.value / fit.value / z / 2)]
   view.value = { zoom: z, x: Math.min(MAP_WIDTH - w, Math.max(w, x)), y: Math.min(MAP_HEIGHT - h, Math.max(h, y)) }
 }
 /** Zoom about a spot on the screen, which stays where it is. */
 function zoomAt(factor: number, px = width.value / 2, py = height.value / 2) {
   const [mx, my] = [(px - width.value / 2) / scale.value + view.value.x, (py - height.value / 2) / scale.value + view.value.y]
   const z = Math.min(MAX_ZOOM, Math.max(1, view.value.zoom * factor))
-  const k = (width.value / MAP_WIDTH) * z
+  const k = fit.value * z
   look(z, mx - (px - width.value / 2) / k, my - (py - height.value / 2) / k)
 }
 /** Bring a city into the middle, close enough to see what is around it. */
@@ -152,16 +156,26 @@ const shown = computed(() => props.markers.filter((m) => m.kind !== 'town' || vi
 
 let frame = 0
 const redraw = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(draw) }
-watch([() => props.dots, shown, () => props.layer, view, width], redraw)
+watch([() => props.dots, shown, () => props.layer, view, width, height], redraw)
 let sizer: ResizeObserver | null = null
 onMounted(() => {
   const box = canvas.value!.parentElement!
-  sizer = new ResizeObserver(() => { width.value = Math.max(200, box.clientWidth); redraw() })
+  sizer = new ResizeObserver(measure)
   sizer.observe(box)
-  width.value = Math.max(200, box.clientWidth)
-  redraw()
+  window.addEventListener('resize', measure)
+  measure()
 })
-onBeforeUnmount(() => { sizer?.disconnect(); cancelAnimationFrame(frame) })
+const sideways = window.matchMedia('(orientation: landscape) and (max-height: 560px)')
+function measure() {
+  const box = canvas.value?.parentElement
+  if (!box) return
+  width.value = Math.max(200, box.clientWidth)
+  // Clear of the banner, the key and the ticker.
+  room.value = sideways.matches ? Math.max(180, window.innerHeight - 142) : Infinity
+  look(view.value.zoom, view.value.x, view.value.y)
+  redraw()
+}
+onBeforeUnmount(() => { sizer?.disconnect(); window.removeEventListener('resize', measure); cancelAnimationFrame(frame) })
 
 // ---- Fingers and mice ----
 

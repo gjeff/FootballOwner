@@ -3,20 +3,20 @@ import { BASE, MEDIA_CATEGORIES } from '@/data/finance'
 import { METRO_SIZE_BARRIER } from '@/data/popularity'
 import { LONG_TRIPS, MOVE_FANS, SETTLED_CLUB as S, SETTLING } from '@/data/relocation'
 import { MAX_CAPACITY, NEW_VENUE, RENTED_UPKEEP_SHARE } from '@/data/stadium'
-import { EVENT_CATALOG } from '@/data/events'
 import type { GameState } from '@/types/game'
 import type { FranchiseDemographics } from '@/types/world'
 import { distanceMiles } from '../league/geo'
-import { adoption, hasInnovation } from '../events/innovations'
+import { hasInnovation } from '../events/innovations'
 import { awayGames, economyDemand, homeGames } from '../finance/estimators'
 import { eraOverhead, nominal, spendingFactor } from '../finance/economy'
 import { typicalLocalAmountIn } from '../finance/media'
 import { exclusiveCategories } from '../finance/league/media'
 import { ruleAdjustments } from '../rules/effects'
 import { rentFor } from '../stadium/stadium'
-import { attendancePropensity, travelCostIndexFor } from '../technology/transport'
+import { attendancePropensity, teamMph, travelCostIndexFor } from '../technology/transport'
 import { interpolate } from '../util/interpolate'
 import { areaPull, cityGeo } from '../world/fans'
+import { roomIn } from '../world/room'
 import { placeOf, type Place } from './places'
 
 // What a city is worth to a club (Jeff, Dec 31): the crowds, money and travel an ordinary club would
@@ -39,6 +39,9 @@ export interface Prospect {
   hours: number
   /** Share of the city's worth lost to journeys that long. */
   roadLoss: number
+  /** How much of the place other clubs leave for this one, 0 to 1, and whether one is right on top of it. */
+  room: number
+  tooClose: boolean
   /** A year's gain: revenue less travel and running costs, after the wear of long journeys. */
   worth: number
   /** Average crowd in the first season, before the town takes to the club. */
@@ -47,10 +50,6 @@ export interface Prospect {
 
 /** Fans of one club around a city, by level, as shares of the people there. */
 type Local = Pick<FranchiseDemographics, 'metro' | 'market'>
-
-const moving = EVENT_CATALOG.definitions.filter((d) => d.innovationData?.gameplay?.travelSpeed)
-/** How fast a team gets about this year, door to door. */
-export const teamMph = (s: GameState) => moving.reduce((t, d) => t + d.innovationData!.gameplay!.travelSpeed! * adoption(s, d.id), LONG_TRIPS.baseMph)
 
 /** League fans as a share of football fans near clubs of three seasons or more; never below the usual. */
 export function leagueShares(s: GameState): { metro: number; market: number } {
@@ -128,14 +127,17 @@ export function prospectOf(s: GameState, cityId: string, leaving?: string, share
   const ahead = Math.min(S.aheadLimits[1], Math.max(S.aheadLimits[0], 1 + S.ahead * place.market.pct))
   const max = interpolate(MAX_CAPACITY, year)
   const area = areaPull(s.world, cityId, place.here.length + place.inMarket.length)
-  const demand = localDemand(s, cityId, settledFans(s, place, shares), shares, area) * ahead
+  // The club's own home is its own, unless it has only just moved in between others.
+  const team = s.franchises.find((f) => f.id === leaving)
+  const { room, tooClose } = team?.cityId === cityId && !team.moves?.length ? { room: 1, tooClose: false } : roomIn(s, cityId, leaving)
+  const demand = localDemand(s, cityId, settledFans(s, place, shares), shares, area) * ahead * room
   const crowd = Math.min(demand, max)
   const spending = spendingFactor(s, place.strength)
   const games = homeGames(s)
   const tickets = crowd * games * nominal(s, year, BASE.ticketPrice, spending)
   const concessions = crowd * games * nominal(s, year, BASE.otherRevenuePerFan, spending)
   const taken = exclusiveCategories(s.leagueFinances, year)
-  const media = MEDIA_CATEGORIES.filter((d) => hasInnovation(s, d.innovation) && !taken.has(d.id)).reduce((t, d) => t + Math.max(0, typicalLocalAmountIn(s, cityId, d)), 0) * S.media * ahead / (1 + place.here.length * 0.5)
+  const media = MEDIA_CATEGORIES.filter((d) => hasInnovation(s, d.innovation) && !taken.has(d.id)).reduce((t, d) => t + Math.max(0, typicalLocalAmountIn(s, cityId, d)), 0) * S.media * ahead * room / (1 + place.here.length * 0.5)
   const revenue = tickets + concessions + media
   const seats = Math.min(max, Math.max(1_000, crowd * S.seats))
   const running =
@@ -145,9 +147,9 @@ export function prospectOf(s: GameState, cityId: string, leaving?: string, share
   const travel = awayGames(s) * place.toLeague * 2 * nominal(s, year, BASE.travelPerMile, travelCostIndexFor(s.technology, year) / 100)
   const hours = place.toLeague / teamMph(s)
   const roadLoss = Math.min(LONG_TRIPS.most, Math.max(0, ((hours - LONG_TRIPS.hours) / 24) * LONG_TRIPS.perDay))
-  const arriving = localDemand(s, cityId, arrivalFans(place), null, area, SETTLING.start)
+  const arriving = localDemand(s, cityId, arrivalFans(place), null, area, SETTLING.start) * room
   return {
-    cityId, place, crowd: Math.round(crowd), revenue, tickets, media, travel, running, hours, roadLoss,
+    cityId, place, crowd: Math.round(crowd), revenue, tickets, media, travel, running, hours, roadLoss, room, tooClose,
     worth: revenue * (1 - roadLoss) - travel - running,
     newCrowd: Math.round(Math.min(max, arriving)),
   }

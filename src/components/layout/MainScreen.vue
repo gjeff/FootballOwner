@@ -24,6 +24,8 @@ const props = withDefaults(
     menuActions?: ScreenAction[]
     /** Keep news dialogs waiting: they would give away the game being watched. */
     holdDialogs?: boolean
+    /** On a phone held sideways, the panels run in two columns (landscape.css). */
+    columns?: boolean
   }>(),
   {
     showNav: false,
@@ -174,7 +176,7 @@ function onAdvance() {
     </div>
     </div>
 
-    <section class="main-content">
+    <section class="main-content" :class="{ columns }">
       <slot />
     </section>
 

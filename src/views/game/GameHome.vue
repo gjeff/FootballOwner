@@ -203,9 +203,9 @@ const reviewMedia = (d: PendingDecision) =>
 </script>
 
 <template>
-  <ManagementFrame screen="game">
+  <ManagementFrame screen="game" columns>
     <!-- Decisions first: they're why advancement stopped. -->
-    <section v-if="decisions.length" ref="attentionPanel" class="panel attention">
+    <section v-if="decisions.length" ref="attentionPanel" class="panel attention across">
       <h2>Needs your attention</h2>
       <p v-if="attention.notice" class="notice">{{ attention.notice }}</p>
       <div v-for="d in decisions" :key="d.id" class="decision">

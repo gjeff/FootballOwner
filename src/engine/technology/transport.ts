@@ -1,5 +1,6 @@
 import { EVENT_CATALOG } from '@/data/events'
 import { ATTENDANCE_MOTIVATION, type FanLevel } from '@/data/popularity'
+import { LONG_TRIPS, ROOM } from '@/data/relocation'
 import { FAN_TRAVEL_BASE, FAN_TRAVEL_LIMITS, TRAVEL_COST } from '@/data/technology'
 import type { TechnologyState } from '@/types/technology'
 import { adoption, type EventsView } from '../events/innovations'
@@ -26,6 +27,12 @@ export function fanTravelAccess(s: EventsView, year: number = s.clock.leagueYear
   for (const level of LEVELS) out[level] = Math.min(FAN_TRAVEL_LIMITS[level], out[level])
   return out
 }
+
+const faster = EVENT_CATALOG.definitions.filter((d) => d.innovationData?.gameplay?.travelSpeed)
+/** How fast a team gets about this year, door to door (Relocation, Jeff, Dec 31). */
+export const teamMph = (s: EventsView): number => faster.reduce((t, d) => t + d.innovationData!.gameplay!.travelSpeed! * adoption(s, d.id), LONG_TRIPS.baseMph)
+/** How far a club's following goes, in miles: next-door towns by train and streetcar, a couple of hours' drive today. */
+export const clubReach = (s: EventsView): number => Math.min(ROOM.reach[1], Math.max(ROOM.reach[0], teamMph(s) * ROOM.perMph))
 
 /** The Travel Cost Index from innovations alone, before continuous gains and world events. */
 export function innovationTravelCost(s: EventsView, year: number = s.clock.leagueYear): number {

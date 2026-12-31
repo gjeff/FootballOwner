@@ -68,4 +68,8 @@ small { font-size: 11px; opacity: 0.75; }
 .verdict.strong { color: var(--bad); font-weight: bold; }
 .verdict.fair { color: var(--accent); }
 .verdict.no { opacity: 0.7; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .clubs { columns: 2; column-gap: 24px; }
+  .clubs li { break-inside: avoid; }
+}
 </style>

@@ -33,6 +33,15 @@ export const SETTLING = { start: 0.35, years: 8 }
  */
 export const AREA_PULL = { main: 0.6, least: 0.3, rival: 0.5 }
 
+/**
+ * Room between clubs (Jeff, Dec 31): people within easy reach of another club already have one. How
+ * far that reaches grows with how fast people get about, from next-door towns in 1890 to about 120
+ * miles today. Each club inside it leaves less for a newcomer, more the nearer it is; closer than
+ * `tooClose` of the way, nobody would seriously move there. A giant city with a single club, at
+ * least `giant` times the size of the usual club's, has room for a second.
+ */
+export const ROOM = { perMph: 1, reach: [20, 120] as const, strength: 1.5, tooClose: 0.5, giant: 2.5, second: 0.5 }
+
 /** What moving costs. */
 export const MOVE_COST = {
   /** Years of rent to get out of a lease. */
@@ -69,7 +78,7 @@ export const SETTLED_CLUB = {
   /** Seats for this many times the usual crowd. */
   seats: 1.1,
   /** The last ten years' growth counts this much toward what the city will be worth ten years on, within limits. */
-  ahead: 0.6, aheadLimits: [0.85, 1.6] as const,
+  ahead: 0.8, aheadLimits: [0.85, 1.6] as const,
   /** Share of a typical local media deal a club can count on having. */
   media: 0.6,
 }
@@ -82,14 +91,18 @@ export const VERDICT = {
   /** Years to earn back the move, and the least gain as a share of the club's revenue where it is. */
   strong: { payback: 8, gain: 0.5 },
   fair: { payback: 15, gain: 0.2 },
+  /** Finer steps for the advice: a chance not to miss; within this share of what home is worth, a close call; below this share of it, or this little room, out of the question. */
+  grades: { great: { payback: 4.5, gain: 1 }, close: 0.12, never: 0.35, crowded: 0.4 },
   /** Lean years after a move before the club is back to normal: the share of the full shortfall, summed over the years. */
   lean: 4,
-  /** What a newcomer takes from a club already in town, and from each one in the area: shares of what the newcomer brings in. */
-  crowding: { town: 0.4, area: 0.08 },
+  /** New territory is worth this much more to the league, as a share of what the club brings in, with no other club within `miles`. */
+  fresh: { share: 0.08, miles: 150 },
   /** Clubs marked as ones that should move: at most this share of the league (and at least one place), the best cases. */
   leading: 0.1,
   /** Suggestions on the map: how many, and how far apart. */
   suggestions: 5, apart: 60,
+  /** ...only where other clubs leave this much room; and once there are `enough`, no more close calls. */
+  roomy: 0.57, enough: 4,
 }
 
 /** The New Year suggestion: at most one, only for a club that clearly should go. */
@@ -97,5 +110,5 @@ export const RELOCATION_ADVICE = {
   /** The club has played this many seasons where it is. */
   settled: 5,
   /** Years before the same club comes up again, and before any club does. */
-  sameClub: 5, any: 2,
+  sameClub: 10, any: 2,
 }

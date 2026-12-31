@@ -191,4 +191,12 @@ onUnmounted(() => cancelAnimationFrame(raf))
 /* Not `stars`: PlayersOfTheGame's own class, and these rules would reach it. */
 .best { display: grid; gap: 10px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--panel-light); }
 .actions { display: flex; gap: 4px; }
+/* On its side: the score beside the field, then the rest in two columns. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .team-colors { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); grid-template-rows: auto 1fr; gap: 8px; align-items: start; }
+  .team-colors > :nth-child(3) { grid-column: 2; grid-row: 1 / 3; }
+  .team-colors > :nth-child(2) { grid-row: 2; }
+  .controls { padding: 5px 6px; gap: 4px; }
+  .controls :deep(.btn) { padding: 6px 7px; font-size: 12px; }
+}
 </style>

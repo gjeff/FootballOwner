@@ -227,5 +227,11 @@ onUnmounted(() => {
 .controls { position: sticky; bottom: calc(var(--ticker-height) + 8px + env(safe-area-inset-bottom, 0px)); z-index: 4; display: grid; gap: 8px; padding: 8px; }
 .speeds { justify-content: center; }
 .moves { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; padding: 5px 8px; }
+  .alert { grid-column: 1 / -1; }
+  .moves .btn { min-height: 34px; padding: 4px 10px; }
+  .end { scroll-margin-bottom: 100px; }
+}
 .alert { margin: 0; font-size: 13px; line-height: 1.35; color: var(--accent); }
 </style>
