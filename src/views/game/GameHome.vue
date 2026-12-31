@@ -146,8 +146,9 @@ const go = (request: AdvanceRequest) => advance(request)
 const playWeeks = usePlayWeeks()
 /** The season's awards, from its end until the new year is under way (always in Go To). */
 const seasonAwards = computed(() => (clock.value.phase === 'EndOfLeagueYear' || clock.value.phase === 'StartOfLeagueYear' ? g.value.awards?.at(-1)?.year : undefined))
-/** This year's camp, until the season's first games are in. */
-const campReview = computed(() => g.value.trainingCamp?.report?.year === clock.value.leagueYear && (clock.value.phase === 'Preseason' || (clock.value.phase === 'RegularSeason' && clock.value.gameWeek === 1)))
+/** This year's camp, until a week of games has a newer review. It stands in for the one before it: only the last phase's review is offered (Jeff, Dec 30). */
+const playedSince = computed(() => g.value.review?.kind === 'week' && g.value.review.key.startsWith(`${clock.value.leagueYear}:`))
+const campReview = computed(() => g.value.trainingCamp?.report?.year === clock.value.leagueYear && !playedSince.value && (clock.value.phase === 'Preseason' || (clock.value.phase === 'RegularSeason' && clock.value.gameWeek === 1)))
 function moveOn() {
   if (clock.value.phase === 'TrainingCamp') void router.push({ name: 'training-camp' })
   else void go({ kind: 'endOfPhase' })
@@ -322,7 +323,7 @@ const reviewMedia = (d: PendingDecision) =>
           Simulate {{ weeksLeft }} {{ weeksWord(clock.phase, weeksLeft) }}
         </button>
       </template>
-      <button v-if="g.review" class="btn" @click="router.push({ name: 'review' })">{{ g.review.title }}</button>
+      <button v-if="g.review && !campReview" class="btn" @click="router.push({ name: 'review' })">{{ g.review.title }}</button>
       <button v-if="campReview" class="btn" @click="router.push({ name: 'training-camp' })">Training Camp Review</button>
       <button v-if="seasonAwards" class="btn" @click="router.push({ name: 'awards' })">{{ seasonAwards }} Awards</button>
       <button v-if="detailsGame" class="btn" @click="router.push({ name: 'game-day', params: { gameId: detailsGame } })">Game Details</button>

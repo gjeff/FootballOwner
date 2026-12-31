@@ -49,13 +49,13 @@ export function drawProspect(cohort: Cohort, rng: Rng): number {
  * Development Age, fading past the Decline Age (§13.5, §15.5). Used when a player is created. A
  * rookie has at least `learning` years of growth ahead of him, whatever his age (Jeff, Dec 28).
  */
-export function abilityAtAge(potential: number, age: number, th: { peak: number; decline: number }, rng: Rng, learning = 0): number {
+export function abilityAtAge(potential: number, age: number, th: { peak: number; decline: number; fade: number }, rng: Rng, learning = 0): number {
     const ahead = Math.max(th.peak - age, learning)
     if (ahead > 0) return potential - ahead * ENTRY_GAP_PER_YEAR * Math.max(0.2, rng.normal(1, 0.3))
     if (age <= th.decline) return potential
     let loss = 0
     for (let k = 0; k < Math.floor(age - th.decline); k++) loss += DEVELOPMENT.declineBase + DEVELOPMENT.declinePerYear * k
-    return potential - loss
+    return potential - loss * th.fade
 }
 
 /**

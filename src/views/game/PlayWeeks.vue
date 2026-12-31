@@ -23,7 +23,8 @@ import { takeWeeksAsked } from './advanceFlow'
 
 // Play Next X Weeks (Jeff, Dec 28): the owner's games one after another, each added below the
 // last. On Slow and 1x he presses Next for each; faster, or after Skip, they keep coming. Every
-// week is played and saved only when its turn comes, so he can stop after any of them, and
+// week is played and saved only when its turn comes, so he can stop after any of them (Stop Here
+// lets that game finish and stays on the page), and
 // nothing about this screen is stored. Anything that needs him stops it. After the weeks he asked
 // for he can keep going, one Next at a time, to the end of the regular season; Done leads to the
 // Standings.
@@ -46,6 +47,8 @@ const weeks = shallowRef<WeekGame[]>([])
 const details = shallowRef<WeekGame | null>(null)
 const speed = ref<GameSpeed>(1)
 const skipping = ref(false)
+/** He pressed Stop Here: the game on the screen plays out, and no more come by themselves (Jeff, Dec 30). */
+const stopped = ref(false)
 const elapsed = ref(0)
 /** The week being played now, while the engine works. */
 const working = ref('')
@@ -63,7 +66,8 @@ const left = computed(() => {
 const nextWeek = computed(() => weekName(g.value.clock.phase, g.value.clock.gameWeek))
 const revealed = computed(() => !weeks.value.length || elapsed.value >= weekMs(weeks.value.at(-1)!))
 /** Whether the weeks he asked for are still coming; past them, each one takes a Next. */
-const more = computed(() => left.value > 0 && weeks.value.length < asked)
+const more = computed(() => !stopped.value && left.value > 0 && weeks.value.length < asked)
+const finishing = computed(() => stopped.value && (!!working.value || !revealed.value))
 const auto = computed(() => more.value && (skipping.value || speed.value >= AUTO_FROM) && !alert.value)
 
 const title = computed(() => {
@@ -205,7 +209,9 @@ onUnmounted(() => {
       <p v-if="alert && revealed" class="alert">{{ alert }}</p>
       <SpeedControls class="speeds" :speed="speed" :can-skip="!skipping && (more || !revealed)" @speed="setSpeed" @skip="skip" />
       <div class="moves">
-        <button class="btn" :class="{ go: !more && revealed && !working }" :disabled="!!working" @click="leave">{{ more ? 'Stop Here' : 'Done' }}</button>
+        <button v-if="more" class="btn" @click="stopped = true">Stop Here</button>
+        <button v-else-if="finishing" class="btn" disabled>Finishing This Game…</button>
+        <button v-else class="btn" :class="{ go: revealed && !working }" :disabled="!!working" @click="leave">Done</button>
         <button v-if="left > 0" class="btn" :class="{ go: more && !auto }" :disabled="!!working" @click="playNext">Next</button>
       </div>
     </section>

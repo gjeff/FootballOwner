@@ -112,7 +112,7 @@ describe('perceptions (Player Attributes & Perceptions §4-§7)', () => {
   it('opinions firm up over seasons on the franchise’s own players', () => {
     let s = start()
     const first = s
-    // Every franchise's own players, so a few injuries (which cost certainty) don't decide it.
+    // Every franchise's own players.
     const teamOf = new Map(s.players.filter((p) => p.teamId).map((p) => [p.id, p.teamId!]))
     const view = (s: GameState, id: string) => s.scouting.views[teamOf.get(id)!]![id]?.coach
     // The same players, seen by the same coaching staff throughout (a new head coach would start over).
@@ -124,8 +124,8 @@ describe('perceptions (Player Attributes & Perceptions §4-§7)', () => {
     const use = kept(s)
     expect(use.length).toBeGreaterThan(3)
     expect(err(s, use)).toBeLessThan(err(first, use))
-    // A season's evidence always adds certainty. (Over whole seasons, injury reassessments can
-    // take more away in the 1890s, so the yearly total isn't asserted: a finding for the design.)
+    // A season's evidence always adds certainty, and injuries no longer take it all away again (Jeff, Dec 31).
+    expect(mean(use.map((id) => view(s, id)!.certainty))).toBeGreaterThan(mean(use.map((id) => view(first, id)!.certainty)) + 10)
     for (const id of use.slice(0, 10)) {
       const p = first.players.find((x) => x.id === id)!
       const before = first.scouting.views[p.teamId!]![id]!
@@ -140,6 +140,51 @@ describe('perceptions (Player Attributes & Perceptions §4-§7)', () => {
     const after = reassessAfterInjury(s, s.userFranchiseId, p, v, 0.8)
     expect(after.coach!.run).toBe(v.coach!.run)
     expect(after.coach!.certainty).toBeLessThan(v.coach!.certainty)
+  })
+})
+
+describe('learning from play (Jeff, Dec 31)', () => {
+  const full = (year: number, teamId: string) => ({ year, teamId, regular: { perfOpp: 700 }, post: {} })
+  const s = start()
+  const me = s.userFranchiseId
+  const other = s.franchises.find((f) => f.id !== me)!.id
+  const p = s.players.find((x) => x.teamId === other && x.position === 'QB') ?? s.players.find((x) => x.teamId === other)!
+  const rookie: Player = { ...p, seasons: 0 }
+  const veteran: Player = { ...p, seasons: 8 }
+  const played: GameState = { ...s, stats: { ...s.stats, players: { ...s.stats.players, [p.id]: Array.from({ length: 8 }, (_, i) => full(s.clock.leagueYear - 8 + i, other)) } } }
+
+  it('a coach gets surer of a starter every year, and surer than of a man who only practices', () => {
+    let starter = viewFor(s, {}, other, rookie, true)
+    let bench = starter
+    const seen = [starter.coach!.certainty]
+    for (let i = 0; i < 8; i++) {
+      starter = seasonEvidence(s, other, p, starter, full(s.clock.leagueYear, other))
+      bench = seasonEvidence(s, other, p, bench)
+      seen.push(starter.coach!.certainty)
+    }
+    expect(seen[1]!).toBeGreaterThan(seen[0]!)
+    expect(seen[3]!).toBeGreaterThan(seen[1]!)
+    expect(seen[8]!).toBeGreaterThan(65)
+    expect(seen[8]!).toBeLessThan(90)
+    expect(bench.coach!.certainty).toBeLessThan(seen[8]!)
+    expect(starter.scout!.certainty).toBeLessThan(starter.coach!.certainty)
+  })
+
+  it('a long-time starter elsewhere is known to every club, a rookie is not', () => {
+    const known = preliminaryScout(played, me, veteran).certainty
+    expect(known).toBeGreaterThan(preliminaryScout(s, me, rookie).certainty + 25)
+    expect(known).toBeGreaterThan(50)
+  })
+
+  it('a new coach has seen the veterans play', () => {
+    const staff = (g: GameState, x: Player) => viewFor(g, {}, other, x, true).coach!.certainty
+    expect(staff(played, veteran)).toBeGreaterThan(staff(s, rookie) + 15)
+  })
+
+  it('knocks and strains leave what is known alone', () => {
+    const v = viewFor(played, {}, other, veteran, true)
+    expect(reassessAfterInjury(played, other, veteran, v, 0.2).coach!.certainty).toBe(v.coach!.certainty)
+    expect(reassessAfterInjury(played, other, veteran, v, 1).coach!.certainty).toBeLessThan(v.coach!.certainty)
   })
 })
 

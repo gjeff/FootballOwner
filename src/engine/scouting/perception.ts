@@ -1,6 +1,6 @@
 import { CAPABILITY_WEIGHTS, DEFENSE_ROLE_OF, OFFENSE_ROLE_OF } from '@/data/players'
 import { optionRule } from '../rules/rules'
-import { EVIDENCE, GAME_EVIDENCE, MEDICAL, NOT_REPORTED, ORG_VALUE, SCOUTING, SCOUTING_TECH, STARTERS, STARTERS_TWO_PLATOON } from '@/data/scouting'
+import { EVIDENCE, EXPOSURE, MEDICAL, NOT_REPORTED, ORG_VALUE, SCOUTING, SCOUTING_TECH, STARTERS, STARTERS_TWO_PLATOON } from '@/data/scouting'
 import { GM_EFFECTS, STAFF_LOOK } from '@/data/staff'
 import { keyedRng, sideFactor, sideOfPosition } from '../staff/staff'
 import { isOnePlatoon } from '../league/positions'
@@ -15,6 +15,7 @@ import { capabilities } from '../league/universe/ratings'
 import { expectedGrowth, learningLeft } from '../league/universe/development'
 import { ageThresholds } from '../talent/thresholds'
 import { easeTop } from '../util/ease'
+import type { StatLine } from '../sim/types'
 import { createRng, type Rng } from '../util/rng'
 
 // Perceptions (Player Attributes & Perceptions §4-§7). Actual attributes drive gameplay; these
@@ -81,6 +82,44 @@ export function skillOf(s: GameState, teamId: string, who: Evaluator, p?: Pick<P
 const accuracy = (s: GameState) => s.options.scoutingAccuracy || 1
 
 const baseError = (certainty: number) => SCOUTING.errorBase + SCOUTING.errorRange * (1 - certainty / 100) ** 2
+
+/** The certainty that goes with an error, the other way round. */
+const certaintyAt = (sd: number) => Math.round(clamp(100 * (1 - Math.sqrt(Math.max(0, sd - SCOUTING.errorBase) / SCOUTING.errorRange)), 5, 95))
+
+/** Two independent readings together: how sure, and how much the new one counts. */
+const combine = (sd: number, seen: number) => { const w = sd ** 2 / (sd ** 2 + seen ** 2); return { sd: Math.sqrt(1 - w) * sd, w } }
+/** Another year on, he may have changed. */
+const yearOn = (sd: number) => Math.hypot(sd, EVIDENCE.change)
+
+/** How much of a player a season showed, 0 to 1. */
+function exposure(line: { regular: StatLine; post: StatLine }, position: Player['position']): number {
+  const n = (k: keyof StatLine) => (line.regular[k] ?? 0) + (line.post[k] ?? 0)
+  const kicks = position === 'K' ? n('fga') + n('convKickAtt') : position === 'P' ? n('punts') : 0
+  if (kicks) return kicks / (kicks + EXPOSURE.halfKicks)
+  const plays = n('perfOpp')
+  return plays / (plays + EXPOSURE.half)
+}
+
+const outsideSd = (s: GameState, share: number) => (EVIDENCE.outside * techFactor(s, 'FILM', 'evidence')) / Math.sqrt(share)
+
+/**
+ * How far off anyone in football could be about him, starting from a first look, after the seasons
+ * he has played (Jeff, Dec 31): a ten-year starter's play is there for every club to see, and a
+ * career backup stays a mystery. This year's play counts once the year is over.
+ */
+function afterCareer(s: GameState, p: Player, first: number): number {
+  const lines = (s.stats.players[p.id] ?? []).filter((x) => x.year < s.clock.leagueYear)
+  let sd = first
+  for (let i = lines.length; i < p.seasons; i++) sd = combine(yearOn(sd), outsideSd(s, EXPOSURE.unrecorded)).sd
+  for (const x of lines) {
+    const share = exposure(x, p.position)
+    sd = share > 0 ? combine(yearOn(sd), outsideSd(s, share)).sd : yearOn(sd)
+  }
+  return Math.min(first, sd)
+}
+
+/** The part of an evaluator's bias left once a player is this well known. */
+const biasLeft = (sd: number) => Math.min(1, sd / SCOUTING.biasFullAt)
 
 export function errorSd(s: GameState, certainty: number, preliminary = false): number {
   return (baseError(certainty) * (preliminary ? techFactor(s, 'SCOUT_STANDARD', 'preliminaryError') : 1)) / accuracy(s)
@@ -153,9 +192,11 @@ export function firstLook(s: GameState, teamId: string): FirstLook {
 /** The scouting department's first look: highly uncertain, never a default 50 (§4-§5). */
 export function preliminaryScout(s: GameState, teamId: string, p: Player, look: FirstLook = firstLook(s, teamId)): Perception {
   const rng = lookRng(p.id, teamId, 'scout', 0)
-  const sdBias = look.scoutBiasSd
+  const first = certaintyFor(0, p, s, lookRng(p.id, teamId, 'scout-certainty', 0))
+  const known = afterCareer(s, p, baseError(first))
+  const certainty = certaintyAt(known)
+  const sdBias = look.scoutBiasSd * biasLeft(known)
   const bias = { pass: rng.normal(0, sdBias), run: rng.normal(0, sdBias), character: rng.normal(0, sdBias * SCOUTING.characterErrorScale) }
-  const certainty = certaintyFor(0, p, s, rng)
   const sd = baseError(certainty) * look.preliminaryErrorFactor
   const truth = actualPassRun(p)
   return {
@@ -203,9 +244,11 @@ const staffBiasSd = (s: GameState, skill: number) =>
 /** One evaluator's own look: the truth, his persistent bias for this player, and limited-information noise. */
 function ownLook(s: GameState, teamId: string, p: Player, who: 'gm' | 'coach', evaluatorId: string, band: [number, number]): Perception {
   const rng = lookRng(p.id, teamId, who, evaluatorId)
-  const sdBias = staffBiasSd(s, skillOf(s, teamId, who, p))
+  // He has seen the man play before he ever coached or signed him.
+  const known = afterCareer(s, p, baseError(lerp(band, lookRng(p.id, teamId, `${who}-certainty`, evaluatorId).next())))
+  const certainty = certaintyAt(known)
+  const sdBias = staffBiasSd(s, skillOf(s, teamId, who, p)) * biasLeft(known)
   const bias = { pass: rng.normal(0, sdBias), run: rng.normal(0, sdBias), character: rng.normal(0, sdBias * SCOUTING.characterErrorScale) }
-  const certainty = Math.round(lerp(band, rng.next()))
   const sd = errorSd(s, certainty)
   const truth = actualPassRun(p)
   return {
@@ -549,53 +592,59 @@ export function rosterValues(s: GameState, teamId: string, players: Player[], vi
   return rough.map((x, i) => ({ p: x.p, value: organizationalValue(s, teamId, x.p, viewFor(s, views, teamId, x.p), who, i) }))
 }
 
-/** Season totals of realized execution from the game engine (StatLine perf* keys). */
-export interface GameEvidence {
-  perfOpp?: number
-  perfExec?: number
-  perfExp?: number
+/** An opinion after another year of watching him from `from` points away. What he sees is colored by what is left of his bias. */
+function learn(perc: Perception, seen: { pass: number; run: number; character: number }, from: number): Perception {
+  const before = yearOn(baseError(perc.certainty))
+  const { sd, w } = combine(before, from)
+  const left = Math.min(1, sd / baseError(perc.certainty))
+  const bias = roundBias({ pass: perc.bias.pass * left, run: perc.bias.run * left, character: perc.bias.character * left })
+  const move = (old: number, x: number, b: number) => Math.round(clamp(old + w * (x + b - old)))
+  return { ...perc, pass: move(perc.pass, seen.pass, bias.pass), run: move(perc.run, seen.run, bias.run), character: move(perc.character, seen.character, bias.character), certainty: certaintyAt(sd), bias }
+}
+
+type SeasonPlay = { regular: StatLine; post: StatLine }
+
+/** What a season's play showed someone who could be off by `sd`: his real ability through how he actually performed, luck included. */
+function performance(p: Player, line: SeasonPlay | undefined, sd: number, rng: Rng) {
+  const n = (k: keyof StatLine) => (line?.regular[k] ?? 0) + (line?.post[k] ?? 0)
+  const luck = n('perfOpp') > 0 ? (n('perfExec') - n('perfExp')) / n('perfOpp') : 0
+  const truth = actualPassRun(p)
+  return { pass: truth.pass + luck + rng.normal(0, sd), run: truth.run + luck + rng.normal(0, sd), character: p.character + rng.normal(0, sd * SCOUTING.characterErrorScale) }
 }
 
 /**
- * End-of-season evidence on own players (§6; Jeff, Dec 11). Practice evidence reaches every
- * rostered player, independently of game participation. Game evidence comes from actual play
- * opportunities and realized performance: the more he played, the more it counts, and what the
- * staff see is his ability through that season's realized execution (good or bad luck included),
- * read imperfectly. Weights are PROVISIONAL (EVIDENCE, GAME_EVIDENCE in data/scouting.ts); the
+ * The season as seen from outside (Jeff, Dec 31): other clubs' scouts, and a club's own scouting
+ * department, learn from what a player did in games. One who didn't play is a year harder to place.
+ */
+export function outsideEvidence(s: GameState, teamId: string, p: Player, v: OrganizationView, line?: SeasonPlay): OrganizationView {
+  if (!v.scout) return v
+  const share = line ? exposure(line, p.position) : 0
+  if (!share) return { ...v, scout: { ...v.scout, certainty: Math.min(v.scout.certainty, certaintyAt(yearOn(baseError(v.scout.certainty)))) } }
+  const from = outsideSd(s, share)
+  const scout = { ...learn(v.scout, performance(p, line, from / accuracy(s), lookRng(p.id, teamId, 'outside', s.clock.leagueYear)), from), date: today(s) }
+  return p.teamId !== teamId && v.gm ? { ...v, scout, gm: gmLook(s, teamId, p, scout) } : { ...v, scout }
+}
+
+/**
+ * End-of-season evidence on own players (§6; Jeff, Dec 11 and 31). Practice reaches every rostered
+ * player; games count for as much as he played, and show his ability through how he actually did.
+ * The coaches see both, the GM goes largely by his coaches, and the scouts watch the games. The
  * displayed performance grade is a separate, unfinished design.
  */
-export function seasonEvidence(s: GameState, teamId: string, p: Player, v: OrganizationView, game?: GameEvidence): OrganizationView {
+export function seasonEvidence(s: GameState, teamId: string, p: Player, v: OrganizationView, line?: SeasonPlay): OrganizationView {
   const rng = lookRng(p.id, teamId, 'evidence', s.clock.leagueYear)
-  const truth = actualPassRun(p)
-  const sd = EVIDENCE.sd * techFactor(s, 'FILM', 'evidence')
-  const update = (perc: Perception | undefined, toward: { pass: number; run: number; character: number }, share: number, extra = 0): Perception | undefined => {
-    if (!perc || share <= 0) return perc
-    const w = (EVIDENCE.weightBase + EVIDENCE.weightRange * (1 - perc.certainty / 100) + extra) * share
-    // Interpreted, not seen directly: half the evaluator's bias colors the evidence.
-    const move = (old: number, x: number, b: number) => Math.round(clamp(old + w * (x + b / 2 - old)))
-    return {
-      ...perc,
-      pass: move(perc.pass, toward.pass, perc.bias.pass),
-      run: move(perc.run, toward.run, perc.bias.run),
-      character: move(perc.character, toward.character, perc.bias.character),
-      certainty: Math.min(EVIDENCE.certaintyCap, Math.round(perc.certainty + EVIDENCE.certaintyGain * share)),
-      date: today(s),
-    }
-  }
-  const practice = { pass: truth.pass + rng.normal(0, sd), run: truth.run + rng.normal(0, sd), character: p.character + rng.normal(0, sd) }
-  let coach = update(v.coach, practice, GAME_EVIDENCE.practiceShare)
-  const opps = game?.perfOpp ?? 0
-  if (opps > 0) {
-    const luck = ((game!.perfExec ?? 0) - (game!.perfExp ?? 0)) / opps
-    const exposure = opps / (opps + GAME_EVIDENCE.halfExposure)
-    const seen = { pass: truth.pass + luck + rng.normal(0, sd), run: truth.run + luck + rng.normal(0, sd), character: p.character + rng.normal(0, sd) }
-    coach = update(coach, seen, exposure)
-  }
-  const gmToward = coach ? { pass: coach.pass, run: coach.run, character: coach.character } : practice
-  const gm = update(v.gm, gmToward, 1, coach ? EVIDENCE.gmFromCoach - EVIDENCE.weightBase : 0)
+  const film = techFactor(s, 'FILM', 'evidence')
+  const practice = EVIDENCE.practice * film
+  const share = line ? exposure(line, p.position) : 0
+  const games = share ? (EVIDENCE.games * film) / Math.sqrt(share) : Infinity
+  // Practice and games together, as one season's evidence.
+  const from = share ? combine(practice, games).sd : practice
+  const seen = performance(p, line, from / accuracy(s), rng)
+  const coach = v.coach ? { ...learn(v.coach, seen, from), date: today(s) } : undefined
+  const gm = v.gm ? { ...(coach ? learn(v.gm, coach, Math.hypot(baseError(coach.certainty), EVIDENCE.coachReport)) : learn(v.gm, seen, from)), date: today(s) } : undefined
   const med = medicalLook(s, teamId, p, s.clock.leagueYear)
   return {
-    ...v,
+    ...outsideEvidence(s, teamId, p, v, line),
     ...(coach ? { coach } : {}),
     ...(gm ? { gm } : {}),
     durability: Math.round(v.durability + MEDICAL.checkup * (med.durability - v.durability)),
@@ -610,7 +659,8 @@ export function seasonEvidence(s: GameState, teamId: string, p: Player, v: Organ
  */
 export function reassessAfterInjury(s: GameState, teamId: string, p: Player, v: OrganizationView, severity: number): OrganizationView {
   const med = medicalLook(s, teamId, p, `injury-${today(s)}`)
-  const lose = (perc?: Perception) => (perc ? { ...perc, certainty: Math.max(5, Math.round(perc.certainty - MEDICAL.injuryCertaintyLoss * severity)) } : perc)
+  const doubt = (MEDICAL.injuryDoubt * Math.max(0, severity - MEDICAL.doubtFrom)) / (1 - MEDICAL.doubtFrom)
+  const lose = (perc?: Perception) => (perc && doubt ? { ...perc, certainty: Math.min(perc.certainty, certaintyAt(Math.hypot(baseError(perc.certainty), doubt))) } : perc)
   return {
     ...v,
     scout: lose(v.scout),

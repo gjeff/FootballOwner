@@ -60,7 +60,7 @@ describe('Team Settings', () => {
 describe('expiring media offers', () => {
   const withOffers = () => {
     // Play into a later League Year so the Start of League Year hooks have run with offers on the table.
-    for (let seed = 1; seed < 20; seed++) {
+    for (let seed = 1; seed < 60; seed++) {
       const s = finishYear(start(seed), SUPPORTED)
       if (s.finances[s.userFranchiseId]!.media.opportunities.length) return s
     }

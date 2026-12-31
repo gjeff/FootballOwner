@@ -2,9 +2,11 @@ import { SCOUTING, SCOUTING_TECH } from '@/data/scouting'
 import { GM_EFFECTS } from '@/data/staff'
 import type { GameState } from '@/types/game'
 import type { Player, Position } from '@/types/people'
-import type { OrganizationView, ScoutingState } from '@/types/scouting'
+import type { OrganizationView, Perception, ScoutingState } from '@/types/scouting'
 import { isAvailable, today } from '../league/availability'
-import { currentFirstLook, deciderOf, deepen, refreshExternalGm, organizationalValue, passWeight, perceivedCapability, pruneViews, rosterValues, seasonEvidence, viewFor } from './perception'
+import { expectedFade } from '../league/universe/development'
+import { ageThresholds } from '../talent/thresholds'
+import { actualPassRun, currentFirstLook, deciderOf, deepen, refreshExternalGm, organizationalValue, passWeight, perceivedCapability, outsideEvidence, pruneViews, rosterValues, seasonEvidence, viewFor } from './perception'
 
 // The scouting year (Player Attributes & Perceptions §5, Detailed Screens Draft 13 §4). At the
 // Start of League Year every franchise's abstract scouting department gets capacity from the
@@ -89,9 +91,23 @@ export function startScoutingYear(s: GameState): GameState {
 }
 
 /**
+ * Everyone knows what a year does to an aging player (Jeff, Dec 30): each opinion of him comes down by
+ * what is usual for his age and position. Whether he aged better or worse than that is still for the
+ * evaluators to find out. Without this, sure of what he used to be, they overrated a 32-year-old
+ * running back by some 24 points and kept giving him the ball.
+ */
+function yearOlder(s: GameState, p: Player, v: OrganizationView): OrganizationView {
+  const after = expectedFade(p, s.clock.leagueYear + 1 - p.birthYear, ageThresholds(s, p.position))
+  if (after === p.attributes) return v
+  const [was, now] = [actualPassRun(p), actualPassRun({ ...p, attributes: after })]
+  const older = (x: Perception): Perception => ({ ...x, pass: Math.max(1, Math.round(x.pass - (was.pass - now.pass))), run: Math.max(1, Math.round(x.run - (was.run - now.run))) })
+  return { ...v, ...(v.scout ? { scout: older(v.scout) } : {}), ...(v.gm ? { gm: older(v.gm) } : {}), ...(v.coach ? { coach: older(v.coach) } : {}) }
+}
+
+/**
  * End of the season: the franchise's own players have shown something in practice and, if they
- * played, in games (coach first, GM partly through the coach, medical check-ups); scouting
- * reports on everyone else go stale.
+ * played, in games (coach first, GM partly through the coach, medical check-ups); scouts learn
+ * from the games of everyone else they follow, and lose track of those who didn't play. Then everyone is a year older.
  */
 export function closeScoutingYear(s: GameState): GameState {
   const views: ScoutingState['views'] = {}
@@ -100,12 +116,12 @@ export function closeScoutingYear(s: GameState): GameState {
     for (const [id, v] of Object.entries(s.scouting.views[f.id] ?? {})) {
       const p = s.players.find((x) => x.id === id)
       if (!p) continue
+      const line = s.season?.year === s.clock.leagueYear ? s.season.players[id] : undefined
       if (p.teamId === f.id) {
-        const line = s.season?.year === s.clock.leagueYear ? s.season.players[id] : undefined
-        const game = line ? { perfOpp: (line.regular.perfOpp ?? 0) + (line.post.perfOpp ?? 0), perfExec: (line.regular.perfExec ?? 0) + (line.post.perfExec ?? 0), perfExp: (line.regular.perfExp ?? 0) + (line.post.perfExp ?? 0) } : undefined
-        out[id] = seasonEvidence(s, f.id, p, viewFor(s, { [id]: v }, f.id, p, true), game)
+        out[id] = seasonEvidence(s, f.id, p, viewFor(s, { [id]: v }, f.id, p, true), line)
       }
-      else out[id] = v.scout ? { ...v, scout: { ...v.scout, certainty: Math.max(SCOUTING.staleFloor, v.scout.certainty - SCOUTING.stalePerYear) } } : v
+      else out[id] = outsideEvidence(s, f.id, p, v, line)
+      out[id] = yearOlder(s, p, out[id]!)
     }
     views[f.id] = out
   }

@@ -58,6 +58,17 @@ export function campGrowth(p: Player, age: number, th: { peak: number; decline: 
   return { physical: of('physical'), technical: of('technical'), mental: of('mental') }
 }
 
+/** Points an ordinary player loses in the year he reaches an age: nothing before his Decline Age, more every year after. */
+const yearlyFade = (age: number, th: { decline: number; fade: number }) =>
+  age > th.decline ? (DEVELOPMENT.declineBase + DEVELOPMENT.declinePerYear * Math.max(0, age - th.decline - 1)) * th.fade : 0
+
+/** What anyone in football expects age to take from him that year: the ordinary loss, without his own luck. */
+export function expectedFade(p: Player, age: number, th: { decline: number; fade: number }): PlayerAttributes {
+  const loss = yearlyFade(age, th)
+  if (!loss) return p.attributes
+  return Object.fromEntries(Object.entries(p.attributes).map(([k, v]) => [k, k === 'durability' ? v : v - loss * I.declineWeight[groupOf(k as keyof PlayerAttributes)]])) as unknown as PlayerAttributes
+}
+
 /**
  * One year of a player's natural development (Talent Pool §15, interim formula approved Dec 9):
  * no ceiling. Before his peak he grows by about `gainPerYear`, less once he is already very
@@ -67,7 +78,7 @@ export function campGrowth(p: Player, age: number, th: { peak: number; decline: 
  * fades with age (injuries come with the game simulation). `camp`: he was under contract at Training
  * Camp, which already gave him its part of the year.
  */
-export function developPlayer(p: Player, age: number, th: { peak: number; decline: number }, coaching: number, rng: Rng, camp = false): Player {
+export function developPlayer(p: Player, age: number, th: { peak: number; decline: number; fade: number }, coaching: number, rng: Rng, camp = false): Player {
   const D = DEVELOPMENT
   const capability = footballCapability(p)
   const growth = growthPerYear(capability, p.character) * coaching * Math.max(0, rng.normal(1, D.growthVariation))
@@ -75,7 +86,7 @@ export function developPlayer(p: Player, age: number, th: { peak: number; declin
   const learning = p.entryYear !== undefined && p.seasons <= D.learningYears
   const leap = age <= th.peak || learning ? turn(p.character, coaching, rng) : 0
   const pastDecline = age - th.decline
-  const loss = pastDecline > 0 ? (D.declineBase + D.declinePerYear * (pastDecline - 1)) * Math.max(0, rng.normal(1, D.declineVariation)) : 0
+  const loss = pastDecline > 0 ? yearlyFade(age, th) * Math.max(0, rng.normal(1, D.declineVariation)) : 0
   const next = { ...p.attributes }
   for (const k of ATTRIBUTE_KEYS) {
     if (k === 'durability') continue

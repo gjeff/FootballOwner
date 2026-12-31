@@ -26,9 +26,8 @@ export const SCOUTING = {
   capacity: { base: 6, range: 60 },
   /** Kept back for unexpected opportunities. */
   reserve: 0.15,
-  /** Staleness: certainty lost per year without new evidence, never below the floor. */
-  stalePerYear: 4,
-  staleFloor: 10,
+  /** An evaluator's own bias about a player he has never seen play fades as he learns, with his error; it counts in full from this error (rating points) up. */
+  biasFullAt: 8,
 }
 
 /**
@@ -49,25 +48,31 @@ export const SCOUTING_TECH = {
   FILM: { evidence: 0.8 },
 }
 
-/** Season evidence on the franchise's own players (STAND-IN until games are simulated). */
+/**
+ * What a season teaches about a player (Jeff, Dec 31; PROVISIONAL). Each number is how far off, in
+ * rating points, that way of watching him for a full season can be; opinions and evidence are
+ * weighed by how sure each is. `change` is how much a player may really have changed in a year, so
+ * nobody is ever certain: a coach settles near ±4 on a long-time starter, other clubs near ±6.
+ * Before, a season added a few points of certainty and any injury or new coach took more away, so
+ * a ten-year veteran was no better known than a rookie.
+ */
 export const EVIDENCE = {
-  /** Noise in what a season shows. */
-  sd: 6,
-  /** Share of the gap closed: slow when sure (§6). weight = base + range × (1 − certainty/100). */
-  weightBase: 0.05,
-  weightRange: 0.35,
-  certaintyGain: 10,
-  certaintyCap: 90,
-  /** The GM follows the coach's reports more than raw results. */
-  gmFromCoach: 0.3,
+  change: 3,
+  /** His own coaches: practice, for everyone on the roster, and games, for as much as he plays. */
+  practice: 12,
+  games: 7,
+  /** What the GM loses in reading his coaches' opinion, on top of how unsure they are. */
+  coachReport: 6,
+  /** Anyone watching from outside: other clubs, and the scouting department. */
+  outside: 13,
 }
 
 /**
- * Game evidence (Jeff, Dec 11; PROVISIONAL weights): practice evidence counts at `practiceShare`
- * of a full season's weight for every rostered player; game evidence scales with play
- * opportunities, reaching half weight at `halfExposure` opportunities.
+ * A season's play as a share of all there is to learn from one: reaching half at `half`
+ * opportunities (a full-time starter has 600 or more; kickers and punters are counted by kicks).
+ * `unrecorded` stands in for each season an established league's veterans played before the game began.
  */
-export const GAME_EVIDENCE = { practiceShare: 0.4, halfExposure: 150 }
+export const EXPOSURE = { half: 150, halfKicks: 15, unrecorded: 0.5 }
 
 /** Shared medical assessment (§7): facilities and medical technology improve it. */
 export const MEDICAL = {
@@ -78,8 +83,9 @@ export const MEDICAL = {
   techCertainty: 8,
   /** Yearly check-up on own players: share of the gap closed. */
   checkup: 0.3,
-  /** Football certainty lost per unit of injury severity (0-1) (§7). */
-  injuryCertaintyLoss: 40,
+  /** Doubt a serious injury adds, in rating points, rising from nothing at `doubtFrom` severity to this at 1 (§7). Knocks and strains leave what is known of him alone. */
+  injuryDoubt: 7,
+  doubtFrom: 0.5,
 }
 
 /** Organizational Value (§3): placeholder adjustments on the perceived-capability scale. */

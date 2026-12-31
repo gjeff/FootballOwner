@@ -297,7 +297,18 @@ export function bestBid(s: GameState, ctx: TradeCtx, buyer: string, playerId: st
   if (!p?.teamId) return null
   const seller = p.teamId
   const get: TradeSide = { teamId: seller, players: [playerId], picks: [] }
-  const worth = tradeNet(s, ctx, buyer, { teamId: buyer, players: [], picks: [] }, get)
+  const book = bookOf(s, ctx, buyer)
+  const sellers = bookOf(s, ctx, seller)
+  // Of all the clubs he is shown to, the one that overrates him most would pay the most. So a club
+  // wonders why he is for sale, and why the seller wants the man it asks for (Jeff, Dec 31).
+  const heard = (x: Player, up: boolean) => {
+    const own = valueOf(s, book, x)
+    const gap = valueOf(s, sellers, x) - own
+    return own + TRADES.asking.listens * (up ? Math.max(0, gap) : Math.min(0, gap))
+  }
+  const rethink = (x: Player, depth: number[], up: boolean) => playerWorth(s, ctx, buyer, x, depth, heard(x, up)) - playerWorth(s, ctx, buyer, x, depth, valueOf(s, book, x))
+  const doubt = Math.min(0, rethink(p, book.depth.get(p.position) ?? [], false))
+  const worth = tradeNet(s, ctx, buyer, { teamId: buyer, players: [], picks: [] }, get) + doubt
   const keeps = Math.max(TRADES.minimumGain, worth * TRADES.shopping.buyerKeeps)
   if (worth < keeps) return null
   const picks = picksOf(s, buyer)
@@ -307,7 +318,6 @@ export function bestBid(s: GameState, ctx: TradeCtx, buyer: string, playerId: st
     .slice(0, TRADES.shopping.picks)
     .map((x) => x.x)
   // Anyone it can spare, and its own men at his position: he takes one's job.
-  const book = bookOf(s, ctx, buyer)
   const at = today(s)
   const same = s.players
     .filter((x) => x.teamId === buyer && x.position === p.position && isAvailable(x, at) && coversYear(x.contract, s.clock.leagueYear))
@@ -319,12 +329,17 @@ export function bestBid(s: GameState, ctx: TradeCtx, buyer: string, playerId: st
   const playerSets: string[][] = [[], ...players.map((x) => [x])]
   // With no picks to trade, two players may have to do.
   if (!picks.length) for (let i = 0; i < players.length; i++) for (let j = i + 1; j < players.length; j++) playerSets.push([players[i]!, players[j]!])
+  const dearer = new Map(players.map((id) => {
+    const x = s.players.find((y) => y.id === id)!
+    return [id, Math.max(0, rethink(x, depthWithout(s, ctx, buyer, x), true))]
+  }))
   let best: Package | null = null
   for (const ids of playerSets) {
+    const second = doubt - ids.reduce((t, id) => t + dearer.get(id)!, 0)
     for (const set of pickSets) {
       if (!ids.length && !set.length) continue
       const give: TradeSide = { teamId: buyer, players: ids, picks: set }
-      const netA = tradeNet(s, ctx, buyer, give, get)
+      const netA = tradeNet(s, ctx, buyer, give, get) + second
       if (netA < keeps) continue
       const netB = tradeNet(s, ctx, seller, get, give)
       if (best && netB <= best.netB) continue

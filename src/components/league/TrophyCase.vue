@@ -3,16 +3,20 @@ import { computed } from 'vue'
 import type { TeamColors } from '@/types/game'
 import type { TeamHistory } from '@/engine/season/teamHistory'
 
-// The trophy case (Jeff, Dec 30): a cup for every championship and a banner, in the club's colors,
-// for every conference and division won. Newest first, since those are the ones he'll look for.
+// The trophy case (Jeff, Dec 30): a cup for every championship, or a banner in the club's colors
+// for a conference or division won. Newest first, since those are the ones he'll look for.
 const props = defineProps<{ history: TeamHistory; colors: TeamColors }>()
 const cups = computed(() => [...props.history.championships].reverse())
-const banners = computed(() =>
-  [
-    ...props.history.conferences.map((b) => ({ ...b, kind: 'conference' as const, title: /conference/i.test(b.name) ? b.name : `${b.name} Conference` })),
-    ...props.history.divisions.map((b) => ({ ...b, kind: 'division' as const, title: /division/i.test(b.name) ? b.name : `${b.name} Division` })),
-  ].sort((a, b) => b.year - a.year || (a.kind === 'conference' ? -1 : 1)),
-)
+// Only the best prize of each year goes up (Jeff, Dec 30): the cup, else the conference, else the division.
+const banners = computed(() => {
+  const won = new Set(props.history.championships)
+  const conferences = props.history.conferences.filter((b) => !won.has(b.year))
+  for (const b of conferences) won.add(b.year)
+  return [
+    ...conferences.map((b) => ({ ...b, kind: 'conference' as const, title: /conference/i.test(b.name) ? b.name : `${b.name} Conference` })),
+    ...props.history.divisions.filter((b) => !won.has(b.year)).map((b) => ({ ...b, kind: 'division' as const, title: /division/i.test(b.name) ? b.name : `${b.name} Division` })),
+  ].sort((a, b) => b.year - a.year)
+})
 </script>
 
 <template>

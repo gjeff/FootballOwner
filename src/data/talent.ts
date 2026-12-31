@@ -114,22 +114,27 @@ export const MIN_ROOKIE_INTAKE = 0.08
 // ---- Development and aging (§15) ----
 
 /**
- * Peak Development and Decline Ages for the 1890 positions, before any equipment or medical
- * innovation (§15.3). Innovations shift them (§15.7, innovationData.talent). Modern positions
- * get their own table when their era is built.
+ * How each position ages (§15.3). `peak` and `decline` are for 1890, before any equipment or medical
+ * innovation. Innovations push the Decline Age back (§15.7, innovationData.talent: about 3 years in
+ * all by 2000), and a position gets the share `medicine` of that: they keep a quarterback on the
+ * field, but don't give a runner his legs back. `fade` is how fast he goes once he starts: 1 is
+ * DEVELOPMENT.declineBase and declinePerYear as they stand.
+ * PROVISIONAL (Jeff, Dec 30): every position used to get the full 3 years and fade alike, so by the
+ * 1990s a quarter of starting running backs were 30 or older. Skills grow two years past `peak`
+ * (data/players.ts), so a running back is at his best around 26 and 27.
  */
-export const AGE_THRESHOLDS: Record<Position, { peak: number; decline: number }> = {
-  QB: { peak: 26, decline: 31 },
-  RB: { peak: 23, decline: 27 },
-  WR: { peak: 25, decline: 29 },
-  TE: { peak: 24, decline: 28 },
-  OL: { peak: 25, decline: 28 },
-  DL: { peak: 25, decline: 28 },
-  EDGE: { peak: 24, decline: 28 },
-  LB: { peak: 24, decline: 28 },
-  DB: { peak: 25, decline: 28 },
-  K: { peak: 28, decline: 35 },
-  P: { peak: 28, decline: 35 },
+export const AGE_THRESHOLDS: Record<Position, { peak: number; decline: number; medicine: number; fade: number }> = {
+  QB: { peak: 26, decline: 31, medicine: 0.8, fade: 1 },
+  RB: { peak: 24, decline: 26.4, medicine: 0.35, fade: 1.25 },
+  WR: { peak: 25, decline: 28, medicine: 0.5, fade: 1.25 },
+  TE: { peak: 24, decline: 28, medicine: 0.6, fade: 1.1 },
+  OL: { peak: 25, decline: 28.5, medicine: 0.7, fade: 1.1 },
+  DL: { peak: 25, decline: 28, medicine: 0.6, fade: 1.2 },
+  EDGE: { peak: 24, decline: 28, medicine: 0.5, fade: 1.2 },
+  LB: { peak: 24, decline: 27.5, medicine: 0.5, fade: 1.2 },
+  DB: { peak: 25, decline: 27.5, medicine: 0.5, fade: 1.3 },
+  K: { peak: 28, decline: 35, medicine: 1, fade: 1 },
+  P: { peak: 28, decline: 35, medicine: 1, fade: 1 },
 }
 
 export const DEVELOPMENT = {

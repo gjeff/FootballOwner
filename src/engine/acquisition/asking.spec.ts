@@ -9,7 +9,7 @@ import { createStaffedGame } from '../testSupport'
 import { asksFor, offersFor, takes } from './asking'
 import { openBook, valueOf } from './pricing'
 import { acceptDeal, exploreAcquiring } from './requests'
-import { tradeCtx } from './trades'
+import { bestBid, tradeCtx, tradeNet } from './trades'
 
 // Asking another club for its man (Jeff, Dec 30): a pile of ordinary players never buys a star,
 // but a ruinous offer may.
@@ -75,5 +75,24 @@ describe('Explore Trade', () => {
       n++
     }
     if (n) expect(gain / n).toBeLessThan(6)
+  })
+})
+
+describe('shopping a player around', () => {
+  it('the partner still comes out ahead once it asks itself why he is for sale (Jeff, Dec 31)', () => {
+    let checked = 0
+    for (const { p } of mine.slice(0, 6)) {
+      const ctx = tradeCtx(s, [p.id])
+      for (const f of s.franchises) {
+        if (f.id === me) continue
+        const bid = bestBid(s, ctx, f.id, p.id)
+        if (!bid) continue
+        checked++
+        // Its first impression can only be rosier than what it acts on.
+        expect(tradeNet(s, ctx, f.id, bid.trade.a, bid.trade.b)).toBeGreaterThanOrEqual(bid.netA - 1e-9)
+        expect(bid.netA).toBeGreaterThanOrEqual(TRADES.minimumGain)
+      }
+    }
+    expect(checked).toBeGreaterThan(0)
   })
 })

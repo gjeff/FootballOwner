@@ -34,12 +34,12 @@ export function talentEffects(s: View): TalentEffects {
   return out
 }
 
-/** Peak Development Age and Decline Age for a position this year. Never closer than one year. */
+/** Peak Development Age and Decline Age for a position this year, never closer than one year, and how fast he fades after. */
 export function ageThresholds(s: View, position: Position, effects: TalentEffects = talentEffects(s)) {
   const base = AGE_THRESHOLDS[position]
   const peak = base.peak + effects.peakAge
-  const decline = Math.max(peak + 1, base.decline + effects.declineAge)
-  return { peak, decline }
+  const decline = Math.max(peak + 1, base.decline + effects.declineAge * base.medicine)
+  return { peak, decline, fade: base.fade }
 }
 
 /** When coaches and General Managers begin to fade (§25.2). */

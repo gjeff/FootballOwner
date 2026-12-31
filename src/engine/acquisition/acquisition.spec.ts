@@ -7,6 +7,7 @@ import { createNewGame } from '../league/newGame'
 import { estimatePayroll } from '../finance/estimators'
 import { isAvailable, today } from '../league/availability'
 import { closePeopleYear } from '../league/universe/lifecycle'
+import { footballCapability } from '../league/universe/ratings'
 import { ageThresholds } from '../talent/thresholds'
 import { createStaffedGame, followGm, hireStaffAsSuggested, nextPhase, SUPPORTED } from '../testSupport'
 import { contractYears, maxContractYears, offseasonTemplate, positionsOf, regularTemplate, releasePlayer, releaseTotal } from './contracts'
@@ -342,7 +343,7 @@ describe('trades (§7)', () => {
   it('leaves a trade of two ordinary players between other clubs out of the news (Jeff, Dec 14)', () => {
     const s = league()
     const [a, b] = s.franchises.filter((f) => f.id !== s.userFranchiseId).map((f) => f.id) as [string, string]
-    const last = (id: string) => roster(s, id).at(-1)!
+    const last = (id: string) => roster(s, id).filter((p) => p.position === 'OL').sort((x, y) => footballCapability(x) - footballCapability(y))[0]!
     const t = executeTrade(s, { a: { teamId: a, players: [last(a).id], picks: [] }, b: { teamId: b, players: [last(b).id], picks: [] } })
     expect(t.acquisition.trades).toHaveLength(1)
     expect(t.events.news.length).toBe(s.events.news.length)

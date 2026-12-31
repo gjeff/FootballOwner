@@ -272,7 +272,8 @@ export const TRADES = {
      * than this many average salaries for each point of relative value above 1 (`lastYear` of it
      * when his contract is about to run out). And a club that is asked about a man wonders why:
      * its opinion moves this share of the way up to that of the club asking, and down toward it
-     * for the men it is offered.
+     * for the men it is offered. The same goes for a man the owner shops around, and for the ones
+     * he would take in return (Jeff, Dec 31).
      */
     floor: 2.8, lastYear: 0.7, listens: 0.6,
     /** Pieces considered from the owner's side, and offers built around each of his best ones. */
