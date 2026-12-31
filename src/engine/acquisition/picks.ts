@@ -46,6 +46,22 @@ export function picksOf(s: GameState, teamId: string): PickRef[] {
   return out
 }
 
+const orders = new WeakMap<GameState['franchises'], Map<string, number>>()
+/** Each franchise's place by last season's record, worst = 0 (worked out once until the franchises change). */
+function worstFirst(franchises: GameState['franchises']): Map<string, number> {
+  let order = orders.get(franchises)
+  if (!order) {
+    const share = (f: GameState['franchises'][number]) => {
+      const r = f.seasons.at(-1)
+      const g = r ? r.wins + r.losses + r.ties : 0
+      return g ? (r!.wins + r!.ties / 2) / g : 0.5
+    }
+    order = new Map([...franchises].sort((a, b) => share(a) - share(b)).map((f, i) => [f.id, i]))
+    orders.set(franchises, order)
+  }
+  return order
+}
+
 /** Where a pick should fall: its actual place once this year's order is set, else estimated from last season. */
 export function estimatedOverall(s: GameState, p: PickRef): number {
   const n = s.franchises.length
@@ -55,12 +71,7 @@ export function estimatedOverall(s: GameState, p: PickRef): number {
     if (i >= 0) return i + 1
   }
   // Worst record picks first: rank by last season's win share (future years regress to the middle).
-  const share = (id: string) => {
-    const r = s.franchises.find((f) => f.id === id)?.seasons.at(-1)
-    const g = r ? r.wins + r.losses + r.ties : 0
-    return g ? (r!.wins + r!.ties / 2) / g : 0.5
-  }
-  const rank = [...s.franchises].sort((a, b) => share(a.id) - share(b.id)).findIndex((f) => f.id === p.original)
+  const rank = worstFirst(s.franchises).get(p.original) ?? -1
   const slot = p.year === s.clock.leagueYear ? rank + 1 : (rank + 1 + (n + 1) / 2) / 2
   return (p.round - 1) * n + slot
 }

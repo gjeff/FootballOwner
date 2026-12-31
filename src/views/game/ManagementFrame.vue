@@ -95,7 +95,7 @@ const tree = computed<{ title: string | null; places: Place[] }[]>(() => [
   { title: null, places: inGroup(null) },
   { title: 'Front Office', places: inGroup('front') },
   { title: 'Team Data', places: [...inGroup('teams'), ...(store.game.awards?.length ? [{ name: 'awards', title: 'Season Awards' }] : [])] },
-  { title: null, places: [{ name: 'news', title: 'News & Innovations' }, { name: 'history', title: 'History' }] },
+  { title: null, places: [{ name: 'news', title: 'News & Innovations' }, { name: 'progress', title: 'Progress' }] },
 ])
 function jump(name: string) {
   goingTo.value = false

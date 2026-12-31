@@ -40,6 +40,7 @@ import PlayersOfTheGame from './PlayersOfTheGame.vue'
 // his top players on offense, a highlight, and the players of the game come in one after another.
 
 const props = defineProps<{ week: WeekGame; /** Milliseconds in, at 1x. */ elapsed: number }>()
+const emit = defineEmits<{ details: [] }>()
 const card = usePlayerCardStore()
 
 const frame = computed(() => {
@@ -71,11 +72,12 @@ const after = computed(() => props.week.game?.offense.length ?? 0)
     <p v-if="!week.game" class="idle">Your team had the week off.</p>
     <template v-else>
       <!-- Away on the left, home on the right, as on the game screen. -->
-      <div class="score">
+      <component :is="frame?.done ? 'button' : 'div'" class="score" :aria-label="frame?.done ? `${week.week}: game details` : undefined" @click="frame?.done && emit('details')">
         <span class="team away"><span class="name">{{ week.game.names[1] }}</span><span class="points">{{ score[1] }}</span></span>
         <span class="status">{{ status }}</span>
         <span class="team home"><span class="name">{{ week.game.names[0] }}</span><span class="points">{{ score[0] }}</span></span>
-      </div>
+        <span v-if="frame?.done" class="more">Game details ›</span>
+      </component>
       <ul v-if="shown >= 0" class="lines">
         <li v-for="p in week.game.offense.slice(0, shown + 1)" :key="p.id" class="in">
           <button class="player" @click="card.open(p.id)">{{ p.name }}</button> <span class="pos">{{ p.position }}</span>
@@ -96,6 +98,8 @@ const after = computed(() => props.week.game?.offense.length ?? 0)
 h2 { display: flex; justify-content: space-between; margin: 0; }
 .verdict { color: var(--ink); }
 .idle { margin: 0; font-size: 13px; }
+.more { grid-column: 1 / -1; text-align: center; font-size: 12px; color: var(--accent); }
+button.score { width: 100%; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .score { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
 .team { display: grid; min-width: 0; }
 .team.home { text-align: right; border-right: 3px solid var(--team-0); padding-right: 8px; }

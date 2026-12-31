@@ -7,6 +7,7 @@ import {
   cardHeader, cardReports, careerRows, formatStat, formerPerson, gameLog, latestStatsYear, seasonLine, statColumnsFor, statGroupsFor, sumLines,
   type CareerRow, type GameLogRow, type StatColumn,
 } from '@/engine/players/card'
+import { currentInjury } from '@/engine/players/injuries'
 import { EVALUATOR_COLORS, EVALUATOR_LABELS, playerRow } from '@/engine/scouting/rosterView'
 import { evaluatorsOf } from '@/engine/scouting/perception'
 import type { Evaluator } from '@/types/scouting'
@@ -79,13 +80,15 @@ const contract = computed(() => {
 const mine = computed(() => !!player.value && player.value.teamId === s.value?.userFranchiseId)
 const deals = useDealsStore()
 /** Results show in the deals dialog, over the card (Jeff, Dec 28). */
-function request(kind: 'trade' | 'extend') {
+function request(kind: 'trade' | 'extend' | 'acquire') {
   const id = player.value?.id
   if (!id) return
-  if (kind === 'trade') deals.tradeOffers(id)
+  if (kind === 'acquire') deals.acquiring(id)
+  else if (kind === 'trade') deals.tradeOffers(id)
   else deals.extension(id)
 }
 const acquired = computed(() => (s.value && player.value ? acquisitionOf(s.value, player.value) : { current: null, earlier: [] }))
+const injury = computed(() => (s.value && player.value ? currentInjury(s.value, player.value.id) : null))
 const editing = ref(false)
 watch(() => card.playerId, () => (editing.value = false))
 const heldBy = computed(() => {
@@ -261,6 +264,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
               <p v-if="career.some((r) => r.inProgress)" class="note small">* season in progress</p>
             </section>
 
+            <section v-if="injury">
+              <h3>Injury</h3>
+              <p class="note">He {{ injury.what }}. He should be back around {{ formatDate(injury.back) }}.</p>
+            </section>
+
             <section>
               <h3>Reports</h3>
               <p v-if="!reports.length" class="note">No reports.</p>
@@ -294,6 +302,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
               <div v-if="mine" class="requests">
                 <button class="btn" @click="request('trade')">Explore Trade Offers</button>
                 <button v-if="contract && !contract.expired" class="btn" @click="request('extend')">Explore Contract Extension</button>
+              </div>
+              <div v-else-if="contract && !contract.expired" class="requests">
+                <button class="btn" @click="request('acquire')">Explore Trade</button>
               </div>
             </section>
             <section v-if="acquired.current || acquired.earlier.length">

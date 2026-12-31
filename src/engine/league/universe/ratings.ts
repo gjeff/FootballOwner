@@ -37,6 +37,17 @@ export function capabilities(p: Rated): Capabilities {
  * read it. Not Organizational Value and not anyone's perception.
  */
 export function footballCapability(p: Rated): number {
+  // Asked thousands of times a year; a player's attributes are replaced, never changed in place.
+  const known = capabilitiesKnown.get(p.attributes)
+  const second = p.secondaryPosition ?? null
+  if (known && known.position === p.position && known.second === second) return known.value
+  const value = mixed(p)
+  capabilitiesKnown.set(p.attributes, { position: p.position, second, value })
+  return value
+}
+const capabilitiesKnown = new WeakMap<PlayerAttributes, { position: Position; second: Position | null; value: number }>()
+
+function mixed(p: Rated): number {
   const c = capabilities(p)
   const m = CAPABILITY_MIX
   return c.offenseRun * m.offenseRun + c.offensePass * m.offensePass + c.defenseRun * m.defenseRun + c.defensePass * m.defensePass
@@ -44,7 +55,7 @@ export function footballCapability(p: Rated): number {
 
 /** Capability of a set of attributes at a position (used while generating a player). */
 export const capabilityAt = (position: Position, secondaryPosition: Position | null, attributes: PlayerAttributes) =>
-  footballCapability({ position, secondaryPosition, attributes })
+  mixed({ position, secondaryPosition, attributes })
 
 const references = new WeakMap<readonly Player[], number>()
 

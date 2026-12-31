@@ -255,6 +255,29 @@ export const TRADES = {
   starStanding: 1.2,
   /** A player the owner shops around: how much deeper the other clubs' scouts look before answering, and the share of his worth a buyer keeps for itself. */
   shopping: { looks: 3, buyerKeeps: 0.12, picks: 10 },
+  /**
+   * PROVISIONAL (Jeff, Dec 30): asking another club for one of its players. The side that gets the
+   * best man usually wins a trade, so a pile of ordinary players never buys a star. `premium` is
+   * what the club wants for a starter, as a multiple of what he is worth, by his relative value
+   * (1 = the league's standard). `weights` is how much each piece offered counts, best first, so
+   * the seventh hardly matters. A star (from `star`) also takes one piece worth at least `anchor`
+   * of what he is, and men below `ordinary` relative value count only `filler` of theirs toward him.
+   */
+  asking: {
+    premium: [[1, 1.1], [1.15, 1.25], [1.3, 1.5], [1.5, 1.9], [1.7, 2.2], [1.9, 2.4]] as [number, number][],
+    weights: [1, 0.9, 0.8, 0.65, 0.5, 0.35, 0.2],
+    star: 1.3, anchor: 0.4, ordinary: 1.15, filler: 0.3,
+    /**
+     * A big contract doesn't make a good player cheap: a starter is never worth less to his club
+     * than this many average salaries for each point of relative value above 1 (`lastYear` of it
+     * when his contract is about to run out). And a club that is asked about a man wonders why:
+     * its opinion moves this share of the way up to that of the club asking, and down toward it
+     * for the men it is offered.
+     */
+    floor: 2.8, lastYear: 0.7, listens: 0.6,
+    /** Pieces considered from the owner's side, and offers built around each of his best ones. */
+    players: 16, picks: 12, anchors: 6,
+  },
   /** Draft-day trade-down offers shown beside the prospects. */
   tradeDownOffers: 2,
 }

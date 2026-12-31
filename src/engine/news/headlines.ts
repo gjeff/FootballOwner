@@ -1,4 +1,5 @@
 import { getCity } from '@/data/cities'
+import { injuryPhrase, weeksOut } from '../players/injuries'
 import type { GameState } from '@/types/game'
 import type { GameBox, ScheduledGame, SeasonState } from '@/types/season'
 import type { ReviewHeadline } from '@/types/review'
@@ -329,7 +330,8 @@ export function leagueHeadlines(s: GameState, limit: number, told: Record<string
         if (!name || rank === null) continue
         const lastWeek = weeksIn(s.yearPlan!, 'RegularSeason').at(-1)
         const done = !!lastWeek && daysBetween(g.date, lastWeek.date) <= inj.days
-        add('injury', inj.playerId, SIZE.injury - 3 * rank, `${n.city(inj.teamId)} ${n.verb(inj.teamId, 'Loses', 'Lose')} ${name}${done ? ' for the Season' : ''}`, done ? `He was among the league's leaders before he was hurt against ${n.city(inj.teamId === g.homeId ? g.awayId : g.homeId)}.` : `One of the league's leaders is expected to miss about ${Math.round(inj.days / 7)} weeks.`)
+        const how = injuryPhrase(inj.playerId, g.date, inj.days, s.players.find((p) => p.id === inj.playerId)?.position)
+        add('injury', inj.playerId, SIZE.injury - 3 * rank, `${n.city(inj.teamId)} ${n.verb(inj.teamId, 'Loses', 'Lose')} ${name}${done ? ' for the Season' : ''}`, done ? `He was among the league's leaders before he ${how} against ${n.city(inj.teamId === g.homeId ? g.awayId : g.homeId)}.` : `He ${how} and is expected to miss ${weeksOut(inj.days)}.`)
       }
     }
   }

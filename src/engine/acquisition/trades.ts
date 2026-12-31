@@ -42,7 +42,7 @@ export function tradeCtx(s: GameState, shopped: string[] = []): TradeCtx {
   return { pr: pricing(s), appraisals: new Map(), books: new Map(), prospects: prospects || undefined, shopped }
 }
 
-function bookOf(s: GameState, ctx: TradeCtx, teamId: string): TeamBook {
+export function bookOf(s: GameState, ctx: TradeCtx, teamId: string): TeamBook {
   const hit = ctx.books.get(teamId)
   if (hit) return hit
   const values = ctx.appraisals.get(teamId) ?? new Map<string, number>()

@@ -5,8 +5,8 @@ import ManagementFrame from '@/views/game/ManagementFrame.vue'
 import PixelDialog from '@/components/ui/PixelDialog.vue'
 import { useGameStore } from '@/stores/game'
 import { estimateFacilities, estimateTickets } from '@/engine/finance/estimators'
-import { assetValue } from '@/engine/finance/valuation'
-import { RENOVATIONS, EXPANSION } from '@/data/stadium'
+import { bookOf } from '@/engine/stadium/value'
+import { RENOVATIONS, EXPANSION, STADIUM_VALUE } from '@/data/stadium'
 import { STADIUM_LOAN } from '@/data/finance'
 import { financing, levelPayment, stadiumLoanRate } from '@/engine/stadium/loans'
 import StadiumLoans from '@/components/finance/StadiumLoans.vue'
@@ -32,7 +32,7 @@ const fin = computed(() => s.value.finances[teamId.value]!)
 const st = computed(() => fin.value.stadium)
 const tickets = computed(() => estimateTickets(s.value, teamId.value, fin.value, fin.value.policies.ticketPricing))
 const facilities = computed(() => estimateFacilities(s.value, fin.value, fin.value.policies.stadiumFacilities))
-const asset = computed(() => assetValue(s.value, st.value))
+const book = computed(() => bookOf(s.value, st.value, s.value.clock.leagueYear))
 const tech = computed(() => availableTech(s.value))
 const open = computed(() => s.value.clock.phase === 'StartOfLeagueYear')
 
@@ -107,6 +107,7 @@ async function sellNaming() {
 }
 
 const techList = (v: Stadium) => [ROOF[v.roof], SURFACE[v.surface], v.lights ? 'Lights' : 'No lights'].join(' · ')
+const yearsLeft = (n: number) => (n <= 0 ? 'None' : n < 1.5 ? '1 year' : `${Math.round(n)} years`)
 const pct = (v: number) => `${Math.round(v * 100)}%`
 </script>
 
@@ -127,8 +128,15 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
             <span>Facilities quality</span>
             <span class="meter"><span class="bar"><span class="fill q" :style="{ width: `${st.quality}%` }" /></span>{{ st.quality }}</span>
           </li>
-          <li v-if="st.ownership === 'owned'"><span>Asset value</span><span>{{ formatMoney(asset) }}</span></li>
+          <template v-if="st.ownership === 'owned'">
+            <li><span>Stadium value</span><span>{{ formatMoney(book.value) }}</span></li>
+            <li><span>Expected life left</span><span>{{ yearsLeft(book.left) }}</span></li>
+          </template>
         </ul>
+        <p v-if="st.ownership === 'owned'" class="hint">
+          The stadium counts toward your franchise's value. It opens at {{ pct(STADIUM_VALUE.dayOne) }} of what it cost and loses a little every year
+          until its expected life runs out. Renovations, and spending above standard, make it last longer.
+        </p>
         <p class="hint">
           Condition follows your Stadium &amp; Facilities spending. Quality falls behind as standards move on, and improves only in a well-kept
           venue with spending above standard{{ st.ownership === 'rented' ? '; as a tenant you can only do so much' : '' }}.
@@ -214,6 +222,10 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
             <li class="strong"><span>Cost now</span><span>{{ formatMoney(preview.quote.cost) }}</span></li>
             <li><span>Capacity</span><span>{{ formatNumber(preview.quote.stadium.capacity) }}</span></li>
             <li><span>Condition / quality</span><span>{{ preview.quote.stadium.condition }} / {{ preview.quote.stadium.quality }}</span></li>
+            <template v-if="preview.quote.stadium.book">
+              <li><span>Stadium value</span><span>{{ formatMoney(preview.quote.stadium.book.value) }}</span></li>
+              <li><span>Expected life left</span><span>{{ yearsLeft(preview.quote.stadium.book.left) }}</span></li>
+            </template>
             <li><span>Venue</span><span>{{ techList(preview.quote.stadium) }}</span></li>
             <li><span>Stadium &amp; facilities a year</span><span>{{ formatMoney(preview.upkeep) }}</span></li>
             <li><span>Average crowd</span><span>{{ formatNumber(preview.crowd.attendance) }}</span></li>

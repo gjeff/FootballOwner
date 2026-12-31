@@ -18,7 +18,7 @@ const view = computed<{ title: string; intro: string; cards: DealView[]; none: s
   if (deals.result) {
     const g = store.game
     const extending = deals.result.deals[0]?.kind === 'extend'
-    return { title: deals.title, intro: extending ? 'What he would sign for today, counting from this season. Your GM has his opinion, but it is your call.' : 'Your GM reports back. Nothing happens unless you accept.', cards: deals.result.deals.map((d) => dealView(g, d)), none: deals.result.none }
+    return { title: deals.title, intro: extending ? 'What he would sign for today, counting from this season. Your GM has his opinion, but it is your call.' : (deals.result.note ?? 'Your GM reports back.') + ' Nothing happens unless you accept.', cards: deals.result.deals.map((d) => dealView(g, d)), none: deals.result.none }
   }
   const d = decision.value
   const v = d ? tradeDecisionView(store.game, d) : null

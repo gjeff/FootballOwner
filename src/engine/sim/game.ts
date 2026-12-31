@@ -65,6 +65,8 @@ interface Live {
   /** Slots while on the field. */
   offSlot: Position | null
   defSlot: Position | null
+  /** How well his position suits each slot, filled in as asked (Game.suit). */
+  suits: Partial<Record<Position, { fit: number; call: number }>>
   injured: boolean
 }
 
@@ -337,7 +339,7 @@ class Game {
       input, idx,
       players: input.players.map((p) => ({
         p, t: idx, cap: stageCapabilities(p.attributes), fast: 0, slow: 0, imp: p.impairment, state: 'bench', leftPeriod: null,
-        removed: false, started: false, snaps: 0, offSlot: null, defSlot: null, injured: false,
+        removed: false, started: false, snaps: 0, offSlot: null, defSlot: null, suits: {}, injured: false,
       })),
       offense: [], defense: [], timeouts: this.r.timeoutsPerHalf, score: 0, periodPoints: Array(this.r.periods).fill(0), motivator: 0,
       returner: null, adapt: { run: [0, 0], pass: [0, 0], passShift: 0 }, penalties: 0, penaltyYds: 0, penaltyFirstDowns: 0, giveaways: 0,
@@ -465,6 +467,11 @@ class Game {
     return (l.p.perceived.run * (1 - pw) + l.p.perceived.pass * pw) * this.condition(l)
   }
 
+  /** How well his position suits each slot, and when a coach turns to him for it: fixed for the game, asked every snap. */
+  suit(l: Live, slot: Position): { fit: number; call: number } {
+    return (l.suits[slot] ??= { fit: this.fit(l, slot), call: this.onePlatoon ? 0 : callOrder(l.p, slot) })
+  }
+
   fit(l: Live, slot: Position): number {
     if (l.p.position === slot) return 1
     if (l.p.secondaryPosition === slot) return 0.92
@@ -484,7 +491,7 @@ class Game {
     let bestScore = -Infinity
     let bestCall = Infinity
     for (const l of pool) {
-      const call = this.onePlatoon ? 0 : callOrder(l.p, slot)
+      const { call } = this.suit(l, slot)
       if (call > bestCall) continue
       const s = score(l)
       if (call < bestCall || s > bestScore) [best, bestScore, bestCall] = [l, s, call]
@@ -494,14 +501,25 @@ class Game {
 
   /** Greedy slot filling by the coach's perceived value and positional fit; continuity favours who is out there. */
   pickUnit(t: Team, slots: Position[], side: 'offense' | 'defense', current: Live[]): Live[] {
-    const used = new Set<Live>()
     const unit: Live[] = []
+    // Nobody tires while the unit is picked, so each man is weighed once.
+    const pool = t.players.filter((l) => this.eligible(l)).map((l) => ({ l, value: this.coachValue(l, side), out: current.includes(l) }))
     const continuity = (slot: Position) => (slot === 'QB' || slot === 'OL' ? 1.15 : slot === 'RB' || slot === 'WR' || slot === 'TE' ? 1.06 : 1.02)
     for (const slot of slots) {
-      const best = this.bestFor(slot, t.players.filter((l) => !used.has(l) && this.eligible(l)), (l) =>
-        this.coachValue(l, side) * this.fit(l, slot) * (current.includes(l) ? continuity(slot) : 1))
-      if (!best) continue // short-handed (§6 decisions: never forfeit)
-      used.add(best)
+      const stay = continuity(slot)
+      let at = -1
+      let bestScore = -Infinity
+      let bestCall = Infinity
+      for (let i = 0; i < pool.length; i++) {
+        const c = pool[i]!
+        const { fit, call } = this.suit(c.l, slot)
+        if (call > bestCall) continue
+        const score = c.value * fit * (c.out ? stay : 1)
+        if (call < bestCall || score > bestScore) [at, bestScore, bestCall] = [i, score, call]
+      }
+      if (at < 0) continue // short-handed (§6 decisions: never forfeit)
+      const best = pool[at]!.l
+      pool.splice(at, 1)
       if (side === 'offense') best.offSlot = slot
       else best.defSlot = slot
       unit.push(best)

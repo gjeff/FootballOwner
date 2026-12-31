@@ -84,7 +84,6 @@ export const BASE = {
   facilitiesPerSeat: 7.7,     // standard upkeep per seat per year; inflation only
   travelPerMile: 3.52,        // whole team, one way, at a Travel Cost Index of 100; times the index and inflation
   otherFixed: 4_800,          // insurance, office, sundries; inflation only
-  seatAssetValue: 38.5,       // replacement value of a seat at quality 50; inflation only
   marketingPerResident: 0.187, // standard (50) franchise marketing per metro resident; times local spending power
 }
 

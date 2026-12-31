@@ -39,6 +39,15 @@ export interface NamingRights {
 }
 
 /** The franchise's current venue (Stadium & Facilities §2). Location is the franchise's. */
+/** What an owned stadium is worth on paper (engine/stadium/value.ts). */
+export interface StadiumBook {
+  value: number
+  /** Years of useful life left. */
+  left: number
+  /** Its worth at the end of that life, in year-2000 dollars, so it keeps up with prices. */
+  final: number
+}
+
 export interface Stadium {
   name: string
   yearBuilt: number
@@ -54,6 +63,8 @@ export interface Stadium {
   /** Nominal rent a year, set when the lease starts; 0 when owned. */
   annualRent: number
   naming?: NamingRights | null
+  /** Kept from the day it is built or its first year end; worked out from its age until then. */
+  book?: StadiumBook
 }
 
 /** One list for local and league deals, so league exclusivity can block a local type. Each type is independent. */

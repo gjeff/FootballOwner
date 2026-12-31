@@ -9,9 +9,12 @@ import { keyedRng } from '../staff/staff'
 import { ageThresholds } from '../talent/thresholds'
 import { formatSalary } from '@/utils/format'
 import { applySalaryLimits, committedPayroll, contractYears, coversYear, guaranteeRule, maxContractYears, salaryCap, signPlayer } from './contracts'
+import { teamNickname } from '../league/teamNames'
 import { freeAgentTerms } from './market'
+import { pickPoints } from './picks'
 import { acceptableSalary, certaintyOf, marginalWorth, negotiatedSalary, openBook, pricing, relativeOf, roleOf, valueOf, withoutValue } from './pricing'
-import { bestBid, bestPackage, depthWithout, executeTrade, playerWorth, tradeCtx, tradeNet, tradesOpen, tradeValid, type TradeCtx } from './trades'
+import { asksFor, offersFor, takes } from './asking'
+import { bestBid, bookOf, depthWithout, executeTrade, playerWorth, tradeCtx, tradeNet, tradesOpen, tradeValid, type TradeCtx } from './trades'
 
 // The owner's requests (Player Acquisition §7): Explore Trade Offers and Explore Contract
 // Extension from a player's card, Explore Positional Upgrades from the Roster. Results come back
@@ -20,7 +23,7 @@ import { bestBid, bestPackage, depthWithout, executeTrade, playerWorth, tradeCtx
 // answer. Independent of Personnel Involvement.
 
 export type Deal =
-  | { kind: 'trade'; trade: TradeProposal; /** The owner's GM's view of his gain, in average salaries. */ net: number; /** What his staff think of it, for a player he shopped around. */ voices?: Voice[] }
+  | { kind: 'trade'; trade: TradeProposal; /** The owner's GM's view of his gain, in average salaries. */ net: number; /** What his staff think of it, for a player he shopped around. */ voices?: Voice[]; /** The owner asked for their man: they want more than he is worth (asking.ts). */ asked?: boolean }
   | { kind: 'sign'; playerId: string; salary: number; years: number; role: number; net: number }
   | { kind: 'extend'; playerId: string; salary: number; years: number; net: number; /** Why his GM wouldn't, when he wouldn't. */ doubts?: string[] }
 
@@ -35,6 +38,8 @@ export interface RequestResult {
   deals: Deal[]
   /** Why there is nothing to show, when there isn't. */
   none: string | null
+  /** What the other club had to say. */
+  note?: string
 }
 
 const owner = (s: GameState) => s.userFranchiseId
@@ -80,6 +85,69 @@ function voicesOn(s: GameState, ctx: TradeCtx, p: Player, net: number): Voice[] 
     const tone = gain >= TRADES.minimumGain ? 'yes' : gain >= -Math.max(TRADES.minimumGain, 0.1 * worth) ? 'ok' : star ? 'no' : 'doubt'
     return { who, tone, text: keyedRng(p.id, 'offer', who, tone).pick(SAYS[tone]) }
   })
+}
+
+const SAYS_BUYING: Record<Voice['tone'], string[]> = {
+  no: ["NO! Don't do it!", "You'd gut the whole team for one man. No!", 'Put the phone down. Nobody is worth all that.', "That's robbery, and we're the ones being robbed."],
+  doubt: ["It's a lot to give up.", "He's good. He isn't that good.", 'The price is too high for me.'],
+  ok: ['Steep, but I could live with it.', "It's about what he's worth.", "I wouldn't argue either way."],
+  yes: ['Get it done before they come to their senses.', "I'd make that trade today.", 'We come out ahead on this one.'],
+}
+
+/** The same, when it isn't much they are being asked to give up for a man they don't want. */
+const NOT_FOR_US = ["No. He doesn't help us.", "Why? We're fine without him.", "I wouldn't give them a used football for him.", "Even that is more than he's worth to us."]
+
+/** Coach, GM and scouts on getting another club's player: what he'd bring here against what goes, each in his own eyes. */
+function voicesOnBuying(s: GameState, ctx: TradeCtx, p: Player, trade: TradeProposal): Voice[] {
+  const team = owner(s)
+  const seen = (x: Player) => viewFor(s, { ...s.scouting.views[team] }, team, x, x.teamId === team)
+  const given = trade.a.players.map((id) => s.players.find((x) => x.id === id)!)
+  const his = seen(p)
+  const picks = trade.a.picks.reduce((t, x) => t + pickPoints(s, team, x, ctx.prospects), 0) / TRADES.pointsPerAverageSalary
+  const book = bookOf(s, ctx, team)
+  const depth = [...(book.depth.get(p.position) ?? [])]
+  for (const x of given) {
+    const i = x.position === p.position ? depth.indexOf(valueOf(s, book, x)) : -1
+    if (i >= 0) depth.splice(i, 1)
+  }
+  // Three people don't say it in the same words.
+  const said = new Set<string>()
+  return (['coach', 'gm', 'scout'] as Evaluator[]).filter((e) => evaluatorsOf(s, team).includes(e)).map((who) => {
+    // One who hasn't studied him goes by what the club has on file.
+    const get = playerWorth(s, ctx, team, p, depth, his[who] ? organizationalValue(s, team, p, his, who) : valueOf(s, book, p))
+    const give = picks + given.reduce((t, x) => {
+      const v = seen(x)
+      return t + playerWorth(s, ctx, team, x, depthWithout(s, ctx, team, x), v[who] ? organizationalValue(s, team, x, v, who) : undefined)
+    }, 0)
+    const tone = get - give >= TRADES.minimumGain ? 'yes' : give <= Math.max(get * 1.15, get + TRADES.minimumGain) ? 'ok' : give <= get * 1.7 ? 'doubt' : 'no'
+    const lines = tone === 'no' && given.length + trade.a.picks.length <= 2 && give < 1.5 ? NOT_FOR_US : SAYS_BUYING[tone]
+    const text = keyedRng(p.id, 'buying', who, tone, String(given.length)).pick(lines.filter((x) => !said.has(x)))
+    said.add(text)
+    return { who, tone, text }
+  })
+}
+
+/**
+ * What it would take to get another club's player (Jeff, Dec 30). The club wants well over what a
+ * good player is worth, and a star may be out of reach of anything on this roster; when something
+ * would do it, the owner may pay it, whatever his staff say.
+ */
+export function exploreAcquiring(s: GameState, playerId: string): RequestResult {
+  const p = s.players.find((x) => x.id === playerId)
+  if (!p?.teamId || p.teamId === owner(s)) return { deals: [], none: 'He is not on another roster.' }
+  if (!tradesOpen(s)) return { deals: [], none: 'Trades are closed until the season is over.' }
+  if (!coversYear(p.contract, s.clock.leagueYear)) return { deals: [], none: 'His contract is up, so his club has nothing to trade.' }
+  const club = teamNickname(s.franchises.find((f) => f.id === p.teamId)!)
+  const { offers, best } = offersFor(s, owner(s), p)
+  const deals: Deal[] = offers.map((o) => ({ kind: 'trade', trade: o.trade, net: o.net, asked: true, voices: voicesOnBuying(s, o.ctx, p, o.trade) }))
+  const times = best.premium
+  const stance = times >= 2 ? `The ${club} say ${p.lastName} isn't for sale. It would take around ${times.toFixed(1)} times what he's worth to change their minds.`
+    : times >= 1.4 ? `The ${club} don't want to move ${p.lastName}. They'd need around ${times.toFixed(1)} times what he's worth.`
+    : `The ${club} would talk about ${p.lastName}, for the right price.`
+  const none = best.share >= 0.6 ? `The ${club} listened, but the best you could put together comes to about ${Math.min(95, Math.round(best.share * 100))}% of what they want for ${p.lastName}.`
+    : best.share >= 0.3 ? `The ${club} turned your GM down. You don't have what they'd want for ${p.lastName}: ordinary players don't add up to one like him.`
+    : `The ${club} laughed and hung up. Nothing you have comes close to ${p.lastName}.`
+  return { deals, none: deals.length ? null : none, note: deals.length ? stance : undefined }
 }
 
 /**
@@ -146,8 +214,8 @@ export function exploreUpgrades(s: GameState, position: Position): RequestResult
       .sort((a, b) => valueOf(s, book, b) - valueOf(s, book, a))
       .slice(0, 8)
     for (const p of elsewhere) {
-      const pkg = bestPackage(s, ctx, owner(s), p.teamId!, [p.id])
-      if (pkg) deals.push({ kind: 'trade', trade: pkg.trade, net: pkg.netA })
+      const offer = offersFor(s, owner(s), p, 1).offers[0]
+      if (offer) deals.push({ kind: 'trade', trade: offer.trade, net: offer.net, asked: true })
     }
   }
   deals.sort((a, b) => b.net - a.net)
@@ -167,7 +235,8 @@ export function acceptDeal(s: GameState, deal: Deal): { state: GameState; ok: bo
     if (!tradesOpen(s) || !tradeValid(s, t)) return { state: s, ok: false }
     // The other club has looked at the owner's players as closely as when it made the offer.
     const ctx = tradeCtx(s, mine.players)
-    if (tradeNet(s, ctx, partner.teamId, partner, mine) < TRADES.minimumGain) return { state: s, ok: false }
+    const wanted = deal.asked ? s.players.find((x) => x.id === partner.players[0]) : undefined
+    if (wanted ? !takes(s, ctx, wanted, asksFor(s, ctx, wanted, owner(s)), mine) : tradeNet(s, ctx, partner.teamId, partner, mine) < TRADES.minimumGain) return { state: s, ok: false }
     return { state: executeTrade(s, t), ok: true }
   }
   const p = s.players.find((x) => x.id === deal.playerId)

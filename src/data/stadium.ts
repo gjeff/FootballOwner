@@ -44,19 +44,24 @@ export const DRIFT = {
 /** Lights (§7, provisional): a small lift to crowds and to other (concession) revenue. */
 export const LIGHTS = { attendance: 1.03, otherRevenue: 1.05 }
 
-/** Owned asset value: capacity × seat value (finance BASE) × quality factor × this condition factor. */
-export const conditionValueFactor = (condition: number) => 0.75 + 0.5 * (condition / 100)
+/**
+ * What an owned stadium is worth (Jeff, Dec 30): `dayOne` of its cost when it opens, falling in a
+ * straight line over `life` years to `final` of its cost (which keeps up with prices). A year uses
+ * up less of its life when it is kept up well: 1 minus `perTrend` for each point of the yearly
+ * condition trend (about -5 at Bare Minimum, +6 at Lavish).
+ */
+export const STADIUM_VALUE = { dayOne: 0.8, life: 50, final: 0.1, use: { perTrend: 1 / 12, least: 0.5, most: 1.5 } }
 
 /** A renting franchise's operating value floor, in years of rent (review decision 4). */
 export const RENTED_VALUE_FLOOR_YEARS = 5
 
 // ---- Projects (§4) ----
 
-/** Renovation levels: condition and quality afterwards, and cost as a share of rebuilding the venue. */
+/** Renovation levels: condition and quality afterwards, and cost as a share of rebuilding the venue, and the years added to its life. */
 export const RENOVATIONS = {
-  minor: { label: 'Minor renovation', condition: 80, qualityGain: 5, costShare: 0.1 },
-  major: { label: 'Major renovation', condition: 95, qualityGain: 15, costShare: 0.3 },
-  complete: { label: 'Complete modernization', condition: 100, qualityTo: 80, costShare: 0.6 },
+  minor: { label: 'Minor renovation', condition: 80, qualityGain: 5, costShare: 0.1, years: 5 },
+  major: { label: 'Major renovation', condition: 95, qualityGain: 15, costShare: 0.3, years: 15 },
+  complete: { label: 'Complete modernization', condition: 100, qualityTo: 80, costShare: 0.6, years: 30 },
 } as const
 
 /** Technology changes during a renovation, as a share of rebuilding the venue. */

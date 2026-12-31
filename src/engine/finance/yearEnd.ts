@@ -8,6 +8,7 @@ import { marginOf, remainingFraction, sum } from './projection'
 import { franchiseValueOf, operatingValue } from './valuation'
 import { closeLeagueYear, settleLeague } from './league/yearEnd'
 import { driftStadium } from '../stadium/stadium'
+import { age, bookOf } from '../stadium/value'
 import { payLoans } from '../stadium/loans'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
@@ -66,7 +67,10 @@ export function finalizeFranchise(s: GameState, fin: FranchiseFinances, estimate
 
   // 4. The venue's condition moves with the spending philosophy and its quality falls behind
   //    contemporary standards unless it is kept up (Stadium & Facilities §3).
-  const stadium = driftStadium(fin.stadium, estimate.facilities.qualityTrend)
+  const { qualityTrend } = estimate.facilities
+  const year = s.clock.leagueYear
+  const kept = driftStadium(fin.stadium, qualityTrend)
+  const stadium = kept.ownership === 'owned' ? { ...kept, book: age(s, year, bookOf(s, fin.stadium, year), qualityTrend) } : kept
 
   // 5-6. Value and credit, judged on the completed year plus history.
   const record = { year: s.clock.leagueYear, revenue, profit, ...(loan.interest ? { stadiumInterest: loan.interest } : {}) }

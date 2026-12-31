@@ -10,6 +10,7 @@ import { nominal } from '../finance/economy'
 import { numberRule } from '../rules/rules'
 import { stadiumName } from '../league/teamNames'
 import { payForStadium } from './loans'
+import { bookOf, invest, newBook } from './value'
 
 // Stadium & Facilities (Detail - Stadium and Facilities, Draft 1; review decisions in
 // claude/Stadium and Facilities Review.md). Occasional capital decisions, not a construction
@@ -118,6 +119,7 @@ export function foundingOptions(s: Pick<GameState, 'economy' | 'events'>, team: 
   const larger = size(F.larger.size)
   const built = size(F.build.size)
   const lights = tech.lights
+  const cost = constructionCost(s, year, built, F.build.quality)
   const options: VenueOption[] = [
     {
       id: 'local', label: 'Rent local grounds', blurb: 'An existing ballpark or athletic grounds near the center of town. Cheap, small and well used.',
@@ -134,8 +136,8 @@ export function foundingOptions(s: Pick<GameState, 'economy' | 'events'>, team: 
   }
   options.push({
     id: 'build', label: 'Build your own grounds', blurb: 'Your own venue, owned outright. Expensive for a club whose crowds are still a guess.',
-    stadium: venue(team, year, 'owned', built, F.build.quality, F.build.condition, { lights }, 0, optionName(team, false, built + 2)),
-    cost: constructionCost(s, year, built, F.build.quality),
+    stadium: { ...venue(team, year, 'owned', built, F.build.quality, F.build.condition, { lights }, 0, optionName(team, false, built + 2)), book: newBook(s, year, cost) },
+    cost,
   })
   return options
 }
@@ -161,7 +163,7 @@ export function newVenueOptions(s: GameState, team: Franchise, demand: number, t
     const capacity = Math.min(max, Math.max(FOUNDING_OPTIONS.minCapacity, round100(demand * m)))
     const st = venue(team, year, 'owned', capacity, NEW_VENUE.buildQuality, 100, { roof, surface, lights }, 0, optionName(team, roof !== 'outdoor', capacity + i))
     const cost = Math.round(constructionCost(s, year, capacity, NEW_VENUE.buildQuality) * (1 + techShare({ roof, surface: surface === 'turf' ? 'turf' : null, lights: false })))
-    return { id: `build-${i}`, label: `Build: ${capacity.toLocaleString('en-US')} seats`, blurb: 'A new venue of your own, to today\'s standards.', stadium: st, cost }
+    return { id: `build-${i}`, label: `Build: ${capacity.toLocaleString('en-US')} seats`, blurb: 'A new venue of your own, to today\'s standards.', stadium: { ...st, book: newBook(s, year, cost) }, cost }
   })
   const rentalCap = Math.min(max, round100(demand * NEW_VENUE.rentalSize))
   out.push({
@@ -203,7 +205,7 @@ export function renovationQuote(s: GameState, st: Stadium, level: RenovationLeve
   const lights = change.lights ?? st.lights
   const changed = { roof: roof !== st.roof ? roof : null, surface: surface !== st.surface ? surface : null, lights: lights && !st.lights }
   const cost = Math.round(rebuildCost(s, st) * (r.costShare + techShare(changed)))
-  return { cost, stadium: { ...st, condition: Math.max(st.condition, r.condition), quality, roof, surface, lights } }
+  return { cost, stadium: { ...st, condition: Math.max(st.condition, r.condition), quality, roof, surface, lights, book: invest(s, s.clock.leagueYear, bookOf(s, st, s.clock.leagueYear), cost, r.years) } }
 }
 
 export function expansionQuote(s: GameState, st: Stadium, step: number): ProjectQuote {
@@ -211,7 +213,7 @@ export function expansionQuote(s: GameState, st: Stadium, step: number): Project
   const capacity = Math.min(max, round100(st.capacity * (1 + step)))
   const added = Math.max(0, capacity - st.capacity)
   const cost = Math.round(constructionCost(s, s.clock.leagueYear, added, Math.max(st.quality, 50)) * EXPANSION.premium)
-  return { cost, stadium: { ...st, capacity } }
+  return { cost, stadium: { ...st, capacity, book: invest(s, s.clock.leagueYear, bookOf(s, st, s.clock.leagueYear), cost) } }
 }
 
 // ---- Rules (§4): validated here for the owner and the AI alike ----

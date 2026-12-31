@@ -10,14 +10,14 @@ import PlayersOfTheGame from '@/components/game/PlayersOfTheGame.vue'
 import TeamTabs from '@/components/game/TeamTabs.vue'
 import SpeedControls from '@/components/game/SpeedControls.vue'
 import GameHighlights from '@/components/game/GameHighlights.vue'
+import InjuryReport from '@/components/game/InjuryReport.vue'
 import { useGameStore } from '@/stores/game'
 import { simRules } from '@/engine/sim/rules'
 import { frameAt, revealedHighlights, revealedStats } from '@/engine/sim/playback'
-import { positionLabel } from '@/engine/league/positions'
+import { boxPlayers } from '@/engine/season/boxPlayers'
 import { playersOfGame } from '@/engine/season/playersOfGame'
 import { settingsStorage, type GameSpeed } from '@/services/settingsStorage'
 import { PHASE_TITLES } from '@/types/game'
-import type { Position } from '@/types/people'
 import { formatDate } from '@/utils/format'
 import { weekName } from '@/utils/weekLabel'
 
@@ -54,18 +54,7 @@ const navTitle = computed(() => {
 })
 
 // Everyone who took the field, named the way the roster shows them ("B. Nix").
-const players = computed<BoxPlayer[]>(() => {
-  const r = result.value
-  if (!r) return []
-  const people = new Map<string, { firstName: string; lastName: string; position?: Position }>()
-  for (const p of g.value.players) people.set(p.id, p)
-  for (const p of g.value.retired) if (!people.has(p.id)) people.set(p.id, p)
-  return r.condition.map((c) => {
-    const p = people.get(c.playerId)
-    const position = p?.position ? positionLabel(g.value, p.position) : ''
-    return { id: c.playerId, name: p ? `${p.firstName.charAt(0)}. ${p.lastName}` : 'Unknown', position, team: c.teamId === r.homeId ? 0 : 1 }
-  })
-})
+const players = computed<BoxPlayer[]>(() => (result.value ? boxPlayers(g.value, result.value) : []))
 /** The team whose players of the game and stats are shown (Jeff, Dec 28): the owner's, or the winner in a game he had no part in. */
 const team = ref<0 | 1>(0)
 watch(() => result.value?.gameId, () => {
@@ -183,6 +172,8 @@ onUnmounted(() => cancelAnimationFrame(raf))
           <PlayersOfTheGame :players="stars" />
         </div>
       </GameHighlights>
+
+      <InjuryReport v-if="frame.done" :result="result" :team="team" :players="players" :name="names[team]" />
 
       <GameBoxScore v-model:team="team" :stats="revealedStats(result, frame)" :players="players" :names="names" />
     </div>

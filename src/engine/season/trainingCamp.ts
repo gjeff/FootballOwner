@@ -21,6 +21,7 @@ import { developmentCoaching, unitSkill } from '../staff/effects'
 import { keyedRng, sideOfPosition } from '../staff/staff'
 import { ageThresholds, talentEffects } from '../talent/thresholds'
 import { createRng, type Rng } from '../util/rng'
+import { campDays, injuryPhrase } from '../players/injuries'
 import { injuryRecord, severityFrom } from './gameWeek'
 
 // Training Camp (Jeff, Dec 30). When the phase opens every other club draws up its camp; the
@@ -308,7 +309,7 @@ function injuryText(s: GameState, o: Outcome, team: Club): string {
     : missed > 1 ? `will miss the first ${missed} weeks of the season`
     : missed === 1 ? 'will miss the season opener'
     : 'should be back for the opener'
-  return `${team.plain} ${who(s, o)} suffered an injury in camp and ${cost}.`
+  return `${team.plain} ${who(s, o)} ${injuryPhrase(o.p.id, addDays(o.injury!.until, -o.injury!.days), campDays(o.injury!.days), o.p.position)} in camp and ${cost}.`
 }
 
 function campReport(s: GameState, camp: TrainingCampState, teams: Map<string, Outcome[]>): CampReport {

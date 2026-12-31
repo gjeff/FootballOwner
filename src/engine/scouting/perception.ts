@@ -628,6 +628,22 @@ export const emptyScouting = (): ScoutingState => ({ views: {}, capacity: {} })
  * at unsigned players, which regenerate exactly from the year's frozen inputs (`isRegenerable`).
  * Deeper evaluations, staff opinions and the franchise's own players are kept.
  */
+const keepsView = (teamId: string, p: Player, v: OrganizationView): boolean =>
+  p.teamId === teamId || (p.teamId === null ? !isRegenerable(v, p) : !!v.gm || !!v.coach || (v.scout?.level ?? 0) > 0)
+
+/** The same for one player who has just changed hands; nobody else's views are affected. */
+export function pruneViewsOf(s: GameState, views: ScoutingState['views'], playerId: string): ScoutingState['views'] {
+  const p = s.players.find((x) => x.id === playerId)
+  const out = { ...views }
+  for (const f of s.franchises) {
+    const v = views[f.id]?.[playerId]
+    if (!v || (p && keepsView(f.id, p, v))) continue
+    const { [playerId]: _gone, ...rest } = views[f.id]!
+    out[f.id] = rest
+  }
+  return out
+}
+
 export function pruneViews(s: GameState, views: ScoutingState['views']): ScoutingState['views'] {
   const team = new Map(s.players.map((p) => [p.id, p]))
   const out: ScoutingState['views'] = {}
@@ -636,10 +652,7 @@ export function pruneViews(s: GameState, views: ScoutingState['views']): Scoutin
     out[f.id] = Object.fromEntries(
       Object.entries(mine).filter(([id, v]) => {
         const p = team.get(id)
-        if (!p) return false
-        if (p.teamId === f.id) return true
-        if (p.teamId === null) return !isRegenerable(v, p)
-        return !!v.gm || !!v.coach || (v.scout?.level ?? 0) > 0
+        return !!p && keepsView(f.id, p, v)
       }),
     )
   }

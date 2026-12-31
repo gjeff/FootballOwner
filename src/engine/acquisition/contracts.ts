@@ -6,7 +6,7 @@ import { weeksIn } from '../calendar/plan'
 import { isAvailable, today } from '../league/availability'
 import { scaleTemplate } from '../league/universe/rosterTemplate'
 import { numberRule, optionRule } from '../rules/rules'
-import { pruneViews, viewFor } from '../scouting/perception'
+import { pruneViewsOf, viewFor } from '../scouting/perception'
 import { ageThresholds } from '../talent/thresholds'
 import { interpolate } from '../util/interpolate'
 
@@ -85,6 +85,16 @@ export function minimumSalary(s: GameState): number {
 
 /** Median contract salary in force this year. */
 export function medianSalary(s: GameState): number {
+  // Asked for every offer in a market: worked out once per change to the league's players.
+  const known = medians.get(s.players)
+  if (known?.year === s.clock.leagueYear) return known.median
+  const median = medianOf(s)
+  medians.set(s.players, { year: s.clock.leagueYear, median })
+  return median
+}
+const medians = new WeakMap<Player[], { year: number; median: number }>()
+
+function medianOf(s: GameState): number {
   const pay = s.players.filter((p) => isSigned(s, p)).map((p) => p.contract!.salary).sort((a, b) => a - b)
   if (!pay.length) return 0
   const mid = Math.floor(pay.length / 2)
@@ -205,7 +215,7 @@ export function signPlayer(s: GameState, playerId: string, teamId: string, terms
   const next = { ...s, players }
   const a = acquisitionFor(s)
   const { [playerId]: _m, ...matchRights } = a.matchRights
-  return { ...next, scouting: { ...s.scouting, views: pruneViews(next, views) }, acquisition: { ...a, matchRights } }
+  return { ...next, scouting: { ...s.scouting, views: pruneViewsOf(next, views, playerId) }, acquisition: { ...a, matchRights } }
 }
 
 /** Stamp every contracted player with the season (Talent Pool §17.3): done as the regular season opens. */

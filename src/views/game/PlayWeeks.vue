@@ -2,11 +2,13 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import MainScreen from '@/components/layout/MainScreen.vue'
+import GameDetailsDialog from '@/components/game/GameDetailsDialog.vue'
 import SpeedControls from '@/components/game/SpeedControls.vue'
 import WeekGameCard, { weekMs, type WeekGame } from '@/components/game/WeekGameCard.vue'
 import { describeDecision } from '@/engine/acquisition/view'
 import { weeksIn } from '@/engine/calendar/plan'
 import { gameColors, teamShortName } from '@/engine/league/teamNames'
+import { injuryPhrase, weeksOut } from '@/engine/players/injuries'
 import { recordOf } from '@/engine/news/review'
 import { playersOfGame, quickHighlight, topOffense } from '@/engine/season/playersOfGame'
 import { simRules } from '@/engine/sim/rules'
@@ -40,6 +42,8 @@ const AUTO_FROM: GameSpeed = 2
 
 const asked = takeWeeksAsked()
 const weeks = shallowRef<WeekGame[]>([])
+/** The game he is looking into. The weeks wait for him while he does. */
+const details = shallowRef<WeekGame | null>(null)
 const speed = ref<GameSpeed>(1)
 const skipping = ref(false)
 const elapsed = ref(0)
@@ -80,13 +84,13 @@ function summary(week: string): WeekGame {
   }
   const stars = playersOfGame(s, r.gameId)
   const tag = quickHighlight(r, stars?.overall.name ?? null)
-  const hurt = r.injuries
-    .filter((i) => i.teamId === me && i.days >= MANDATORY_INJURY_DAYS && !i.catastrophic)
-    .flatMap((i) => {
-      const p = s.players.find((x) => x.id === i.playerId)
-      const n = Math.max(1, Math.round(i.days / 7))
-      return p ? [`${p.firstName} ${p.lastName} is hurt, out about ${n} week${n === 1 ? '' : 's'}.`] : []
-    })
+  const date = s.season!.games.find((x) => x.id === r.gameId)?.date ?? s.clock.date
+  const ours = r.injuries.filter((i) => i.teamId === me && !i.catastrophic)
+  // Everyone who will miss a game, and one of the scrapes for color (Jeff, Dec 30).
+  const hurt = [...ours.filter((i) => i.days >= MANDATORY_INJURY_DAYS), ...ours.filter((i) => i.days < MANDATORY_INJURY_DAYS).slice(0, 1)].flatMap((i) => {
+    const p = s.players.find((x) => x.id === i.playerId)
+    return p ? [`${p.firstName} ${p.lastName} ${injuryPhrase(i.playerId, date, i.days, p.position)}. ${i.days >= MANDATORY_INJURY_DAYS ? `Out ${weeksOut(i.days)}.` : 'He should be ready next week.'}`] : []
+  })
   return {
     key: last.key,
     week,
@@ -141,7 +145,7 @@ function tick(now: number) {
   // The page stands still while a week is simulated; that time isn't part of the show.
   const dt = Math.min(100, last ? now - last : 0)
   last = now
-  if (working.value || !weeks.value.length) return
+  if (working.value || details.value || !weeks.value.length) return
   elapsed.value += skipping.value ? Infinity : dt * speed.value
   if (auto.value && (skipping.value || elapsed.value >= weekMs(weeks.value.at(-1)!) + HOLD_MS)) void playNext()
 }
@@ -192,8 +196,8 @@ onUnmounted(() => {
 
 <template>
   <MainScreen :title="PHASE_TITLES[g.clock.phase]" :subtitle="formatDate(g.clock.date)" show-nav :nav-title="title" hold-dialogs>
-    <WeekGameCard v-for="(w, i) in weeks" :key="w.key" :week="w" :elapsed="i === weeks.length - 1 ? elapsed : Infinity" />
-    <p v-if="working" class="working" role="status">Playing {{ working }}…</p>
+    <WeekGameCard v-for="(w, i) in weeks" :key="w.key" :week="w" :elapsed="i === weeks.length - 1 ? elapsed : Infinity" @details="details = w" />
+    <p v-if="working" class="working" role="status">Setting up {{ working }}…</p>
     <div ref="end" class="end" />
 
     <!-- Always in reach, under the newest game -->
@@ -205,6 +209,9 @@ onUnmounted(() => {
         <button v-if="left > 0" class="btn" :class="{ go: more && !auto }" :disabled="!!working" @click="playNext">Next</button>
       </div>
     </section>
+
+    <!-- A finished game in full (Jeff, Dec 30). Its plays are only here while this screen is open. -->
+    <GameDetailsDialog :result="details?.game?.result ?? null" :title="details?.game ? `${details.week}: ${details.game.names[1]} at ${details.game.names[0]}` : ''" @close="details = null" />
   </MainScreen>
 </template>
 
