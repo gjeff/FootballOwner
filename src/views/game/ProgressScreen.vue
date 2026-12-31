@@ -16,7 +16,7 @@ import { usePlayerCardStore } from '@/stores/playerCard'
 import { teamWash } from '@/utils/teamWash'
 import { ordinal } from '@/utils/format'
 
-// Progress (Jeff, Dec 30; first called History): how you're doing at the point of the game, on
+// History (Jeff, Dec 30; called Progress for a day, and in the code): how you're doing at the point of the game, on
 // each thing the game asks of an owner. The team: its record, trophy case, seasons over time and
 // greatest players. Then money, and popularity (ProgressTrends).
 
@@ -91,7 +91,7 @@ function pick(id: string) {
 </script>
 
 <template>
-  <MainScreen title="Progress" :subtitle="subtitle">
+  <MainScreen title="History" :subtitle="subtitle">
     <div class="top">
       <button class="btn small" @click="router.back()">Back</button>
       <label v-if="view === 'team'">Team

@@ -29,6 +29,13 @@ export const formatPercent = (fraction: number, digits = 0) => `${(fraction * 10
 
 export const formatNumber = (value: number) => Math.round(value).toLocaleString('en-US')
 
+/** "8,310", "46K", "2.1M": people and fans, where about how many is enough. */
+export function compactNumber(n: number): string {
+  const v = Math.abs(n)
+  const text = v >= 999_500 ? `${trim((v / 1e6).toFixed(v >= 9.95e6 ? 0 : 1))}M` : v >= 9_950 ? `${Math.round(v / 1e3)}K` : v >= 1_000 ? formatNumber(Math.round(v / 10) * 10) : formatNumber(v)
+  return n < 0 ? `-${text}` : text
+}
+
 const trim = (s: string) => s.replace(/\.0$/, '')
 
 // AP-style month abbreviations: "Oct. 4, 1890".

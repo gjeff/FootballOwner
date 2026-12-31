@@ -562,7 +562,7 @@ const laborTrends = computed<MultiTrendSeries[]>(() => {
 
     <!-- Looks like a section, but opens its own screen. -->
     <button type="button" class="panel section link" @click="router.push({ name: 'league-expansion' })">
-      <span>League expansion</span>
+      <span>Expansion &amp; Relocation</span>
     </button>
 
 

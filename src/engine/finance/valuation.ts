@@ -17,15 +17,15 @@ export function assetValue(s: GameState, stadium: Stadium, year = s.clock.league
  */
 const valueFloor = (stadium: Stadium) => (stadium.ownership === 'rented' ? stadium.annualRent * RENTED_VALUE_FLOOR_YEARS : 0)
 
-/** What the business earns before stadium loan interest: the loan itself is taken off the franchise's value. */
-type Earned = Pick<AnnualFinancialRecord, 'profit' | 'stadiumInterest'>
+/** What the business earns before stadium loan interest and the one-time cost of a move: the loan itself is taken off the franchise's value. */
+type Earned = Pick<AnnualFinancialRecord, 'profit' | 'stadiumInterest' | 'oneTime'>
 
 /** Recent profits, weighted toward the latest year. */
 export function expectedEarnings(history: Earned[]): number {
   const recent = history.slice(-3).reverse()
   const weights = [3, 2, 1]
   const wsum = recent.reduce((sum, _, i) => sum + (weights[i] ?? 1), 0)
-  return wsum ? recent.reduce((sum, r, i) => sum + (r.profit + (r.stadiumInterest ?? 0)) * (weights[i] ?? 1), 0) / wsum : 0
+  return wsum ? recent.reduce((sum, r, i) => sum + (r.profit + (r.stadiumInterest ?? 0) - (r.oneTime ?? 0)) * (weights[i] ?? 1), 0) / wsum : 0
 }
 
 /** Earnings multiple: cheaper money makes a steady business worth more. */

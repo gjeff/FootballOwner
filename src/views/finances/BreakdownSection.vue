@@ -61,6 +61,7 @@ function varianceClass(v: number | null) {
       </li>
     </ul>
     <p class="hint">Projected for the full year. Tap a category for detail.</p>
+    <slot />
 
     <PixelDialog :open="selected !== null" :title="selected ? labels[selected] : ''" @close="selected = null">
       <template v-if="selected && detail">

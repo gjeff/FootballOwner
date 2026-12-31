@@ -166,6 +166,19 @@ export interface TeamColors {
   accent: string
 }
 
+/** A club's move from one city to another. */
+export interface FranchiseMove {
+  year: number
+  from: string
+  to: string
+  /** What it was called before. */
+  name: string
+  mascot: string
+  /** Help from the new city, part of it paid back if the club leaves before `stayUntil`. */
+  assistance: number
+  stayUntil: number
+}
+
 export interface Franchise {
   id: string
   /** Key into the cities data and the world's metros. Changes on relocation. */
@@ -180,6 +193,8 @@ export interface Franchise {
   foundedYear: number
   /** Display only: when an established franchise of a takeover league was founded, before the game began. */
   establishedYear?: number
+  /** Every move to another city, oldest first (Jeff, Dec 31). Absent for a club that never moved. */
+  moves?: FranchiseMove[]
   /** Set when the franchise folds and moves to GameState.foldedFranchises. */
   foldedYear: number | null
   // Named employees (GM, HC, OC, DC) are found from the people: each holds teamId and, for
@@ -319,6 +334,7 @@ export type DecisionKind =
   | 'financialCritical'
   | 'injuryRosterNeed'
   | 'franchiseFailure' // AI franchise at D with debt: replace, shrink, ...
+  | 'relocationAdvice' // the New Year's one club that should think about moving (Jeff, Dec 31)
   | 'catastrophicInjury' // acknowledgement only: stops automatic advancement once (Simulation Engine §6)
 
 export interface PendingDecision {

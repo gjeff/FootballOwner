@@ -14,7 +14,9 @@ import type {
   WorldState,
 } from '@/types/world'
 import type { Rng } from '../util/rng'
+import { withCollegeInterest } from './college'
 import { exclusivePopulations, groupEntries } from './fans'
+import { rememberPopulations } from './past'
 import { distanceMiles } from '../league/geo'
 
 // Population, Regional Economy & Demographics (see "Detailed - Demographics"), county-based
@@ -397,8 +399,10 @@ export function initWorld(startYear: number, standard = false, leagueCities: str
 
   let w: WorldState = { year: startYear, counties, cities, nations, history: [] }
   w = normalizeStrength(matchNationalInterest(w, nationData))
-  if (standard) w = standardStart(w, leagueCities)
-  return setBiases(w)
+  if (standard) return setBiases(standardStart(w, leagueCities))
+  // Where the colleges have already made fans (Jeff, Dec 31); less so where the start year's file speaks for itself.
+  w = withCollegeInterest(setBiases(w), startYear, (fips, listed) => (source.has(fips) ? listed : 1))
+  return { ...mapGroups(w, roundGroup), college: true }
 }
 
 /** Starting fan percentages for a founding franchise. */
@@ -421,7 +425,7 @@ function grow(g: GeoGroup, year: number, rng: Rng): GeoGroup {
  */
 export function growWorld(w: WorldState, year: number, rng: Rng): WorldState {
   if (w.year >= year) return w
-  const grown = mapGroups({ ...w, year }, (g) => grow(g, year, rng))
+  const grown = mapGroups({ ...rememberPopulations(w), year }, (g) => grow(g, year, rng))
   const next = w.standard ? standardYear(grown) : grown
   return mapGroups(normalizeStrength(next), roundGroup)
 }

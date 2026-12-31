@@ -11,6 +11,7 @@ import { setTeamIdentity, type TeamIdentity } from '@/engine/league/existingLeag
 import { confirmTeamDirection, raiseTeamDirection, teamDirectionOf } from '@/engine/league/teamDirection'
 import { advance as advanceEngine } from '@/engine/phases/advance'
 import { payDownStadium, refinanceStadium } from '@/engine/stadium/loans'
+import { relocate, type MovePlan } from '@/engine/relocation/move'
 import { saveStorage } from '@/services/saveStorage'
 import { acknowledgeNews as acknowledge } from '@/engine/events/engine'
 import { readNews as markRead, tellRealLife, tickerStories } from '@/engine/news/realLife'
@@ -176,6 +177,8 @@ export const useGameStore = defineStore('game', () => {
     return r.story
   }
   const stadiumProject = (p: StadiumProject) => apply((s) => applyProject(s, s.userFranchiseId, p))
+  /** A club to another city (Jeff, Dec 31). The owner decides for the whole league. */
+  const relocateTeam = (plan: MovePlan) => apply((s) => relocate(s, plan))
   const refinanceStadiumDebt = () => apply((s) => refinanceStadium(s, s.userFranchiseId))
   const payDownStadiumLoan = (amount: number) => apply((s) => payDownStadium(s, s.userFranchiseId, amount))
   const sellStadiumNaming = () => apply((s) => sellNamingRights(s, s.userFranchiseId))
@@ -276,7 +279,7 @@ export const useGameStore = defineStore('game', () => {
     userTeamSettings, leagueSettings, setTeamSetting, setTeamAllocation, resetTeamSettings, settingUp, finishSetup, setCampPlan,
     hasRoster, rosterFor, rosterEvaluators,
     userFinances, leagueProjection, userProjection, franchiseProjections, leaguePolicies,
-    setFinancePolicy, resetFinancePolicies, respondToMedia, stadiumProject, sellStadiumNaming, refinanceStadiumDebt, payDownStadiumLoan, setIdentity, editPlayer,
+    setFinancePolicy, resetFinancePolicies, respondToMedia, stadiumProject, sellStadiumNaming, refinanceStadiumDebt, relocateTeam, payDownStadiumLoan, setIdentity, editPlayer,
     leagueFinances, setLeagueMarketingBudget, setFootballEducation, respondToLeagueMediaOffer, resolveFailure,
     hireStaff, dismissStaff, choosePlayer, refreshDecision, acceptDeal, chooseTrade,
     ruleIssues, setPendingRule, cancelPendingRule, clearPendingRules, acceptProposal, rejectProposal, offerStrikePackage,

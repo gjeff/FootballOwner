@@ -27,6 +27,8 @@ const reviewId = typeof route.query.review === 'string' ? route.query.review : n
 if (reviewId) void router.replace({ query: {} })
 const fin = computed(() => game.userFinances)
 const proj = computed(() => game.userProjection)
+/** This year's move to another city, whose one-time money is inside Other. */
+const moveNote = computed(() => { const r = fin.value?.relocation; return r && r.year === fin.value?.year ? `Other includes this year's move: ${formatMoney(r.income)} in, ${formatMoney(r.cost)} out.` : null })
 const league = computed(() => game.leaguePolicies)
 const year = computed(() => game.year ?? 0)
 
@@ -226,14 +228,14 @@ const ratingIndex = (r: string) => CREDIT_RATINGS.indexOf(r as (typeof CREDIT_RA
         :keys="REVENUE_CATEGORIES"
         :labels="REVENUE_LABELS"
         :lines="proj.revenue"
-      />
+      ><p v-if="moveNote" class="hint">{{ moveNote }}</p></BreakdownSection>
       <BreakdownSection
         v-else-if="section.id === 'expenses'"
         kind="expenses"
         :keys="EXPENSE_CATEGORIES"
         :labels="EXPENSE_LABELS"
         :lines="proj.expenses"
-      />
+      ><p v-if="moveNote" class="hint">{{ moveNote }}</p></BreakdownSection>
 
       <!-- Ticket pricing -->
       <template v-else-if="section.id === 'tickets'">

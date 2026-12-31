@@ -2,6 +2,7 @@ import { regularSeasonGames } from '@/engine/rules/competition'
 import { getCity } from '@/data/cities'
 import { BASE, spendingCurve } from '@/data/finance'
 import { METRO_SIZE_BARRIER } from '@/data/popularity'
+import { SETTLING } from '@/data/relocation'
 import { LIGHTS } from '@/data/stadium'
 import { namingIncome, upkeepFactor } from '../stadium/stadium'
 import type { Franchise, GameState } from '@/types/game'
@@ -15,7 +16,7 @@ import type {
 } from '@/types/finance'
 import { tripMiles } from '../league/travel'
 import { eraOverhead, nominal, spendingFactor, wageFactor } from './economy'
-import { exclusivePopulations, footballAudience, groupEntries, levelFor, metroGroup } from '../world/fans'
+import { areaPull, exclusivePopulations, footballAudience, rivalsNear, groupEntries, levelFor, metroGroup } from '../world/fans'
 import { staffSalary } from '../staff/staff'
 import { attendancePropensity, travelCostIndexFor } from '../technology/transport'
 import { ATTENDANCE_ECONOMY, ATTENDANCE_IMPORTANCE, CHAMPIONSHIP_GATE_SHARE, IMPORTANCE } from '@/data/season'
@@ -61,6 +62,12 @@ export function facilitiesQualityTrend(spending: number): number {
   return x >= 0 ? 6 * x ** 1.3 : -5 * (-x) ** 0.8
 }
 
+/** How readily people who don't follow a club yet come to see it: less in a town it has just moved to. */
+export function warmth(team: Pick<Franchise, 'moves'>, year: number): number {
+  const moved = team.moves?.at(-1)?.year
+  return moved === undefined ? 1 : Math.min(1, SETTLING.start + ((1 - SETTLING.start) * (year - moved)) / SETTLING.years)
+}
+
 /**
  * Fans who would come to a home game at the market price, with an average stadium, from every
  * group around the city (Demographics §11): the franchise's own casual and die-hard fans,
@@ -72,6 +79,9 @@ export function facilitiesQualityTrend(spending: number): number {
 export function baseGameDemand(s: GameState, team: Franchise): number {
   const w = s.world
   const p = attendancePropensity(s)
+  // A town warms to a club that has just moved in over some years (Jeff, Dec 31); its own fans come regardless.
+  const warm = warmth(team, s.clock.leagueYear)
+  const area = team.moves?.length ? areaPull(w, team.cityId, rivalsNear(w, team.cityId, s.franchises, team.id)) : 1
   let demand = 0
   for (const entry of groupEntries(w)) {
     const level = levelFor(w, team, entry)
@@ -83,10 +93,12 @@ export function baseGameDemand(s: GameState, team: Franchise): number {
     const casual = team.fans[level].casualFanPct
     const dieHard = team.fans[level].dieHardFanPct
     const share =
-      (1 - g.sportsFanPct) * u.nonSports +
-      (g.sportsFanPct - g.footballFanPct) * u.sports +
-      (g.footballFanPct - g.leagueFanPct) * u.football +
-      Math.max(0, g.leagueFanPct - casual - dieHard) * u.league +
+      warm *
+        (level === 'market' ? area : 1) *
+        ((1 - g.sportsFanPct) * u.nonSports +
+          (g.sportsFanPct - g.footballFanPct) * u.sports +
+          (g.footballFanPct - g.leagueFanPct) * u.football +
+          Math.max(0, g.leagueFanPct - casual - dieHard) * u.league) +
       casual * f.casual +
       dieHard * f.dieHard
     demand += g.population * share * barrier

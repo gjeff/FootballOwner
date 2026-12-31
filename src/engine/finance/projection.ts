@@ -5,6 +5,7 @@ import {
   REVENUE_CATEGORIES,
   type FinanceProjection,
   type FinancialPolicies,
+  type FranchiseFinances,
 } from '@/types/finance'
 import { rateCredit, stepRating } from './credit'
 import { estimateYear } from './estimators'
@@ -77,7 +78,7 @@ export function projectFinances(
   const projectedCash = cashBeforeInterest - interest + investmentIncome
 
   const expectedProfit = fin.expected ? sum(fin.expected.revenue) - sum(fin.expected.expenses) : null
-  const margins = [totalRevenue > 0 ? (profit + loan.interest) / totalRevenue : -1, ...fin.history.slice().reverse().map(marginOf)]
+  const margins = [totalRevenue > 0 ? (profit + loan.interest - oneTimeOf(fin)) / totalRevenue : -1, ...fin.history.slice().reverse().map(marginOf)]
   const projectedRating = stepRating(
     fin.creditRating,
     rateCredit({
@@ -104,8 +105,11 @@ export function projectFinances(
   }
 }
 
+/** What a move this year added to, or took from, the year's profit. */
+export const oneTimeOf = (fin: Pick<FranchiseFinances, 'relocation' | 'year'>): number => (fin.relocation?.year === fin.year ? fin.relocation.income - fin.relocation.cost : 0)
+
 /** Profit as a share of revenue, the way lenders see it: before stadium loan interest. */
-export function marginOf(r: { revenue: Record<string, number>; profit: number; stadiumInterest?: number }): number {
+export function marginOf(r: { revenue: Record<string, number>; profit: number; stadiumInterest?: number; oneTime?: number }): number {
   const rev = sum(r.revenue)
-  return rev > 0 ? (r.profit + (r.stadiumInterest ?? 0)) / rev : -1
+  return rev > 0 ? (r.profit + (r.stadiumInterest ?? 0) - (r.oneTime ?? 0)) / rev : -1
 }

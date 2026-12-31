@@ -19,7 +19,12 @@ export const getMediaCategory = (id: string) => MEDIA_CATEGORIES.find((c) => c.i
 /** A typical local deal's annual value: more where there are more football fans, and more where they have money to spend. */
 export function typicalLocalAmount(s: GameState, teamId: string, def: MediaCategoryDef): number {
   const team = s.franchises.find((t) => t.id === teamId)
-  const audience = team ? localAudience(s, team.cityId) : { thousands: 0, valueFactor: 0 }
+  return team ? typicalLocalAmountIn(s, team.cityId, def) : 0
+}
+
+/** The same for any city, whether or not a club plays there. */
+export function typicalLocalAmountIn(s: GameState, cityId: string, def: MediaCategoryDef): number {
+  const audience = localAudience(s, cityId)
   // Commercial breaks make televised football worth more; a home blackout makes local television worth less.
   const rules = ruleAdjustments(s)
   const value = (TELEVISED.has(def.id) ? rules.tvValue : 1) * (def.id === 'television' || def.id === 'cable' ? rules.localTvValue : 1)

@@ -1,3 +1,4 @@
+import { AREA_PULL } from '@/data/relocation'
 import type { Franchise } from '@/types/game'
 import type { CityGeo, FanDemographics, FranchiseDemographics, GeoGroup, WorldState } from '@/types/world'
 
@@ -57,6 +58,28 @@ export function marketPopulation(w: WorldState, cityId: string): number {
   const city = w.cities[cityId]
   if (!city) return 0
   return [city.metro, ...city.market].reduce((t, k) => t + (w.counties[k]?.group.population ?? 0), 0)
+}
+
+/**
+ * How far the people around a city look to it rather than to a bigger place next door, 0 to 1
+ * (Jeff, Dec 31): all the way for the area's main city, much less for a small town in a big one's
+ * shadow. Then shared with the other clubs based in reach. Used to judge where a club might move,
+ * and for the crowds of a club that has moved.
+ */
+export function areaPull(w: WorldState, cityId: string, rivals: number): number {
+  const city = w.cities[cityId]
+  if (!city) return 1
+  const largest = city.market.reduce((t, k) => Math.max(t, w.counties[k]?.group.population ?? 0), 0)
+  const shadow = largest > 0 ? Math.min(1, cityPopulation(w, cityId) / (AREA_PULL.main * largest)) : 1
+  return (AREA_PULL.least + (1 - AREA_PULL.least) * shadow) / (1 + AREA_PULL.rival * rivals)
+}
+
+/** Clubs, other than this one, based in the city or its market. */
+export function rivalsNear(w: WorldState, cityId: string, teams: Pick<Franchise, 'id' | 'cityId'>[], teamId?: string): number {
+  const city = w.cities[cityId]
+  if (!city) return 0
+  const near = marketSet(city)
+  return teams.filter((t) => t.id !== teamId && (w.cities[t.cityId]?.metro === city.metro || near.has(w.cities[t.cityId]?.metro ?? ''))).length
 }
 
 export function nationPopulation(w: WorldState, nationId: string): number {

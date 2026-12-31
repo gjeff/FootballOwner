@@ -4,7 +4,7 @@ import type { GameState } from '@/types/game'
 import { EXPENSE_CATEGORIES, REVENUE_CATEGORIES, type AnnualEstimate, type FranchiseFinances } from '@/types/finance'
 import { isInsolvent, rateCredit, stepRating } from './credit'
 import { estimateYear } from './estimators'
-import { marginOf, remainingFraction, sum } from './projection'
+import { marginOf, oneTimeOf, remainingFraction, sum } from './projection'
 import { franchiseValueOf, operatingValue } from './valuation'
 import { closeLeagueYear, settleLeague } from './league/yearEnd'
 import { driftStadium } from '../stadium/stadium'
@@ -73,7 +73,8 @@ export function finalizeFranchise(s: GameState, fin: FranchiseFinances, estimate
   const stadium = kept.ownership === 'owned' ? { ...kept, book: age(s, year, bookOf(s, fin.stadium, year), qualityTrend) } : kept
 
   // 5-6. Value and credit, judged on the completed year plus history.
-  const record = { year: s.clock.leagueYear, revenue, profit, ...(loan.interest ? { stadiumInterest: loan.interest } : {}) }
+  const oneTime = oneTimeOf(fin)
+  const record = { year: s.clock.leagueYear, revenue, profit, ...(oneTime ? { oneTime } : {}), ...(loan.interest ? { stadiumInterest: loan.interest } : {}) }
   const history = [...fin.history]
   const operating = operatingValue(s, stadium, [...history, record])
   const creditRating = stepRating(
@@ -101,6 +102,7 @@ export function finalizeFranchise(s: GameState, fin: FranchiseFinances, estimate
     investmentIncome,
     franchiseValue,
     creditRating,
+    ...(oneTime ? { oneTime } : {}),
     ...(loan.interest ? { stadiumInterest: loan.interest, stadiumDebt } : {}),
   })
 

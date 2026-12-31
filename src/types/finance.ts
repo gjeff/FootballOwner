@@ -119,6 +119,8 @@ export interface AnnualFinancialRecord {
   /** The part of interestExpense paid on stadium loans, and what was still owed on them at year end. Absent without any. */
   stadiumInterest?: number
   stadiumDebt?: number
+  /** One-time money from moving the club, inside revenue and expenses (negative: it cost more than it brought). Lenders and buyers look past it. */
+  oneTime?: number
 }
 
 /**
@@ -160,6 +162,8 @@ export interface FranchiseFinances {
   /** Regular-season games whose revenue and expenses have been recognized. */
   gamesProcessed: number
   capitalInvestments: number
+  /** A move to another city this year: the one-time money already counted in Other (Jeff, Dec 31). */
+  relocation?: { year: number; income: number; cost: number }
   /** Absent in older saves and for a franchise that never borrowed for its stadium. */
   stadiumLoans?: StadiumLoan[]
   /** Year-end processing has run for `year`. */

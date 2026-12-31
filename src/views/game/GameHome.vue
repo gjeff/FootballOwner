@@ -12,6 +12,7 @@ import { useGameStore } from '@/stores/game'
 import { getCity } from '@/data/cities'
 import { nextStop, weeksIn } from '@/engine/calendar/plan'
 import { teamFullName, teamShortName } from '@/engine/league/teamNames'
+import { adviceText } from '@/engine/relocation/review'
 import { canShrink } from '@/engine/finance/league/edit'
 import { PHASE_TITLES, type PendingDecision } from '@/types/game'
 import type { AdvanceRequest } from '@/types/calendar'
@@ -187,6 +188,7 @@ function describe(d: PendingDecision) {
       ? 'A league media proposal lapses at the end of the Start of League Year.'
       : 'A media offer for your franchise lapses at the end of the Start of League Year.'
   }
+  if (d.kind === 'relocationAdvice') return adviceText(g.value, d)
   return d.kind
 }
 /** Green marks where to go next (Jeff, Dec 17): the first required decision, or else moving on. */
@@ -235,6 +237,10 @@ const reviewMedia = (d: PendingDecision) =>
         </div>
         <div v-else-if="d.kind === 'catastrophicInjury'" class="actions">
           <button class="btn" :disabled="store.busy" @click="store.dismissDecision(d.id)">Acknowledge</button>
+        </div>
+        <div v-else-if="d.kind === 'relocationAdvice'" class="actions">
+          <button class="btn" @click="router.push({ name: 'location', params: { teamId: String(d.refs.teamId) }, query: { city: String(d.refs.cityId) } })">Review</button>
+          <button class="btn" :disabled="store.busy" @click="store.dismissDecision(d.id)">Not Now</button>
         </div>
         <div v-else-if="d.kind === 'mediaOfferExpiring'" class="actions">
           <button class="btn" @click="reviewMedia(d)">Review Offer</button>

@@ -279,6 +279,10 @@ export interface WorldState {
   history: DemographicsRecord[]
   /** Standardized City Populations (New Game option, Jeff, Dec 14): kept even every year. */
   standard?: boolean
+  /** Every area's population in each of the last ten years, in groupEntries order, for the growth shown on the Relocation map (Jeff, Dec 31). */
+  past?: { year: number; pops: number[] }[]
+  /** College football has been counted in local interest (Jeff, Dec 31); absent in older saves until they are loaded. */
+  college?: boolean
   /** What fans are used to in a game (Popularity §7.7); set by the first season's Game Weeks. */
   enjoyment?: { expected: number; weeks: number }
 }

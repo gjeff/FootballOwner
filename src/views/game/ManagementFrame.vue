@@ -78,7 +78,7 @@ const menu = computed(() => [
   { action: 'continue', label: continueLabel.value },
   ...(severalWeeks.value ? [{ action: 'weeks', label: `Play Next ${severalWeeks.value} Weeks` }] : []),
   { action: 'goto', label: 'Go To…' },
-  { action: 'news', label: 'News & Innovations' },
+  { action: 'history', label: 'History' },
   { action: 'customize', label: 'Customize…' },
   { action: 'help', label: 'Help' },
   ...(dev.on ? [{ action: 'resetHelp', label: 'Reset Tutorials' }] : []),
@@ -95,7 +95,7 @@ const tree = computed<{ title: string | null; places: Place[] }[]>(() => [
   { title: null, places: inGroup(null) },
   { title: 'Front Office', places: inGroup('front') },
   { title: 'Team Data', places: [...inGroup('teams'), ...(store.game.awards?.length ? [{ name: 'awards', title: 'Season Awards' }] : [])] },
-  { title: null, places: [{ name: 'news', title: 'News & Innovations' }, { name: 'progress', title: 'Progress' }] },
+  { title: null, places: [{ name: 'news', title: 'News & Innovations' }, { name: 'progress', title: 'History' }] },
 ])
 function jump(name: string) {
   goingTo.value = false
@@ -118,7 +118,7 @@ function onMenu(action: string) {
   else if (action === 'weeks') void playSeveral()
   else if (action === 'goto') goingTo.value = true
   else if (action === 'customize') customizing.value = true
-  else if (action === 'news') router.push({ name: 'news' })
+  else if (action === 'history') router.push({ name: 'progress' })
   else if (action === 'help') help.open(props.screen === 'game' ? 'help' : `screen:${props.screen}`)
   else if (action === 'resetHelp') void help.resetSeen()
   else {
