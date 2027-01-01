@@ -34,6 +34,7 @@ import { adviseRelocation, dropRelocationAdvice } from '../relocation/review'
 import { playGameWeek } from '../season/gameWeek'
 import { freezePostseason } from '../season/playoffs'
 import { openTrainingCamp, runTrainingCamp } from '../season/trainingCamp'
+import { considerBids, dropBids } from '../expansion/bids'
 import { holdExpansionDraft } from '../expansion/protect'
 import { ensureSchedule, scheduleYear } from '../season/schedule'
 
@@ -87,6 +88,7 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
       startLaborYear,
       raiseFailureDecisions, // the owner decides each failed AI franchise's fate before going on
       adviseRelocation, // at most one club that should think about moving (Jeff, Dec 31)
+      considerBids, // investors in a city that has been ready for a club for years
       raiseMediaDecisions, // offers that lapse when this phase ends stop advancement once
     ],
     // Once the New Year's decisions are made (franchise failures included), the league is set for
@@ -94,7 +96,7 @@ export const PHASE_HOOKS: Record<Phase, PhaseHooks> = {
     // before this needs them); then the year's revenue sharing, realignment and the schedule, with the calendar rebuilt to fit it (Schedule
     // Generation §10). The owner's decisions this phase can move projected revenue, so the
     // reference is refreshed after.
-    exit: [dropRelocationAdvice, enactPendingRules, refreshFinancialRules, scheduleYear, lockFinancialExpectations, refreshSalaryReference, dropSettledMediaDecisions],
+    exit: [dropRelocationAdvice, dropBids, enactPendingRules, refreshFinancialRules, scheduleYear, lockFinancialExpectations, refreshSalaryReference, dropSettledMediaDecisions],
   },
   // Retention, then the open market; it pauses for the owner's important choices (Player Acquisition §5).
   // Whatever is left when he moves on runs without him.

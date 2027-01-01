@@ -8,7 +8,7 @@ import { formatMoney, formatNumber, formatPercent, ordinal } from '@/utils/forma
 
 // Finances and Popularity on the Progress screen (Jeff, Dec 30): the main numbers, each with how
 // good it is, and the years behind the one that's picked.
-const props = defineProps<{ view: 'finances' | 'popularity' }>()
+const props = defineProps<{ view: 'finances' | 'popularity'; /** The number to open on. */ show?: string }>()
 
 const store = useGameStore()
 const g = computed(() => store.game)
@@ -33,7 +33,7 @@ const POPULARITY: Metric[] = [
 ]
 const scope = ref<'team' | 'league'>('team')
 const metrics = computed(() => (props.view === 'finances' ? FINANCES[scope.value] : POPULARITY))
-const picked = ref(metrics.value[0]!.id)
+const picked = ref((metrics.value.find((m) => m.id === props.show) ?? metrics.value[0]!).id)
 const metric = computed(() => metrics.value.find((m) => m.id === picked.value) ?? metrics.value[0]!)
 const series = computed(() => new Map(metrics.value.map((m) => [m.id, progress(g.value, m.scope, m.measure)])))
 const points = computed(() => series.value.get(metric.value.id)!)

@@ -157,8 +157,13 @@ export const COMPARABLES = { years: 2, minimum: 10 }
 /** A player sitting out under reserve rights retires after this many seasons without playing (Jeff, Dec 13). */
 export const RESERVE_SITOUT_SEASONS = 2
 
-/** Starting contracts for an established league's rosters (Into the Future takeover): price noise. */
-export const TAKEOVER_CONTRACTS = { salarySd: 0.12 }
+/**
+ * Starting contracts for an established league's rosters (Into the Future takeover): price noise, and
+ * the share of the league's revenue they add up to, 0-1. 0 = off: every era starts from the same fixed
+ * wage (BASE.playerSalary), which pays far too little once there is real money about. Waiting on Jeff
+ * (Jan 1); it can be tried on the dev Financial Simulation screen.
+ */
+export const TAKEOVER_CONTRACTS = { salarySd: 0.12, revenueShare: 0 }
 
 /** The Draft (§6). */
 export const DRAFT = {

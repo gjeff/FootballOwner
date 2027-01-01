@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import MainScreen from '@/components/layout/MainScreen.vue'
 import HoldButton from '@/components/ui/HoldButton.vue'
 import RadioGroup from '@/components/ui/RadioGroup.vue'
@@ -15,6 +15,7 @@ import { formatPercent } from '@/utils/format'
 // Before any city is picked (Jeff, Dec 31): how many clubs join, and how they fill their rosters.
 
 const router = useRouter()
+const route = useRoute()
 const g = computed(() => useGameStore().game)
 const plan = useExpansionPlan()
 plan.open()
@@ -87,7 +88,7 @@ const PLACES = computed<{ value: RookiePlace; label: string; hint: string }[]>((
 
       <section class="panel">
         <p class="note">Free agents fill the rest of their rosters, and anyone who can play if it comes to that. Expect a few bad years: good players would rather join an established club.</p>
-        <button class="btn go next" @click="router.push({ name: 'expansion-cities' })">Pick {{ n === 1 ? 'the City' : 'the Cities' }}</button>
+        <button class="btn go next" @click="router.push({ name: 'expansion-cities', query: route.query })">Pick {{ n === 1 ? 'the City' : 'the Cities' }}</button>
       </section>
     </template>
   </MainScreen>

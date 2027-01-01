@@ -1,4 +1,5 @@
 import { ENJOYMENT, ENJOYMENT_EXPECTATIONS } from '@/data/popularity'
+import { ENJOYMENT_PARTS, type EnjoymentPart, type EnjoymentReasons } from '@/types/world'
 import type { GameResult } from '../sim/types'
 
 // Game Enjoyment (Popularity §7), one game at a time, from what the engine reports
@@ -9,24 +10,60 @@ import type { GameResult } from '../sim/types'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
-/** One game's raw enjoyment against the modern references: about -1..1 today, unbounded otherwise (within ±3). */
-export function gameEnjoyment(r: Pick<GameResult, 'score' | 'enjoyment' | 'plays'>): number {
+type Watched = Pick<GameResult, 'score' | 'enjoyment' | 'plays'>
+
+/** One game's raw enjoyment, reason by reason, against the modern references. They add up to gameEnjoyment before its limits. */
+export function enjoymentParts(r: Watched): Record<EnjoymentPart, number> {
   const E = ENJOYMENT
   const e = r.enjoyment
-  const margin = Math.abs(r.score[0] - r.score[1])
-  const plays = Math.max(1, r.plays.length)
-  let v = 0
-  v += E.closeGames.weight * ((margin <= E.closeMargin ? 1 : 0) - E.closeGames.neutral)
-  v += E.leadChanges.weight * (e.drama.leadChanges - E.leadChanges.neutral)
-  v += E.comebacks.weight * ((e.drama.comeback >= E.comebackPoints ? 1 : 0) - E.comebacks.neutral)
-  v += E.explosiveShare.weight * (e.explosivePlays / plays - E.explosiveShare.neutral)
   const [lo, hi] = E.scoringBand
-  for (const pts of r.score) v -= E.scoringPenalty * (Math.max(0, lo - pts) + Math.max(0, pts - hi))
-  v -= E.durationPenalty * Math.max(0, e.elapsedSeconds / 60 - E.durationLimit)
-  v -= E.penaltiesPenalty * Math.max(0, e.calledPenalties - E.penaltiesLimit)
-  v -= E.controversy * e.badCalls
-  v -= E.injuries.weight * (e.seriousInjuries - E.injuries.neutral)
-  return clamp(v, -3, 3)
+  return {
+    close: E.closeGames.weight * ((Math.abs(r.score[0] - r.score[1]) <= E.closeMargin ? 1 : 0) - E.closeGames.neutral),
+    drama: E.leadChanges.weight * (e.drama.leadChanges - E.leadChanges.neutral) + E.comebacks.weight * ((e.drama.comeback >= E.comebackPoints ? 1 : 0) - E.comebacks.neutral),
+    bigPlays: E.explosiveShare.weight * (e.explosivePlays / Math.max(1, r.plays.length) - E.explosiveShare.neutral),
+    lowScoring: -E.scoringPenalty * r.score.reduce((t, pts) => t + Math.max(0, lo - pts), 0),
+    highScoring: -E.scoringPenalty * r.score.reduce((t, pts) => t + Math.max(0, pts - hi), 0),
+    length: -E.durationPenalty * Math.max(0, e.elapsedSeconds / 60 - E.durationLimit),
+    penalties: -E.penaltiesPenalty * Math.max(0, e.calledPenalties - E.penaltiesLimit),
+    badCalls: -E.controversy * e.badCalls,
+    injuries: -E.injuries.weight * (e.seriousInjuries - E.injuries.neutral),
+  }
+}
+
+/** One game's raw enjoyment against the modern references: about -1..1 today, unbounded otherwise (within ±3). */
+export const gameEnjoyment = (r: Watched): number => clamp(Object.values(enjoymentParts(r)).reduce((a, b) => a + b, 0), -3, 3)
+
+/** A Game Week's enjoyment reason by reason, each game counted by its crowd. */
+export function weekParts(games: { result: Watched; attendance: number }[]): Record<EnjoymentPart, number> {
+  const out = emptyParts()
+  const all = games.reduce((t, g) => t + Math.max(1, g.attendance), 0)
+  for (const g of games) {
+    const p = enjoymentParts(g.result)
+    for (const k of ENJOYMENT_PARTS) out[k] += (p[k] * Math.max(1, g.attendance)) / all
+  }
+  return out
+}
+
+const emptyParts = () => Object.fromEntries(ENJOYMENT_PARTS.map((k) => [k, 0])) as Record<EnjoymentPart, number>
+
+/**
+ * Keeps why a season's football was liked or not (Jeff, Dec 31), for the popularity lists: how each
+ * week was judged, and each reason against what fans are used to of it, which moves as the whole does.
+ */
+export function rememberEnjoyment(prior: EnjoymentReasons | undefined, year: number, enjoyment: number, parts: Record<EnjoymentPart, number>, weeksPerSeason: number): EnjoymentReasons {
+  const E = ENJOYMENT_EXPECTATIONS
+  const settled = (prior?.weeks ?? 0) >= weeksPerSeason
+  const weeks = (prior?.weeks ?? 0) + 1
+  const step = settled ? 1 - (1 - E.yearlyAdaptation) ** (1 / Math.max(1, weeksPerSeason)) : 1 / weeks
+  const same = prior?.season.year === year ? prior.season : { year, weeks: 0, enjoyment: 0, parts: emptyParts() }
+  const expected = emptyParts()
+  const now = emptyParts()
+  for (const k of ENJOYMENT_PARTS) {
+    const before = prior?.expected[k] ?? parts[k]
+    expected[k] = before + step * (parts[k] - before)
+    now[k] = same.parts[k] + parts[k] - E.adapted * (settled ? before : expected[k])
+  }
+  return { expected, weeks, season: { year, weeks: same.weeks + 1, enjoyment: same.enjoyment + enjoyment, parts: now } }
 }
 
 /** A Game Week's raw enjoyment: its games, each counted by how many people were there to see it. */

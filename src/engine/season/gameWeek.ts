@@ -26,7 +26,7 @@ import { simulateGame } from '../sim/game'
 import { injuryRetirementRisk } from '../sim/injury'
 import { simBaselines } from '../sim/rules'
 import type { GameResult as SimGameResult, InjuryOutcome, Severity, StatLine, Weather } from '../sim/types'
-import { judgeEnjoyment, weekEnjoyment } from '../world/enjoyment'
+import { judgeEnjoyment, rememberEnjoyment, weekEnjoyment, weekParts } from '../world/enjoyment'
 import { weekPopularity } from '../world/popularity'
 import { fameGained, pickPlayersOfGame } from './playersOfGame'
 import { namePlayersOfMonth } from './playerOfMonth'
@@ -180,8 +180,12 @@ function gate(s: GameState, g: ScheduledGame, importance: number, weather: numbe
   return { attendance: Math.round(gameCrowd(t?.demand ?? 0, capacity, importance, weather)), capacity, price: t?.price ?? 0 }
 }
 
-/** Simulate every game of the current Game Week from one frozen snapshot, then apply the results. */
-export function playGameWeek(start: GameState): GameState {
+/**
+ * Simulate every game of the current Game Week from one frozen snapshot, then apply the results.
+ * `play` is the football itself: the real engine, except on the dev Financial Simulation screen,
+ * which also goes without trades during the season to save time.
+ */
+export function playGameWeek(start: GameState, play: typeof simulateGame = simulateGame): GameState {
   if (start.clock.gameWeek === null || start.clock.phase === 'EndOfLeagueYear') return start
   let s = freezePostseason(ensureSchedule(start))
   if (!s.season) return s
@@ -195,7 +199,7 @@ export function playGameWeek(start: GameState): GameState {
   if (s.clock.phase !== 'Preseason') s = stampSeasonRosters(s)
   s = payWeek(s)
   // In-season trade windows up to the deadline (Player Acquisition §7).
-  s = inSeasonTrades(s)
+  if (play === simulateGame) s = inSeasonTrades(s)
   const games = weekGames(s)
   if (!games.length) return s
   const rng2 = createRng(s.rngState)
@@ -208,7 +212,7 @@ export function playGameWeek(start: GameState): GameState {
     })
     const g0 = gate(frozen, g, importance, weatherFactor(input.weather))
     const attendance = g0.attendance
-    const result = simulateGame({ ...input, attendance, capacity: g0.capacity || input.capacity })
+    const result = play({ ...input, attendance, capacity: g0.capacity || input.capacity })
     return { g, result, attendance, price: g0.price }
   })
   const applied = applyWeek({ ...s, rngState: rng2.state() }, played)
@@ -220,7 +224,8 @@ function popularityWeek(s: GameState, played: { result: SimGameResult; attendanc
   const weeks = weeksIn(s.yearPlan!, 'RegularSeason').length
   const { enjoyment, expectation } = judgeEnjoyment(weekEnjoyment(played), s.world.enjoyment, weeks)
   const { world, teams } = weekPopularity(s, enjoyment, weeks)
-  return { ...s, world: { ...world, enjoyment: expectation }, franchises: teams }
+  const enjoymentWhy = rememberEnjoyment(s.world.enjoymentWhy, s.clock.leagueYear, enjoyment, weekParts(played), weeks)
+  return { ...s, world: { ...world, enjoyment: expectation, enjoymentWhy }, franchises: teams }
 }
 
 // ---- Applying results through their owners ----

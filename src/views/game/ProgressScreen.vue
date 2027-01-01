@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import MainScreen from '@/components/layout/MainScreen.vue'
 import ProgressTrends from '@/components/progress/ProgressTrends.vue'
 import SeasonsChart from '@/components/charts/SeasonsChart.vue'
@@ -21,12 +21,15 @@ import { ordinal } from '@/utils/format'
 // greatest players. Then money, and popularity (ProgressTrends).
 
 const router = useRouter()
+const route = useRoute()
 const store = useGameStore()
 const card = usePlayerCardStore()
 const g = computed(() => store.game)
 
 const VIEWS = [{ id: 'team', label: 'Team' }, { id: 'finances', label: 'Finances' }, { id: 'popularity', label: 'Popularity' }] as const
-const view = ref<(typeof VIEWS)[number]['id']>('team')
+/** Links can open it on one of them, and on one thing in it: ?view=popularity&show=league. */
+const view = ref<(typeof VIEWS)[number]['id']>(VIEWS.find((v) => v.id === route.query.view)?.id ?? 'team')
+const show = typeof route.query.show === 'string' ? route.query.show : undefined
 const subtitle = computed(() => (view.value === 'team' ? teamFullName(team.value) : VIEWS.find((v) => v.id === view.value)!.label))
 
 const teamId = ref(g.value.userFranchiseId)
@@ -105,7 +108,7 @@ function pick(id: string) {
       <button v-for="v in VIEWS" :key="v.id" role="tab" class="chip" :class="{ active: view === v.id }" :aria-selected="view === v.id" @click="view = v.id">{{ v.label }}</button>
     </div>
 
-    <ProgressTrends v-if="view !== 'team'" :key="view" :view="view" />
+    <ProgressTrends v-if="view !== 'team'" :key="view" :view="view" :show="show" />
     <section v-else-if="!h.seasons.length" class="panel"><p class="note">{{ mine ? 'Your' : 'Their' }} history starts when the first season is over.</p></section>
     <template v-else>
       <section class="panel">

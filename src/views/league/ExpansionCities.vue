@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import MainScreen from '@/components/layout/MainScreen.vue'
 import CityMap from '@/components/league/CityMap.vue'
 import CityReport from '@/components/league/CityReport.vue'
@@ -19,6 +19,7 @@ import { compactNumber, formatMoney, formatNumber } from '@/utils/format'
 // as a move. Each is judged with the ones before it in place. The new owners see to the rest.
 
 const router = useRouter()
+const route = useRoute()
 const store = useGameStore()
 const g = computed(() => store.game)
 const plan = useExpansionPlan()
@@ -28,7 +29,9 @@ const standard = computed(() => !!g.value.options.standardCities)
 const done = computed(() => plan.cityIds.length >= plan.clubs)
 /** The league with the clubs placed so far. */
 const league = computed(() => withPlanned(g.value, plan.cityIds))
-const picked = ref<string | null>(null)
+/** Investors who asked for a club are looked at first. */
+const asked = typeof route.query.city === 'string' && g.value.world.cities[route.query.city] && !plan.cityIds.length ? route.query.city : null
+const picked = ref<string | null>(asked)
 const map = ref<InstanceType<typeof CityMap> | null>(null)
 function pick(id: string, look = false) {
   picked.value = id
@@ -84,7 +87,7 @@ async function go() {
   <MainScreen title="Expansion" :subtitle="done ? 'Ready' : `Club ${plan.cityIds.length + 1} of ${plan.clubs}`">
     <div class="spread">
       <CityMap ref="map" v-model:suggesting="suggesting" :markers="markers" :home="plan.cityIds.length ? 'New clubs' : ''" :suggested="suggesting && suggestions.length ? 'Suggested' : null" @pick="pick">
-        <button class="btn small" @click="router.push({ name: 'expansion-setup' })">Back</button>
+        <button class="btn small" @click="router.push({ name: 'expansion-setup', query: route.query })">Back</button>
       </CityMap>
 
       <div class="side">

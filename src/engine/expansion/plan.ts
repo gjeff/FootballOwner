@@ -22,7 +22,8 @@ const cityName = (id: string) => getCity(id).name
 
 // ---- Whether, and how many ----
 
-const lastGrowth = (s: GameState) => Math.max(-Infinity, ...[...s.franchises, ...s.foldedFranchises].map((f) => f.joined?.year ?? -Infinity))
+/** The year clubs last joined; -Infinity if none ever has. */
+export const lastGrowth = (s: GameState) => Math.max(-Infinity, ...[...s.franchises, ...s.foldedFranchises].map((f) => f.joined?.year ?? -Infinity))
 
 /** The most clubs that can join this year. */
 export const mostClubs = (s: GameState) => Math.max(0, Math.min(CLUBS.most, Math.floor(s.franchises.length * CLUBS.share), CLUBS.league - s.franchises.length))

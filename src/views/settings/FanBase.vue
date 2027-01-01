@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { useGameStore } from '@/stores/game'
 import PopulationBar from '@/components/charts/PopulationBar.vue'
 import StackedTrendChart, { type StackedBand } from '@/components/charts/StackedTrendChart.vue'
@@ -7,12 +8,16 @@ import { getCity } from '@/data/cities'
 import { MARKET_AREA } from '@/data/economy'
 import { franchiseAudience } from '@/engine/world/popularity'
 import { fanHistory } from '@/engine/world/fans'
-import { formatNumber } from '@/utils/format'
+import { fansOf } from '@/engine/season/progress'
+import { franchisePulls } from '@/engine/world/pulls'
+import PopularityPulls from '@/components/progress/PopularityPulls.vue'
+import { formatNumber, formatPercent } from '@/utils/format'
 
 // The franchise's fan base (moved from Franchise Finances to Team Settings, Jeff Dec 14): who
 // follows the team today, area by area, and how that has grown over the last 20 years.
 
 const game = useGameStore()
+const router = useRouter()
 
 const team = computed(() => {
   const s = game.state
@@ -69,6 +74,15 @@ const history = computed(() => {
   const t = team.value
   return s && t ? fanHistory(s.world, t, s.clock.leagueYear, 20) : []
 })
+/** Our fans now against a year ago; null in the first year. */
+const change = computed(() => {
+  const last = game.state?.world.history.at(-2)?.franchises.find((f) => f.franchiseId === team.value?.id)
+  const before = last ? fansOf(last) : 0
+  return before > 0 ? (fanTotals.value.casual + fanTotals.value.dieHard - before) / before : null
+})
+/** Why (Jeff, Dec 31). */
+const why = () => (game.state && team.value ? franchisePulls(game.state, team.value.id) : { good: [], bad: [] })
+
 const METRO = 'var(--chart-1)'
 const MARKET = 'var(--chart-2)'
 const ELSEWHERE = 'var(--chart-4)'
@@ -88,22 +102,23 @@ const bands = computed<StackedBand[]>(() => {
 
 <template>
   <ul class="details">
+    <li v-if="change !== null"><span>Since last year</span><span :class="change > 0 ? 'up' : change < 0 ? 'down' : ''">{{ change > 0 ? '+' : '' }}{{ formatPercent(change, 1) }} fans</span></li>
     <li><span>Casual fans</span><span>{{ formatNumber(fanTotals.casual) }}</span></li>
     <li><span>Die-hard fans</span><span>{{ formatNumber(fanTotals.dieHard) }}</span></li>
   </ul>
   <h3 class="sub-head">Fans over time</h3>
   <StackedTrendChart v-if="history.length > 1" :years="history.map((p) => p.year)" :bands="bands" :format="formatNumber" />
   <p v-else class="hint">The chart fills in as the seasons go by.</p>
+  <PopularityPulls :read="why" />
+  <button class="btn small history" @click="router.push({ name: 'progress', query: { view: 'popularity', show: 'team' } })">See Popularity History</button>
   <h3 class="sub-head">Today</h3>
   <PopulationBar v-for="b in fanBars" :key="b.key" :title="b.title" :population="b.population" remainder="Not sports fans" :levels="b.levels" :notes="b.notes" />
-  <p class="hint">
-    Tap a bar or a year for the numbers. Fans come from league fans with no team yet, which every franchise nearby competes for.
-    Winning, marketing, media exposure, the stadium and famous players attract them; die-hards build slowly with sustained success
-    and stay through the bad years.
-  </p>
 </template>
 
 <style scoped>
 .hint { margin: 8px 0 0; font-size: 12px; opacity: 0.7; line-height: 1.4; }
 .sub-head { margin: 12px 0 6px; font-size: 12px; text-transform: uppercase; color: var(--accent); }
+.up { color: var(--good); }
+.down { color: var(--bad); }
+.history { margin-top: 10px; }
 </style>

@@ -1,3 +1,5 @@
+import { TAKEOVER_CONTRACTS } from '@/data/acquisition'
+import { scaleTakeoverContracts } from '../acquisition/takeover'
 import { isExistingLeague } from '../league/defaults'
 import { BARGAINING_POWER_AT_START, EXPECTED_SHARE_AT_START } from '@/data/labor'
 import { estimateLeagueYear, franchiseEstimates } from '../finance/league/projection'
@@ -62,6 +64,7 @@ export function startLaborYear(s: GameState): GameState {
   // A takeover league starts with players expecting the share they already get (Into the Future
   // §6, option a), so labor isn't under pressure in year one. It then evolves as usual.
   if (founding && isExistingLeague(s)) {
+    if (TAKEOVER_CONTRACTS.revenueShare > 0) next = scaleTakeoverContracts(next, (computeSalaryReference(next, 1)?.projectedRevenue ?? 0) * TAKEOVER_CONTRACTS.revenueShare)
     // Measured with a provisional reference in place, so the salary floor and cap (which use its
     // projected revenue) count toward what players already get.
     const measured = withLabor(next, lf, { ...labor, salaryReference: computeSalaryReference(next, labor.expectedShare) })

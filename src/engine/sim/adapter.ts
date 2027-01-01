@@ -143,8 +143,17 @@ export function averageTeams(s: GameState, date: string): [SimTeam, SimTeam] {
   return [team('home', 'AVH'), team('away', 'AVA')]
 }
 
+/** Every game of a week asks for the same league's levels. */
+const references = new WeakMap<GameState, LeagueReference>()
+
 /** League-wide reference levels, so "average" kicks, fumbles and returns match the baselines. */
 export function leagueReference(s: GameState): LeagueReference {
+  let r = references.get(s)
+  if (!r) references.set(s, (r = leagueReferenceOf(s)))
+  return r
+}
+
+function leagueReferenceOf(s: GameState): LeagueReference {
   const rostered = s.players.filter((p) => p.teamId)
   const avg = (xs: number[]) => (xs.length ? xs.reduce((t, x) => t + x, 0) / xs.length : 30)
   const caps = new Map(rostered.map((p) => [p.id, stageCapabilities(p.attributes)]))

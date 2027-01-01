@@ -10,11 +10,12 @@ import { formatMoney } from '@/utils/format'
 import SimulationTesting from './SimulationTesting.vue'
 import EvaluatorTesting from './EvaluatorTesting.vue'
 import RosterLab from './RosterLab.vue'
+import FinanceLab from './FinanceLab.vue'
 
 // DEV ONLY: a quick visual check that the carried-over UI kit renders in the new project, plus
 // developer test pages. The nav arrows (and swipes) cycle through the pages; add new test
 // screens to PAGES.
-const PAGES = ['Components', 'Simulation Testing - Gameplay', 'Simulation Testing - Evaluators', 'Roster Lab'] as const
+const PAGES = ['Components', 'Simulation Testing - Gameplay', 'Simulation Testing - Evaluators', 'Roster Lab', 'Financial Simulation'] as const
 const page = ref(0)
 const pageTitle = computed(() => PAGES[page.value]!)
 const step = (d: number) => (page.value = (page.value + d + PAGES.length) % PAGES.length)
@@ -50,6 +51,7 @@ function onMenu(action: string) {
     <SimulationTesting v-if="page === 1" />
     <EvaluatorTesting v-else-if="page === 2" />
     <RosterLab v-else-if="page === 3" />
+    <FinanceLab v-else-if="page === 4" />
     <template v-else>
     <section class="panel">
       <SettingSlider v-model="slider" label="Sample setting" low-label="Low" high-label="High" :baseline="40" />

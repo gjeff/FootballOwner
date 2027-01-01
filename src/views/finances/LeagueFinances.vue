@@ -24,6 +24,8 @@ import { teamFullName } from '@/engine/league/teamNames'
 import { averageHappiness } from '@/engine/labor/happiness'
 import { laborConcerns } from '@/engine/labor/relations'
 import { audienceFromRecord, nationAudience, type AudienceCounts } from '@/engine/world/popularity'
+import { footballPulls, leaguePulls } from '@/engine/world/pulls'
+import PopularityPulls from '@/components/progress/PopularityPulls.vue'
 import { CREDIT_RATINGS, type CreditRating } from '@/types/finance'
 import {
   LEAGUE_EXPENSE_CATEGORIES,
@@ -160,6 +162,9 @@ const lastYearAudience = computed(() => {
   const rec = game.state?.world.history.at(-2)
   return rec ? audienceFromRecord(rec) : null
 })
+/** Why each is rising or falling (Jeff, Dec 31). */
+const leagueWhy = () => (game.state ? leaguePulls(game.state) : { good: [], bad: [] })
+const footballWhy = () => (game.state ? footballPulls(game.state) : { good: [], bad: [] })
 /** League fans now versus last year, as a percent change; null in the league's first year. */
 const leagueFanChange = computed(() => {
   const now = nation.value?.audience.league
@@ -408,11 +413,9 @@ const laborTrends = computed<MultiTrendSeries[]>(() => {
                 <small v-if="lastYearAudience">({{ pointChange(leagueShare(nation.audience), leagueShare(lastYearAudience)) }})</small></span>
             </li>
           </ul>
-          <p class="hint">
-            Football interest is football fans in the population; league following is the share of them who follow the league.
-            Changes are since last year. Tap the bar for the numbers. Football's appeal follows the culture and the quality of
-            the game; the league's depends on its franchises, marketing, media exposure and the football it puts on.
-          </p>
+          <PopularityPulls title="League following" :read="leagueWhy" />
+          <PopularityPulls title="Football interest" :read="footballWhy" />
+          <button class="btn small history" @click="router.push({ name: 'progress', query: { view: 'popularity', show: 'league' } })">See Popularity History</button>
         </template>
       </template>
 
@@ -598,6 +601,7 @@ const laborTrends = computed<MultiTrendSeries[]>(() => {
 </template>
 
 <style scoped>
+.history { margin-top: 10px; }
 .league { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 
 .overview { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

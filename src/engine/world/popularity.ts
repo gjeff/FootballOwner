@@ -123,28 +123,34 @@ export function fameScore(s: Pick<GameState, 'players'>, teamId: string): number
   return (avg - FAME.neutral) / 50
 }
 
-/** Share of a level's unaffiliated league fans a franchise would attract this year (§13.2, §14.1). */
-function attraction(s: GameState, team: Franchise, reach: Record<FanLevel, number>, exposure: Record<FanLevel, number>, perf: Performance, fame: number): Record<FanLevel, number> {
+/** What draws fans to a franchise at a level, or puts them off: each adds to 1 and multiplies its base attraction (§14.1). */
+export type Draw = 'media' | 'season' | 'sustained' | 'championship' | 'stadium' | 'fame' | 'pricing'
+
+export function drawsOf(s: GameState, team: Franchise, exposure: Record<FanLevel, number>, perf: Performance, fame: number): Record<FanLevel, Record<Draw, number>> {
   const fin = s.finances[team.id]
-  const mkt = marketingStrength(fin?.policies.marketing ?? 50)
   const stadium = fin ? (fin.stadium.quality - 50) / 50 : 0
   const pricing = fin ? Math.max(0, fin.policies.ticketPricing - 60) / 40 : 0
   const W = FRANCHISE_FANS
-  const [lo, hi] = W.modifierLimits
+  const at = (level: FanLevel): Record<Draw, number> => ({
+    media: W.media[level] * exposure[level],
+    season: W.performance[level] * perf.season,
+    sustained: W.sustained[level] * perf.sustained,
+    championship: perf.champion ? W.championship[level] : 0,
+    stadium: W.stadium[level] * stadium,
+    fame: W.fame[level] * fame,
+    pricing: -W.pricing[level] * pricing,
+  })
+  return { metro: at('metro'), market: at('market'), national: at('national') }
+}
+
+/** Share of a level's unaffiliated league fans a franchise would attract this year (§13.2, §14.1). */
+function attraction(s: GameState, team: Franchise, reach: Record<FanLevel, number>, exposure: Record<FanLevel, number>, perf: Performance, fame: number): Record<FanLevel, number> {
+  const mkt = marketingStrength(s.finances[team.id]?.policies.marketing ?? 50)
+  const W = FRANCHISE_FANS
+  const draws = drawsOf(s, team, exposure, perf, fame)
   const out = {} as Record<FanLevel, number>
   for (const level of LEVELS) {
-    const modifier = clamp(
-      1 +
-        W.media[level] * exposure[level] +
-        W.performance[level] * perf.season +
-        W.sustained[level] * perf.sustained +
-        (perf.champion ? W.championship[level] : 0) +
-        W.stadium[level] * stadium +
-        W.fame[level] * fame -
-        W.pricing[level] * pricing,
-      lo,
-      hi,
-    )
+    const modifier = clamp(Object.values(draws[level]).reduce((t, d) => t + d, 1), ...W.modifierLimits)
     out[level] = W.acquisition[level] * reach[level] * mkt ** W.marketing[level] * modifier * novelty(team)
   }
   return out

@@ -27,6 +27,7 @@ import { payForStadium } from '../stadium/loans'
 import { createRng } from '../util/rng'
 import { validateFans } from '../world/popularity'
 import { cityBlocked, cityCase, cityList, draftSize, expansionBlocked, mostClubs, pullBack, withPlanned, type CityCase, type RosterPlan } from './plan'
+import { dropBids } from './bids'
 import { askForList } from './protect'
 
 // New clubs join the league (Jeff, Dec 31). Each has an AI owner who pays the league its fee out of
@@ -135,7 +136,7 @@ export function expandLeague(start: GameState, plan: ExpansionPlan): GameState {
   }
   s = { ...s, acquisition: { ...acquisitionFor(s), expansion } }
   s = { ...s, events: { ...s.events, news: [joinNews(s, clubs), ...s.events.news] } }
-  return askForList(s)
+  return askForList(dropBids(s))
 }
 
 function joinNews(s: GameState, clubs: Franchise[]): NewsItem {

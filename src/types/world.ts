@@ -269,6 +269,17 @@ export interface DemographicsRecord {
   franchises: FranchiseFanRecord[]
 }
 
+/** What makes a game enjoyable or not to fans (Popularity §7). */
+export const ENJOYMENT_PARTS = ['close', 'drama', 'bigPlays', 'lowScoring', 'highScoring', 'length', 'penalties', 'badCalls', 'injuries'] as const
+export type EnjoymentPart = (typeof ENJOYMENT_PARTS)[number]
+
+/** Why the football was liked or not (Jeff, Dec 31): what fans are used to of each part, and the latest season's weeks added up. */
+export interface EnjoymentReasons {
+  expected: Record<EnjoymentPart, number>
+  weeks: number
+  season: { year: number; weeks: number; enjoyment: number; parts: Record<EnjoymentPart, number> }
+}
+
 export interface WorldState {
   /** League year the populations belong to. */
   year: number
@@ -285,6 +296,8 @@ export interface WorldState {
   college?: boolean
   /** What fans are used to in a game (Popularity §7.7); set by the first season's Game Weeks. */
   enjoyment?: { expected: number; weeks: number }
+  /** Absent in older saves until their next Game Week. */
+  enjoymentWhy?: EnjoymentReasons
 }
 
 /** The World Events schedule: decided ahead of time and saved, so a game replays the same way. */

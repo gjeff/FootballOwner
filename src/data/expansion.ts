@@ -47,3 +47,11 @@ export const CANDIDATES = { perCoachJob: 2, gms: 2 }
 export const CITY_GRADES = { great: 1, good: 0.7, fair: 0.45, close: 0.28, never: 0.12 }
 /** How many cities to suggest, and how much new territory (no club within so many miles) adds to a city's case. */
 export const SUGGEST = { cities: 6, fresh: 0.08, miles: 150 }
+
+/**
+ * Investors asking for a club (Jeff, Dec 31): well after the league should have grown, so growing it is
+ * the owner's own idea. Their city has been a good place for a club for `overdue` years, no club has
+ * joined for as long, and at least `healthy` of the clubs made money last year. Turned down, they
+ * come back after `again` years.
+ */
+export const BIDS = { overdue: 12, healthy: 0.6, again: 10 }

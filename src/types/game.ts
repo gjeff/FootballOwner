@@ -140,6 +140,8 @@ export interface League {
   alignmentHistory?: Record<number, Alignment>
   /** STAND-IN for roster rules (first-draft Talent Pool): roster template and pool size. */
   universe: UniverseConfig
+  /** Cities good enough for a club that don't have one, and the year each was first seen to be: investors come forward long after (Jeff, Dec 31). */
+  readyCities?: Record<string, number>
   /** Who last became football's highest-paid coach, so the news runs once per new holder (GM & Coaching §15). */
   highestPaidCoachId?: string
 }
@@ -346,6 +348,7 @@ export type DecisionKind =
   | 'franchiseFailure' // AI franchise at D with debt: replace, shrink, ...
   | 'relocationAdvice' // the New Year's one club that should think about moving (Jeff, Dec 31)
   | 'expansionProtect' // the owner names the players the new clubs can't have (Jeff, Dec 31)
+  | 'expansionBid' // investors in a city that has long been ready want a club (Jeff, Dec 31)
   | 'catastrophicInjury' // acknowledgement only: stops automatic advancement once (Simulation Engine §6)
 
 export interface PendingDecision {

@@ -33,6 +33,13 @@ export function seedTakeoverContracts(s: GameState): GameState {
   return { ...s, players, rngState: rng.state() }
 }
 
+/** The same contracts, each raised or lowered alike so they add up to this much a year (TAKEOVER_CONTRACTS.revenueShare). */
+export function scaleTakeoverContracts(s: GameState, payroll: number): GameState {
+  const now = s.players.reduce((t, p) => t + (p.teamId ? (p.contract?.salary ?? 0) : 0), 0)
+  if (now <= 0 || payroll <= 0) return s
+  return { ...s, players: s.players.map((p) => (p.teamId && p.contract ? { ...p, contract: { ...p.contract, salary: applySalaryLimits(s, (p.contract.salary * payroll) / now) } } : p)) }
+}
+
 /**
  * An established league's first Draft (§9): the newcomers in the starting population (unsigned,
  * no professional seasons, at most the usual entry age) are that year's draft class.

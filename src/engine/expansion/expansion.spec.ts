@@ -11,6 +11,7 @@ import { gmOf, headCoachOf } from '@/engine/staff/staff'
 import { milesBetween } from '@/engine/relocation/outlook'
 import { cityCase, expansionBlocked, suggestedHomes, usualClubs, usualPlan, usualProtection, withPlanned } from './plan'
 import { expandLeague } from './found'
+import { considerBids } from './bids'
 import { exposed, protectPlayers, suggestedList } from './protect'
 
 // Expansion (Jeff, Dec 31), on a 1983 league: contracts, a Draft, 28 clubs.
@@ -42,6 +43,23 @@ describe('expansion', () => {
     expect(cityCase(before, 'aberdeen-sd').grade).toBe('never')
     // The second city is judged with the first club in it.
     expect(cityCase(withPlanned(before, [cities[0]!]), cities[0]!).there.tooClose).toBe(true)
+  })
+
+  it('hears from investors only long after the league should have grown (Jeff, Dec 31)', () => {
+    const year = before.clock.leagueYear
+    const quiet: GameState = { ...before, decisions: [], events: { ...before.events, suggestionCooldowns: {} }, finances: Object.fromEntries(Object.entries(before.finances).map(([id, f]) => [id, { ...f, history: [{ ...f.history.at(-1)!, profit: 1 }] }])) }
+    const bids = (s: GameState) => considerBids(s).decisions.filter((d) => d.kind === 'expansionBid')
+    // The first year only starts the wait.
+    const noted = considerBids(quiet)
+    expect(bids(quiet)).toHaveLength(0)
+    expect(noted.league.readyCities?.[cities[0]!]).toBe(year)
+    const since = (years: number): GameState => ({ ...quiet, league: { ...quiet.league, readyCities: { [cities[0]!]: year - years } } })
+    expect(bids(since(11))).toHaveLength(0)
+    expect(bids(since(12))[0]).toMatchObject({ mandatory: false, refs: { cityId: cities[0] } })
+    // Not again for years once asked, nor soon after clubs have joined.
+    const asked = considerBids(since(12))
+    expect(bids({ ...asked, decisions: [] })).toHaveLength(0)
+    expect(bids({ ...since(12), franchises: quiet.franchises.map((f, i) => (i ? f : { ...f, joined: { year: year - 8, fee: 0, assistance: 0, stayUntil: year } })) })).toHaveLength(0)
   })
 
   it('founds whole clubs: staff, a stadium, money and a place in the league', () => {

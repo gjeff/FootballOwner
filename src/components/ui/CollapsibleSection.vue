@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
-import { injectAccordion } from './accordion'
+import { computed, nextTick, provide, ref } from 'vue'
+import { injectAccordion, SECTION_OPEN } from './accordion'
 
 // A collapsible panel. Inside a screen that called provideAccordion(), opening one
 // section closes the others; on its own it toggles independently.
@@ -15,6 +15,7 @@ const props = defineProps<{
 const group = injectAccordion()
 const localOpen = ref(false)
 const open = computed(() => (group ? group.value === props.id : localOpen.value))
+provide(SECTION_OPEN, open)
 const el = ref<HTMLDetailsElement>()
 
 function toggle() {
